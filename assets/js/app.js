@@ -1,0 +1,2168 @@
+/* CINÉMA — منطق الصفحة. يعتمد على المتغيرات المعرّفة في data.js. */
+const ALL=[...SERIES,...MOVIES,...NETFLIX_SERIES,...NETFLIX_MOVIES];
+const $=s=>document.querySelector(s);
+const legacyKey=r=>`${r.kind}-${r.year}-${r.rank}`;
+const stableSlug=value=>String(value||'').normalize('NFKD').toLowerCase()
+  .replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'')||'untitled';
+const makeUid=r=>`ca-${r.collectionKey|| (r.netflix?'netflix':'archive')}-${r.kind}-${r.year}-${stableSlug(r.slugTitle||r.title)}${r.collectionKey==='popularity'?'-community':''}`;
+for(const r of ALL)r.uid=makeUid(r);
+const KEY=r=>r.uid||makeUid(r);
+const BYKEY=new Map(ALL.map(r=>[KEY(r),r]));
+for(const record of POPULARITY_RECORDS){record.uid=makeUid(record);BYKEY.set(record.uid,record)}
+const LEGACY_TO_STABLE=new Map(ALL.map(r=>[legacyKey(r),KEY(r)]));
+const FAV_KEY='cinema-archive-favorites-v1';
+function readFavorites(){
+  try{
+    const v=JSON.parse(localStorage.getItem(FAV_KEY)||'[]');
+    if(!Array.isArray(v))return new Set();
+    const migrated=[...new Set(v.map(k=>BYKEY.has(k)?k:LEGACY_TO_STABLE.get(k)).filter(Boolean))];
+    if(JSON.stringify(v)!==JSON.stringify(migrated))localStorage.setItem(FAV_KEY,JSON.stringify(migrated));
+    return new Set(migrated);
+  }catch(e){return new Set()}
+}
+let favorites=readFavorites(),favMode=false;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ================= state ================= */
+let media='series',year='all',query='',genres=new Set(),sortMode='votes',sortDir='desc',viewMode='grid',limit=60;
+let popularityMedia='movie',popularityCategory='all',archiveReturnState=null;
+const archiveNoteMarkup=$('.archive-data-note')?.innerHTML||'';
+let minRating=0,railReady=false,pagerRight=null,pagerLeft=null;
+let currentAvailableYears=[],activeList=[];
+const isNetflixMedia=m=>m==='netflix-series'||m==='netflix-movie';
+const isSeriesMedia=m=>m==='series'||m==='netflix-series'||(m==='popularity'&&popularityMedia==='series');
+function popularitySource(){
+  const items=POPULARITY_RECORDS.filter(r=>r.kind===popularityMedia&&(popularityCategory==='all'||r.popCategory===popularityCategory));
+  const archiveNames=new Set(ALL.filter(r=>r.kind===popularityMedia).map(r=>norm(r.title)));
+  for(const r of ALL.filter(r=>r.kind===popularityMedia))for(const alias of (typeof ALIAS!=='undefined'?(ALIAS[r.title]||[]):[]))archiveNames.add(norm(alias));
+  const seen=new Set();
+  return items.filter(r=>{
+    const key=norm(r.title);
+    if(!key||seen.has(key))return false;
+    seen.add(key);
+    const equivalent=[key,...(typeof ALIAS!=='undefined'?(ALIAS[r.title]||[]).map(norm):[])];
+    return !equivalent.some(name=>archiveNames.has(name));
+  });
+}
+const sourceForMedia=m=>m==='popularity'?popularitySource():m==='netflix-series'?NETFLIX_SERIES:m==='netflix-movie'?NETFLIX_MOVIES:m==='series'?SERIES:MOVIES;
+// Search is intentionally global: it ignores the selected tab, year and
+// popularity sub-category, while keeping one canonical result per title/type/year.
+function globalSearchSource(){
+  const ordered=[...ALL,...POPULARITY_RECORDS],seen=new Set(),out=[];
+  for(const r of ordered){
+    const key=[r.kind,norm(r.title),Number(r.year)||0].join('|');
+    if(!norm(r.title)||seen.has(key))continue;
+    seen.add(key);out.push(r);
+  }
+  return out;
+}
+const yearsOf=m=>[...new Set(sourceForMedia(m).map(x=>x.year))].sort((a,b)=>a-b);
+
+/* ================= helpers ================= */
+function votes(v){
+  let s=String(v??'').toLowerCase().trim();if(!s||s==='—'||s==='-')return 0;
+  const million=/مليون|million|m$/.test(s),thousand=/ألف|الف|k$/.test(s);
+  let raw=(s.match(/[0-9][0-9.,\s]*/)||[''])[0].replace(/\s/g,'');if(!raw)return 0;
+  if(raw.includes(',')&&raw.includes('.'))raw=raw.replace(/,/g,'');
+  else if(raw.includes(',')){
+    const tail=raw.split(',').pop();
+    raw=(tail.length===3?raw.replace(/,/g,''):raw.replace(',','.'));
+  }
+  const n=Number(raw);if(!Number.isFinite(n)||n<0)return 0;
+  return n*(million?1e6:thousand?1e3:1);
+}
+const NF=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1});
+const fmtVotes=n=>NF.format(n);
+function synopsisMetaMarkup(r){
+  const rating=r?.imdb_rating===null||r?.imdb_rating===undefined||r?.imdb_rating===''?null:Number(r.imdb_rating);
+  const ratingText=Number.isFinite(rating)&&rating>0&&rating<=10?'★ '+rating.toFixed(1)+' IMDb':'— IMDb';
+  const voteCount=votes(r?.imdb_votes);
+  const voteText=voteCount>0?fmtVotes(voteCount):'—';
+  return `<span class="synopsis-rating">${esc(ratingText)}</span><span>${r?.kind==='movie'?'فيلم':'مسلسل'}</span><span>${esc(monthYear(r))}</span><span>${esc(voteText)} صوت</span>`;
+}
+function refreshRecordMetaUI(r){
+  if(!r)return;
+  const key=KEY(r),rating=Number(r.imdb_rating),ratingKnown=Number.isFinite(rating)&&rating>0&&rating<=10;
+  const ratingClass=ratingKnown?(rating>=8?'g':rating>=6.5?'m':'l'):'na';
+  const voteCount=votes(r.imdb_votes),voteText=voteCount>0?fmtVotes(voteCount):'—';
+  document.querySelectorAll('.card[data-k]').forEach(el=>{
+    if(el.dataset.k!==key)return;
+    const badge=el.querySelector('.poster .rt');
+    if(badge){badge.className='rt '+ratingClass;badge.textContent=ratingKnown?'★ '+rating.toFixed(1):'—';}
+    const votesNode=el.querySelector('.meta-votes');
+    if(votesNode){votesNode.textContent=voteText+' صوت';votesNode.classList.toggle('na-votes',voteText==='—');}
+  });
+  if(typeof activeSynopsisKey!=='undefined'&&activeSynopsisKey===key&&synopsisDialog?.open){
+    const meta=$('#synopsisMeta');if(meta)meta.innerHTML=synopsisMetaMarkup(r);
+  }
+}
+function exactPremiereTimestamp(r){
+  const raw=String(r?.premiere_date||'').trim();
+  let d=0,m=0,y=0,match;
+  if((match=raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))){d=+match[1];m=+match[2];y=+match[3]}
+  else if((match=raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))){y=+match[1];m=+match[2];d=+match[3]}
+  else return null;
+  if(y!==Number(r.year)||m<1||m>12||d<1||d>31)return null;
+  const t=Date.UTC(y,m-1,d),v=new Date(t);
+  return v.getUTCFullYear()===y&&v.getUTCMonth()===m-1&&v.getUTCDate()===d?t:null;
+}
+const MONTHS_AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const MONTH_FMT=(()=>{try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{month:'long',timeZone:'UTC'})}catch(e){return null}})();
+function monthYear(r){const t=exactPremiereTimestamp(r);if(t){const d=new Date(t);return `${MONTH_FMT?MONTH_FMT.format(d):MONTHS_AR[d.getUTCMonth()]} ${r.year}`}return String(r.year)}
+function cmp(a,b){
+  const direction=sortDir==='desc'?-1:1;
+  const tie=()=> (+a.rank||0)-(+b.rank||0)||String(a.title).localeCompare(String(b.title),'en',{sensitivity:'base'});
+  if(sortMode==='community'&&a.collectionKey==='popularity'&&b.collectionKey==='popularity'){
+    const x=Number(a.popCommunityScore)||0,y=Number(b.popCommunityScore)||0;
+    return x===y?tie():direction*(x-y);
+  }
+  if(sortMode==='date'){
+    // Sort by premiere year first, then exact day where known.
+    const yearDiff=(Number(a.year)||0)-(Number(b.year)||0);
+    if(yearDiff)return direction*yearDiff;
+    const ad=exactPremiereTimestamp(a),bd=exactPremiereTimestamp(b);
+    if(ad!==null&&bd!==null&&ad!==bd)return direction*(ad-bd);
+    if(ad===null&&bd!==null)return 1;
+    if(ad!==null&&bd===null)return -1;
+    return tie();
+  }
+  const metric=r=>{
+    if(sortMode==='rating'){
+      const raw=r?.imdb_rating;
+      if(raw===null||raw===undefined||raw==='')return null;
+      const n=Number(raw);return Number.isFinite(n)?n:null;
+    }
+    const raw=String(r?.imdb_votes??'').trim();
+    if(!raw||raw==='—'||raw==='-')return null;
+    const n=votes(raw);return n>0?n:null;
+  };
+  const x=metric(a),y=metric(b);
+  if(x===null&&y!==null)return 1;
+  if(y===null&&x!==null)return -1;
+  if(x===null&&y===null)return tie();
+  if(x===y)return tie();
+  return direction*(x-y);
+}
+function norm(v){
+  return String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+   .replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')
+   .replace(/&/g,' and ').replace(/[^a-z0-9\u0600-\u06FF]+/g,' ').replace(/\s+/g,' ').trim();
+}
+const ANIME_TITLES=new Set(['Attack on Titan','One-Punch Man','My Hero Academia','Demon Slayer','Cyberpunk: Edgerunners','Castlevania','Bleach: Thousand-Year Blood War','Chainsaw Man','Solo Leveling','The Ribbon Hero','Violet Evergarden','Pluto','Vinland Saga','Jujutsu Kaisen','Spy x Family','Tokyo Revengers','Blue Period','Dorohedoro','Devilman Crybaby','Beastars','Great Pretender','Baki','Record of Ragnarok','Kengan Ashura','JoJo’s Bizarre Adventure','Your Name.','Suzume','The Boy and the Heron','A Silent Voice','Weathering with You','I Want to Eat Your Pancreas','Demon Slayer: Kimetsu no Yaiba - The Movie: Mugen Train','Jujutsu Kaisen 0','The First Slam Dunk','Look Back','A Whisker Away','Bubble'].map(norm));
+const PSYCHOLOGICAL_HORROR_TITLES=new Set(['The Haunting of Hill House','The Haunting of Bly Manor','Midnight Mass','The Fall of the House of Usher','Marianne','Archive 81','Brand New Cherry Flavor','The Outsider','Servant','The Babadook','The Witch','Hereditary','Midsommar','Black Swan','The Lighthouse','Saint Maud','Possessor','I’m Thinking of Ending Things','The Killing of a Sacred Deer','The Night House','The Lodge','Men','The Substance','Longlegs','Oddity','Cuckoo','The First Omen'].map(norm));
+const LIMITED_SERIES_TITLES=new Set(["The Queen's Gambit",'Unbelievable','When They See Us','Godless','The Haunting of Hill House','Midnight Mass','The Fall of the House of Usher','Baby Reindeer','Eric','One Day','The Eternaut','The Final Problem','The East Palace','Maid','The Night Of','Chernobyl','Alias Grace','Maniac','The Spy','Hollywood','The Serpent','Behind Her Eyes','Clickbait','The Stranger','The Watcher','The Perfect Couple','Bodies','Griselda','Painkiller','The Days','The Playlist','The English Game','Self Made','The Queen of Flow','Band of Brothers','The Pacific','The Haunting of Bly Manor','Mare of Easttown','Sharp Objects','The Act','The Dropout','The Offer','The Staircase','The Undoing','The Little Drummer Girl','Escape at Dannemora','Olive Kitteridge','Fosse/Verdon','Mrs. America','The Looming Tower','The Loudest Voice','Bodyguard','Collateral','The Investigation','The Night Manager','The Sympathizer','A Very English Scandal','The Honourable Woman','The Assets','Devs','The Plot Against America','The Night Of'].map(norm));
+function virtualGenres(r){
+  const tags=[],n=norm(r.title),raw=String(r.genres||'');
+  if(raw.includes('أنمي')||ANIME_TITLES.has(n))tags.push('أنمي');
+  if(raw.includes('رعب نفسي')||PSYCHOLOGICAL_HORROR_TITLES.has(n))tags.push('رعب نفسي');
+  if(r.kind==='series'&&LIMITED_SERIES_TITLES.has(n))tags.push('مسلسلات قصيرة');
+  return tags;
+}
+const GEN=[['أكشن','action'],['مغامرة','adventure'],['دراما','drama'],['كوميديا','comedy'],['كوميديا سوداء','black comedy dark comedy'],['جريمة','crime'],['إثارة','thriller suspense'],['رعب','horror'],['رعب نفسي','psychological horror'],['غموض','mystery'],['خيال علمي','science fiction sci fi'],['فانتازيا','fantasy'],['رسوم متحركة','animation animated'],['أنمي','anime japanese animation'],['مسلسلات قصيرة','miniseries limited series'],['وثائقي','documentary'],['تاريخي','history historical'],['سيرة ذاتية','biography biographical'],['رومانسية','romance'],['موسيقى','music musical'],['حرب','war'],['عائلي','family'],['رياضة','sport sports'],['غربي','western'],['أخبار','news current affairs'],['حواري','talk show talk-show'],['طبي','medical'],['طبيعة','nature'],['علمي','science'],['قانوني','legal courtroom']];
+const hay=new Map();
+function haystack(r){
+  const k=KEY(r);let h=hay.get(k);
+  if(!h){const g=String(r.genres||''),virtual=virtualGenres(r);h=norm([r.title,r.year,r.premiere_date,g,...virtual,...GEN.filter(([a])=>g.includes(a)||virtual.includes(a)).map(x=>x[1]),r.kind==='movie'?'movie film فيلم افلام':'series tv show مسلسل مسلسلات'].join(' '));hay.set(k,h)}
+  return h;
+}
+
+/* ================= poster resolver ================= */
+const ALIAS={
+  'High Tension':['Switchblade Romance','Haute Tension'],
+  'The End of the F***ing World':['The End of the Fucking World'],
+  'One-Punch Man':['One Punch Man'],
+  'Monster: The Jeffrey Dahmer Story':['Monster: The Jeffrey Dahmer Story','Monster','Dahmer - Monster: The Jeffrey Dahmer Story','Monster (Dahmer)'],
+  'Shōgun':['Shogun'],
+  'Star Wars: Episode VII – The Force Awakens':['Star Wars: The Force Awakens'],
+  'Demon Slayer':['Demon Slayer: Kimetsu no Yaiba'],
+  'It: Welcome to Derry':['IT: Welcome to Derry'],
+  'F1: The Movie':['F1'],
+  'Wake Up Dead Man: A Knives Out Mystery':['Wake Up Dead Man'],
+  'The Fantastic Four: First Steps':['Fantastic Four: First Steps'],
+  'Mission: Impossible – The Final Reckoning':['Mission: Impossible - The Final Reckoning'],
+  'Mission: Impossible – Rogue Nation':['Mission: Impossible - Rogue Nation'],
+  'Mission: Impossible – Fallout':['Mission: Impossible - Fallout'],
+  'Mission: Impossible – Dead Reckoning Part One':['Mission: Impossible - Dead Reckoning Part One'],
+  'The Hunger Games: Mockingjay – Part 1':['The Hunger Games: Mockingjay - Part 1'],
+  'The Hunger Games: Mockingjay – Part 2':['The Hunger Games: Mockingjay - Part 2'],
+  'John Wick: Chapter 3 – Parabellum':['John Wick: Chapter 3 - Parabellum'],
+  'Dune: Part One':['Dune'],
+  'Glass Onion: A Knives Out Mystery':['Glass Onion'],
+  'El Camino: A Breaking Bad Movie':['El Camino'],
+  'Birds of Prey':['Birds of Prey (and the Fantabulous Emancipation of One Harley Quinn)'],
+  'Joker: Folie à Deux':['Joker: Folie a Deux'],
+  'Spider-Man: Across the Spider-Verse':['Spider-Man: Across the Spider-Verse'],
+  'The Super Mario Bros. Movie':['The Super Mario Bros. Movie','Super Mario Bros Movie'],
+  'KPop Demon Hunters':['KPop Demon Hunters','K-Pop Demon Hunters'],
+  'Thunderbolts*':['Thunderbolts*','Thunderbolts'],
+  'Obsession':['Obsession'],
+  'Special Ops: Lioness':['Lioness','Special Ops Lioness']
+};
+const names=r=>[...new Set([...(ALIAS[r.title]||[]),r.title])];
+function toks(s){
+  const t=norm(String(s).replace(/\s*\((?:19|20)\d{2}\)\s*$/,'')).split(' ').filter(Boolean);
+  while(t.length>1&&['the','a','an'].includes(t[0]))t.shift();
+  return t;
+}
+function close(a,b){
+  const A=toks(a),B=toks(b);
+  if(!A.length||!B.length)return false;
+  if(A.join(' ')===B.join(' '))return true;
+  // Retitled shows: "Special Ops: Lioness" is also listed as "Lioness" (year is verified by every caller).
+  const tail=(L,S)=>L.length>S.length&&S.some(t=>t.length>=6)&&L.slice(-S.length).join(' ')===S.join(' ');
+  if(tail(A,B)||tail(B,A))return true;
+  const na=A.filter(x=>/^\d+$/.test(x)).join('|'),nb=B.filter(x=>/^\d+$/.test(x)).join('|');
+  if(na!==nb)return false;
+  const sa=new Set(A),sb=new Set(B);let c=0;sa.forEach(x=>sb.has(x)&&c++);
+  const mn=Math.min(sa.size,sb.size),mx=Math.max(sa.size,sb.size);
+  return mn>=2&&c/mn>=1&&c/mx>=.62;
+}
+const closeAny=(c,list)=>list.some(n=>close(c,n));
+
+const LS='cat-s1-p22:',TTL=30*864e5,NEG=3*60e3;
+// Older caches were written by looser matchers (title-similar, not identity-verified). Never migrate them: purge once so every poster is re-verified.
+(function purgeLegacyPosterCache(){try{
+  const keep=[];
+  for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(!key)continue;
+    if(/^cat-s1-p(?:19|20):/.test(key)){localStorage.removeItem(key);continue}
+    if(key.startsWith('cat-s1-p21:')){
+      // v21 entries came from the strict, verified matchers: keep them unless they were themselves migrated from older loose caches.
+      try{const o=JSON.parse(localStorage.getItem(key));if(o&&o.u&&!/migrated/.test(o.src||''))keep.push([LS+key.slice(11),localStorage.getItem(key)])}catch(e){}
+      localStorage.removeItem(key);
+    }}
+  keep.forEach(([k,v])=>{try{localStorage.setItem(k,v)}catch(e){}});
+}catch(e){}})();
+const mem=new Map();
+function cached(k){
+  if(mem.has(k)){const o=mem.get(k);if(o.u||Date.now()-o.t<NEG)return o;mem.delete(k)}
+  try{
+    const s=localStorage.getItem(LS+k);
+    if(s){const o=JSON.parse(s);
+      if(o.u&&Date.now()-o.t<TTL){mem.set(k,o);return o}
+      if(!o.u&&Date.now()-o.t<NEG){mem.set(k,o);return o}
+      localStorage.removeItem(LS+k)}
+  }catch(e){}
+}
+function remember(k,res){
+  const o=res?{...res,t:Date.now()}:{u:null,t:Date.now()};
+  mem.set(k,o);
+  try{localStorage.setItem(LS+k,JSON.stringify(o))}catch(e){}
+}
+function first(ps){return new Promise(res=>{let n=ps.length;if(!n)return res(null);
+  ps.forEach(p=>Promise.resolve(p).then(v=>{if(v)res(v);else if(--n===0)res(null)},()=>{if(--n===0)res(null)}))})}
+async function jget(url,ms=4000){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(url,{credentials:'omit',cache:'force-cache',signal:c.signal,headers:{Accept:'application/json'}});
+    return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}
+}
+const tmdb=(u,w)=>String(u).replace(/\/t\/p\/(?:w\d+|original)\//,'/t/p/'+w+'/');
+const imdbImg=(u,w)=>String(u).replace(/\._V1_.*?\.(jpg|jpeg|png|webp)$/i,'._V1_UX'+w+'_.$1');
+const validTmdb=u=>{try{const x=new URL(u);return x.protocol==='https:'&&x.hostname==='image.tmdb.org'}catch(e){return false}};
+
+/* ---- movies: one batched query per year from a TMDb-derived index ---- */
+const DS='ROSCOSMOS/Movie-Poster-WebURL-Dataset-1874-2025';
+const sq=v=>"'"+String(v).replace(/'/g,"''")+"'";
+const rowYear=r=>{const m=String(r?.release_year??'').match(/(?:19|20)\d{2}/);return m?+m[0]:NaN};
+function hfPick(rows,r){
+  const nm=names(r);
+  for(const e of rows||[]){
+    const row=e.row||e;
+    if(rowYear(row)!==r.year||!validTmdb(row.web_url))continue;
+    if(closeAny(row.title,nm)||closeAny(row.original_title,nm))return{u:tmdb(row.web_url,'w342'),f:tmdb(row.web_url,'w780'),src:'TMDb'};
+  }
+}
+const yearJobs=new Map();
+function movieYear(y){
+  if(yearJobs.has(y))return yearJobs.get(y);
+  const list=[...MOVIES,...NETFLIX_MOVIES].filter(m=>m.year===y),map=new Map();
+  const job=(async()=>{
+    const groups=[];for(let i=0;i<list.length;i+=6)groups.push(list.slice(i,i+6));
+    await Promise.all(groups.map(async g=>{
+      const preds=[...new Set(g.flatMap(m=>names(m).slice(0,3)))].map(n=>'"title"='+sq(n));
+      const p=new URLSearchParams({dataset:DS,config:'default',split:'train',where:'('+preds.join(' OR ')+') AND "release_year"='+y,offset:'0',length:'100'});
+      const j=await jget('https://datasets-server.huggingface.co/filter?'+p,7000);
+      if(!j)return;
+      for(const m of g){const hit=hfPick(j.rows,m);if(hit)map.set(KEY(m),hit)}
+    }));
+    return map;
+  })();
+  yearJobs.set(y,job);return job;
+}
+async function hfSearch(r){
+  for(const n of names(r).slice(0,2)){
+    const p=new URLSearchParams({dataset:DS,config:'default',split:'train',query:n,length:'60'});
+    const j=await jget('https://datasets-server.huggingface.co/search?'+p,3500);
+    const hit=hfPick(j?.rows,r);if(hit)return hit;
+  }
+  return null;
+}
+
+/* ---- IMDb suggestion catalogue (direct, then CORS relays raced in parallel) ---- */
+let directFails=0;
+const OWN_PROXY=(typeof window!=='undefined'&&window.CINEMA_PROXY)||'';
+const relayUrls=t=>[...(OWN_PROXY?[OWN_PROXY+(OWN_PROXY.includes('?')?'&':'?')+'url='+encodeURIComponent(t)]:[]),
+  'https://proxy.cors.dev/'+t,'https://corsproxy.io/?url='+encodeURIComponent(t),'https://api.allorigins.win/raw?url='+encodeURIComponent(t)];
+async function imdbJson(q){
+  const target='https://v3.sg.media-imdb.com/suggestion/x/'+encodeURIComponent(q.toLowerCase())+'.json?includeVideos=0';
+  const ok=j=>j&&(Array.isArray(j.d)||Array.isArray(j.data))?j:null;
+  if(directFails<2){
+    const j=ok(await jget(target,2500));
+    if(j)return j;directFails++;
+  }
+  return first([
+    ...relayUrls(target).map(u=>jget(u,3800).then(ok))
+  ]);
+}
+const CINEMETA_BASE='https://v3-cinemeta.strem.io',CM_LOOKUP=new Map();
+const invalidRecordIds=new Set();
+function cinemetaLookup(r){
+  const k=KEY(r);
+  if(CM_LOOKUP.has(k))return CM_LOOKUP.get(k);
+  const job=(async()=>{
+    const type=r.kind==='movie'?'movie':'series',nm=names(r);
+    const toMeta=m=>{
+      if(!m)return null;
+      const poster=typeof m.poster==='string'&&/^https:\/\//.test(m.poster)?m.poster:'';
+      const rating=Number(m.imdbRating);
+      if((r.imdb_rating===null||r.imdb_rating===undefined||r.imdb_rating==='')&&Number.isFinite(rating)&&rating>0&&rating<=10)r.imdb_rating=rating;
+      const voteText=String(m.imdbVotes??'').trim();
+      if((!r.imdb_votes||r.imdb_votes==='—')&&voteText&&voteText!=='N/A'&&votes(voteText)>0)r.imdb_votes=voteText;
+      refreshRecordMetaUI(r);
+      return{id:String(m.id||''),poster,rating:Number.isFinite(rating)&&rating>0&&rating<=10?rating:null,meta:m};
+    };
+    const known=(/^tt\d{5,12}$/.test(String(r.imdb_id||''))?r.imdb_id:null)||savedImdbId(k);
+    if(known){
+      const exact=await jget(CINEMETA_BASE+'/meta/'+type+'/'+known+'.json',4200);
+      const meta=exact?.meta;
+      if(meta){
+        const title=String(meta.name||meta.title||'').trim(),typeValue=String(meta.type||type).toLowerCase();
+        const release=String(meta.releaseInfo||meta.released||meta.year||''),ym=release.match(/(?:19|20)\d{2}/);
+        const titleOk=title&&closeAny(title,names(r));
+        const typeOk=r.kind==='movie'?(!typeValue||typeValue==='movie'):(!typeValue||['series','tvseries','tvminiseries'].includes(typeValue));
+        const yearOk=!ym||Number(ym[0])===Number(r.year);
+        if(titleOk&&typeOk&&yearOk){saveImdbId(k,known);return toMeta({...meta,id:known})}
+        // Never trust a cached/static title ID if the metadata resolves to another work.
+        try{localStorage.removeItem(IMDB_ID_PREFIX+k)}catch(e){}
+        imdbIdMemo.delete(k);invalidRecordIds.add(k);
+      }
+    }
+    const yearOf=m=>{const t=String(m.releaseInfo||m.year||'').match(/(?:19|20)\d{2}/);return t?+t[0]:NaN};
+    const qs=[...new Set([nm[0]+' '+r.year,nm[0]])];
+    const datas=await Promise.all(qs.map(q=>jget(CINEMETA_BASE+'/catalog/'+type+'/top/search='+encodeURIComponent(q)+'.json',3500)));
+    for(const d of datas){
+      const metas=(Array.isArray(d?.metas)?d.metas:[]).filter(m=>/^tt\d{5,12}$/.test(String(m?.id||''))&&closeAny(m.name||m.title||'',nm));
+      const hit=metas.find(m=>yearOf(m)===r.year)||(metas.length===1&&Number.isNaN(yearOf(metas[0]))?metas[0]:null);
+      if(hit){
+        saveImdbId(k,hit.id);
+        return toMeta(hit);
+      }
+    }
+    return null;
+  })().then(v=>{if(!v)CM_LOOKUP.delete(k);return v},()=>{CM_LOOKUP.delete(k);return null});
+  CM_LOOKUP.set(k,job);return job;
+}
+async function cinemetaPoster(r){
+  const x=await cinemetaLookup(r);
+  if(!x||!x.poster)return null;
+  const re=/\/poster\/(?:small|medium|large)\//;
+  return{u:x.poster.replace(re,'/poster/medium/'),f:x.poster.replace(re,'/poster/large/'),id:x.id,src:'Cinemeta'};
+}
+const IMDB_ID_PREFIX='cinema-imdb-title-id-v2:'; // v2 stores only IDs revalidated against title, type and year.
+const imdbIdMemo=new Map(),imdbIdJobs=new Map(),imdbMatchJobs=new Map();
+const directImdbUrl=id=>'https://www.imdb.com/title/'+id+'/';
+const imdbFindUrl=r=>'https://www.imdb.com/find/?q='+encodeURIComponent(String(r.title||'')+' '+String(r.year||''));
+// Keep the original redirector: its destination can change, so do not pin the archive to a rotating mirror domain.
+// Both archive cards and the detail poster use the same title-search URL and let the site's redirect resolve naturally.
+const egydeadSearchUrl=r=>{const u=new URL('https://egydead.fyi/');u.searchParams.set('s',String(r?.title||'').trim());return u.toString()};
+function savedImdbId(k){
+  // Never import V17's v1 ID cache: those IDs were not consistently validated.
+  // Fresh v2 values are written only after matching title, media type and year.
+  if(imdbIdMemo.has(k))return imdbIdMemo.get(k);
+  try{
+    const id=localStorage.getItem(IMDB_ID_PREFIX+k);
+    if(/^tt\d{5,12}$/.test(id||'')){imdbIdMemo.set(k,id);return id}
+  }catch(e){}
+  return null;
+}
+function saveImdbId(k,id){
+  if(!/^tt\d{5,12}$/.test(String(id||'')))return null;
+  imdbIdMemo.set(k,id);try{localStorage.setItem(IMDB_ID_PREFIX+k,id)}catch(e){}return id;
+}
+function imdbTypeMatches(it,r){
+  const q=String(it.qid||'').toLowerCase().replace(/[^a-z]/g,'');
+  if(!q)return true;
+  return r.kind==='movie'?['movie','feature'].includes(q):['tvseries','tvminiseries'].includes(q);
+}
+function imdbItemScore(it,r){
+  const label=norm(String(it.l||'')),title=norm(r.title);
+  return (label===title?100:0)+(it.i?10:0)+(it.y?2:0);
+}
+async function imdbMatches(r){
+  const k=KEY(r);if(imdbMatchJobs.has(k))return imdbMatchJobs.get(k);
+  const job=(async()=>{
+    const nm=names(r),queries=[nm[0]+' '+r.year,nm[0],r.title].filter((v,i,a)=>a.indexOf(v)===i);
+    let undated=[];
+    const results=await Promise.all(queries.map(q=>imdbJson(q).catch(()=>null)));
+    for(const j of results){
+      const items=(j?.d||j?.data||[]).filter(it=>{
+        if(!/^tt\d{5,12}$/.test(String(it.id||''))||!closeAny(it.l||'',nm)||!imdbTypeMatches(it,r))return false;
+        const y=Number(it.y);return y===r.year||!Number.isFinite(y)||!it.y;
+      });
+      const sameYear=items.filter(it=>Number(it.y)===r.year);
+      if(sameYear.length)return sameYear.sort((a,b)=>imdbItemScore(b,r)-imdbItemScore(a,r));
+      if(!undated.length)undated=items.filter(it=>!it.y);
+    }
+    return undated.sort((a,b)=>imdbItemScore(b,r)-imdbItemScore(a,r));
+  })().finally(()=>imdbMatchJobs.delete(k));
+  imdbMatchJobs.set(k,job);return job;
+}
+async function resolveImdbId(r){
+  const k=KEY(r),saved=savedImdbId(k);
+  if(saved&&!invalidRecordIds.has(k))return saved;
+  if(imdbIdJobs.has(k))return imdbIdJobs.get(k);
+  const job=(async()=>{
+    const cm=await cinemetaLookup(r);
+    if(cm?.id)return saveImdbId(k,cm.id);
+    const items=await imdbMatches(r),id=items.find(it=>it.id)?.id||null;
+    return id?saveImdbId(k,id):null;
+  })().finally(()=>imdbIdJobs.delete(k));
+  imdbIdJobs.set(k,job);return job;
+}
+async function imdbPoster(r){
+  const items=await imdbMatches(r);
+  for(const it of items){
+    const img=typeof it.i==='string'?it.i:(it.i?.imageUrl||'');
+    if(!/^https:\/\/(?:m\.media-amazon\.com|images-na\.ssl-images-amazon\.com)\//i.test(img))continue;
+    const id=saveImdbId(KEY(r),it.id);
+    return{u:imdbImg(img,342),f:imdbImg(img,720),id,src:'IMDb'};
+  }
+  const id=items.find(it=>it.id)?.id;if(id)saveImdbId(KEY(r),id);
+  return null;
+}
+
+/* ---- TVmaze: verified show match, Season 1 poster first, show poster as fallback ---- */
+let tvNext=0;
+const tvShowMemo=new Map();
+async function tvmazeRequest(url){
+  const now=Date.now(),at=Math.max(now,tvNext);tvNext=at+480;
+  if(at>now)await sleep(at-now);
+  return jget(url,5000);
+}
+async function tvmazeShow(r){
+  const k=KEY(r);
+  if(tvShowMemo.has(k))return tvShowMemo.get(k);
+  const job=(async()=>{
+    for(const n of names(r).slice(0,2)){
+      const list=await tvmazeRequest('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(n));
+      if(!Array.isArray(list))continue;
+      const matches=list.map(x=>x?.show).filter(show=>{
+        const y=firstYear(show?.premiered);
+        return show&&y===Number(r.year)&&exactSynopsisTitle(show.name,names(r));
+      });
+      const exact=matches.filter(show=>norm(show.name)===norm(r.title));
+      if(exact.length===1)return exact[0];
+      if(matches.length===1)return matches[0];
+      if(matches.length>1)return null;
+    }
+    return null;
+  })();
+  tvShowMemo.set(k,job);
+  const show=await job;
+  tvShowMemo.set(k,show);
+  return show;
+}
+async function tvmaze(r){
+  const show=await tvmazeShow(r);
+  if(!show)return null;
+  // TVmaze exposes /shows/:id/seasons; prefer the season whose number is exactly 1.
+  const seasons=await tvmazeRequest('https://api.tvmaze.com/shows/'+show.id+'/seasons');
+  if(Array.isArray(seasons)){
+    const seasonOne=seasons.find(season=>Number(season?.number)===1);
+    const image=seasonOne?.image;
+    const u=image?.medium||image?.original;
+    const f=image?.original||image?.medium;
+    if(u&&/^https:\/\//i.test(u))return{u,f,src:'TVmaze · Season 1',seasonOne:true};
+  }
+  // Use the series poster only as an honest fallback when no Season 1 image is available.
+  const image=show.image;
+  const u=image?.medium||image?.original;
+  const f=image?.original||image?.medium;
+  if(u&&/^https:\/\//i.test(u))return{u,f,src:'TVmaze · series poster',seasonOne:false};
+  return null;
+}
+const tvSeasonMemo=new Map(),tvCastMemo=new Map(),tvCrewMemo=new Map();
+async function tvmazeCast(show){
+  if(!show?.id)return [];
+  if(tvCastMemo.has(show.id))return tvCastMemo.get(show.id);
+  const job=tvmazeRequest('https://api.tvmaze.com/shows/'+show.id+'/cast').then(v=>Array.isArray(v)?v:[]).catch(()=>[]);
+  tvCastMemo.set(show.id,job);const result=await job;tvCastMemo.set(show.id,result);return result;
+}
+async function tvmazeCrew(show){
+  if(!show?.id)return [];
+  if(tvCrewMemo.has(show.id))return tvCrewMemo.get(show.id);
+  const job=tvmazeRequest('https://api.tvmaze.com/shows/'+show.id+'/crew').then(v=>Array.isArray(v)?v:[]).catch(()=>[]);
+  tvCrewMemo.set(show.id,job);const result=await job;tvCrewMemo.set(show.id,result);return result;
+}
+async function tvmazeSeasons(show){
+  if(!show?.id)return null;
+  if(tvSeasonMemo.has(show.id))return tvSeasonMemo.get(show.id);
+  const job=tvmazeRequest('https://api.tvmaze.com/shows/'+show.id+'/seasons').then(v=>Array.isArray(v)?v:null).catch(()=>null);
+  tvSeasonMemo.set(show.id,job);const result=await job;tvSeasonMemo.set(show.id,result);return result;
+}
+function netflixScope(r){
+  if(!r.netflix)return '';
+  return NETFLIX_LICENSE_OR_CONTINUATION.get(norm(r.title))||'مدرج ضمن مكتبة Netflix؛ نوع حقوق الإنتاج/التوزيع غير مؤكد هنا';
+}
+function toPeople(value){
+  const pick=x=>typeof x==='string'?x:(x?.name||x?.person?.name||x?.title||x?.character?.name||'');
+  if(Array.isArray(value))return [...new Set(value.map(pick).map(x=>String(x||'').trim()).filter(Boolean))].slice(0,8).join('، ');
+  if(value&&typeof value==='object')return pick(value);
+  if(typeof value==='string')return [...new Set(value.split(/[,;|،]+/).map(x=>x.trim()).filter(Boolean))].slice(0,8).join('، ');
+  return '';
+}
+const META_UNAVAILABLE='غير متاح في المصدر حاليًا';
+function firstValue(...values){
+  for(const value of values){
+    if(value===null||value===undefined)continue;
+    if(Array.isArray(value)){const v=toPeople(value);if(v)return v;continue}
+    const text=String(value).trim();if(text&&text!=='—'&&text!=='-')return text;
+  }
+  return '';
+}
+function formatRuntime(value){
+  if(value===null||value===undefined||value==='')return '';
+  if(typeof value==='number'&&Number.isFinite(value))return `${Math.round(value)} دقيقة`;
+  const raw=String(value).trim();if(!raw)return '';
+  const iso=raw.match(/^PT(?:(\d+)H)?(?:(\d+)M)?$/i);
+  if(iso){const minutes=(+(iso[1]||0))*60+(+(iso[2]||0));return minutes?`${minutes} دقيقة`:''}
+  const hm=raw.match(/(\d+(?:\.\d+)?)\s*(?:hours|hrs|hr|h|ساعة|ساعات)\s*(?:(\d+(?:\.\d+)?)\s*(?:minutes|mins|min|دقيقة|دقائق))?/i);
+  if(hm)return `${Math.round(+hm[1]*60+(+(hm[2]||0)))} دقيقة`;
+  const min=raw.match(/(\d+(?:\.\d+)?)\s*(?:min|mins|minutes|دقيقة|دقائق)/i);
+  if(min)return `${Math.round(+min[1])} دقيقة`;
+  const hrs=raw.match(/(\d+(?:\.\d+)?)\s*(?:hours|hrs|hr|h|ساعة|ساعات)/i);
+  if(hrs)return `${Math.round(+hrs[1]*60)} دقيقة`;
+  const n=raw.match(/^\d+(?:\.\d+)?$/);return n?`${Math.round(+raw)} دقيقة`:raw;
+}
+function normalizeReleaseDate(value,fallbackYear){
+  const raw=String(value||'').trim();if(!raw)return fallbackYear?String(fallbackYear):'';
+  let m;
+  if((m=raw.match(/^(\d{4})-(\d{2})-(\d{2})/)))return `${m[3]}/${m[2]}/${m[1]}`;
+  if((m=raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)))return raw;
+  const year=raw.match(/(?:19|20)\d{2}/);return year?year[0]:raw;
+}
+let synopsisExtraExpanded=false;
+function extraFieldMarkup(item){
+  const value=firstValue(item.value);
+  return `<div class="extra-item"><span>${esc(item.label)}</span><b>${esc(String(value))}</b></div>`;
+}
+function hasUsefulExtraValue(item){
+  const value=String(item?.value??'').trim();
+  if(!value||value===META_UNAVAILABLE||value==='جارٍ التحميل…'||value==='غير محدد في السجل الأصلي'||value==='لا ينطبق على الأفلام')return false;
+  if(item.label==='وضع Netflix'&&value.startsWith('ليس ضمن قسم Netflix'))return false;
+  return true;
+}
+function extraMarkup(items,r){
+  if(items.some(item=>String(item?.value||'').startsWith('جارٍ التحميل'))){
+    return '<div class="extra-loading"><span class="synopsis-spinner" aria-hidden="true"></span><span>جارٍ تحميل المعلومات الأساسية المتاحة…</span></div>';
+  }
+  // Same component order and visual language for every title; only verified, available values are shown.
+  const primaryLabels=r?.kind==='movie'
+    ?['تاريخ العرض الأول','نوع العمل','المدة / متوسط مدة الحلقة','المخرجون','أبرز الممثلين','بلد الإنتاج / المنشأ']
+    :['تاريخ العرض الأول','نوع العمل','عدد المواسم','حالة العرض','المخرجون','أبرز الممثلين'];
+  const primarySet=new Set(primaryLabels);
+  const available=items.filter(hasUsefulExtraValue);
+  const primary=primaryLabels.map(label=>available.find(item=>item.label===label)).filter(Boolean);
+  const secondary=available.filter(item=>!primarySet.has(item.label));
+  const expanded=!!synopsisExtraExpanded;
+  const mainMarkup=primary.length
+    ?`<div class="extra-primary"><div class="extra-section-title"><span>المعلومات الأساسية</span><small>${primary.length} معلومات متاحة</small></div><div class="extra-grid extra-grid--${Math.min(primary.length,3)}">${primary.map(extraFieldMarkup).join('')}</div></div>`
+    :'<div class="extra-empty">لا تتوفر معلومات أساسية موثوقة لهذا العمل حاليًا.</div>';
+  const toggleMarkup=secondary.length
+    ?`<div class="extra-secondary" id="synopsisSecondary" ${expanded?'':'hidden'}><div class="extra-section-title"><span>تفاصيل إضافية</span><small>${secondary.length} معلومات أخرى</small></div><div class="extra-grid extra-grid--${Math.min(secondary.length,3)}">${secondary.map(extraFieldMarkup).join('')}</div></div><button class="extra-toggle" type="button" data-extra-toggle aria-expanded="${expanded}" aria-controls="synopsisSecondary"><span>${expanded?'عرض أقل':'مزيد من المعلومات'}</span><b aria-hidden="true">${expanded?'⌃':'⌄'}</b></button>`
+    :'';
+  return mainMarkup+toggleMarkup;
+}
+const DETAIL_META_MEMO=new Map(),DETAIL_META_JOBS=new Map();
+const META_JOBS=new Map(),META_PENDING=new Map(),META_ATTEMPTS=new Map();
+const META_CACHE_PREFIX='cinema-verified-imdb-meta-v3:';
+const META_RETRY_TTL=30*60e3;
+// IMDb vote totals are not consistently included in Cinemeta's Meta object.
+// Agregarr serves IMDb's official title.ratings dataset and supports batched IMDb IDs.
+const AGREGARR_RATINGS_URL='https://api.agregarr.org/api/ratings';
+const AGREGARR_CACHE_PREFIX='cinema-agregarr-imdb-v1:';
+const AGREGARR_CACHE_TTL=24*60*60*1000;
+const AGREGARR_PENDING=new Map(),AGREGARR_JOBS=new Map();
+let agregarrFlushTimer=0,agregarrFlushRunning=false;
+let metaRunning=0,metaRefreshTimer=0;
+const validIMDbRating=value=>{const n=Number(value);return Number.isFinite(n)&&n>0&&n<=10?n:null};
+const validIMDbVoteText=value=>{const s=String(value??'').trim();return s&&s!=='N/A'&&votes(s)>0?s:null};
+// Existing snapshots remain visible immediately, but are refreshed once through the same provider.
+// Match the main Movies / Series / Netflix catalogs: a valid IMDb rating AND vote total
+// are the complete record. The provider label must never decide whether values stay visible.
+function imdbMetaComplete(r){return !!validIMDbRating(r?.imdb_rating)&&!!validIMDbVoteText(r?.imdb_votes)}
+function cacheIMDbMetadata(r,attemptedAt=Date.now()){
+  const cacheKey=META_CACHE_PREFIX+KEY(r);
+  let previous=null;try{previous=JSON.parse(localStorage.getItem(cacheKey)||'null')}catch(e){}
+  const rating=validIMDbRating(r.imdb_rating)??validIMDbRating(previous?.imdb_rating);
+  const voteText=validIMDbVoteText(r.imdb_votes)??validIMDbVoteText(previous?.imdb_votes);
+  // Never replace a known IMDb value with an empty response or a temporary provider outage.
+  const payload={title:r.title,year:Number(r.year),kind:r.kind,attemptedAt,
+    imdb_id:r.imdb_id||previous?.imdb_id||'',imdb_rating:rating,
+    imdb_votes:voteText,rating_source:r.rating_source||previous?.rating_source||'',
+    data_checked_on:r.data_checked_on||previous?.data_checked_on||''};
+  try{localStorage.setItem(cacheKey,JSON.stringify(payload))}catch(e){}
+}
+function restoreIMDbMetadata(r){
+  const key=KEY(r);if(META_ATTEMPTS.has(key))return false;
+  try{
+    const raw=localStorage.getItem(META_CACHE_PREFIX+key);if(!raw)return false;
+    const saved=JSON.parse(raw);
+    // Keep verified snapshots across reloads and temporary outages. Only an identity mismatch
+    // (different title/year/type) invalidates a stored snapshot; age alone never blanks a card.
+    if(!saved||norm(saved.title)!==norm(r.title)||Number(saved.year)!==Number(r.year)||saved.kind!==r.kind){localStorage.removeItem(META_CACHE_PREFIX+key);return false}
+    const rating=validIMDbRating(saved.imdb_rating),voteText=validIMDbVoteText(saved.imdb_votes);
+    let changed=false;
+    if(rating!==null&&Number(r.imdb_rating)!==rating){r.imdb_rating=rating;changed=true}
+    if(voteText&&votes(r.imdb_votes)!==votes(voteText)){r.imdb_votes=voteText;changed=true}
+    if(saved.imdb_id&&/^tt\d{5,12}$/.test(String(saved.imdb_id)))r.imdb_id=saved.imdb_id;
+    if(saved.rating_source)r.rating_source=saved.rating_source;
+    if(saved.data_checked_on)r.data_checked_on=saved.data_checked_on;
+    const attemptedAt=Number(saved.attemptedAt)||0;
+    if(attemptedAt>0&&Date.now()-attemptedAt<META_RETRY_TTL)META_ATTEMPTS.set(key,attemptedAt);
+    if(changed)refreshRecordMetaUI(r);
+    return changed;
+  }catch(e){return false}
+}
+function applyAgregarrRating(r,row){
+  if(!r||!row)return false;
+  const rating=validIMDbRating(row.rating),voteNumber=Number(row.votes);
+  const voteText=Number.isFinite(voteNumber)&&voteNumber>0?String(Math.round(voteNumber)):null;
+  let changed=false;
+  if(rating!==null&&Number(r.imdb_rating)!==rating){r.imdb_rating=rating;changed=true;}
+  if(voteText&&votes(r.imdb_votes)!==Number(voteText)){r.imdb_votes=voteText;changed=true;}
+  if(rating!==null||voteText){
+    r.rating_source='IMDb · official title.ratings dataset (Agregarr)';
+    r.data_checked_on=new Date().toISOString().slice(0,10);
+    cacheIMDbMetadata(r,Date.now());
+  }
+  if(changed){
+    refreshRecordMetaUI(r);
+    if(activeList.includes(r))scheduleMetadataResort();
+  }
+  return changed;
+}
+function readAgregarrCache(id){
+  try{
+    const raw=localStorage.getItem(AGREGARR_CACHE_PREFIX+id);if(!raw)return null;
+    const value=JSON.parse(raw),age=Date.now()-Number(value?.savedAt||0);
+    if(!value||age<0||age>AGREGARR_CACHE_TTL){localStorage.removeItem(AGREGARR_CACHE_PREFIX+id);return null;}
+    return {imdbId:id,rating:value.rating,votes:value.votes};
+  }catch(e){return null;}
+}
+function queueAgregarrRating(r,id){
+  if(!/^tt\d{5,12}$/.test(String(id||'')))return Promise.resolve(null);
+  const cached=readAgregarrCache(id);
+  if(cached){applyAgregarrRating(r,cached);return Promise.resolve(cached);}
+  return new Promise(resolve=>{
+    // A single IMDb ID may occur in more than one catalog; one request updates every copy.
+    let entry=AGREGARR_JOBS.get(id);
+    if(!entry){entry={targets:[],resolvers:[]};AGREGARR_JOBS.set(id,entry);AGREGARR_PENDING.set(id,entry);}
+    entry.targets.push(r);entry.resolvers.push(resolve);
+    if(AGREGARR_PENDING.size>=100)flushAgregarrRatings();
+    else if(!agregarrFlushTimer)agregarrFlushTimer=setTimeout(flushAgregarrRatings,700);
+  });
+}
+async function fetchAgregarrBatch(ids){
+  const params=new URLSearchParams();ids.forEach(id=>params.append('id',id));
+  const target=AGREGARR_RATINGS_URL+'?'+params.toString();
+  const isRows=value=>Array.isArray(value)?value:(Array.isArray(value?.ratings)?value.ratings:null);
+  // jget intentionally converts failures to null; try fallbacks independently so one failed
+  // route cannot abort the remaining providers or leave a queue unresolved.
+  let rows=null;
+  try{rows=isRows(await jget(target,8000))}catch(e){}
+  if(rows)return rows;
+  const relays=relayUrls(target);
+  for(const url of relays){
+    try{rows=isRows(await jget(url,9000));if(rows)return rows}catch(e){}
+  }
+  return null;
+}
+async function flushAgregarrRatings(){
+  if(agregarrFlushRunning)return;
+  agregarrFlushRunning=true;clearTimeout(agregarrFlushTimer);agregarrFlushTimer=0;
+  try{
+    while(AGREGARR_PENDING.size){
+      const batch=[...AGREGARR_PENDING.entries()].slice(0,100);
+      batch.forEach(([id])=>AGREGARR_PENDING.delete(id));
+      let rows=null;try{rows=await fetchAgregarrBatch(batch.map(([id])=>id))}catch(e){rows=null}
+      const byId=new Map((rows||[]).map(row=>[String(row?.imdbId||''),row]));
+      for(const [id,entry] of batch){
+        const row=byId.get(id)||null;
+        if(row){
+          try{localStorage.setItem(AGREGARR_CACHE_PREFIX+id,JSON.stringify({rating:validIMDbRating(row.rating),votes:Number(row.votes)||null,savedAt:Date.now()}))}catch(e){}
+          entry.targets.forEach(r=>applyAgregarrRating(r,row));
+        }
+        // Always release every waiter, even when the provider returns no row.
+        AGREGARR_JOBS.delete(id);
+        entry.resolvers.forEach(resolve=>{try{resolve(row)}catch(e){}});
+      }
+    }
+  }finally{
+    agregarrFlushRunning=false;
+    if(AGREGARR_PENDING.size&&!agregarrFlushTimer)agregarrFlushTimer=setTimeout(flushAgregarrRatings,100);
+  }
+}
+function scheduleMetadataResort(){
+  if(!['votes','rating'].includes(sortMode))return;
+  clearTimeout(metaRefreshTimer);
+  const settle=()=>{
+    // Wait for the metadata queue to drain, then reorder the live DOM once.
+    // No cards, images or poster requests are recreated during metadata updates.
+    if(metaRunning||META_PENDING.size||META_JOBS.size||AGREGARR_PENDING.size||agregarrFlushRunning){
+      metaRefreshTimer=setTimeout(settle,700);return;
+    }
+    activeList.sort(cmp);
+    const containers=view?.querySelectorAll?.('.grid,.rail-track')||[];
+    containers.forEach(container=>{
+      const cards=[...container.children].filter(node=>node.matches?.('.card'));
+      if(cards.length<2)return;
+      cards.sort((a,b)=>cmp(BYKEY.get(a.dataset.k)||{},BYKEY.get(b.dataset.k)||{}));
+      const fragment=document.createDocumentFragment();cards.forEach(card=>fragment.appendChild(card));
+      container.appendChild(fragment);
+    });
+    if(view)syncRailControls(view);
+  };
+  metaRefreshTimer=setTimeout(settle,1100);
+}
+async function hydrateIMDbMetadata(r){
+  if(!r)return r;
+  const key=KEY(r);restoreIMDbMetadata(r);
+  if(imdbMetaComplete(r))return r;
+  const attempted=META_ATTEMPTS.get(key)||0;
+  if(attempted&&Date.now()-attempted<META_RETRY_TTL)return r;
+  if(META_JOBS.has(key))return META_JOBS.get(key);
+  const job=(async()=>{
+    // The same verified IMDb identity path is used by Movies, Series, Netflix and Popularity.
+    const result=await fullCinemetaDetails(r).catch(()=>null);
+    const meta=result?.meta||{};
+    // Resolve the IMDb ID first, then get both the live rating and exact vote count
+    // from one shared IMDb-ratings provider for Movies, Series, Netflix and Popularity.
+    const imdbId=/^tt\d{5,12}$/.test(String(result?.id||''))?String(result.id):'';
+    if(imdbId){
+      r.imdb_id=imdbId;
+      const agregarr=await queueAgregarrRating(r,imdbId).catch(()=>null);
+      if(agregarr)applyAgregarrRating(r,agregarr);
+    }
+    const rating=validIMDbRating(meta.imdbRating);
+    const voteText=validIMDbVoteText(meta.imdbVotes);
+    let changed=false;
+    if(!validIMDbRating(r.imdb_rating)&&rating!==null){r.imdb_rating=rating;changed=true}
+    if(!validIMDbVoteText(r.imdb_votes)&&voteText){r.imdb_votes=voteText;changed=true}
+    const checkedAt=Date.now();META_ATTEMPTS.set(key,checkedAt);
+    if((rating!==null||voteText)&&!r.rating_source){
+      r.rating_source='IMDb · Cinemeta metadata';
+      r.data_checked_on=new Date(checkedAt).toISOString().slice(0,10);
+    }
+    // Cache successful values and failed attempts alike, but retry misses after 30 minutes.
+    cacheIMDbMetadata(r,checkedAt);
+    if(changed||rating!==null||voteText){
+      refreshRecordMetaUI(r);
+      if(activeList.includes(r))scheduleMetadataResort();
+    }
+    return r;
+  })().finally(()=>META_JOBS.delete(key));
+  META_JOBS.set(key,job);return job;
+}
+function pumpIMDbMetadata(){
+  while(metaRunning<6&&META_PENDING.size){
+    const [key,r]=META_PENDING.entries().next().value;META_PENDING.delete(key);
+    restoreIMDbMetadata(r);
+    const attempted=META_ATTEMPTS.get(key)||0;
+    if(imdbMetaComplete(r)||(attempted&&Date.now()-attempted<META_RETRY_TTL)||META_JOBS.has(key))continue;
+    metaRunning++;
+    hydrateIMDbMetadata(r).catch(()=>{}).finally(()=>{metaRunning--;pumpIMDbMetadata()});
+  }
+}
+function scheduleIMDbMetadata(r,urgent){
+  if(!r)return;
+  const key=KEY(r);restoreIMDbMetadata(r);
+  // A restored snapshot is reflected in the existing card before any network attempt.
+  refreshRecordMetaUI(r);
+  const attempted=META_ATTEMPTS.get(key)||0;
+  if(imdbMetaComplete(r)||(attempted&&Date.now()-attempted<META_RETRY_TTL)||META_JOBS.has(key))return;
+  if(META_PENDING.has(key)){
+    // Already queued: a card that just scrolled into view jumps to the front of the line.
+    if(urgent&&META_PENDING.keys().next().value!==key){const rest=[...META_PENDING].filter(([k])=>k!==key);META_PENDING.clear();META_PENDING.set(key,r);rest.forEach(([k,v])=>META_PENDING.set(k,v))}
+    return;
+  }
+  if(urgent&&META_PENDING.size){const rest=[...META_PENDING];META_PENDING.clear();META_PENDING.set(key,r);rest.forEach(([k,v])=>META_PENDING.set(k,v))}
+  else META_PENDING.set(key,r);
+  pumpIMDbMetadata();
+}
+function scheduleAllPopularityMeta(){
+  for(const r of POPULARITY_RECORDS)if(r.kind===popularityMedia)scheduleIMDbMetadata(r);
+}
+async function fullCinemetaDetails(r,seed){
+  const k=KEY(r);if(DETAIL_META_MEMO.has(k))return DETAIL_META_MEMO.get(k);if(DETAIL_META_JOBS.has(k))return DETAIL_META_JOBS.get(k);
+  const job=(async()=>{
+    const initial=seed||await cinemetaLookup(r);
+    let id=initial?.id||savedImdbId(k)||null;
+    if(!id)id=await resolveImdbId(r);
+    if(!id)return{meta:initial?.meta||{},id:null,source:initial?'Cinemeta catalog':'No verified metadata source'};
+    const type=r.kind==='movie'?'movie':'series';
+    const detail=await cinemetaMetaById(id,type);
+    const m=detail?.meta;
+    if(!m||typeof m!=='object')return{meta:initial?.meta||{},id,source:initial?'Cinemeta catalog':'IMDb ID only'};
+    const returnedTitle=String(m.name||m.title||'').trim();
+    const returnedType=String(m.type||type).toLowerCase();
+    const release=String(m.releaseInfo||m.released||m.year||'').match(/(?:19|20)\d{2}/);
+    const typeOK=r.kind==='movie'?(!returnedType||returnedType==='movie'):(!returnedType||['series','tvseries','tvminiseries'].includes(returnedType));
+    const yearOK=!release||Number(release[0])===Number(r.year);
+    if(!returnedTitle||!closeAny(returnedTitle,names(r))||!typeOK||!yearOK)return{meta:initial?.meta||{},id,source:initial?'Cinemeta catalog':'IMDb ID only'};
+    return{meta:{...(initial?.meta||{}),...m},id,source:'Cinemeta'};
+  })().then(v=>{if(v?.id)DETAIL_META_MEMO.set(k,v);return v}).finally(()=>DETAIL_META_JOBS.delete(k));
+  DETAIL_META_JOBS.set(k,job);return job;
+}
+async function loadSupplementalMetadata(r){
+  const panel=$('#synopsisExtra');if(!panel)return;
+  const key=KEY(r),kind=r.kind==='movie'?'فيلم':virtualGenres(r).includes('مسلسلات قصيرة')?'مسلسل قصير / محدود':'مسلسل';
+  const labels=[
+    ['تاريخ العرض الأول','تاريخ العرض الأول'],['نوع العمل','نوع العمل'],['المدة / متوسط مدة الحلقة','المدة / متوسط مدة الحلقة'],
+    ['عدد المواسم','عدد المواسم'],['حالة العرض','حالة العرض'],['المخرجون','المخرجون'],['أبرز الممثلين','أبرز الممثلين'],
+    ['بلد الإنتاج / المنشأ','بلد الإنتاج / المنشأ'],['اللغة الأصلية','اللغة الأصلية'],['الشبكة / منصة العرض','الشبكة / منصة العرض'],
+    ['وضع Netflix','وضع Netflix'],['معرّف IMDb','معرّف IMDb'],['مصدر التقييم والأصوات','مصدر التقييم والأصوات'],
+    ['تاريخ تدقيق التقييم','تاريخ تدقيق التقييم'],['تنبيه جودة البيانات','تنبيه جودة البيانات'],['مصادر التفاصيل','مصادر التفاصيل']
+  ];
+  panel.hidden=false;
+  // Reserve the same compact primary/secondary layout while data loads; the expanded state is preserved.
+  panel.innerHTML=extraMarkup(labels.map(([label])=>({label,value:'جارٍ التحميل…'})),r);
+  // Start the shared ratings/votes refresh in the background; don't hold the synopsis UI open for it.
+  hydrateIMDbMetadata(r).catch(()=>{});
+  const [cmResult,show]=await Promise.all([
+    fullCinemetaDetails(r).catch(()=>({meta:{},id:savedImdbId(key),source:'غير متاح'})),
+    r.kind==='series'?tvmazeShow(r).catch(()=>null):Promise.resolve(null)
+  ]);
+  const m=cmResult?.meta||{};
+  const discoveredRating=Number(m.imdbRating);
+  if((r.imdb_rating===null||r.imdb_rating===undefined||r.imdb_rating==='')&&Number.isFinite(discoveredRating)&&discoveredRating>0&&discoveredRating<=10)r.imdb_rating=discoveredRating;
+  const discoveredVotes=String(m.imdbVotes??'').trim();
+  if((!r.imdb_votes||r.imdb_votes==='—')&&discoveredVotes&&discoveredVotes!=='N/A'&&votes(discoveredVotes)>0)r.imdb_votes=discoveredVotes;
+  refreshRecordMetaUI(r);
+  let seasons=null,cast=[],crew=[];
+  if(show){[seasons,cast,crew]=await Promise.all([tvmazeSeasons(show),tvmazeCast(show),tvmazeCrew(show)]);}
+  if(!synopsisDialog.open||activeSynopsisKey!==key)return;
+  const directors=Array.isArray(crew)?crew.filter(x=>/director/i.test(String(x?.type||''))).map(x=>x.person?.name).filter(Boolean):[];
+  const tvCast=Array.isArray(cast)?cast.map(x=>x.person?.name).filter(Boolean):[];
+  const statusMap={Ended:'منتهٍ',Running:'مستمر','In Development':'قيد التطوير','To Be Determined':'لم يُحدد بعد','Canceled':'ملغي','番組終了':'منتهٍ'};
+  const showStatus=show?(statusMap[show.status]||show.status||''):firstValue(m.status,m.statusText);
+  const seasonCount=Array.isArray(seasons)?seasons.length:firstValue(m.numberOfSeasons,m.seasonsCount,m.seasonCount);
+  const runtime=r.kind==='movie'
+    ?formatRuntime(firstValue(m.runtime,m.duration,m.runtimeMinutes))
+    :formatRuntime(firstValue(show?.averageRuntime,show?.runtime,m.averageRuntime,m.runtime,m.episodeRuntime));
+  const director=firstValue(toPeople(directors),toPeople(m.director),toPeople(m.directors));
+  const actors=firstValue(toPeople(tvCast),toPeople(m.cast),toPeople(m.starring),toPeople(m.actors));
+  const country=firstValue(toPeople(m.country),show?.network?.country?.name,show?.webChannel?.country?.name,show?.webChannel?.country?.code,r.collectionKey==='popularity'?r.popOrigin:null);
+  const language=firstValue(toPeople(m.language||m.languages),show?.language);
+  const network=firstValue(toPeople(m.network||m.networks),show?.network?.name,show?.webChannel?.name);
+  const release=normalizeReleaseDate(firstValue(r.premiere_date,m.released,m.releaseInfo,show?.premiered),r.year);
+  const id=cmResult?.id||savedImdbId(key)||'';
+  const fields=[
+    {label:'تاريخ العرض الأول',value:release||META_UNAVAILABLE},
+    {label:'نوع العمل',value:kind},
+    {label:'المدة / متوسط مدة الحلقة',value:runtime||META_UNAVAILABLE},
+    {label:'عدد المواسم',value:r.kind==='movie'?'لا ينطبق على الأفلام':(seasonCount!==null&&seasonCount!==undefined&&seasonCount!==''?String(seasonCount):META_UNAVAILABLE)},
+    {label:'حالة العرض',value:r.kind==='movie'?'لا ينطبق على الأفلام':(showStatus||META_UNAVAILABLE)},
+    {label:'المخرجون',value:director||META_UNAVAILABLE},
+    {label:'أبرز الممثلين',value:actors||META_UNAVAILABLE},
+    {label:'بلد الإنتاج / المنشأ',value:country||META_UNAVAILABLE},
+    {label:'اللغة الأصلية',value:language||META_UNAVAILABLE},
+    {label:'الشبكة / منصة العرض',value:network||(r.netflix?'Netflix':META_UNAVAILABLE)},
+    {label:'وضع Netflix',value:r.netflix?netflixScope(r):'ليس ضمن قسم Netflix في هذا الأرشيف'},
+    {label:'معرّف IMDb',value:id||META_UNAVAILABLE},
+    {label:'مصدر التقييم والأصوات',value:r.rating_source||'IMDb — لقطة محفوظة في الأرشيف'},
+    {label:'تاريخ تدقيق التقييم',value:r.data_checked_on||'غير محدد في السجل الأصلي'},
+    {label:'تنبيه جودة البيانات',value:r.vote_status==='unusual_activity'?'نشاط تصويت غير معتاد؛ يُفضّل قراءة التقييم بحذر':'لا يوجد تنبيه مسجل'},
+    {label:'مصادر التفاصيل',value:[cmResult?.source==='Cinemeta'?'Cinemeta':cmResult?.id?'Cinemeta catalog / IMDb ID':'Cinemeta غير متاح',show?'TVmaze':'لا يوجد مصدر تلفزيوني إضافي'].join(' · ')}
+  ];
+  if(r.collectionKey==='popularity'){
+    fields.push(
+      {label:'نوع الحضور الجماهيري',value:COMMUNITY_CATEGORY_LABELS[r.popCategory]||'اختيار جماهيري'},
+      {label:'سياق النقاش والترشيح',value:r.popMetricContext||r.popMetricValue||META_UNAVAILABLE},
+      {label:'ملاحظة الترشيح',value:r.popNote||META_UNAVAILABLE},
+      {label:'المجتمع المرجعي',value:r.popSourceName||META_UNAVAILABLE}
+    );
+  }
+  panel.innerHTML=extraMarkup(fields,r);
+  if(r.collectionKey==='popularity'&&r.popNote){
+    const note=document.createElement('div');note.className='synopsis-community-note';note.textContent='سبب إدراج العمل: '+r.popNote;panel.appendChild(note);
+  }
+}
+
+/* ---- iTunes (JSONP, movies): reliable artwork for titles the index lacks, e.g. numeric titles ---- */
+function jsonp(url,ms=4500){
+  return new Promise(res=>{
+    const cb='_jp'+Math.random().toString(36).slice(2),s=document.createElement('script');
+    const done=v=>{clearTimeout(tm);delete window[cb];s.remove();res(v)};
+    const tm=setTimeout(()=>done(null),ms);
+    window[cb]=d=>done(d);s.onerror=()=>done(null);
+    s.src=url+(url.includes('?')?'&':'?')+'callback='+cb;document.head.appendChild(s);
+  });
+}
+async function itunesPoster(r){
+  if(r.kind!=='movie')return null;
+  const nm=names(r);
+  for(const n of nm.slice(0,2)){
+    const j=await first([
+      jsonp('https://itunes.apple.com/search?media=movie&entity=movie&limit=50&term='+encodeURIComponent(n+' '+r.year)),
+      jsonp('https://itunes.apple.com/search?media=movie&entity=movie&limit=50&term='+encodeURIComponent(n))
+    ].map(pr=>pr.then(v=>v&&v.results&&v.results.some(it=>{const y=new Date(it.releaseDate).getFullYear();return Math.abs(y-r.year)<=1&&closeAny(it.trackName,nm)})?v:null)));
+    for(const it of j?.results||[]){
+      const y=new Date(it.releaseDate).getFullYear(),art=it.artworkUrl100;
+      if(!art||!isFinite(y)||Math.abs(y-r.year)>1)continue;
+      const nameOk=closeAny(it.trackName,nm);
+      if(!nameOk)continue;
+      if(y!==r.year&&!nm.some(x=>norm(x)===norm(it.trackName)))continue;
+      return{u:art.replace('100x100bb','400x600bb'),f:art.replace('100x100bb','800x1200bb'),src:'iTunes'};
+    }
+  }
+  return null;
+}
+
+/* ---- Wikipedia lead image (CORS-enabled); verifies title + year from the intro text ---- */
+function wikiAccept(pg,r,nm){
+  const th=pg?.thumbnail;if(!th?.source)return null;
+  const base=String(pg.title).replace(/\s*\([^)]*\)\s*$/,'');
+  if(!closeAny(base,nm))return null;
+  const txt=String(pg.extract||'');
+  if(!txt.includes(String(r.year))&&!txt.includes(String(r.year-1)))return null;
+  if(!(r.kind==='movie'?/film|movie/i.test(txt):/series|show|anime|miniseries/i.test(txt)))return null;
+  if(th.width&&th.height&&th.height/th.width<1.15)return null;
+  return{u:th.source,f:th.source.replace(/\/\d+px-/,'/800px-'),src:'Wikipedia'};
+}
+async function wikiDirect(r){
+  const nm=names(r),cand=[];
+  for(const n of nm.slice(0,2)){
+    if(r.kind==='movie')cand.push(n+' ('+r.year+' film)',n+' (film)',n);
+    else cand.push(n+' (TV series)',n+' ('+r.year+' TV series)',n+' (American TV series)',n+' (British TV series)',n+' (miniseries)',n+' (anime)',n);
+  }
+  const url='https://en.wikipedia.org/w/api.php?action=query&redirects=1&titles='+encodeURIComponent(cand.join('|'))+'&prop=pageimages|extracts&piprop=thumbnail&pithumbsize=500&exintro=1&explaintext=1&exlimit=max&exchars=700&format=json&origin=*';
+  const j=await jget(url,4500);
+  const pages=Object.values(j?.query?.pages||{});
+  // follow the order of our candidate list so "(2019 film)" beats a bare title
+  const rank=pg=>{const i=cand.findIndex(c=>norm(c)===norm(pg.title));return i<0?99:i};
+  pages.sort((a,b)=>rank(a)-rank(b));
+  for(const pg of pages){const ok=wikiAccept(pg,r,nm);if(ok)return ok}
+  return null;
+}
+async function wikiPoster(r){
+  const nm=names(r),kind=r.kind==='movie'?'film':'television series';
+  try{const d=await wikiDirect(r);if(d)return d}catch(e){}
+  for(const n of nm.slice(0,2)){
+    const url='https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(n+' '+r.year+' '+kind)+'&gsrlimit=6&gsrnamespace=0&prop=pageimages|extracts&piprop=thumbnail&pithumbsize=500&exintro=1&explaintext=1&exlimit=6&exchars=700&format=json&origin=*';
+    const j=await jget(url,4500);
+    const pages=Object.values(j?.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
+    for(const pg of pages){const ok=wikiAccept(pg,r,nm);if(ok)return ok}
+  }
+  return null;
+}
+async function altPoster(r){return first([itunesPoster(r),wikiPoster(r)])}
+
+const jobs=new Map(),POSTER_OWNER=new Map();
+function probePoster(url,timeout=3500){
+  return new Promise(resolve=>{
+    if(!url||typeof Image==='undefined')return resolve(false);
+    const img=new Image();let done=false;
+    const finish=ok=>{if(done)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;if(!ok){try{img.removeAttribute('src')}catch(e){}}resolve(ok)};
+    const timer=setTimeout(()=>finish(false),timeout);
+    img.onload=()=>finish(img.naturalWidth>40&&img.naturalHeight>60);
+    img.onerror=()=>finish(false);
+    img.src=url;
+  });
+}
+// A candidate only counts once its image really loads; the first valid one wins.
+const validated=pr=>Promise.resolve(pr).then(async c=>(c&&c.u&&await probePoster(c.u))?c:null,()=>null);
+function fetchPoster(r){
+  const k=KEY(r);
+  if(jobs.has(k))return jobs.get(k);
+  // Explicitly supplied artwork always wins over a previous negative cache entry.
+  if(typeof r.poster_url==='string'&&/^https:\/\//i.test(r.poster_url)){
+    const pinned={u:r.poster_url,f:r.poster_url,id:null,src:'Supplied poster URL'};
+    remember(k,pinned);return Promise.resolve(pinned);
+  }
+  // Reuse successful results and avoid repeating failed network lookups for 3 minutes.
+  const saved=cached(k);
+  if(saved)return Promise.resolve(saved.u?saved:null);
+  const p=(async()=>{
+    // Hedged race: the best source starts at once, the others join after a short delay and only
+    // if nobody has won yet. The first image that really loads wins, so fallbacks cost no waiting.
+    const tiers=r.kind==='movie'?[
+      [0,()=>cinemetaPoster(r)],
+      [0,async()=>r.year<=2025?(await movieYear(r.year)).get(k):null],
+      [300,()=>imdbPoster(r)],
+      [300,()=>r.year<=2025?hfSearch(r):null],
+      [650,()=>itunesPoster(r)],
+      [1100,()=>wikiPoster(r)]
+    ]:[
+      [0,()=>cinemetaPoster(r)],
+      [300,()=>imdbPoster(r)],
+      [650,()=>tvmaze(r)],
+      [1100,()=>wikiPoster(r)]
+    ];
+    // A tier starts when its delay passes, or sooner if everything before it already came back empty.
+    let settled=false;
+    const started=[];
+    tiers.forEach(([d,fn],i)=>{
+      const before=started.slice();
+      const gate=(!d||!before.length)?Promise.resolve():Promise.race([sleep(d),Promise.all(before).then(()=>0)]);
+      started.push(validated(gate.then(()=>settled?null:fn())));
+    });
+    let res=await first(started);
+    settled=true;
+    // Safety net: one artwork URL can never belong to two different titles (guards against a wrong match slipping through).
+    if(res&&res.u){const t=norm(r.title),prev=POSTER_OWNER.get(res.u);if(prev&&prev!==t)res=null;else POSTER_OWNER.set(res.u,t)}
+    remember(k,res);return res;
+  })().finally(()=>jobs.delete(k));
+  jobs.set(k,p);return p;
+}
+
+/* ================= poster scheduling ================= */
+const MAXPAR=16,queue=new Map();let running=0;
+function dist(el){const t=el.getBoundingClientRect().top;return t<0?Math.abs(t)*1.35:Math.max(0,t-innerHeight*.65)}
+function pump(){
+  while(running<MAXPAR&&queue.size){
+    let bk=null,bd=Infinity;
+    for(const [k,el] of queue){const d=el.isConnected?dist(el):-1;if(d<bd){bd=d;bk=k}}
+    const el=queue.get(bk);queue.delete(bk);
+    if(!el||!el.isConnected)continue;
+    const r=BYKEY.get(bk);running++;
+    fetchPoster(r).then(res=>apply(el,res)).catch(()=>apply(el,null)).finally(()=>{running--;pump()});
+  }
+}
+function apply(el,res){
+  if(!el.isConnected)return;
+  el.dataset.d='1';
+  const img=el.querySelector('img');
+  const record=BYKEY.get(el.dataset.k);
+  if(res&&res.u){
+    img.onload=()=>img.classList.add('on');
+    img.onerror=null;
+    img.loading='eager';img.decoding='async';
+    if(img.getAttribute('src')!==res.u)img.src=res.u;
+    if(img.complete&&img.naturalWidth>40)img.classList.add('on');
+    img.alt='بوستر '+(BYKEY.get(el.dataset.k)?.title||'العمل');
+    if(/^tt\d{5,12}$/.test(String(res.id||'')))setCardImdbId(el,res.id);
+    if(record){
+      const badge=el.querySelector('.rt');
+      const rating=record.imdb_rating;
+      const hasRating=rating!==null&&rating!==undefined&&rating!==''&&Number.isFinite(Number(rating));
+      if(badge){
+        badge.classList.remove('na','g','m','l');
+        badge.classList.add(hasRating?(Number(rating)>=8?'g':Number(rating)>=6.5?'m':'l'):'na');
+        badge.textContent=hasRating?'★ '+Number(rating).toFixed(1):'—';
+      }
+      const voteNode=el.querySelector('.meta-votes');
+      if(voteNode){
+        const count=record.imdb_votes&&record.imdb_votes!=='—'?votes(record.imdb_votes):0;
+        voteNode.textContent=(count?fmtVotes(count):'—')+' صوت';
+      }
+    }
+  }else{el.dataset.miss='1';delete el.dataset.q}
+}
+const posterRootMargin=matchMedia('(max-width:680px)').matches?'600px 0px':'950px 0px';
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
+  for(const e of es){
+    const el=e.target,k=el.dataset.k;
+    if(e.isIntersecting){
+      const record=BYKEY.get(k);
+      if(record)scheduleIMDbMetadata(record,true);
+      if(el.dataset.d!=='1'&&!el.dataset.q){el.dataset.q='1';queue.set(k,el)}
+    }
+    else if(queue.has(k)){queue.delete(k);delete el.dataset.q}
+  }
+  pump();
+},{rootMargin:posterRootMargin}):null;
+
+/* ================= rendering ================= */
+const view=$('#view'),rail=$('#rail');
+function setCardImdbId(cardOrLink,id){
+  if(!/^tt\d{5,12}$/.test(String(id||'')))return;
+  const card=cardOrLink?.matches?.('.card')?cardOrLink:cardOrLink?.closest?.('.card')||cardOrLink?.querySelector?.('.card');
+  if(!card)return;
+  // Keep the verified IMDb ID as metadata only. Poster navigation stays on the site search URL.
+  card.dataset.imdbId=id;card.dataset.imdbResolved='1';
+}
+function showImdbNotice(message){
+  let n=document.getElementById('imdbNotice');
+  if(!n){n=document.createElement('div');n.id='imdbNotice';n.setAttribute('role','status');n.setAttribute('aria-live','polite');n.style.cssText='position:fixed;z-index:100;right:50%;bottom:22px;transform:translateX(50%);max-width:calc(100vw - 28px);padding:11px 15px;border:1px solid #6a3035;border-radius:10px;background:#191116;color:#fff;font:700 12px/1.6 Segoe UI,Tahoma,sans-serif;text-align:center;box-shadow:0 8px 25px #0008';document.body.appendChild(n)}
+  n.textContent=message;n.hidden=false;clearTimeout(showImdbNotice.timer);showImdbNotice.timer=setTimeout(()=>{n.hidden=true},3600);
+}
+const plotMemo=new Map();
+// v36 intentionally ignores all older synopsis caches: several older records were only title-similar, not identity-verified.
+const PLOT_CACHE_PREFIX='cinema-plot-ar-v36-identity-verified:';
+const plotJobs=new Map();
+const plotIdentityMemo=new Map(),wikidataIdentityMemo=new Map();
+function exactSynopsisTitle(candidate,list){
+  const clean=value=>norm(String(value||'').replace(/\s*\((?:19|20)\d{2}[^)]*\)\s*$/,'').replace(/[’‘]/g,"'"));
+  const title=clean(candidate);
+  return !!title&&list.some(value=>clean(value)===title);
+}
+function firstYear(value){const m=String(value||'').match(/(?:19|20)\d{2}/);return m?Number(m[0]):null}
+function splitTranslationText(text,maxChars=780){
+  const words=String(text||'').replace(/\s+/g,' ').trim().split(' ').filter(Boolean);
+  const chunks=[];let current='';
+  for(const word of words){const next=current?current+' '+word:word;if(next.length>maxChars&&current){chunks.push(current);current=word}else current=next}
+  if(current)chunks.push(current);return chunks;
+}
+async function translateChunkToArabic(text){
+  const params=new URLSearchParams({client:'gtx',sl:'auto',tl:'ar',dt:'t',q:text});
+  const translated=await jget('https://translate.googleapis.com/translate_a/single?'+params.toString(),7000);
+  if(!Array.isArray(translated?.[0]))return null;
+  const out=translated[0].map(part=>Array.isArray(part)?String(part[0]||''):'').join('').trim();
+  return out&&/[\u0600-\u06FF]/.test(out)?out:null;
+}
+async function translatePlotToArabic(text){
+  const value=String(text||'').replace(/\s+/g,' ').trim();if(!value)return null;
+  const chunks=splitTranslationText(value,780).slice(0,4);
+  const translated=await Promise.all(chunks.map(chunk=>translateChunkToArabic(chunk).catch(()=>null)));
+  const joined=translated.filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+  if(translated.some(x=>!x)||!joined||!/[\u0600-\u06FF]/.test(joined))return null;
+  return joined;
+}
+function cleanSummaryMarkup(html){
+  const box=document.createElement('div');box.innerHTML=String(html||'');
+  box.querySelectorAll('script,style,sup,.reference,.mw-editsection,.navbox,.vertical-navbox,table,.toc,.infobox,.reflist,.references,.hatnote,.shortdescription,figure,.thumb,.sidebar,.metadata').forEach(n=>n.remove());
+  return String(box.textContent||box.innerText||'').replace(/\[[0-9]+\]/g,' ').replace(/\s+/g,' ').trim();
+}
+function cleanPlotMarkup(html){
+  const box=document.createElement('div');box.innerHTML=String(html||'');
+  box.querySelectorAll('script,style,sup,.reference,.mw-editsection,.navbox,.vertical-navbox,table,.toc,.infobox,.reflist,.references,.hatnote,.shortdescription,figure,.thumb,.sidebar,.metadata,ul,ol,dl').forEach(n=>n.remove());
+  const paragraphs=[...box.querySelectorAll('p')].map(p=>String(p.textContent||'').replace(/\[[0-9]+\]/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean);
+  return (paragraphs.length?paragraphs.join(' '):String(box.textContent||box.innerText||'')).replace(/\s+/g,' ').trim();
+}
+// Remove production/music facts even when a provider accidentally puts them in its synopsis field.
+const NON_PLOT_SENTENCE=/\b(soundtrack|film score|original score|musical score|theme song|track listing|music supervisor|orchestral score|sound design)\b|\b(?:music|score) (?:for|in) the (?:film|movie|series)\b|\b(?:music|score|soundtrack) (?:was|is|has been) (?:composed|written|recorded|produced|released|performed|created|featured)\b|\b(?:composed|written|recorded|performed|produced) by [A-Z]\b|\b(album|soundtrack) (?:was|is|has been) released\b|\b(?:music|score) by [A-Z][\w-]+\b|\b(?:songs?) (?:were|are|was|is) (?:written|performed|recorded|released)\b/i;
+const EN_STORY_SIGNAL=/\b(follows?|cent(?:er|re)s? on|focuses? on|tells? the story|story of|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? to|seeks? to|investigates?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|after|when|while|as soon as|returns? to|escapes?|survives?|journey|mission|mystery|quest|family|alongside|in order to|set in)\b/i;
+const EN_SPOILER_CUES=/\b(eventually|ultimately|in the end|by the end|in the finale|series finale|final battle|final confrontation|it is revealed|is revealed to be|reveals that|turns out to be|it turns out|discovers that|finds out that|learns that|uncovers (?:a|the) secret|the truth about|the killer is|the murderer is|the identity of the|is actually|secretly working|secretly|dies|is killed|gets killed|is murdered|is betrayed|sacrifices himself|sacrifices herself|ends with|ending with|the twist is|plot twist|is responsible for|following the murder of|after killing|his true identity|her true identity)\b/i;
+const AR_SPOILER_CUES=/(في النهاية|في نهاية المطاف|في الختام|في الحلقة الأخيرة|في الموسم الأخير|المعركة الأخيرة|المواجهة الأخيرة|النهاية الصادمة|يكشف في النهاية|تكشف في النهاية|يتضح أن|يتبين أن|تكشف الحقيقة|يُكشف أن|يتم الكشف عن|ثم يكتشف|ثم تكتشف|يكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|تكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|يموت|تَموت|يُقتل|تُقتل|يُغتال|تُغتال|يخون|تخون|ينتهي الأمر|تنتهي القصة|في الحقيقة هو|في الحقيقة هي|يتضح لاحقًا|يتبين لاحقًا|لاحقًا يكتشف|لاحقاً يكتشف)/i;
+function removeNonPlotSentences(text){
+  const sentences=String(text||'').match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g)||[String(text||'')];
+  return sentences.map(s=>s.trim()).filter(s=>s&&!NON_PLOT_SENTENCE.test(s)).join(' ').replace(/\s+/g,' ').trim();
+}
+function premiseOnly(text,max=1900,cue=EN_SPOILER_CUES){
+  const value=String(text||'').replace(/\s+/g,' ').replace(/\[[0-9]+\]/g,'').trim();if(!value)return '';
+  const sentences=value.match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g)||[value];
+  const safe=[];let used=0;
+  for(const raw of sentences){
+    const sentence=raw.trim();if(!sentence)continue;
+    const hit=cue.exec(sentence);cue.lastIndex=0;
+    if(hit){const lead=sentence.slice(0,hit.index).replace(/[,:;–—-]+$/,'').trim();if(!safe.length&&lead.length>=75){safe.push(lead);used+=lead.length}break}
+    if(safe.length>=7||used>=max)break;
+    const remaining=max-used;
+    if(sentence.length>remaining){const part=sentence.slice(0,Math.max(0,remaining-1));const cut=part.lastIndexOf(' ');if(cut>Math.min(100,remaining*.58))safe.push(part.slice(0,cut).replace(/[,:;–—-]+$/,'')+'…');break}
+    safe.push(sentence);used+=sentence.length+1;if(safe.length>=7)break;
+  }
+  return safe.join(' ').replace(/\s+/g,' ').trim();
+}
+function looksLikeCastOrBiography(text){
+  const t=String(text||'').slice(0,600).toLowerCase();
+  return /\b(created by|developed by|written by|directed by|starring|featuring|cast includes|the cast includes|is an american actor|is a british actor|is an american filmmaker|based on the life of|biographical film about|is a television series created by|was composed by|soundtrack was|film score was)\b/.test(t);
+}
+function isNarrativePlot(text){
+  const t=String(text||'').trim(),words=t.split(/\s+/).filter(Boolean).length;
+  if(t.length<125||words<22||looksLikeCastOrBiography(t))return false;
+  if(NON_PLOT_SENTENCE.test(t)&&!EN_STORY_SIGNAL.test(t))return false;
+  return EN_STORY_SIGNAL.test(t);
+}
+/* A synopsis is allowed only after the exact title, premiere year and media type have been tied to one IMDb identity. */
+function exactCinemetaIdentity(meta,r,type){
+  if(!meta||!exactSynopsisTitle(meta.name||meta.title,names(r)))return false;
+  const y=firstYear(meta.releaseInfo||meta.released||meta.year);if(y!==Number(r.year))return false;
+  const mt=String(meta.type||'').toLowerCase();
+  return !mt||(r.kind==='movie'?mt==='movie':['series','tvseries','tvminiseries'].includes(mt));
+}
+function exactImdbSuggestion(item,r){
+  if(!item||!/^tt\d{5,12}$/.test(String(item.id||'')))return false;
+  if(!exactSynopsisTitle(item.l,names(r))||Number(item.y)!==Number(r.year))return false;
+  const q=String(item.qid||'').toLowerCase().replace(/[^a-z]/g,'');
+  if(!q)return false;
+  return r.kind==='movie'?['movie','feature','tvmovie'].includes(q):['tvseries','tvminiseries'].includes(q);
+}
+async function verifiedPlotIdentity(r){
+  const k=KEY(r);if(plotIdentityMemo.has(k))return plotIdentityMemo.get(k);
+  const job=(async()=>{
+    const type=r.kind==='movie'?'movie':'series';
+    const [cm,suggestions]=await Promise.all([
+      cinemetaLookup(r).catch(()=>null),
+      imdbMatches(r).catch(()=>[])
+    ]);
+    const strictSuggestions=(suggestions||[]).filter(item=>exactImdbSuggestion(item,r));
+    const ids=[...new Set([savedImdbId(k),cm?.id,...strictSuggestions.map(x=>x.id)].filter(id=>/^tt\d{5,12}$/.test(String(id||''))))];
+    const rejected=new Set();
+    for(const id of ids){
+      const record=await cinemetaMetaById(id,type).catch(()=>null);
+      if(!record)continue;
+      if(exactCinemetaIdentity(record.meta,r,type)){saveImdbId(k,id);return{id,meta:record.meta,metaUrl:record.url,verifiedBy:'Cinemeta'}};
+      rejected.add(id);
+    }
+    const usable=strictSuggestions.filter(item=>!rejected.has(item.id));
+    const unique=[...new Set(usable.map(item=>item.id))];
+    // Without matching provider metadata, only one exact IMDb search result is safe enough to try against Wikidata.
+    if(unique.length===1){saveImdbId(k,unique[0]);return{id:unique[0],meta:null,metaUrl:null,verifiedBy:'IMDb'}};
+    return null;
+  })().finally(()=>{});
+  plotIdentityMemo.set(k,job);
+  const result=await job;if(result)plotIdentityMemo.set(k,result);else plotIdentityMemo.delete(k);return result;
+}
+const cinemetaJobs=new Map();
+async function cinemetaMetaById(id,type='movie'){
+  if(!/^tt\d{5,12}$/.test(String(id||'')))return null;
+  const cacheKey=type+':'+id;if(cinemetaJobs.has(cacheKey))return cinemetaJobs.get(cacheKey);
+  const job=(async()=>{
+    const url=CINEMETA_BASE+'/meta/'+type+'/'+encodeURIComponent(id)+'.json';
+    const data=await jget(url,5200),meta=data?.meta;if(!meta||typeof meta!=='object')return null;
+    const returnedId=String(meta.id||meta.imdb_id||meta.imdbId||'');
+    if(returnedId&&/^tt\d{5,12}$/.test(returnedId)&&returnedId!==id)return null;
+    return{meta,url,id};
+  })().finally(()=>cinemetaJobs.delete(cacheKey));
+  cinemetaJobs.set(cacheKey,job);return job;
+}
+async function cinemetaSynopsis(r,identity){
+  if(!identity?.id)return null;
+  const type=r.kind==='movie'?'movie':'series';
+  const record=identity.meta?{meta:identity.meta,url:identity.metaUrl}:await cinemetaMetaById(identity.id,type);
+  if(!record||!exactCinemetaIdentity(record.meta,r,type))return null;
+  let text=removeNonPlotSentences(cleanSummaryMarkup(record.meta.description||''));
+  text=premiseOnly(text,1900,EN_SPOILER_CUES);
+  if(!isNarrativePlot(text))return null;
+  return{text,url:record.url||(CINEMETA_BASE+'/meta/'+type+'/'+identity.id+'.json'),source:'Cinemeta'};
+}
+function wikiCleanTitle(title){return String(title||'').replace(/\s*\([^()]*\)\s*$/,'').replace(/\s+/g,' ').trim()}
+function wikiArticleUrl(title){return 'https://en.wikipedia.org/wiki/'+encodeURIComponent(String(title||'').replace(/ /g,'_'))}
+function claimValues(entity,property){return (entity?.claims?.[property]||[]).map(claim=>claim?.mainsnak?.datavalue?.value).filter(v=>v!==undefined&&v!==null)}
+async function wikidataMatchesIMDb(qid,imdbId,r){
+  if(!/^Q\d+$/.test(String(qid||'')))return false;
+  const key=String(qid);let entity=wikidataIdentityMemo.get(key);
+  if(!entity){
+    const params=new URLSearchParams({action:'wbgetentities',format:'json',formatversion:'2',origin:'*',ids:key,props:'claims'});
+    const data=await jget('https://www.wikidata.org/w/api.php?'+params.toString(),6500);
+    entity=data?.entities?.[key]||null;if(entity)wikidataIdentityMemo.set(key,entity);
+  }
+  // The exact IMDb title ID is the cross-reference; release dates in Wikidata can be territorial.
+  return !!entity&&claimValues(entity,'P345').some(value=>String(value)===String(imdbId));
+}
+async function wikipediaSynopsis(r,identity){
+  if(!identity?.id)return null;
+  const typeTerm=r.kind==='movie'?'film':'television series';
+  for(const name of names(r).slice(0,2)){
+    const searchParams=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',list:'search',srnamespace:'0',srlimit:'8',srsearch:'"'+name+'" '+r.year+' '+typeTerm});
+    const search=await jget('https://en.wikipedia.org/w/api.php?'+searchParams.toString(),6500);
+    const hits=(search?.query?.search||[]).filter(hit=>exactSynopsisTitle(wikiCleanTitle(hit.title),names(r)));
+    for(const hit of hits.slice(0,4)){
+      const title=String(hit.title||'');
+      const pageParams=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',prop:'pageprops',ppprop:'wikibase_item',titles:title});
+      const pageData=await jget('https://en.wikipedia.org/w/api.php?'+pageParams.toString(),6000);
+      const pages=pageData?.query?.pages||[],page=Array.isArray(pages)?pages[0]:Object.values(pages)[0];
+      if(!page||page.missing!==undefined||!exactSynopsisTitle(wikiCleanTitle(page.title),names(r)))continue;
+      const qid=page.pageprops?.wikibase_item;
+      // The article must point to the exact IMDb title ID, not merely share a similar title.
+      if(!await wikidataMatchesIMDb(qid,identity.id,r))continue;
+      const secParams=new URLSearchParams({action:'parse',format:'json',formatversion:'2',origin:'*',page:String(page.title||title),prop:'sections'});
+      const sections=await jget('https://en.wikipedia.org/w/api.php?'+secParams.toString(),6000);
+      const plotSection=(sections?.parse?.sections||[]).find(section=>/^(plot|plot summary|premise|synopsis|story)$/i.test(String(section?.line||'').trim()));
+      // Never substitute an article introduction, soundtrack, review, or production section for a plot section.
+      if(!plotSection)continue;
+      const plotParams=new URLSearchParams({action:'parse',format:'json',formatversion:'2',origin:'*',page:String(page.title||title),section:String(plotSection.index),prop:'text'});
+      const detail=await jget('https://en.wikipedia.org/w/api.php?'+plotParams.toString(),6500);
+      let text=removeNonPlotSentences(cleanPlotMarkup(detail?.parse?.text||''));
+      text=premiseOnly(text,1900,EN_SPOILER_CUES);
+      if(!isNarrativePlot(text))continue;
+      return{text,url:wikiArticleUrl(page.title||title),source:'Wikipedia'};
+    }
+  }
+  return null;
+}
+function plotCandidateScore(text,source){
+  const n=String(text||'').length,count=(String(text||'').match(/[.!?؟]+/g)||[]).length;
+  const sourceBonus=source==='Wikipedia'?210:source==='Cinemeta'?150:110;
+  return sourceBonus+Math.min(n,1800)+Math.min(count,7)*65+(EN_STORY_SIGNAL.test(String(text||''))?100:0);
+}
+function fetchPlot(r){
+  const k=KEY(r);if(plotMemo.has(k))return Promise.resolve(plotMemo.get(k));if(plotJobs.has(k))return plotJobs.get(k);
+  const job=(async()=>{
+    try{
+      const raw=localStorage.getItem(PLOT_CACHE_PREFIX+k);
+      if(raw){const v=JSON.parse(raw);const cacheMatches=v?.verified===true&&/^tt\d{5,12}$/.test(String(v.workId||''))&&['Wikipedia','Cinemeta','TVmaze'].includes(v.source)&&v.workTitle===norm(r.title)&&Number(v.workYear)===Number(r.year)&&v.workKind===r.kind&&v.text&&/[\u0600-\u06FF]/.test(v.text);if(cacheMatches&&Date.now()-v.t<30*864e5){plotMemo.set(k,v);return v}}
+    }catch(e){}
+    const identity=await verifiedPlotIdentity(r);if(!identity?.id)return null;
+    const providers=[()=>cinemetaSynopsis(r,identity),()=>wikipediaSynopsis(r,identity)];
+    if(r.kind==='series')providers.push(async()=>{
+      const show=await tvmazeShow(r);
+      if(!show||!exactSynopsisTitle(show.name,names(r))||firstYear(show.premiered)!==Number(r.year))return null;
+      let text=removeNonPlotSentences(cleanSummaryMarkup(show.summary||''));
+      text=premiseOnly(text,1900,EN_SPOILER_CUES);
+      return isNarrativePlot(text)?{text,url:show.url||('https://www.tvmaze.com/shows/'+show.id),source:'TVmaze'}:null;
+    });
+    const records=(await Promise.all(providers.map(fn=>fn().catch(()=>null)))).filter(x=>x?.text);
+    const candidates=records.map(record=>{
+      const english=premiseOnly(removeNonPlotSentences(record.text),1900,EN_SPOILER_CUES);
+      if(!isNarrativePlot(english))return null;
+      return{...record,english,score:plotCandidateScore(english,record.source)};
+    }).filter(Boolean).sort((a,b)=>b.score-a.score);
+    for(const candidate of candidates){
+      const translated=await translatePlotToArabic(candidate.english);if(!translated)continue;
+      const safeArabic=premiseOnly(translated,2450,AR_SPOILER_CUES);
+      if(safeArabic.length<90)continue;
+      const result={text:safeArabic,sourceUrl:candidate.url,source:candidate.source,t:Date.now(),spoilerFree:true,quality:'identity-verified-editorial',verified:true,workTitle:norm(r.title),workYear:Number(r.year),workKind:r.kind,workId:identity.id};
+      plotMemo.set(k,result);try{localStorage.setItem(PLOT_CACHE_PREFIX+k,JSON.stringify(result))}catch(e){}return result;
+    }
+    return null;
+  })().finally(()=>plotJobs.delete(k));
+  plotJobs.set(k,job);return job;
+}
+const synopsisDialog=$('#synopsisDialog');
+function renderSynopsisCopy(node,value){
+  const text=String(value||'').replace(/\s+/g,' ').trim();
+  node.replaceChildren();
+  if(!text)return;
+  const sentences=text.match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g)||[text];
+  for(let i=0;i<sentences.length;i+=2){
+    const p=document.createElement('p');
+    p.textContent=sentences.slice(i,i+2).join(' ').trim();
+    node.appendChild(p);
+  }
+}
+const genreList=r=>String(r.genres||'').split(/\s*[،,]\s*/).filter(Boolean);
+function similarOf(r){
+  const mine=new Set(genreList(r));
+  if(!mine.size)return [];
+  const need=Math.min(3,mine.size);
+  const basePool=r.netflix?(r.kind==='movie'?NETFLIX_MOVIES:NETFLIX_SERIES):(r.kind==='movie'?MOVIES:SERIES);
+  const pool=r.collectionKey==='popularity'
+    ?[...POPULARITY_RECORDS.filter(x=>x.kind===r.kind),...ALL.filter(x=>x.kind===r.kind)]
+    :basePool;
+  const seenTitles=new Set();
+  return pool.filter(x=>{
+    if(x.kind!==r.kind||KEY(x)===KEY(r))return false;
+    const titleKey=norm(x.title);if(!titleKey||seenTitles.has(titleKey))return false;seenTitles.add(titleKey);return true;
+  }).map(x=>{
+    const g=genreList(x),shared=g.filter(v=>mine.has(v)).length,union=new Set([...mine,...g]).size;
+    return{x,shared,score:shared/union*10+(Math.abs(x.year-r.year)<=1?1:0)+Math.min(votes(x.imdb_votes)/2e6,1)+(+x.imdb_rating||0)/10};
+  }).filter(o=>o.shared>=need&&o.score>=3.5).sort((a,b)=>b.score-a.score).slice(0,6).map(o=>o.x);
+}
+function renderSimilar(r){
+  const box=$('#synopsisSimilar'),list=$('#simList'),items=similarOf(r);
+  list.replaceChildren();box.hidden=!items.length;
+  for(const x of items){
+    const k=KEY(x),b=document.createElement('button');
+    b.type='button';b.className='sim';b.dataset.simKey=k;b.setAttribute('aria-label','عرض تفاصيل '+x.title);
+    const ini=(String(x.title).match(/[A-Za-z0-9]/)||['▶'])[0].toUpperCase();
+    b.innerHTML=`<span class="sim-poster"><b>${ini}</b><img alt="" width="92" height="138" loading="lazy" decoding="async"></span><span class="sim-t" dir="auto" translate="no">${esc(x.title)}</span><span class="sim-r">${x.imdb_rating===null||x.imdb_rating===undefined?'—':'★&nbsp;'+(+x.imdb_rating).toFixed(1)} · ${x.year}</span>`;
+    const img=b.querySelector('img');
+    img.addEventListener('load',()=>img.classList.add('on'));
+    const c=cached(k);
+    if(c?.u)img.src=c.u;else fetchPoster(x).then(res=>{if(res?.u&&img.isConnected)img.src=res.u}).catch(()=>{});
+    list.appendChild(b);
+  }
+}
+function openSynopsisKey(k,triggerButton=null){
+  if(!BYKEY.has(k))return;
+  const live=view.querySelector(`.card[data-k="${k}"]`);
+  openSynopsis(live||{dataset:{k},querySelector:()=>null},triggerButton);
+  synopsisDialog.scrollTop=0;
+}
+let activeSynopsisButton=null,activeSynopsisKey=null;
+function closeSynopsis(){
+  if(synopsisDialog?.open)synopsisDialog.close();
+}
+async function openSynopsis(card,button){
+  const r=card&&BYKEY.get(card.dataset.k);if(!r||!synopsisDialog)return;
+  synopsisExtraExpanded=false;
+  synopsisDialog.scrollTop=0;
+  if(button)activeSynopsisButton=button;activeSynopsisKey=card.dataset.k;
+  const title=$('#synopsisTitle'),meta=$('#synopsisMeta'),genresNode=$('#synopsisGenres');
+  const textNode=$('#synopsisText'),poster=$('#synopsisPoster'),posterWrap=$('#synopsisPosterWrap');
+  const posterFallback=$('#synopsisPosterFallback');
+  const source=$('#synopsisSource');
+  const watchLink=$('#synopsisWatch');
+  title.textContent=r.title;
+  posterWrap.href=egydeadSearchUrl(r);
+  posterWrap.setAttribute('aria-label','فتح صفحة '+r.title+' في الموقع في تبويب جديد');
+  meta.innerHTML=synopsisMetaMarkup(r);
+  genresNode.innerHTML=(r.genres||'').split(/[،,]/).map(x=>x.trim()).filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('');
+  const communitySource=$('#synopsisCommunitySource');
+  if(communitySource){communitySource.hidden=true;communitySource.removeAttribute('href');}
+  const cardImage=card.querySelector('.poster img');
+  // HTMLImageElement.src falls back to the document URL when the src attribute is absent;
+  // use the actual attribute/cache only so the dialog never tries to display the page as a poster.
+  const imageUrl=cardImage?.currentSrc||cardImage?.getAttribute('src')||cached(activeSynopsisKey)?.u||'';
+  posterWrap.hidden=false;
+  const showPosterFallback=()=>{
+    poster.hidden=true;posterFallback.hidden=false;
+    const initial=(String(r.title).match(/[A-Za-z0-9؀-ۿ]/)||['▶'])[0].toUpperCase();
+    $('#synopsisPosterInitial').textContent=initial;$('#synopsisPosterFallbackTitle').textContent=r.title;
+  };
+  poster.onerror=null;
+  if(imageUrl){
+    poster.hidden=false;poster.alt='بوستر '+r.title;posterFallback.hidden=true;
+    const requestedSrc=new URL(imageUrl,location.href).href;
+    poster.src=imageUrl;
+    poster.onerror=()=>{if(poster.src===requestedSrc)showPosterFallback()};
+  }else{
+    poster.removeAttribute('src');poster.alt='';showPosterFallback();
+    fetchPoster(r).then(res=>{if(res?.u&&synopsisDialog.open&&activeSynopsisKey===KEY(r)){poster.hidden=false;posterFallback.hidden=true;poster.alt='بوستر '+r.title;poster.src=res.u}}).catch(()=>{});
+  }
+  textNode.classList.add('loading');textNode.innerHTML='<span class="synopsis-spinner" aria-hidden="true"></span><span>جارٍ التحقق من هوية العمل ومطابقة ملخص القصة…</span>';
+  source.hidden=true;source.removeAttribute('href');
+  if(communitySource){
+    communitySource.hidden=true;communitySource.removeAttribute('href');
+    if(r.collectionKey==='popularity'&&r.popSourceUrl){
+      communitySource.href=r.popSourceUrl;
+      communitySource.textContent='نقاش الجمهور · '+(r.popSourceName||'المصدر')+' ↗';
+      communitySource.hidden=false;
+    }
+  }
+  renderSimilar(r);
+  const knownId=savedImdbId(KEY(r));
+  if(watchLink){
+    watchLink.href=r.imdb_url||(knownId?directImdbUrl(knownId):imdbFindUrl(r));
+    watchLink.textContent=r.imdb_url?'الموسم الأول على IMDb ↗':knownId?'صفحة IMDb ↗':'بحث IMDb ↗';
+    watchLink.setAttribute('aria-label',knownId?'فتح صفحة IMDb لـ '+r.title:'البحث عن '+r.title+' في IMDb');
+    watchLink.hidden=false;
+  }
+  if(!knownId&&!r.imdb_url)resolveImdbId(r).then(id=>{
+    if(id&&activeSynopsisKey===KEY(r)&&watchLink){
+      watchLink.href=directImdbUrl(id);
+      watchLink.textContent='صفحة IMDb ↗';
+      watchLink.setAttribute('aria-label','فتح صفحة IMDb لـ '+r.title);
+    }
+  }).catch(()=>{});
+  const extraPanel=$('#synopsisExtra');
+  extraPanel.hidden=false;
+  const loadingFields=['تاريخ العرض الأول','نوع العمل','المدة / متوسط مدة الحلقة','عدد المواسم','حالة العرض','المخرجون','أبرز الممثلين','بلد الإنتاج / المنشأ','اللغة الأصلية','الشبكة / منصة العرض','وضع Netflix','معرّف IMDb','مصدر التقييم والأصوات','تاريخ تدقيق التقييم','تنبيه جودة البيانات','مصادر التفاصيل'].map(label=>({label,value:'جارٍ التحميل…'}));
+  extraPanel.innerHTML=extraMarkup(loadingFields,r);
+  loadSupplementalMetadata(r).catch(()=>{});
+  if(button){button.setAttribute('aria-expanded','true');button.setAttribute('aria-label','إغلاق القصة '+r.title)}
+  if(!synopsisDialog.open){synopsisDialog.showModal();document.body.classList.add('synopsis-lock')}
+  $('#synopsisClose')?.focus({preventScroll:true});
+  try{
+    const result=await fetchPlot(r);
+    if(!synopsisDialog.open||activeSynopsisKey!==KEY(r))return;
+    textNode.classList.remove('loading');
+    if(result?.text)renderSynopsisCopy(textNode,result.text);
+    else textNode.textContent=r.kind==='movie'
+      ?'لم نعثر على ملخص قصصي موثوق ومطابق لهذا الفيلم حاليًا. لم نضف تفاصيل من عندنا حتى لا نعرض قصة عمل مختلف.'
+      :'لم نعثر على ملخص قصصي موثوق وكافٍ لهذا المسلسل حاليًا. لم نضف أحداثًا غير مؤكدة.';
+    if(result?.sourceUrl){
+      source.href=result.sourceUrl;
+      const sourceNames={Cinemeta:'Cinemeta',TVmaze:'TVmaze',Wikipedia:'Wikipedia'};
+      source.textContent='مصدر قصة مطابق للعمل: '+(sourceNames[result.source]||'المصدر')+' ↗';
+      source.hidden=false;
+    }
+  }catch(e){
+    if(!synopsisDialog.open||activeSynopsisKey!==KEY(r))return;
+    textNode.classList.remove('loading');textNode.textContent='تعذّر تحميل ملخص القصة الآن. تحقّق من اتصال الإنترنت ثم حاول مرة أخرى.';
+  }
+}
+synopsisDialog?.addEventListener('close',()=>{
+  document.body.classList.remove('synopsis-lock');
+  if(activeSynopsisButton?.isConnected){activeSynopsisButton.setAttribute('aria-expanded','false');activeSynopsisButton.setAttribute('aria-label','عرض قصة '+(BYKEY.get(activeSynopsisButton.dataset.details)?.title||'العمل'));activeSynopsisButton.focus({preventScroll:true})}
+  activeSynopsisButton=null;activeSynopsisKey=null;
+});
+synopsisDialog?.addEventListener('click',e=>{
+  const similar=e.target.closest('[data-sim-key]');
+  if(similar){e.preventDefault();e.stopPropagation();openSynopsisKey(similar.dataset.simKey);return;}
+  if(e.target===synopsisDialog)closeSynopsis();
+});
+$('#synopsisClose')?.addEventListener('click',closeSynopsis);
+$('#synopsisExtra')?.addEventListener('click',e=>{
+  const button=e.target.closest('[data-extra-toggle]');if(!button)return;
+  synopsisExtraExpanded=!synopsisExtraExpanded;
+  const secondary=$('#synopsisSecondary');
+  if(!secondary){synopsisExtraExpanded=false;return}
+  secondary.hidden=!synopsisExtraExpanded;
+  button.setAttribute('aria-expanded',String(synopsisExtraExpanded));
+  button.innerHTML=`<span>${synopsisExtraExpanded?'عرض أقل':'مزيد من المعلومات'}</span><b aria-hidden="true">${synopsisExtraExpanded?'⌃':'⌄'}</b>`;
+});
+// Synopsis opens only inside the dedicated dialog after the user presses the compact button.
+function card(r,rank,i,prioritize=false){
+  const k=KEY(r),c=cached(k),u=c&&c.u;
+  // Static record IDs are validated against title, type and premiere year before becoming direct links.
+  const href=egydeadSearchUrl(r);
+  const popularityRecord=r.collectionKey==='popularity';
+  const ratingKnown=r.imdb_rating!==null&&r.imdb_rating!==undefined&&r.imdb_rating!==''&&Number.isFinite(Number(r.imdb_rating));
+  const rt=ratingKnown?Number(r.imdb_rating):null,cls=ratingKnown?(rt>=8?'g':rt>=6.5?'m':'l'):'na';
+  const votesKnown=!!r.imdb_votes&&r.imdb_votes!=='—'&&votes(r.imdb_votes)>0;
+  const nv=votesKnown?fmtVotes(votes(r.imdb_votes)):'—',saved=favorites.has(k),isW=watched.has(k);
+  const ini=(String(r.title).match(/[A-Za-z0-9]/)||['▶'])[0].toUpperCase();
+  const displayYear=monthYear(r);
+  const rankMarkup=r.popUnranked?'':`<span class="rk">${String(rank).padStart(2,'0')}</span>`;
+  // Community cards intentionally use the exact same poster-first card layout as the
+  // regular Movies / Series archive. Community evidence stays inside the details dialog.
+  const metricMarkup='';
+  return `<article class="card${popularityRecord?' popularity-card':''}${isW?' is-watched':''}" data-k="${k}" ${u?'data-d="1"':''}>
+<a class="card-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="فتح بحث ${esc(r.title)} في الموقع في تبويب جديد">
+<div class="poster"><div class="ph" aria-hidden="true"><b>${ini}</b><span>${esc(r.title)}</span></div><img alt="بوستر ${esc(r.title)}" width="342" height="513" loading="${prioritize&&i<6?'eager':'lazy'}" decoding="async" ${prioritize&&i<2?'fetchpriority="high"':''} ${u?`src="${esc(c.u)}"`:''}>
+<span class="rt ${cls}">${ratingKnown?'★&nbsp;'+rt.toFixed(1):'—'}</span>${rankMarkup}</div></a>
+<div class="cap"><h4 dir="auto" translate="no">${esc(r.title)}</h4><div class="meta-row"><span class="meta-kind">${r.kind==='movie'?'فيلم':'مسلسل'} · ${displayYear}</span><span class="meta-votes${votesKnown?'':' na-votes'}" title="عدد أصوات IMDb">${nv}&nbsp;صوت</span></div>${r.genres?`<p class="gn" title="${esc(r.genres)}">${esc(String(r.genres).replace(/\s*،\s*/g,' · '))}</p>`:''}${metricMarkup}</div>
+<div class="acts"><button class="details-toggle" type="button" data-details="${k}" aria-label="${esc('عرض قصة '+r.title)}" aria-expanded="false" aria-controls="synopsisDialog">القصة</button>
+<button class="fav-toggle ${saved?'saved':''}" type="button" data-fav="${k}" aria-label="${saved?'إزالة من':'إضافة إلى'} المفضلة: ${esc(r.title)}" aria-pressed="${saved}">${saved?'♥':'♡'}</button>
+<button class="fav-toggle watch-toggle ${isW?'saved':''}" type="button" data-watch="${k}" aria-label="${isW?'إزالة من':'تمييز كـ'} المشاهَد: ${esc(r.title)}" aria-pressed="${isW}" title="شاهدته">${isW?'✓':'○'}</button></div>
+</article>`;
+}
+const WATCH_KEY='cinema-archive-watched-v1';
+function readWatched(){try{const a=JSON.parse(localStorage.getItem(WATCH_KEY)||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[])}catch(e){return new Set()}}
+const HIDEW_KEY='cinema-archive-hide-watched-v1';
+const ONLYW_KEY='cinema-archive-only-watched-v1';
+let onlyWatched=(()=>{try{return localStorage.getItem(ONLYW_KEY)==='1'}catch(e){return false}})();
+let watched=readWatched(),hideWatched=(()=>{try{return localStorage.getItem(HIDEW_KEY)==='1'}catch(e){return false}})(),nfOnly=false;
+function toggleWatched(k,button){
+  if(!BYKEY.has(k))return;
+  if(watched.has(k))watched.delete(k);else watched.add(k);
+  const on=watched.has(k);
+  try{localStorage.setItem(WATCH_KEY,JSON.stringify([...watched]))}catch(e){}
+  syncExtraFilters();
+  [...view.querySelectorAll('[data-watch]')].filter(b=>b.dataset.watch===k).forEach(b=>{
+    b.classList.toggle('saved',on);b.textContent=on?'✓':'○';b.setAttribute('aria-pressed',String(on));
+    b.setAttribute('aria-label',`${on?'إزالة من':'تمييز كـ'} المشاهَد: ${BYKEY.get(k)?.title||'العمل'}`);
+    b.closest('.card')?.classList.toggle('is-watched',on);
+  });
+  // Instant, render-free: just drop the card in the same frame (no re-layout, no poster reload).
+  if((hideWatched&&on)||(onlyWatched&&!on))view.querySelectorAll('.card[data-k]').forEach(c=>{if(c.dataset.k===k)c.remove()});
+}
+const NFT=(()=>{let s=null;return r=>{if(!s)s=new Set([...NETFLIX_SERIES,...NETFLIX_MOVIES].map(x=>x.kind+'|'+norm(x.title)));return s.has(r.kind+'|'+norm(r.title))}})();
+function toggleFavorite(k,button){
+  if(!BYKEY.has(k))return;
+  if(favorites.has(k))favorites.delete(k);else favorites.add(k);
+  const saved=favorites.has(k);
+  try{localStorage.setItem(FAV_KEY,JSON.stringify([...favorites]))}catch(e){}
+  // Outside the favorites view, update only the clicked heart; keep the shelf and scroll position untouched.
+  if(!favMode){
+    const buttons=[...view.querySelectorAll('[data-fav]')].filter(b=>b.dataset.fav===k);
+    (buttons.length?buttons:[button].filter(Boolean)).forEach(b=>{
+      b.classList.toggle('saved',saved);
+      b.textContent=saved?'♥':'♡';
+      b.setAttribute('aria-pressed',String(saved));
+      b.setAttribute('aria-label',`${saved?'إزالة من':'إضافة إلى'} المفضلة: ${BYKEY.get(k)?.title||'العمل'}`);
+    });
+    updateFavoriteUi();
+    return;
+  }
+  // In favorites view the row itself must be refreshed so a removed item disappears.
+  render();
+}
+const secOf=r=>r.collectionKey==='popularity'?'popularity-'+r.kind:r.netflix?'netflix-'+r.kind:r.kind;
+const curSection=()=>media==='popularity'?'popularity-'+(popularityMedia==='series'?'series':'movie'):(media==='series'||media==='movie'||media==='netflix-series'||media==='netflix-movie'?media:'series');
+const SEC_LABEL={series:'المسلسلات',movie:'الأفلام','netflix-series':'مسلسلات Netflix','netflix-movie':'أفلام Netflix','popularity-series':'مسلسلات الشعبية','popularity-movie':'أفلام الشعبية'};
+const watchedKeys=()=>{const c=curSection();return [...watched].filter(k=>{const r=BYKEY.get(k);return r&&secOf(r)===c})};
+function syncExtraFilters(){
+  if(onlyWatched&&hideWatched)hideWatched=false;
+  const n=$('#nfOnly'),h=$('#hideWatched');
+  if(n){n.hidden=!(media==='series'||media==='movie');n.classList.toggle('on',nfOnly);n.setAttribute('aria-pressed',String(nfOnly));}
+  const wn=watchedKeys().length,cw=$('#clearWatched');if(cw&&!cw.dataset.armed){cw.hidden=!wn;cw.textContent='✕ إلغاء مشاهدات '+SEC_LABEL[curSection()];}
+  const wc=$('#watchedCount');if(wc)wc.textContent=String(wn);
+  const wc2=$('#watchedCount2');if(wc2)wc2.textContent=String(wn);
+  const ow=$('#onlyWatched');if(ow){ow.classList.toggle('on',onlyWatched);ow.setAttribute('aria-pressed',String(onlyWatched));}
+  if(h){h.classList.toggle('on',hideWatched);h.setAttribute('aria-pressed',String(hideWatched));}
+}
+function updateFavoriteUi(){
+  const b=$('#favoritesToggle');if(!b)return;
+  const count=b.querySelector('#favCount');
+  if(count)count.textContent=String(favorites.size);
+  b.classList.toggle('on',favMode);
+  b.setAttribute('aria-pressed',String(favMode));
+}
+function rowMarkup(title,items,subtitle=''){
+  if(!items.length)return '';
+  const id='row-'+Math.random().toString(36).slice(2,9);
+  // In RTL layout the rightmost control moves back to the right; the left control advances left.
+  return `<section class="rail-section"><div class="rail-head"><div><h3>${esc(title)}</h3>${subtitle?`<p>${esc(subtitle)}</p>`:''}</div><div class="rail-controls"><button type="button" data-scroll="1" data-track="${id}" aria-label="تمرير لليمين">›</button><button type="button" data-scroll="-1" data-track="${id}" aria-label="تمرير لليسار">‹</button></div></div><div class="rail-track" id="${id}">${items.map((r,i)=>card(r,i+1,i)).join('')}</div></section>`;
+}
+function yearShelves(list,years){
+  // Each record belongs to exactly one premiere year, so no title is duplicated.
+  return years.slice().sort((a,b)=>sortDir==='desc'?b-a:a-b).map(y=>{
+    const items=list.filter(r=>r.year===y).sort(cmp);
+    if(!items.length)return '';
+    if(media==='popularity')return rowMarkup(`${isSeriesMedia(media)?'مسلسلات':'أفلام'} ${y}`,items,`${items.length} عمل`);
+    const rated=items.filter(r=>r.imdb_rating!==null&&r.imdb_rating!==undefined&&r.imdb_rating!=='');
+    const average=rated.length?rated.reduce((sum,r)=>sum+(+r.imdb_rating||0),0)/rated.length:null;
+    return rowMarkup(`${isNetflixMedia(media)?'نتفليكس · ':''}${isSeriesMedia(media)?'مسلسلات':'أفلام'} ${y}`,items,`${items.length} عمل · ${average===null?'لا تتوفر تقييمات لكل العناصر':`متوسط التقييم ${average.toFixed(1)}`} · مرتبة حسب ${sortLabel()}`);
+  }).join('');
+}
+function sortLabel(){
+  if(media==='popularity'&&sortMode==='votes')return 'قوة الحضور الجماهيري '+(sortDir==='desc'?'تنازليًا':'تصاعديًا');
+  const name=sortMode==='community'?'ترشيحات الجمهور':sortMode==='views'?'عدد المشاهدات العالمية':sortMode==='rating'?'تقييم IMDb':sortMode==='date'?'الأحدث':'عدد الأصوات';
+  return `${name} ${sortDir==='desc'?'تنازليًا':'تصاعديًا'}`;
+}
+function popularityToolbarMarkup(){
+  const cats=[['all','الكل'],['talked','نقاشات جماهيرية'],['rec','ترشيحات متكررة'],['cult','جمهور وفيّ']];
+  return `<div class="pop-control-row" role="group" aria-label="فئات الشعبية العالمية">
+    <div class="pop-control-set pop-category-set" role="group" aria-label="نوع الحضور الجماهيري">
+      ${cats.map(([key,label])=>`<button type="button" data-pop-category="${key}" class="${popularityCategory===key?'on':''}" aria-pressed="${popularityCategory===key}">${label}</button>`).join('')}
+    </div>
+  </div>`;
+}
+function gridContent(list){
+  view.insertAdjacentHTML('beforeend','<div class="grid" id="grid"></div><div class="sentinel" id="sent"></div>');
+  const grid=$('#grid');
+  // Keep every catalog (including Popularity) on the same progressive 60-card render path.
+  // Rendering the entire community catalog at once created hundreds of cards and image observers.
+  const batchSize=limit;
+  let shown=mount(grid,activeList,0,batchSize);
+  if(shown<activeList.length&&'IntersectionObserver' in window){
+    chunkIO=new IntersectionObserver(es=>{
+      if(es[0].isIntersecting&&shown<activeList.length)shown=mount(grid,activeList,shown);
+      if(shown>=activeList.length)chunkIO.disconnect();
+    },{rootMargin:'720px 0px'});
+    chunkIO.observe($('#sent'));
+  }else if(shown<activeList.length){while(shown<activeList.length)shown=mount(grid,activeList,shown)}
+}
+
+view.addEventListener('load',e=>{if(e.target.tagName==='IMG'){e.target.classList.add('on');const card=e.target.closest('.card');if(card){delete card.dataset.err;delete card.dataset.miss}}},true);
+view.addEventListener('error',async e=>{
+  const img=e.target;if(img.tagName!=='IMG')return;
+  const el=img.closest('.card');if(!el)return;
+  const k=el.dataset.k,r=BYKEY.get(k),n=+(el.dataset.err||0);el.dataset.err=n+1;
+  if(r&&typeof r.poster_url==='string'&&/^https:\/\//i.test(r.poster_url)){
+    const fallbacks=Array.isArray(r.poster_fallbacks)?r.poster_fallbacks.filter(u=>typeof u==='string'&&/^https:\/\//i.test(u)):[];
+    if(fallbacks[n]){
+      const u=fallbacks[n];remember(k,{u,f:u,id:null,src:'Verified poster fallback'});
+      img.classList.remove('on');img.src=u;return;
+    }
+    img.classList.remove('on');img.removeAttribute('src');el.dataset.miss='1';remember(k,null);return;
+  }
+  const c=cached(k);
+  if(n===0&&c&&c.f&&c.f!==img.getAttribute('src')){img.src=c.f;return}
+  if(n<=1){
+    let alt=null;try{alt=await altPoster(r)}catch(x){}
+    if(!img.isConnected)return;
+    if(alt&&alt.u&&alt.u!==img.getAttribute('src')){remember(k,alt);img.src=alt.u;return}
+  }
+  img.classList.remove('on');img.removeAttribute('src');el.dataset.miss='1';remember(k,null);
+},true);
+
+function mount(grid,list,from,batchSize=limit){
+  const end=Math.min(list.length,from+batchSize);
+  let html='';for(let i=from;i<end;i++)html+=card(list[i],i+1,i,true);
+  grid.insertAdjacentHTML('beforeend',html);
+  if(io)grid.querySelectorAll('.card:not([data-o])').forEach(c=>{c.dataset.o='1';io.observe(c)});
+  return end;
+}
+function resetPosters(){if(io)io.disconnect();queue.clear()}
+let chunkIO=null;
+function saveHash(){
+  const p=new URLSearchParams();
+  if(media!=='series')p.set('t',media);
+  if(media==='popularity'&&popularityMedia!=='movie')p.set('pm',popularityMedia);
+  if(media==='popularity'&&popularityCategory!=='all')p.set('pc',popularityCategory);
+  if(year!=='all')p.set('y',String(year));
+  if(sortMode!=='votes')p.set('s',sortMode);
+  if(viewMode!=='grid')p.set('v',viewMode);
+  if(sortDir!=='desc')p.set('d',sortDir);
+  if(genres.size)p.set('g',[...genres].join(','));
+  if(query.trim())p.set('q',query.trim());
+  if(minRating)p.set('r',String(minRating));
+  if(nfOnly)p.set('n','1');
+  const h=p.toString();
+  try{history.replaceState(null,'',h?'#'+h:location.pathname+location.search)}catch(e){}
+}
+function readHash(){
+  const p=new URLSearchParams(location.hash.slice(1));
+  if(['movie','netflix-series','netflix-movie','popularity'].includes(p.get('t')))media=p.get('t');
+  if(['movie','series'].includes(p.get('pm')))popularityMedia=p.get('pm');
+  if(['all','talked','rec','cult'].includes(p.get('pc')))popularityCategory=p.get('pc');
+  if(p.get('y')==='all')year='all';else{
+    const y=+p.get('y');
+    const yearExists=[SERIES,MOVIES,NETFLIX_SERIES,NETFLIX_MOVIES,POPULARITY_RECORDS].some(list=>list.some(item=>item.year===y));
+    if(Number.isInteger(y)&&yearExists)year=y;
+  }
+  if(['votes','rating','date'].includes(p.get('s')))sortMode=p.get('s');
+  else if(['views','community'].includes(p.get('s')))sortMode='votes';
+  if(p.get('v')==='shelves')viewMode='shelves';
+  if(p.get('d')==='asc')sortDir='asc';
+  const allowedGenres=new Set(GEN.map(([label])=>label));
+  (p.get('g')||'').split(',').filter(g=>allowedGenres.has(g)).forEach(g=>genres.add(g));
+  const rr=+p.get('r');if([6,7,8,9].includes(rr))minRating=rr;
+  if(media==='popularity'&&!['votes','rating','date'].includes(sortMode))sortMode='votes';
+  nfOnly=p.get('n')==='1';
+  query=p.get('q')||'';
+}
+const hasGenre=(r,g)=>virtualGenres(r).includes(g)||String(r.genres||'').includes(g);
+/* Switch year, then glide up to the start of the results.
+   The old height is held while the swap happens so the page never jumps. */
+function selectYear(y){
+  const pinned=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h'))||0;
+  const past=view.getBoundingClientRect().top<pinned+8;
+  if(past)view.style.minHeight=view.offsetHeight+'px';
+  year=y;render();
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  view.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+  let done=false;
+  const fin=()=>{if(done)return;done=true;removeEventListener('scrollend',fin);view.style.minHeight=''};
+  addEventListener('scrollend',fin);setTimeout(fin,1400);
+}
+function render(){
+  const globalSearch=query.trim().length>0;
+  resetPosters();if(chunkIO){chunkIO.disconnect();chunkIO=null}
+  $('#main').classList.remove('popularity-layout');
+  $('.year-nav').hidden=globalSearch;$('.filter-sidebar').hidden=false;$('#zip').hidden=false;$('.archive-data-note').hidden=false;$('#pager').hidden=false;
+  const searching=globalSearch||genres.size>0||minRating>0;
+  const src=globalSearch?globalSearchSource():sourceForMedia(media);
+  // Preserve the selected premiere year when switching between films, series and Netflix.
+  // Keep a zero-result year visible instead of silently jumping to another year or to All.
+  const years=[...new Set([...yearsOf(media),...(year==='all'?[]:[year])])]
+    .sort((a,b)=>sortDir==='desc'?b-a:a-b);
+  saveHash();
+  syncExtraFilters();
+
+  // All active filters are combined, not treated as separate search modes:
+  // media type + year + every selected genre + text query + (optional) favorites.
+  const terms=norm(query).split(' ').filter(Boolean);
+  const selectedGenres=[...genres];
+  const filteredAcrossYears=src.filter(r=>{
+    if(!globalSearch&&favMode&&!favorites.has(KEY(r)))return false;
+    if(!globalSearch&&nfOnly&&(media==='series'||media==='movie')&&!NFT(r))return false;
+    if(!globalSearch&&hideWatched&&watched.has(KEY(r)))return false;
+    if(!globalSearch&&onlyWatched&&!watched.has(KEY(r)))return false;
+    if(!globalSearch&&minRating&&(+r.imdb_rating||0)<minRating)return false;
+    if(!globalSearch&&selectedGenres.length&&!selectedGenres.every(g=>hasGenre(r,g)))return false;
+    if(terms.length){const h=haystack(r);if(!terms.every(t=>h.includes(t)))return false;}
+    return true;
+  });
+  const list=filteredAcrossYears
+    .filter(r=>globalSearch||year==='all'||r.year===year)
+    .sort(cmp);
+  activeList=list;
+  currentAvailableYears=[...new Set(filteredAcrossYears.map(r=>r.year))].sort((a,b)=>a-b);
+
+  // Keep the year selector available while genre/search filters are active,
+  // so users can combine (for example) 2013 + Action.
+  rail.style.display='flex';
+  $('#pager').style.display=(globalSearch||favMode||year==='all')?'none':'flex';
+
+  let head='';
+  const filterSummary=[
+    globalSearch?'كل السنوات وكل الأقسام':(year==='all'?'كل السنوات':String(year)),
+    !globalSearch&&selectedGenres.length?selectedGenres.join(' + '):'',
+    !globalSearch&&minRating?`★ ${minRating}+`:'',
+    query.trim()?`بحث: ${query.trim()}`:''
+  ].filter(Boolean).join(' · ');
+  const mediaLabel=globalSearch?'كل المكتبة (أفلام ومسلسلات وNetflix والشعبية)':media==='popularity'?(isSeriesMedia(media)?'المسلسلات ذات الشعبية العالمية':'الأفلام ذات الشعبية العالمية'):isNetflixMedia(media)?(isSeriesMedia(media)?'مسلسلات نتفليكس':'أفلام نتفليكس'):(isSeriesMedia(media)?'المسلسلات':'الأفلام');
+  const ratedList=list.filter(r=>r.imdb_rating!==null&&r.imdb_rating!==undefined&&r.imdb_rating!=='');
+  const avg=ratedList.length?ratedList.reduce((sum,r)=>sum+(+r.imdb_rating||0),0)/ratedList.length:null;
+
+  if(favMode){
+    $('#count').textContent=`${list.length} عمل في المفضلة`;
+    head=`<div class="yhead"><div><h2>قائمة المفضلة</h2><p>${filterSummary} · ${mediaLabel} · ${sortLabel()}</p></div></div>`;
+  }else if(searching||query.trim()){
+    const title=globalSearch?'نتائج البحث في كل المكتبة':(year==='all'?'نتائج التصفية':`نتائج ${year}`);
+    $('#count').textContent=`${list.length} نتيجة · ${mediaLabel}`;
+    head=`<div class="yhead">${!globalSearch&&year!=='all'?`<span class="big" aria-hidden="true">${year}</span>`:''}<div><h2>${title}</h2><p>${mediaLabel} · ${filterSummary} · ${sortLabel()}</p></div></div>`;
+  }else{
+    $('#count').textContent=year==='all'?`${list.length} عمل ${media==='popularity'?'في الشعبية العالمية':isNetflixMedia(media)?'في نتفليكس':'في الأرشيف'}`:`${list.length} ${isSeriesMedia(media)?'مسلسلًا':'فيلمًا'} في ${year}`;
+    head=year==='all'
+      ? `<div class="yhead"><div><h2>${media==='popularity'?'الشعبية العالمية':isNetflixMedia(media)?'دليل مكتبة Netflix':'الأرشيف الكامل'}</h2><p>${mediaLabel} حسب سنة العرض الأولى · ${sortLabel()}</p></div></div>`
+      : `<div class="yhead"><span class="big" aria-hidden="true">${year}</span><div><h2>${mediaLabel} ${year}</h2><p>${sortLabel()}${year===new Date().getFullYear()?' · العام الجاري — تتحدّث القائمة مع صدور الأعمال':''}</p></div>${avg===null?'':`<div class="avg"><b>★ ${avg.toFixed(1)}</b><span>متوسط التقييم</span></div>`}</div>`;
+  }
+
+  if(media==='popularity'&&!globalSearch)head+=popularityToolbarMarkup();
+  const allButton=document.createElement('button');
+  allButton.type='button';allButton.className='yr yr-all'+(year==='all'?' on':'');
+  if(year==='all')allButton.setAttribute('aria-current','true');
+  const filteredTotal=filteredAcrossYears.length;
+  allButton.innerHTML=`<b>الكل</b><small>${filteredTotal} عمل</small>`;
+  allButton.onclick=()=>selectYear('all');
+  const railLeft=rail.scrollLeft;
+  rail.replaceChildren(allButton,...years.map(y=>{
+    const b=document.createElement('button');b.type='button';b.className='yr'+(y===year?' on':'');
+    if(y===year)b.setAttribute('aria-current','true');
+    const count=filteredAcrossYears.filter(r=>r.year===y).length;
+    b.innerHTML=`<b>${y}</b><small>${count} عمل</small>`;
+    // A selected year remains selectable/visible across media switches, even when
+    // the target collection has no records for that year.
+    b.disabled=count===0&&y!==year;
+    b.onclick=()=>selectYear(y);
+    return b;
+  }));
+  rail.scrollLeft=railLeft;
+  const active=rail.querySelector('.on');
+  if(active){
+    const a=active.getBoundingClientRect(),c=rail.getBoundingClientRect();
+    rail.scrollBy({left:(a.left+a.width/2)-(c.left+c.width/2),behavior:(railReady&&!matchMedia('(prefers-reduced-motion: reduce)').matches)?'smooth':'auto'});
+  }
+  railReady=true;
+  // The pager mirrors the year strip: the right button goes to the year on the right of the
+  // current one in the strip, the left button to the one on its left (RTL, strip order = sort order).
+  pagerRight=null;pagerLeft=null;
+  const yi=years.indexOf(year),avail=y=>currentAvailableYears.includes(y);
+  if(year!=='all'&&yi>=0){
+    for(let i=yi-1;i>=0;i--)if(avail(years[i])){pagerRight=years[i];break}
+    for(let i=yi+1;i<years.length;i++)if(avail(years[i])){pagerLeft=years[i];break}
+  }
+  const prevYear=pagerRight,nextYear=pagerLeft;
+  $('#pPrev').disabled=!pagerRight;$('#pNext').disabled=!pagerLeft;
+  $('#pPrevL').textContent=pagerRight??'—';$('#pNextL').textContent=pagerLeft??'—';
+  $('#pPrevS').textContent=sortDir==='desc'?'→ السنة الأحدث':'→ السنة الأقدم';
+  $('#pNextS').textContent=sortDir==='desc'?'السنة الأقدم ←':'السنة الأحدث ←';
+  if(media==='movie'&&year!=='all'){
+    const warmMovieYears=()=>[prevYear,nextYear].forEach(y=>y&&movieYear(y));
+    if(typeof window.requestIdleCallback==='function')window.requestIdleCallback(warmMovieYears,{timeout:3000});
+    else setTimeout(warmMovieYears,250);
+  }
+
+  if(!list.length){
+    const emptyTitle=favMode?'لا توجد أعمال محفوظة تطابق الاختيارات':onlyWatched?'لم تعلّم أي عمل كمشاهَد في هذا القسم بعد':hideWatched?'شاهدت كل الأعمال المطابقة':'لا توجد نتائج مطابقة';
+    view.innerHTML=head+`<div class="empty"><b>${emptyTitle}</b>${favMode?'جرّب تغيير نوع المحتوى أو السنة أو النوع المحدد.':onlyWatched?'اضغط ○ على أي كارت لتعليمه، أو أوقف «المشاهَد فقط».':hideWatched?'أوقف «إخفاء ما شاهدته» لرؤيتها مجددًا.':'جرّب اختيار سنة أخرى أو امسح أحد فلاتر النوع أو البحث.'}</div>`;
+    updateFavoriteUi();return;
+  }
+
+  view.innerHTML=head;
+  if(viewMode==='grid'){
+    gridContent(list);
+  }else if(year==='all'&&!favMode){
+    // In all-years mode, the filtered results are regrouped into their
+    // original premiere-year shelves. Each title still appears only once.
+    view.insertAdjacentHTML('beforeend',yearShelves(list,years));
+  }else if(favMode){
+    view.insertAdjacentHTML('beforeend',rowMarkup('أعمالك المحفوظة',list,`${list.length} عمل · ${filterSummary} · ${sortLabel()}`));
+  }else{
+    view.insertAdjacentHTML('beforeend',rowMarkup(`${mediaLabel} ${year}`,list,`${list.length} عمل · ${filterSummary} · ${sortLabel()}`));
+  }
+
+  if(io){
+    view.querySelectorAll('.card:not([data-o])').forEach(c=>{c.dataset.o='1';io.observe(c)});
+  }else{
+    view.querySelectorAll('.card').forEach(c=>{
+      const record=BYKEY.get(c.dataset.k);if(record)scheduleIMDbMetadata(record);
+      if(!c.dataset.d)queue.set(c.dataset.k,c);
+    });pump();
+  }
+  syncRailControls(view);
+  updateFavoriteUi();
+}
+/* ================= controls ================= */
+function syncMediaTabs(){
+  for(const [id,mode] of [['mS','series'],['mM','movie'],['mN','netflix']]){
+    const b=$('#'+id),on=mode==='netflix'?isNetflixMedia(media):media===mode;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
+  }
+  const popularity=media==='popularity',popButton=$('#mP');
+  popButton.classList.toggle('on',popularity);popButton.setAttribute('aria-pressed',String(popularity));
+  const n=isNetflixMedia(media),pop=media==='popularity';$('#netflixMode').hidden=!n;$('#popularityMode').hidden=!pop;
+  $('#nfSeries').classList.toggle('on',media==='netflix-series');$('#nfMovies').classList.toggle('on',media==='netflix-movie');
+  $('#nfSeries').setAttribute('aria-pressed',String(media==='netflix-series'));$('#nfMovies').setAttribute('aria-pressed',String(media==='netflix-movie'));
+  $('#pmMovies').classList.toggle('on',pop&&popularityMedia==='movie');$('#pmSeries').classList.toggle('on',pop&&popularityMedia==='series');
+  $('#pmMovies').setAttribute('aria-pressed',String(pop&&popularityMedia==='movie'));$('#pmSeries').setAttribute('aria-pressed',String(pop&&popularityMedia==='series'));
+  $('.year-nav').hidden=query.trim().length>0;$('#main').classList.remove('popularity-layout');
+  $('.filter-sidebar').hidden=false;$('#zip').hidden=false;$('.archive-data-note').hidden=false;$('#pager').hidden=false;
+  const note=$('.archive-data-note');
+  if(note)note.innerHTML=popularity?'<b>منهجية الشعبية الجماهيرية:</b> هذا القسم مكمل للأرشيف ولا يعيد الأعمال الموجودة فيه. الاختيار لا يعتمد على تقييم IMDb أو عدد الأصوات أو مشاهدات منصة واحدة؛ بل على حضور العمل في نقاشات مجتمعات السينما والمسلسلات، وتكرار ترشيحه، ووجود جمهور وفيّ له، مع تنويع الدول واللغات. روابط المصادر على البطاقات تقود إلى نقاشات المجتمع المستخدمة كإشارات اختيار؛ وهي عينة من النقاشات وليست إحصاءً شاملًا لكل الإنترنت.':archiveNoteMarkup;
+  syncSortControls();
+  $('#q').placeholder='ابحث عن فيلم أو مسلسل…';
+}
+function setMedia(m){
+  if(m===media)return;
+  if(m==='popularity'){
+    archiveReturnState={year,sortMode,minRating,sortDir,viewMode};
+    media='popularity';popularityMedia='movie';popularityCategory='all';
+    year='all';sortMode='votes';minRating=0;sortDir='desc';viewMode='grid';
+  }else{
+    if(media==='popularity'&&archiveReturnState){
+      year=archiveReturnState.year;sortMode=archiveReturnState.sortMode;minRating=archiveReturnState.minRating;
+      sortDir=archiveReturnState.sortDir;viewMode=archiveReturnState.viewMode;archiveReturnState=null;
+    }
+    media=m;
+    if(sortMode==='views'||sortMode==='community')sortMode='votes';
+  }
+  syncMediaTabs();
+  render();
+  if(media==='popularity')scheduleAllPopularityMeta();
+}
+function setPopularityKind(kind){
+  if(media!=='popularity'||!['movie','series'].includes(kind)||kind===popularityMedia)return;
+  popularityMedia=kind;year='all';syncMediaTabs();render();scheduleAllPopularityMeta();
+}
+function syncSortControls(){
+  const buttons=[...document.querySelectorAll('.sbtn')];
+  // Same sorting, direction, view and IMDb controls as the main archive.
+  if(!['votes','rating','date'].includes(sortMode))sortMode='votes';
+  buttons.forEach(b=>{
+    b.hidden=false;
+    const on=b.dataset.s===sortMode;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
+  });
+  const ratingGroup=$('.filter-split .tgroup:last-child');if(ratingGroup)ratingGroup.hidden=false;
+  document.querySelectorAll('.view-btn').forEach(b=>{
+    b.hidden=false;
+    const on=b.dataset.view===viewMode;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
+  });
+  if(typeof syncRating==='function')syncRating();
+}
+$('#mS').onclick=()=>setMedia('series');$('#mM').onclick=()=>setMedia('movie');$('#mN').onclick=()=>setMedia('netflix-series');$('#mP').onclick=()=>setMedia('popularity');
+$('#nfSeries').onclick=()=>setMedia('netflix-series');$('#nfMovies').onclick=()=>setMedia('netflix-movie');
+$('#pmMovies').onclick=()=>setPopularityKind('movie');$('#pmSeries').onclick=()=>setPopularityKind('series');
+$('#nfOnly').onclick=()=>{nfOnly=!nfOnly;render();};
+$('#clearWatched').onclick=function(){
+  const b=this;
+  if(!b.dataset.armed){
+    b.dataset.armed='1';b.textContent='تأكيد المسح؟ ('+watchedKeys().length+')';b.classList.add('on');
+    b._t=setTimeout(()=>{delete b.dataset.armed;b.classList.remove('on');syncExtraFilters()},3500);
+    return;
+  }
+  clearTimeout(b._t);delete b.dataset.armed;b.classList.remove('on');
+  watchedKeys().forEach(k=>watched.delete(k));try{localStorage.setItem(WATCH_KEY,JSON.stringify([...watched]))}catch(e){}
+  showImdbNotice('تم إلغاء مشاهدات '+SEC_LABEL[curSection()]);
+  render();
+};
+const saveWF=()=>{try{localStorage.setItem(HIDEW_KEY,hideWatched?'1':'0');localStorage.setItem(ONLYW_KEY,onlyWatched?'1':'0')}catch(e){}};
+$('#hideWatched').onclick=()=>{hideWatched=!hideWatched;if(hideWatched)onlyWatched=false;saveWF();render();};
+$('#onlyWatched').onclick=()=>{onlyWatched=!onlyWatched;if(onlyWatched)hideWatched=false;saveWF();render();};
+$('#favoritesToggle').onclick=()=>{favMode=!favMode;updateFavoriteUi();render();};
+document.querySelectorAll('.view-btn').forEach(b=>b.onclick=()=>{
+  viewMode=b.dataset.view;
+  document.querySelectorAll('.view-btn').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on))});
+  render();
+});
+document.addEventListener('click',e=>{
+  const wt=e.target.closest('[data-watch]');
+  if(wt){e.preventDefault();e.stopPropagation();toggleWatched(wt.dataset.watch,wt);return;}
+  const fav=e.target.closest('[data-fav]');
+  if(fav){e.preventDefault();e.stopPropagation();toggleFavorite(fav.dataset.fav,fav);return;}
+});
+view.addEventListener('click',e=>{
+  const popKind=e.target.closest('[data-pop-kind]');
+  if(popKind){popularityMedia=popKind.dataset.popKind;year='all';render();return;}
+  const popCategory=e.target.closest('[data-pop-category]');
+  if(popCategory){popularityCategory=popCategory.dataset.popCategory;year='all';render();return;}
+  const detail=e.target.closest('[data-details]');
+  if(detail){
+    e.preventDefault();e.stopPropagation();
+    const card=detail.closest('.card');if(!card)return;
+    openSynopsis(card,detail);
+    return;
+  }
+  const link=e.target.closest('.card-link');
+  if(link){
+    const card=link.closest('.card'),r=card&&BYKEY.get(card.dataset.k);
+    if(r)link.href=egydeadSearchUrl(r);
+    return;
+  }
+  const source=e.target.closest('[data-source-url]');
+  if(source){e.preventDefault();e.stopPropagation();window.open(source.dataset.sourceUrl,'_blank','noopener,noreferrer');return}
+  const b=e.target.closest('[data-scroll]');if(!b)return;
+  const track=document.getElementById(b.dataset.track);if(!track)return;
+  track.scrollBy({left:Number(b.dataset.scroll)*Math.max(260,track.clientWidth*.72),behavior:'smooth'});
+  requestAnimationFrame(()=>syncRailControls(track.closest('.rail-section')));
+});
+function syncRailControls(root){
+  const sections=root?.matches?.('.rail-section')?[root]:[...(root?.querySelectorAll?.('.rail-section')||[])];
+  sections.forEach(section=>{
+    const track=section.querySelector('.rail-track');if(!track)return;
+    const max=Math.max(0,track.scrollWidth-track.clientWidth);
+    const rtl=getComputedStyle(track).direction==='rtl';
+    const pos=Math.max(0,Math.min(max,rtl?-track.scrollLeft:track.scrollLeft));
+    const right=section.querySelector('[data-scroll="1"]');
+    const left=section.querySelector('[data-scroll="-1"]');
+    if(right){right.disabled=max<3||pos<3;right.setAttribute('aria-label','تمرير الصف إلى اليمين')}
+    if(left){left.disabled=max<3||pos>max-3;left.setAttribute('aria-label','تمرير الصف إلى اليسار')}
+  });
+}
+let railRaf=0;
+view.addEventListener('scroll',e=>{const t=e.target;if(!t?.classList?.contains('rail-track')||railRaf)return;railRaf=requestAnimationFrame(()=>{railRaf=0;syncRailControls(t.closest('.rail-section'))})},{capture:true,passive:true});
+
+$('#pPrev').onclick=()=>{if(pagerRight!==null)selectYear(pagerRight)};
+$('#pNext').onclick=()=>{if(pagerLeft!==null)selectYear(pagerLeft)};
+document.querySelectorAll('.sbtn').forEach(b=>b.onclick=()=>{
+  sortMode=b.dataset.s;sortDir='desc';
+  document.querySelectorAll('.sbtn').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))});
+  $('#dir').textContent='↓ تنازلي';render();
+});
+$('#dir').onclick=()=>{sortDir=sortDir==='desc'?'asc':'desc';$('#dir').textContent=sortDir==='desc'?'↓ تنازلي':'↑ تصاعدي';render()};
+let st;
+$('#q').addEventListener('input',e=>{
+  clearTimeout(st);
+  st=setTimeout(()=>{query=e.target.value;
+    render()},160);
+});
+const chipBox=$('#chips'),clearBtn=$('#clear');
+function syncChips(){
+  chipBox.querySelectorAll('.chip').forEach(c=>{const on=genres.has(c.dataset.g);c.classList.toggle('on',on);c.setAttribute('aria-pressed',String(on))});
+  clearBtn.classList.toggle('show',genres.size>0);
+}
+GEN.map(([label])=>label).forEach(g=>{
+  const b=document.createElement('button');b.type='button';b.className='chip';b.dataset.g=g;b.title='تصفية حسب '+g;
+  b.innerHTML=`<span>${g}</span><span class="x" aria-hidden="true">✕</span>`;
+  b.setAttribute('aria-pressed','false');
+  b.onclick=()=>{
+    if(genres.has(g))genres.delete(g);else genres.add(g);
+    b.setAttribute('aria-pressed',String(genres.has(g)));
+    syncChips();render();
+  };
+  chipBox.appendChild(b);
+});
+const moreBtn=$('#chipsMore');
+let chipsOpen=false;
+function setChipsOpen(open){
+  chipsOpen=open;
+  chipBox.classList.add('collapsed');
+  const overflow=chipBox.scrollHeight>chipBox.clientHeight+2;
+  chipBox.classList.toggle('collapsed',overflow&&!open);
+  moreBtn.hidden=!overflow;
+  moreBtn.setAttribute('aria-expanded',String(open));
+  moreBtn.textContent=open?'عرض أقل ▴':'عرض المزيد ▾';
+}
+moreBtn.onclick=()=>setChipsOpen(!chipsOpen);
+chipBox.addEventListener('focusin',e=>{if(!chipsOpen&&e.target.matches&&e.target.matches(':focus-visible'))setChipsOpen(true)});
+let chipsRaf=0;addEventListener('resize',()=>{cancelAnimationFrame(chipsRaf);chipsRaf=requestAnimationFrame(()=>setChipsOpen(chipsOpen))});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>setChipsOpen(chipsOpen));
+clearBtn.onclick=()=>{genres.clear();chipBox.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'));syncChips();render()};
+$('#reload').onclick=()=>{
+  const list=[...document.querySelectorAll('.card[data-miss]')];
+  list.forEach(el=>{const k=el.dataset.k;mem.delete(k);try{localStorage.removeItem(LS+k)}catch(e){}
+    delete el.dataset.miss;delete el.dataset.d;delete el.dataset.q;delete el.dataset.err;
+    delete el.dataset.imdbWarm;delete el.dataset.imdbRetryAfter;
+    if(io){io.unobserve(el);io.observe(el)}else queue.set(k,el)});
+  pump();
+  $('#reload').textContent=list.length?`↻ أُعيدت محاولة ${list.length}`:'✓ لا توجد صور فاشلة ظاهرة';
+  setTimeout(()=>$('#reload').textContent='↻ إعادة محاولة البوسترات',2200);
+};
+const topBtn=$('#top');let raf=0;
+addEventListener('scroll',()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;topBtn.classList.toggle('on',scrollY>700)})},{passive:true});
+topBtn.onclick=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+
+(()=>{const bar=document.querySelector('.bar');if(!bar||!('ResizeObserver' in window))return;
+  const row=bar.querySelector('.bar-row'),mq=matchMedia('(max-width:760px)'),root=document.documentElement.style;
+  const set=()=>{
+    const h=Math.ceil(bar.getBoundingClientRect().height),mode=document.getElementById('netflixMode'),rh=Math.ceil(row.getBoundingClientRect().height+(mode&&!mode.hidden?mode.getBoundingClientRect().height:0));
+    // On phones the controls row scrolls away; only the year strip stays pinned.
+    root.setProperty('--row-h',(mq.matches?rh:0)+'px');
+    root.setProperty('--bar-h',(mq.matches?h-rh:h)+'px');
+  };
+  new ResizeObserver(set).observe(bar);mq.addEventListener('change',set);set()})();
+(()=>{const d=document.querySelector('.filter-drawer');if(!d)return;
+  const mq=matchMedia('(min-width:761px)'),sync=()=>{d.open=mq.matches};
+  sync();mq.addEventListener('change',sync)})();
+$('#cS').textContent=SERIES.length;
+$('#cM').textContent=MOVIES.length;
+$('#nfSeriesCount').textContent=NETFLIX_SERIES.length;
+$('#nfMoviesCount').textContent=NETFLIX_MOVIES.length;
+// Restore all previously verified popularity ratings/vote totals before the first card is built.
+// This gives the section the same stable first-paint behavior as Movies, Series and Netflix.
+for(const record of POPULARITY_RECORDS)restoreIMDbMetadata(record);
+readHash();
+if(media==='popularity'&&!['votes','rating','date'].includes(sortMode)){sortMode='votes';}
+$('#q').value=query;
+syncMediaTabs();
+syncSortControls();
+document.querySelectorAll('.view-btn').forEach(x=>{const on=x.dataset.view===viewMode;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on))});
+$('#dir').textContent=sortDir==='desc'?'↓ تنازلي':'↑ تصاعدي';
+syncChips();
+setChipsOpen(genres.size>0);
+syncRating();
+updateFavoriteUi();
+render();
+if(media==='popularity')scheduleAllPopularityMeta();
+
+function syncRating(){document.querySelectorAll('.rbtn').forEach(x=>{const on=+x.dataset.r===minRating;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on))})}
+document.querySelectorAll('.rbtn').forEach(b=>b.onclick=()=>{minRating=+b.dataset.r;syncRating();if(media==='popularity'&&minRating>0)scheduleAllPopularityMeta();render()});
+function goHome(){
+  // Always perform a complete home reset, even when the Series tab is already active.
+  // Do not call setMedia('series') here: setMedia intentionally exits early when
+  // the requested tab is already selected, which previously skipped the render.
+  clearTimeout(st);
+  if(synopsisDialog?.open)closeSynopsis();
+
+  media='series';
+  popularityMedia='movie';
+  popularityCategory='all';
+  archiveReturnState=null;
+  year='all';query='';genres.clear();sortMode='votes';sortDir='desc';viewMode='grid';
+  favMode=false;minRating=0;nfOnly=false;
+
+  const search=$('#q');if(search)search.value='';
+  const dir=$('#dir');if(dir)dir.textContent='↓ تنازلي';
+  syncChips();
+  if(typeof setChipsOpen==='function')setChipsOpen(false);
+  syncRating();
+  syncMediaTabs();
+  syncSortControls();
+  render();
+  updateFavoriteUi();
+
+  // Keep the logo behaving as a home control from every section and filter state.
+  window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
+const homeBrand=$('#home');
+if(homeBrand){
+  homeBrand.setAttribute('role','link');
+  homeBrand.setAttribute('aria-label','العودة إلى الصفحة الرئيسية — المسلسلات');
+  homeBrand.setAttribute('title','العودة إلى الرئيسية');
+  homeBrand.addEventListener('click',e=>{
+    // Preserve native open-in-new-tab/window behavior for modified clicks.
+    if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+    e.preventDefault();
+    goHome();
+  });
+}
+
+/* ================= ZIP export ================= */
+(()=>{
+  const btn=$('#zipBtn'),panel=$('#zip');
+  const safe=v=>String(v||'').normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,60)||'poster';
+  const csv=(h,rows)=>'\uFEFF'+[h,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  let libP=null;
+  const lib=()=>window.JSZip?Promise.resolve():libP||(libP=new Promise((ok,no)=>{
+    const srcs=['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'];
+    let i=0;(function next(){if(i>=srcs.length)return no(new Error('تعذر تحميل مكتبة ZIP'));
+      const s=document.createElement('script');s.src=srcs[i++];s.onload=()=>window.JSZip?ok():next();s.onerror=next;document.head.appendChild(s)})();
+  }));
+  async function blobOf(urls){
+    const q=[...new Set(urls.filter(Boolean))];
+    for(const u of [...q])try{const x=new URL(u);q.push('https://images.weserv.nl/?url='+encodeURIComponent(x.host+x.pathname+x.search))}catch(e){}
+    for(const u of q){
+      const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+      try{const r=await fetch(u,{mode:'cors',credentials:'omit',signal:c.signal});if(!r.ok)continue;
+        const b=await r.blob();if(b.size<1500)continue;
+        const ty=(b.type||'').toLowerCase();return{b,ext:ty.includes('png')?'png':ty.includes('webp')?'webp':'jpg'}}
+      catch(e){}finally{clearTimeout(t)}
+    }
+    throw new Error('تعذر تنزيل الصورة');
+  }
+  btn.onclick=async()=>{
+    if(btn.disabled)return;btn.disabled=true;panel.classList.add('show');
+    const T=$('#zT'),C=$('#zC'),F=$('#zF'),N=$('#zN'),R=$('#zR');R.textContent='';
+    const total=ALL.length;let done=0,okN=0;const man=[];
+    try{
+      N.textContent='جارٍ تحميل أداة ZIP…';await lib();
+      const zip=new JSZip();let cur=0;
+      const work=async()=>{while(cur<total){const r=ALL[cur++],k=KEY(r);
+        const row={uid:KEY(r),kind:r.kind,year:r.year,rank:r.rank,title:r.title,premiere_date:r.premiere_date,imdb_id:savedImdbId(KEY(r))||'',imdb_rating:r.imdb_rating??'',imdb_votes:r.imdb_votes??'',genres:r.genres||'',catalog_scope:r.netflix?netflixScope(r):'Main archive',source_url:savedImdbId(KEY(r))?directImdbUrl(savedImdbId(KEY(r))):(r.source_url||''),rating_source:r.rating_source||'IMDb snapshot (source version)',data_checked_on:r.data_checked_on||'',vote_status:r.vote_status||'',poster_file:'',source:'',status:'missing'};
+        try{
+          let p=cached(k);if(!p||!p.u)p=await fetchPoster(r);
+          if(!p||!p.u)throw 0;
+          row.imdb_id=savedImdbId(k)||'';
+          const {b,ext}=await blobOf([p.f,p.u]);
+          const f=`${r.kind}/${r.year}/${String(r.rank).padStart(2,'0')}_${safe(r.title)}.${ext}`;
+          zip.file(f,b);row.poster_file=f;row.source=p.src||'';row.status='downloaded';okN++;
+        }catch(e){}
+        man.push(row);done++;
+        const pc=Math.round(done/total*88);C.textContent=`${done} / ${total} · ${pc}%`;F.style.width=pc+'%';
+        T.textContent=`تحميل الصور: ${okN} ناجحة`;N.textContent='اترك الصفحة مفتوحة حتى يكتمل الضغط.';
+      }};
+      await Promise.all([work(),work(),work(),work()]);
+      const h=['uid','kind','year','rank','title','premiere_date','imdb_id','imdb_rating','imdb_votes','genres','catalog_scope','source_url','rating_source','data_checked_on','vote_status','poster_file','source','status'];
+      zip.file('MANIFEST.csv',csv(h,man.map(m=>h.map(x=>m[x]))));
+      zip.file('MANIFEST.json',JSON.stringify(man,null,2));
+      zip.file('MISSING.csv',csv(h,man.filter(m=>m.status!=='downloaded').map(m=>h.map(x=>m[x]))));
+      T.textContent='ضغط الأرشيف…';
+      const blob=await zip.generateAsync({type:'blob',compression:'STORE'},m=>{const pc=88+Math.round(m.percent*.12);F.style.width=pc+'%';C.textContent=pc+'%'});
+      const url=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=url;a.download='Cinema_Archive_Posters_2013_2026.zip';a.textContent='اضغط هنا إن لم يبدأ التنزيل تلقائيًا';
+      R.appendChild(a);a.click();F.style.width='100%';C.textContent='100%';
+      T.textContent='اكتمل الأرشيف';N.textContent=`${okN} صورة من ${total} · الناقص مسجّل في MISSING.csv`;
+      setTimeout(()=>URL.revokeObjectURL(url),6e5);
+    }catch(e){T.textContent='تعذر إكمال الأرشيف';N.textContent=String(e&&e.message||e)+' — أعد المحاولة.'}
+    finally{btn.disabled=false}
+  };
+})();
