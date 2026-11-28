@@ -227,29 +227,72 @@ function resetLegacyDerivedCaches(): void {
     const raw = location.hash.slice(1);
     if (!raw.includes('=')) return;
     const params = new URLSearchParams(raw);
-    const requestedMode = params.get('mode') as CatalogMode | null;
-    if (requestedMode && ['series','movie','netflix-series','netflix-movie','popularity-series','popularity-movie'].includes(requestedMode)) mode = requestedMode;
-    const requestedYear = params.get('year') || 'all';
-    year = requestedYear === 'all' ? 'all' : Number.isInteger(Number(requestedYear)) ? Number(requestedYear) : 'all';
+
+    const legacyMode = params.get('t');
+    const modernMode = params.get('mode');
+    if (legacyMode === 'popularity') {
+      const popularityKind = params.get('pm') === 'series' ? 'series' : 'movie';
+      mode = `popularity-${popularityKind}`;
+    } else if (legacyMode && ['movie','netflix-series','netflix-movie'].includes(legacyMode)) {
+      mode = legacyMode as CatalogMode;
+    } else if (modernMode && ['series','movie','netflix-series','netflix-movie','popularity-series','popularity-movie'].includes(modernMode)) {
+      mode = modernMode as CatalogMode;
+    } else if (legacyMode === 'series') {
+      mode = 'series';
+    }
+
+    const selectedCategory = params.get('pc') || params.get('popularityCategory');
+    if (selectedCategory === 'all' || selectedCategory === 'talked' ||
+        selectedCategory === 'rec' || selectedCategory === 'cult') {
+      popularityCategory = selectedCategory;
+    }
+
+    const requestedYear = params.get('y') || params.get('year') || 'all';
+    year = requestedYear === 'all'
+      ? 'all'
+      : Number.isInteger(Number(requestedYear)) && Number(requestedYear) >= 1900 && Number(requestedYear) <= 2200
+        ? Number(requestedYear) : 'all';
+
     query = params.get('q') || '';
-    const requestedSort = params.get('sort');
+    const requestedSort = params.get('s') || params.get('sort');
     if (requestedSort === 'votes' || requestedSort === 'rating' || requestedSort === 'date') sortMode = requestedSort;
-    sortDirection = params.get('dir') === 'asc' ? 'asc' : 'desc';
-    viewMode = params.get('view') === 'grid' ? 'grid' : 'shelves';
-    ratingFloor = Math.max(0, Math.min(10, Number(params.get('rating')) || 0));
+    else if (requestedSort === 'views' || requestedSort === 'community') sortMode = 'votes';
+
+    const requestedView = params.get('v') || params.get('view');
+    viewMode = requestedView === 'shelves' ? 'shelves' : 'grid';
+    sortDirection = (params.get('d') || params.get('dir')) === 'asc' ? 'asc' : 'desc';
+
+    const allowedGenres = new Set(GENRES);
+    const selectedGenres = (params.get('g') || params.get('genres') || '')
+      .split(',').filter(genre => allowedGenres.has(genre));
+    genres = [...new Set(selectedGenres)];
+
+    const rating = Number(params.get('r') || params.get('rating')) || 0;
+    ratingFloor = [6, 7, 8, 9].includes(rating) ? rating : 0;
+    netflixOnly = params.get('n') === '1' || params.get('netflixOnly') === '1';
   }
 
   function syncRoute() {
     const params = new URLSearchParams();
-    params.set('mode', mode);
-    params.set('year', String(year));
+    if (mode.startsWith('popularity-')) {
+      params.set('t', 'popularity');
+      params.set('pm', mode === 'popularity-series' ? 'series' : 'movie');
+    } else if (mode !== 'series') {
+      params.set('t', mode);
+    }
+    if (popularityCategory !== 'all' && isPopularity) params.set('pc', popularityCategory);
+    if (year !== 'all') params.set('y', String(year));
+    if (sortMode !== 'votes') params.set('s', sortMode);
+    if (viewMode === 'shelves') params.set('v', viewMode);
+    if (sortDirection === 'asc') params.set('d', sortDirection);
+    if (genres.length) params.set('g', genres.join(','));
     if (query.trim()) params.set('q', query.trim());
-    params.set('sort', sortMode);
-    params.set('dir', sortDirection);
-    params.set('view', viewMode);
-    if (ratingFloor) params.set('rating', String(ratingFloor));
-    const next = `#${params.toString()}`;
-    if (location.hash !== next) history.replaceState(null, '', next);
+    if (ratingFloor) params.set('r', String(ratingFloor));
+    if (netflixOnly && (mode === 'series' || mode === 'movie')) params.set('n', '1');
+
+    const next = params.toString();
+    const url = next ? `#${next}` : `${location.pathname}${location.search}`;
+    if (location.hash !== (next ? `#${next}` : '')) history.replaceState(null, '', url);
   }
 
   function runFilter() {
@@ -553,6 +596,10 @@ function resetLegacyDerivedCaches(): void {
       </div>
 
       <div class="watch-filters">
+        {#if mode === 'series' || mode === 'movie'}
+          <button class:active={netflixOnly} type="button" aria-pressed={netflixOnly}
+            onclick={() => { netflixOnly = !netflixOnly; runFilter(); }}>المتاح على Netflix فقط</button>
+        {/if}
         <button class:active={hideWatched} type="button" aria-pressed={hideWatched}
           onclick={() => setHideWatched(!hideWatched)}>إخفاء المشاهَد</button>
         <button class:active={onlyWatched} type="button" aria-pressed={onlyWatched}
