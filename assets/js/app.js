@@ -1407,7 +1407,10 @@ function rebalancePosterImages(){
     img.removeAttribute('src');
     setTimeout(()=>{
       if(!el.isConnected){delete img.dataset.posterCanceling;return}
+      const current=img.getAttribute('src')||img.dataset.posterSrc||'';
+      const queued=posterImageQueue.get(el);
       delete img.dataset.posterCanceling;
+      if((current&&current!==src)||(queued&&queued!==src))return;
       posterImageQueue.set(el,src);
       pumpPosterImages();
     },140);
