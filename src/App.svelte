@@ -16,6 +16,7 @@
   const HIDE_WATCHED_KEY = 'cinema-archive-hide-watched-v1';
   const ONLY_WATCHED_KEY = 'cinema-archive-only-watched-v1';
   const BASE = import.meta.env.BASE_URL;
+  const DEBUG = new URLSearchParams(location.search).has('debug');
 
 function resetLegacyDerivedCaches(): void {
   const key = 'cinema-archive-engine-cache-version';
@@ -157,11 +158,16 @@ function resetLegacyDerivedCaches(): void {
           const message = event.data;
           if (message?.type === 'READY') {
             workerReady = true;
+            if (DEBUG) console.info('[CINEMA DEBUG] Worker ready', message.count, message.popularityAvailable);
             runFilter();
             return;
           }
           if (message?.requestId !== requestSequence) return;
           const response = message as FilterResponse;
+          if (DEBUG) console.info('[CINEMA DEBUG] Filter response', {
+            requestId: response.requestId, ids: response.ids?.length,
+            years: Object.keys(response.yearCounts || {}).length, totalBeforeYear: response.totalBeforeYear
+          });
           filteredIds = response.ids;
           yearCounts = response.yearCounts;
           totalBeforeYear = response.totalBeforeYear;
@@ -179,10 +185,17 @@ function resetLegacyDerivedCaches(): void {
             }));
           }
         };
-        worker.onerror = () => {
+        worker.onerror = event => {
+          if (DEBUG) console.error('[CINEMA DEBUG] Worker error', event.message, event.filename, event.lineno);
           workerReady = false;
           filterBusy = false;
           errorMessage = 'تعذر تشغيل محرك البحث الخلفي في هذا المتصفح.';
+        };
+        worker.onmessageerror = event => {
+          if (DEBUG) console.error('[CINEMA DEBUG] Worker message error', event);
+          workerReady = false;
+          filterBusy = false;
+          errorMessage = 'تعذر قراءة رسالة محرك البحث.';
         };
         worker.postMessage({ type: 'INIT', records: loaded });
         void navigator.serviceWorker?.register(`${BASE}sw.js`, { scope: BASE }).catch(() => {});
