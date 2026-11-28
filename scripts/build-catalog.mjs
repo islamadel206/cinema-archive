@@ -82,6 +82,10 @@ const sourceGroups = [
   exported.NETFLIX_MOVIES,
   exported.POPULARITY_RECORDS
 ];
+const netflixAvailability = new Set(
+  [...exported.NETFLIX_SERIES, ...exported.NETFLIX_MOVIES]
+    .map(record => `${record.kind}|${normalizeSearch(record.title)}`)
+);
 const identityPoster = new Map();
 for (const group of sourceGroups.slice(0, 4)) {
   for (const record of group) {
@@ -98,6 +102,7 @@ for (const [groupIndex, group] of sourceGroups.entries()) {
     const record = structuredClone(raw);
     record.uid = uidFor(record);
     record.catalogSection = ['series', 'movie', 'netflix-series', 'netflix-movie', `popularity-${record.kind}`][groupIndex];
+    record.netflixAvailable = netflixAvailability.has(`${record.kind}|${normalizeSearch(record.title)}`);
     if (seen.has(record.uid)) throw new Error(`Duplicate stable archive ID: ${record.uid}`);
     seen.add(record.uid);
     const key = record.uid;
