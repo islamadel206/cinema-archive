@@ -393,6 +393,11 @@ function resetLegacyDerivedCaches(): void {
   }
 
   function setMode(next: CatalogMode) {
+    if (mode !== next) {
+      clearWatchedArmed = false;
+      window.clearTimeout(clearWatchedTimer);
+      clearWatchedTimer = 0;
+    }
     mode = next;
     if (favoritesOnly) {
       favoritesOnly = false;
