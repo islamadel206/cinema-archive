@@ -15,12 +15,26 @@ const TRUSTED_HOSTS=new Set([
   'd32qys9a6wm9no.cloudfront.net'
 ]);
 
-function trustedPosterUrl(value){
+function trustedSourceUrl(value){
   try{
     const url=new URL(value);
     const host=url.hostname.toLowerCase();
     return url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&!url.hash&&
       (TRUSTED_HOSTS.has(host)||host.endsWith('.mzstatic.com'));
+  }catch(e){return false}
+}
+
+function trustedPosterUrl(value){
+  try{
+    const url=new URL(value);
+    const host=url.hostname.toLowerCase();
+    if(host.endsWith('.workers.dev')){
+      const source=url.searchParams.get('url');
+      const size=url.searchParams.get('size');
+      return url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&!url.hash&&
+        url.pathname==='/image'&&['card','retina'].includes(size)&&trustedSourceUrl(source);
+    }
+    return trustedSourceUrl(value);
   }catch(e){return false}
 }
 
@@ -41,7 +55,6 @@ async function trimPosterCache(cache,metaCache){
   const keys=await cache.keys();
   const excess=keys.length-MAX_POSTERS;
   if(excess<=0)return;
-  // Evict least-recently-used images, not simply the oldest images ever added.
   const entries=await Promise.all(keys.map(async key=>{
     let meta=null;
     try{meta=await metaCache.match(metaKey(key.url)).then(r=>r?.json())}catch(e){}
@@ -57,8 +70,6 @@ async function trimPosterCache(cache,metaCache){
 async function cachedPoster(cache,metaCache,url){
   const response=await cache.match(url);
   if(!response)return null;
-  // Return the cached bytes immediately. Metadata maintenance runs in the
-  // background and must never delay painting a poster that is already saved.
   const maintenance=(async()=>{
     let savedAt=0;
     try{
@@ -69,6 +80,28 @@ async function cachedPoster(cache,metaCache,url){
     await savePosterMeta(metaCache,url,savedAt,Date.now());
   })().catch(()=>{});
   return{response,maintenance,fresh:true};
+}
+
+async function cacheLoadedPoster(url){
+  if(!trustedPosterUrl(url))return false;
+  const cache=await caches.open(CACHE_NAME);
+  const metaCache=await caches.open(META_CACHE_NAME);
+  const existing=await cache.match(url);
+  if(existing){
+    await savePosterMeta(metaCache,url);
+    return true;
+  }
+  // This message path covers the first page view, when an image may load before
+  // the new Service Worker has taken control of the page.
+  const workerImage=new URL(url).hostname.toLowerCase().endsWith('.workers.dev');
+  const response=await fetch(url,{mode:workerImage?'cors':'no-cors',credentials:'omit',cache:'force-cache'});
+  const cacheable=response.type==='opaque'||
+    (response.ok&&/^image\//i.test(response.headers.get('Content-Type')||''));
+  if(!cacheable)return false;
+  await cache.put(url,response.clone());
+  await savePosterMeta(metaCache,url);
+  await trimPosterCache(cache,metaCache);
+  return true;
 }
 
 self.addEventListener('install',event=>{
@@ -86,13 +119,19 @@ self.addEventListener('activate',event=>{
 
 self.addEventListener('message',event=>{
   const data=event.data;
-  if(!data||data.type!=='INVALIDATE_POSTER'||!trustedPosterUrl(data.url))return;
-  event.waitUntil((async()=>{
-    const cache=await caches.open(CACHE_NAME);
-    const metaCache=await caches.open(META_CACHE_NAME);
-    await cache.delete(data.url);
-    await metaCache.delete(metaKey(data.url));
-  })().catch(()=>false));
+  if(!data||!trustedPosterUrl(data.url))return;
+  if(data.type==='INVALIDATE_POSTER'){
+    event.waitUntil((async()=>{
+      const cache=await caches.open(CACHE_NAME);
+      const metaCache=await caches.open(META_CACHE_NAME);
+      await cache.delete(data.url);
+      await metaCache.delete(metaKey(data.url));
+    })().catch(()=>false));
+    return;
+  }
+  if(data.type==='CACHE_POSTER'){
+    event.waitUntil(cacheLoadedPoster(data.url).catch(()=>false));
+  }
 });
 
 self.addEventListener('fetch',event=>{
@@ -110,8 +149,6 @@ self.addEventListener('fetch',event=>{
     }
 
     try{
-      // Fetch only on a true Cache Storage miss. Return the network bytes as
-      // soon as they arrive; persist the clone without blocking image display.
       const response=await fetch(request,{cache:'no-store'});
       const cacheable=response.type==='opaque'||
         (response.ok&&/^image\//i.test(response.headers.get('Content-Type')||''));
@@ -126,13 +163,11 @@ self.addEventListener('fetch',event=>{
       }
       return response;
     }catch(error){
-      // Prefer a previously saved image over a broken/empty poster during outages.
       if(cached?.response)return cached.response;
       throw error;
     }
   })();
 
   event.respondWith(task.catch(()=>Response.error()));
-  // Keep cache writes/touches alive without delaying the response sent to the image.
   event.waitUntil(task.then(()=>maintenance).catch(()=>{}));
 });
