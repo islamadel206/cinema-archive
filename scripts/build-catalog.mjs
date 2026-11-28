@@ -62,10 +62,10 @@ if (!exported || !Array.isArray(exported.SERIES) || !Array.isArray(exported.MOVI
 
 const appSource = await read('assets/js/app.js');
 const aliasStart = appSource.indexOf('const ALIAS={');
-const aliasEnd = appSource.indexOf('\\nconst names=', aliasStart);
+const aliasEnd = appSource.indexOf('\nconst names=', aliasStart);
 if (aliasStart < 0 || aliasEnd < 0) throw new Error('The archive title-alias table could not be exported.');
 const aliasSandbox = vm.createContext({});
-vm.runInContext(`${appSource.slice(aliasStart, aliasEnd)}\\n;globalThis.__CINEMA_ALIASES=ALIAS;`, aliasSandbox, {
+vm.runInContext(`${appSource.slice(aliasStart, aliasEnd)}\n;globalThis.__CINEMA_ALIASES=ALIAS;`, aliasSandbox, {
   timeout: 15000,
   filename: 'assets/js/app.js title aliases'
 });
