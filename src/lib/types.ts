@@ -23,6 +23,7 @@ export interface CatalogRecord {
   genres: string;
   genreTags: string[];
   netflix?: boolean;
+  netflixAvailable?: boolean;
   catalog_scope?: string;
   poster?: PosterInfo | null;
   poster_url?: string;
@@ -59,6 +60,7 @@ export interface FilterRequest {
   sort: SortMode;
   direction: 'asc' | 'desc';
   favoritesOnly: boolean;
+  netflixOnly: boolean;
   favorites: string[];
   watched: string[];
   hideWatched: boolean;
