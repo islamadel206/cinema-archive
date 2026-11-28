@@ -81,7 +81,7 @@ const posterCacheControlReady=(()=>{
 })();
 
 /* ================= state ================= */
-let media='series',year='all',query='',genres=new Set(),sortMode='votes',sortDir='desc',viewMode='grid',limit=60;
+let media='series',year='all',query='',genres=new Set(),sortMode='votes',sortDir='desc',viewMode='grid',limit=180;
 let popularityMedia='movie',popularityCategory='all',archiveReturnState=null;
 const archiveNoteMarkup=$('.archive-data-note')?.innerHTML||'';
 let minRating=0,railReady=false,pagerRight=null,pagerLeft=null;
@@ -2326,15 +2326,15 @@ function popularityToolbarMarkup(){
 function gridContent(list){
   view.insertAdjacentHTML('beforeend','<div class="grid" id="grid"></div><div class="sentinel" id="sent"></div>');
   const grid=$('#grid');
-  // Keep every catalog (including Popularity) on the same progressive 60-card render path.
-  // Rendering the entire community catalog at once created hundreds of cards and image observers.
+  // Render larger chunks so fast scrolling does not catch up with card insertion.
+  // Keep the DOM progressive rather than mounting the entire catalog on first paint.
   const batchSize=limit;
   let shown=mount(grid,activeList,0,batchSize);
   if(shown<activeList.length&&'IntersectionObserver' in window){
     chunkIO=new IntersectionObserver(es=>{
       if(es[0].isIntersecting&&shown<activeList.length)shown=mount(grid,activeList,shown);
       if(shown>=activeList.length)chunkIO.disconnect();
-    },{rootMargin:'720px 0px'});
+    },{rootMargin:Math.max(2800,Math.round(innerHeight*3))+'px 0px'});
     chunkIO.observe($('#sent'));
   }else if(shown<activeList.length){while(shown<activeList.length)shown=mount(grid,activeList,shown)}
 }
