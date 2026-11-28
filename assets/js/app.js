@@ -2109,7 +2109,16 @@ async function openSynopsis(card,button){
   const cardImage=card.querySelector('.poster img');
   // HTMLImageElement.src falls back to the document URL when the src attribute is absent;
   // use the actual attribute/cache only so the dialog never tries to display the page as a poster.
-  const imageUrl=cardImage?.currentSrc||cardImage?.getAttribute('src')||cached(activeSynopsisKey)?.u||'';
+  // Cache-fast cards may use a short-lived Blob URL that is revoked after load.
+  // Never reuse currentSrc blindly: prefer a stable source/Worker URL and reject blob: URLs.
+  const posterCandidates=[
+    cardImage?.dataset.posterSourceUrl,
+    cardImage?.dataset.posterSrc,
+    cardImage?.dataset.posterRequestedUrl,
+    cardImage?.getAttribute('src'),
+    cached(activeSynopsisKey)?.u
+  ];
+  const imageUrl=posterCandidates.find(safeImageUrl)||'';
   posterWrap.hidden=false;
   const showPosterFallback=()=>{
     poster.hidden=true;posterFallback.hidden=false;
