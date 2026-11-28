@@ -2945,10 +2945,6 @@ function renderActiveFilters(){
 const hasGenre=(r,g)=>virtualGenres(r).includes(g)||String(r.genres||'').split(/[،,]/).some(part=>{
   const name=part.trim();return name===g||(g!=='خيال'&&name.startsWith(g+' '));
 });
-/* Keep focus away from the year button while render() rebuilds the rail.
-   Removing the currently focused button can make the browser jump the document
-   to the top; restore focus without scrolling, then perform one results scroll. */
-let yearScrollSequence=0,yearScrollTimer=0,yearScrollFinish=null;
 /* Keep keyboard focus on the selected year while render() rebuilds the rail.
    Hold the results height across consecutive year changes and use one measured
    document scroll after the replacement heading has been laid out. */
