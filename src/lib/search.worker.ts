@@ -6,7 +6,7 @@ let records: CatalogRecord[] = [];
 const popularityAllowed = new Set<string>();
 
 function titleTokens(value: string): string[] {
-  const tokens = normalize(String(value).replace(/\\s*\\((?:19|20)\\d{2}\\)\\s*$/, '')).split(' ').filter(Boolean);
+  const tokens = normalize(String(value).replace(/\s*\((?:19|20)\d{2}\)\s*$/, '')).split(' ').filter(Boolean);
   while (tokens.length > 1 && ['the', 'a', 'an'].includes(tokens[0])) tokens.shift();
   return tokens;
 }
@@ -19,8 +19,8 @@ function closeTitle(left: string, right: string): boolean {
     longer.length > shorter.length && shorter.some(token => token.length >= 6) &&
     longer.slice(-shorter.length).join(' ') === shorter.join(' ');
   if (tail(a, b) || tail(b, a)) return true;
-  const numbersA = a.filter(token => /^\\d+$/.test(token)).join('|');
-  const numbersB = b.filter(token => /^\\d+$/.test(token)).join('|');
+  const numbersA = a.filter(token => /^\d+$/.test(token)).join('|');
+  const numbersB = b.filter(token => /^\d+$/.test(token)).join('|');
   if (numbersA !== numbersB) return false;
   const setA = new Set(a), setB = new Set(b);
   let common = 0;
