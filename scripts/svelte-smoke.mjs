@@ -183,6 +183,65 @@ try {
     `Archive typography must remain comfortably readable: ${JSON.stringify(readableSizes)}`);
   console.log('Readable archive typography passed: ' + JSON.stringify(readableSizes));
   console.log(`Initial render passed: ${initial.cards} cards mounted, count ${initial.records}.`);
+  const desktopFirstScreen = await page.evaluate(() => {
+    const first = document.querySelector('.poster-card .poster-link');
+    const header = document.querySelector('.site-header');
+    const dock = document.querySelector('.sticky-dock');
+    const filter = document.querySelector('.filter-panel');
+    const heading = document.querySelector('.results-heading');
+    const rect = first?.getBoundingClientRect();
+    return {
+      viewport: innerHeight,
+      posterTop: rect?.top ?? 9999,
+      visiblePosterHeight: rect ? Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0)) : 0,
+      headerHeight: header?.getBoundingClientRect().height ?? 0,
+      dockHeight: dock?.getBoundingClientRect().height ?? 0,
+      filterHeight: filter?.getBoundingClientRect().height ?? 0,
+      headingHeight: heading?.getBoundingClientRect().height ?? 0,
+      visibleCards: [...document.querySelectorAll('.poster-card .poster-link')]
+        .filter(node => { const box = node.getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0; }).length,
+      goldToken: getComputedStyle(document.documentElement).getPropertyValue('--gold').trim(),
+      logoStroke: getComputedStyle(document.querySelector('.brand-mark svg')).stroke,
+      logoHoles: getComputedStyle(document.querySelector('.brand-mark .holes')).fill,
+      playFill: getComputedStyle(document.querySelector('.brand-mark .play')).fill
+    };
+  });
+  assert.ok(desktopFirstScreen.posterTop <= 350,
+    `Desktop first poster should enter the first screen earlier: ${JSON.stringify(desktopFirstScreen)}`);
+  assert.ok(desktopFirstScreen.visiblePosterHeight >= 220,
+    `Desktop should show a substantial part of the first poster without scrolling: ${JSON.stringify(desktopFirstScreen)}`);
+  assert.ok(desktopFirstScreen.visibleCards >= 7,
+    `Several posters should be visible at once on desktop: ${JSON.stringify(desktopFirstScreen)}`);
+  assert.equal(desktopFirstScreen.goldToken, '#c8a66d');
+  assert.match(desktopFirstScreen.logoStroke, /rgb\\(200, 166, 109\\)/);
+  assert.match(desktopFirstScreen.logoHoles, /rgb\\(200, 166, 109\\)/);
+  console.log('Desktop first-screen poster visibility and gold identity passed: ' + JSON.stringify(desktopFirstScreen));
+
+  await page.setViewportSize({ width:390, height:844 });
+  await page.waitForTimeout(150);
+  const mobileFirstScreen = await page.evaluate(() => {
+    const first = document.querySelector('.poster-card .poster-link');
+    const rect = first?.getBoundingClientRect();
+    return {
+      viewport: innerHeight,
+      posterTop: rect?.top ?? 9999,
+      visiblePosterHeight: rect ? Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0)) : 0,
+      visibleCards: [...document.querySelectorAll('.poster-card .poster-link')]
+        .filter(node => { const box = node.getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0; }).length,
+      filterHeight: document.querySelector('.filter-panel')?.getBoundingClientRect().height ?? 0,
+      horizontalOverflow: document.documentElement.scrollWidth > innerWidth
+    };
+  });
+  assert.ok(mobileFirstScreen.posterTop <= 390,
+    `Mobile first poster should enter the first screen earlier: ${JSON.stringify(mobileFirstScreen)}`);
+  assert.ok(mobileFirstScreen.visiblePosterHeight >= 200,
+    `Mobile should show a substantial part of the first poster without scrolling: ${JSON.stringify(mobileFirstScreen)}`);
+  assert.ok(mobileFirstScreen.visibleCards >= 2 && !mobileFirstScreen.horizontalOverflow,
+    `Mobile should show both first-row posters without horizontal page overflow: ${JSON.stringify(mobileFirstScreen)}`);
+  console.log('Mobile first-screen poster visibility passed: ' + JSON.stringify(mobileFirstScreen));
+  await page.setViewportSize({ width:1440, height:980 });
+  await page.waitForTimeout(100);
+
 
   const years = page.locator('.year-pill:not(.all-years)');
   const waitForHeading = async expected => {
