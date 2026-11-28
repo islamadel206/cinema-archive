@@ -2950,7 +2950,21 @@ const hasGenre=(r,g)=>virtualGenres(r).includes(g)||String(r.genres||'').split(/
    to the top; restore focus without scrolling, then perform one results scroll. */
 function selectYear(y){
   const pinned=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h'))||0;
-  const past=view.getBoundingClientRect().top<pinned+8;
+  const rect=view.getBoundingClientRect();
+  const alreadyInResults=rect.top<innerHeight&&rect.bottom>pinned+8;
+  if(alreadyInResults){
+    // The reader is already looking at results: change the year in place.
+    // Keep the current results footprint through the paint so replacing a
+    // long list with a shorter one cannot pull the viewport upward.
+    const heldHeight=view.offsetHeight;
+    const pageScrollTop=window.scrollY;
+    view.style.minHeight=heldHeight+'px';
+    year=y;render(true);
+    if(window.scrollY!==pageScrollTop)window.scrollTo({top:pageScrollTop,behavior:'instant'});
+    requestAnimationFrame(()=>{view.style.minHeight=''});
+    return;
+  }
+  const past=rect.top<pinned+8;
   if(past)view.style.minHeight=view.offsetHeight+'px';
   year=y;render(true);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
