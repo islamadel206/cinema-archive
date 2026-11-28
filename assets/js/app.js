@@ -2977,7 +2977,7 @@ function selectYear(y){
   const resultsStart=view.querySelector('.yhead')||view;
   // Calculate the heading's document position after the new year has rendered,
   // then move the document scroller directly. This reliably scrolls upward
-  // when the reader is below the results instead of relying on scrollIntoView.
+  // when the reader is below the results instead of relying on implicit alignment.
   const headingTop=window.scrollY+resultsStart.getBoundingClientRect().top;
   const targetTop=Math.max(0,headingTop-pinned-12);
   window.scrollTo({top:targetTop,behavior:reduce?'instant':'smooth'});
