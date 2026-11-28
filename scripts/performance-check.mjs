@@ -40,7 +40,7 @@ assert.match(app, /posterConnection\?\.addEventListener\?\.\('change'/);
 const synopsisPosterPath = section(app, "const cardImage=card.querySelector('.poster img');", "textNode.classList.add('loading')");
 assert.match(synopsisPosterPath, /dataset\.posterSourceUrl/);
 assert.match(synopsisPosterPath, /dataset\.posterRequestedUrl/);
-assert.match(synopsisPosterPath, /posterCandidates\.find\\(safeImageUrl\\)/);
+assert.match(synopsisPosterPath, /posterCandidates\.find\(safeImageUrl\)/);
 assert.doesNotMatch(synopsisPosterPath, /cardImage\\?\.currentSrc/);
 
 // Scroll scheduling must be coalesced to one scheduler pass per animation frame.
