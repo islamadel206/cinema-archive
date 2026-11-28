@@ -62,22 +62,24 @@ assert.ok(renderFlickerPath.indexOf("capturePosterReuse()") < renderFlickerPath.
 assert.ok(renderFlickerPath.includes("posterReusePool=null"));
 const yearSwitchPath=section(app, "function selectYear(y){", "function render(skipSectionViewCache=false){");
 assert.match(yearSwitchPath, /getComputedStyle\(document\.documentElement\)\.getPropertyValue\('--bar-h'\)/);
-assert.match(yearSwitchPath, /const past=rect\.top<pinned\+8/);
-assert.match(yearSwitchPath, /if\(past\)view\.style\.minHeight=view\.offsetHeight\+'px'/);
+assert.match(yearSwitchPath, /if\(rect\.top<pinned\+8\)view\.style\.minHeight=view\.offsetHeight\+'px'/);
+assert.match(yearSwitchPath, /rail\.contains\(document\.activeElement\)\)rail\.focus\(\{preventScroll:true\}\)/);
 assert.match(yearSwitchPath, /year=y;[\s\S]*?render\(true\)/);
 assert.doesNotMatch(yearSwitchPath, /alreadyInResults|pageScrollTop/);
 
-// Every year switch, including when already within the results, scrolls to the
-// newly rendered first results heading with smooth motion and header clearance.
+// Focus remains on the stable year rail while its buttons are rebuilt.
+// The new heading is measured only after two animation frames, then every
+// year change scrolls smoothly to that heading regardless of prior position.
+assert.match(html, /id="rail" aria-label="سنوات الإصدار" tabindex="-1"/);
+assert.match(yearSwitchPath, /requestAnimationFrame\(\(\)=>requestAnimationFrame\(\(\)=>\{/);
 assert.match(yearSwitchPath, /const resultsStart=view\.querySelector\('\.yhead'\)\|\|view/);
 assert.ok(yearSwitchPath.indexOf("year=y;") < yearSwitchPath.indexOf("const resultsStart="));
-assert.match(yearSwitchPath, /const headingTop=window\.scrollY\+resultsStart\.getBoundingClientRect\(\)\.top/);
-assert.match(yearSwitchPath, /const targetTop=Math\.max\(0,headingTop-pinned-12\)/);
+assert.match(yearSwitchPath, /const targetTop=Math\.max\(0,window\.scrollY\+resultsStart\.getBoundingClientRect\(\)\.top-headerOffset-12\)/);
 assert.match(yearSwitchPath, /window\.scrollTo\(\{top:targetTop,behavior:reduce\?'instant':'smooth'\}\)/);
 assert.equal((yearSwitchPath.match(/window\.scrollTo\(/g)||[]).length,1);
 assert.doesNotMatch(yearSwitchPath, /\.scrollIntoView\(/);
-assert.match(yearSwitchPath, /addEventListener\('scrollend',fin\)/);
-assert.match(yearSwitchPath, /setTimeout\(fin,1400\)/);
+assert.match(yearSwitchPath, /addEventListener\('scrollend',finish\)/);
+assert.match(yearSwitchPath, /setTimeout\(finish,3500\)/);
 const renderViewCachePath=section(app, "function render(skipSectionViewCache=false){", "/* ================= controls ================= */");
 assert.match(renderViewCachePath, /!skipSectionViewCache&&lastRenderedViewKey/);
 assert.match(renderViewCachePath, /skipSectionViewCache\?null:takeSectionView\(viewKey,list\)/);
