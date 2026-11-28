@@ -213,6 +213,11 @@ try {
   const previousYear = (await page.locator('.year-pill.active').innerText()).trim().split(/\\s/)[0];
   await page.locator('.my-list-button').click();
   await page.waitForFunction(() => document.querySelector('.year-pill.all-years')?.classList.contains('active'));
+  await page.waitForFunction(id =>
+    !!document.querySelector(`.poster-card[data-record-id="${id}"]`),
+    recordId,
+    { timeout: 7000 }
+  );
   assert.ok(await restored.count(), 'Favorites must show saved works regardless of the previously selected year.');
   await page.locator('.my-list-button').click();
   await page.waitForFunction(value => {
