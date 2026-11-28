@@ -88,18 +88,23 @@ let minRating=0,railReady=false,pagerRight=null,pagerLeft=null;
 let currentAvailableYears=[],activeList=[];
 const isNetflixMedia=m=>m==='netflix-series'||m==='netflix-movie';
 const isSeriesMedia=m=>m==='series'||m==='netflix-series'||(m==='popularity'&&popularityMedia==='series');
+const popularitySourceMemo=new Map();
 function popularitySource(){
-  const items=POPULARITY_RECORDS.filter(r=>r.kind===popularityMedia&&(popularityCategory==='all'||r.popCategory===popularityCategory));
-  // Archive titles by name and year, so a remake does not hide the original.
-  const archiveWorks=new Set(ALL.filter(r=>r.kind===popularityMedia).flatMap(r=>names(r).map(n=>norm(n)+'|'+r.year)));
-  const seen=new Set();
-  return items.filter(r=>{
-    const key=norm(r.title);
-    if(!key||seen.has(key))return false;
-    seen.add(key);
-    // One year of slack: sources disagree between festival and release years.
-    return !names(r).some(n=>[-1,0,1].some(d=>archiveWorks.has(norm(n)+'|'+(r.year+d))));
-  });
+  let base=popularitySourceMemo.get(popularityMedia);
+  if(!base){
+    const items=POPULARITY_RECORDS.filter(r=>r.kind===popularityMedia);
+    // Cache the archive exclusion once per media kind; category changes only filter this compact base.
+    const archiveWorks=new Set(ALL.filter(r=>r.kind===popularityMedia).flatMap(r=>names(r).map(n=>norm(n)+'|'+r.year)));
+    const seen=new Set();
+    base=items.filter(r=>{
+      const key=norm(r.title);
+      if(!key||seen.has(key))return false;
+      seen.add(key);
+      return !names(r).some(n=>[-1,0,1].some(d=>archiveWorks.has(norm(n)+'|'+(r.year+d))));
+    });
+    popularitySourceMemo.set(popularityMedia,base);
+  }
+  return popularityCategory==='all'?base:base.filter(r=>r.popCategory===popularityCategory);
 }
 const sourceForMedia=m=>m==='popularity'?popularitySource():m==='netflix-series'?NETFLIX_SERIES:m==='netflix-movie'?NETFLIX_MOVIES:m==='series'?SERIES:MOVIES;
 // Search is intentionally global: it ignores the selected tab, year and
@@ -121,7 +126,12 @@ function globalSearchSource(){
   }
   return out;
 }
-const yearsOf=m=>[...new Set(sourceForMedia(m).map(x=>x.year))].sort((a,b)=>a-b);
+const yearIndexByMedia=new Map();
+const yearsOf=m=>{
+  const key=m==='popularity'?m+':'+popularityMedia+':'+popularityCategory:m;
+  if(!yearIndexByMedia.has(key))yearIndexByMedia.set(key,[...new Set(sourceForMedia(m).map(x=>x.year))].sort((a,b)=>a-b));
+  return yearIndexByMedia.get(key).slice();
+};
 
 /* ================= helpers ================= */
 function votes(v){
@@ -462,10 +472,12 @@ function cinemetaLookup(r){
     const toMeta=m=>{
       if(!m)return null;
       const poster=safeImageUrl(m.poster)?m.poster:'';
+      const previousRating=r.imdb_rating,previousVotes=r.imdb_votes;
       const rating=Number(m.imdbRating);
       if((r.imdb_rating===null||r.imdb_rating===undefined||r.imdb_rating==='')&&Number.isFinite(rating)&&rating>0&&rating<=10)r.imdb_rating=rating;
       const voteText=String(m.imdbVotes??'').trim();
       if((!r.imdb_votes||r.imdb_votes==='—')&&voteText&&voteText!=='N/A'&&votes(voteText)>0)r.imdb_votes=voteText;
+      if(previousRating!==r.imdb_rating||previousVotes!==r.imdb_votes)invalidateDerivedResults();
       refreshRecordMetaUI(r);
       return{id:String(m.id||''),poster,rating:Number.isFinite(rating)&&rating>0&&rating<=10?rating:null,meta:m};
     };
@@ -779,7 +791,7 @@ function restoreIMDbMetadata(r){
     if(saved.data_checked_on)r.data_checked_on=saved.data_checked_on;
     const attemptedAt=Number(saved.attemptedAt)||0;
     if(attemptedAt>0&&Date.now()-attemptedAt<META_RETRY_TTL)META_ATTEMPTS.set(key,attemptedAt);
-    if(changed)refreshRecordMetaUI(r);
+    if(changed){invalidateDerivedResults();refreshRecordMetaUI(r);}
     return changed;
   }catch(e){return false}
 }
@@ -796,6 +808,7 @@ function applyAgregarrRating(r,row){
     cacheIMDbMetadata(r,Date.now());
   }
   if(changed){
+    invalidateDerivedResults();
     refreshRecordMetaUI(r);
     if(metadataAffectsView(r))scheduleMetadataResort();
   }
@@ -923,6 +936,7 @@ async function hydrateIMDbMetadata(r){
     // Cache successful values and failed attempts alike, but retry misses after 30 minutes.
     cacheIMDbMetadata(r,checkedAt);
     if(changed||rating!==null||voteText){
+      if(changed)invalidateDerivedResults();
       refreshRecordMetaUI(r);
       if(metadataAffectsView(r))scheduleMetadataResort();
     }
@@ -1029,10 +1043,12 @@ function getSynopsisDetails(r,forceRefresh=false){
       r.kind==='series'?tvmazeShow(r).catch(()=>null):Promise.resolve(null)
     ]);
     const m=cmResult?.meta||{};
+    const previousRating=r.imdb_rating,previousVotes=r.imdb_votes;
     const discoveredRating=Number(m.imdbRating);
     if((r.imdb_rating===null||r.imdb_rating===undefined||r.imdb_rating==='')&&Number.isFinite(discoveredRating)&&discoveredRating>0&&discoveredRating<=10)r.imdb_rating=discoveredRating;
     const discoveredVotes=String(m.imdbVotes??'').trim();
     if((!r.imdb_votes||r.imdb_votes==='—')&&discoveredVotes&&discoveredVotes!=='N/A'&&votes(discoveredVotes)>0)r.imdb_votes=discoveredVotes;
+    if(previousRating!==r.imdb_rating||previousVotes!==r.imdb_votes)invalidateDerivedResults();
     refreshRecordMetaUI(r);
     let seasons=null,cast=[],crew=[];
     if(show){[seasons,cast,crew]=await Promise.all([tvmazeSeasons(show),tvmazeCast(show),tvmazeCrew(show)]);}
@@ -1403,29 +1419,27 @@ function pump(){
   }
 }
 function startPosterCatalogWarmup(list){
-  posterDiscoverySeq=0;posterDiscoveryDone.clear();posterAssetReady.clear();posterAssetNextOrder=60;
   const generation=posterWarmGeneration;
-  // Seed the full catalog in one pass, then run the scheduler once. Calling
-  // enqueuePosterDiscovery for every record re-scanned the growing Map each
-  // time, doing avoidable repeated work before the first poster could start.
+  // Catalog discovery is session-wide: preserve completed, pending and active work
+  // when the user changes tabs, and seed only records the scheduler has not seen.
   for(let index=0;index<list.length;index++){
     const record=list[index];if(!record)continue;
     const key=KEY(record),priority=index<16?2:3;
     const active=posterDiscoveryActive.get(key);
     if(active?.generation===generation){
       active.priority=Math.min(active.priority,priority);
-      active.order=Math.min(active.order??index,index);
       continue;
     }
     const pending=queue.get(key);
     if(pending?.generation===generation){
       pending.priority=Math.min(pending.priority,priority);
-      pending.order=Math.min(pending.order,index);
       continue;
     }
-    queue.set(key,{key,record,el:null,priority,order:index,generation});
+    if(posterDiscoveryDone.has(key))continue;
+    const order=posterDiscoverySeq++;
+    queue.set(key,{key,record,el:null,priority,order,generation});
   }
-  posterDiscoverySeq=list.length;
+  pump();
 }
 // Download posters outside the rendered 60-card window, preserving their list order.
 const posterAssetReady=new Map(),posterAssetActive=new Map();
@@ -1792,11 +1806,12 @@ function enqueueSynopsisWarm(record,el=null,priority=1,order=Number.MAX_SAFE_INT
 // Seed every record in the active archive list, not only cards near the viewport.
 // The queue advances from top to bottom; cards entering the near zone are promoted.
 function startSynopsisCatalogWarmup(list){
-  synopsisWarmQueue.clear();
+  // Keep already queued and active synopsis work when changing archive sections.
+  // Only seed unseen records, so switching back does not restart the same stories.
   for(let index=0;index<list.length;index++){
     const record=list[index];if(!record)continue;
     const key=KEY(record);
-    if(synopsisWarmDone.has(key)||synopsisWarmActive.has(key))continue;
+    if(synopsisWarmDone.has(key)||synopsisWarmActive.has(key)||synopsisWarmQueue.has(key))continue;
     synopsisWarmQueue.set(key,{record,distance:Number.POSITIVE_INFINITY,priority:3,order:index});
   }
   pumpSynopsisWarm();
@@ -1848,6 +1863,19 @@ const synopsisWarmIO='IntersectionObserver' in window?new IntersectionObserver(e
 
 /* ================= rendering ================= */
 const view=$('#view'),rail=$('#rail');
+const derivedResultCache=new Map();
+let derivedResultRevision=0;
+function invalidateDerivedResults(){
+  derivedResultRevision++;
+  derivedResultCache.clear();
+}
+function resultCacheKey(globalSearch){
+  return JSON.stringify([
+    media,popularityMedia,popularityCategory,globalSearch?query.trim():'',favMode,year,
+    sortMode,sortDir,viewMode,[...genres].sort(),minRating,nfOnly,hideWatched,onlyWatched,
+    derivedResultRevision
+  ]);
+}
 
 let posterReusePool=null;
 function capturePosterReuse(){
@@ -2452,6 +2480,7 @@ function paintMark(b,on,yes,no,list,k){
 function toggleWatched(k,button){
   if(!BYKEY.has(k))return;
   const on=!watched.has(k);setMark(watched,k,on);
+  invalidateDerivedResults();
   saveMarks(WATCH_KEY,watched);
   syncExtraFilters();
   [...view.querySelectorAll('[data-watch]')].filter(b=>b.dataset.watch===k).forEach(b=>{
@@ -2469,6 +2498,7 @@ const NFT=(()=>{let s=null;return r=>{if(!s)s=new Set([...NETFLIX_SERIES,...NETF
 function toggleFavorite(k,button){
   if(!BYKEY.has(k))return;
   const saved=!favorites.has(k);setMark(favorites,k,saved);
+  invalidateDerivedResults();
   saveMarks(FAV_KEY,favorites);
   // Outside the favorites view, update only the clicked heart; keep the shelf and scroll position untouched.
   if(!favMode){
@@ -2539,10 +2569,16 @@ function mountRailChunk(track){
   syncRailControls(track.closest('.rail-section'));
 }
 function yearShelves(list,years){
-  // Each record belongs to exactly one premiere year, so no title is duplicated.
+  // Group once by premiere year, then render each shelf from its own bucket.
+  const grouped=new Map();
+  for(const record of list){
+    if(!grouped.has(record.year))grouped.set(record.year,[]);
+    grouped.get(record.year).push(record);
+  }
   return years.slice().sort((a,b)=>sortDir==='desc'?b-a:a-b).map(y=>{
-    const items=list.filter(r=>r.year===y).sort(cmp);
-    if(!items.length)return '';
+    const items=grouped.get(y);
+    if(!items?.length)return '';
+    items.sort(cmp);
     if(media==='popularity')return rowMarkup(`${isSeriesMedia(media)?'مسلسلات':'أفلام'} ${y}`,items,`${items.length} عمل`);
     const rated=items.filter(r=>r.imdb_rating!==null&&r.imdb_rating!==undefined&&r.imdb_rating!=='');
     const average=rated.length?rated.reduce((sum,r)=>sum+(+r.imdb_rating||0),0)/rated.length:null;
@@ -2695,24 +2731,17 @@ function mount(grid,list,from,batchSize=limit){
 }
 function resetPosters(){
   cancelGridWarmFill();
-  synopsisWarmIO?.disconnect();synopsisWarmQueue.clear();
-  // Reset in-flight direct image requests and observer queues before replacing the grid.
+  // Detach viewport observers, but do not throw away background catalog work.
+  // The poster and synopsis queues are keyed by stable work IDs and remain useful
+  // when the user moves between Series, Movies, Netflix and Popularity.
+  synopsisWarmIO?.disconnect();
   if(io)io.disconnect();
   if(posterNearIO)posterNearIO.disconnect();
   if(posterViewportIO)posterViewportIO.disconnect();
   if(posterMetaIO)posterMetaIO.disconnect();
   railChunkStates.clear();
-  posterWarmGeneration++;
-  posterDiscoveryDone.clear();
-  queue.clear();
-  posterAssetReady.clear();posterAssetNextOrder=60;
-  if(posterAssetTimer){clearTimeout(posterAssetTimer);posterAssetTimer=0}
-  for(const img of posterAssetActive.values()){
-    img.onload=img.onerror=null;
-    img.removeAttribute('src');
-  }
-  posterAssetActive.clear();
-  posterAssetNextAt=0;
+  // Only DOM-bound image slots are reset. Background poster assets and discovery
+  // requests continue and can populate the shared cache while another tab is visible.
   posterImageQueue.clear();
   posterImageActive.clear();
   if(posterImageTimer){clearTimeout(posterImageTimer);posterImageTimer=0}
@@ -2836,34 +2865,44 @@ function render(){
   $('#main').classList.remove('popularity-layout');
   $('.year-nav').hidden=globalSearch;$('.filter-sidebar').hidden=false;$('#zip').hidden=false;$('.archive-data-note').hidden=false;$('#pager').hidden=false;
   const searching=globalSearch||genres.size>0||minRating>0;
-  const src=globalSearch?globalSearchSource():favMode?favoriteSource():sourceForMedia(media);
-  // Preserve the selected premiere year when switching between films, series and Netflix.
-  // Keep a zero-result year visible instead of silently jumping to another year or to All.
-  const baseYears=favMode&&!globalSearch?src.map(r=>r.year):yearsOf(media);
-  const years=[...new Set([...baseYears,...(year==='all'?[]:[year])])]
-    .sort((a,b)=>sortDir==='desc'?b-a:a-b);
+  const selectedGenres=[...genres];
+  const resultKey=resultCacheKey(globalSearch);
+  let resultData=derivedResultCache.get(resultKey);
+  if(resultData){
+    derivedResultCache.delete(resultKey);
+    derivedResultCache.set(resultKey,resultData);
+  }else{
+    const src=globalSearch?globalSearchSource():favMode?favoriteSource():sourceForMedia(media);
+    // Keep a zero-result selected year visible instead of silently jumping to All.
+    const baseYears=favMode&&!globalSearch?src.map(r=>r.year):yearsOf(media);
+    const years=[...new Set([...baseYears,...(year==='all'?[]:[year])])]
+      .sort((a,b)=>sortDir==='desc'?b-a:a-b);
+    const terms=norm(query).split(' ').filter(Boolean);
+    const filteredAcrossYears=src.filter(r=>{
+      if(!globalSearch&&nfOnlyApplies()&&!NFT(r))return false;
+      if(!globalSearch&&hideWatched&&watched.has(KEY(r)))return false;
+      if(!globalSearch&&onlyWatched&&!watched.has(KEY(r)))return false;
+      if(!globalSearch&&minRating&&(+r.imdb_rating||0)<minRating)return false;
+      if(!globalSearch&&selectedGenres.length&&!selectedGenres.every(g=>hasGenre(r,g)))return false;
+      if(terms.length){const h=haystack(r);if(!terms.every(t=>h.includes(t)))return false;}
+      return true;
+    });
+    const list=filteredAcrossYears
+      .filter(r=>globalSearch||year==='all'||r.year===year)
+      .sort(cmp);
+    const yearCounts=new Map();
+    for(const record of filteredAcrossYears)yearCounts.set(record.year,(yearCounts.get(record.year)||0)+1);
+    const availableYears=[...yearCounts.keys()].sort((a,b)=>a-b);
+    resultData={years,filteredAcrossYears,list,yearCounts,availableYears,warmupsQueued:false};
+    derivedResultCache.set(resultKey,resultData);
+    if(derivedResultCache.size>12)derivedResultCache.delete(derivedResultCache.keys().next().value);
+  }
+  const {years,filteredAcrossYears,list,yearCounts,availableYears}=resultData;
+  activeList=list;
+  currentAvailableYears=availableYears;
   saveHash();
   syncExtraFilters();
   renderActiveFilters();
-
-  // All active filters are combined, not treated as separate search modes:
-  // media type + year + every selected genre + text query + (optional) favorites.
-  const terms=norm(query).split(' ').filter(Boolean);
-  const selectedGenres=[...genres];
-  const filteredAcrossYears=src.filter(r=>{
-    if(!globalSearch&&nfOnlyApplies()&&!NFT(r))return false;
-    if(!globalSearch&&hideWatched&&watched.has(KEY(r)))return false;
-    if(!globalSearch&&onlyWatched&&!watched.has(KEY(r)))return false;
-    if(!globalSearch&&minRating&&(+r.imdb_rating||0)<minRating)return false;
-    if(!globalSearch&&selectedGenres.length&&!selectedGenres.every(g=>hasGenre(r,g)))return false;
-    if(terms.length){const h=haystack(r);if(!terms.every(t=>h.includes(t)))return false;}
-    return true;
-  });
-  const list=filteredAcrossYears
-    .filter(r=>globalSearch||year==='all'||r.year===year)
-    .sort(cmp);
-  activeList=list;
-  currentAvailableYears=[...new Set(filteredAcrossYears.map(r=>r.year))].sort((a,b)=>a-b);
 
   // Keep the year selector available while genre/search filters are active,
   // so users can combine (for example) 2013 + Action.
@@ -2907,7 +2946,7 @@ function render(){
   rail.replaceChildren(allButton,...years.map(y=>{
     const b=document.createElement('button');b.type='button';b.className='yr'+(y===year?' on':'');
     if(y===year)b.setAttribute('aria-current','true');
-    const count=filteredAcrossYears.filter(r=>r.year===y).length;
+    const count=yearCounts.get(y)||0;
     b.innerHTML=`<b>${y}</b><small>${count} عمل</small>`;
     // A selected year remains selectable/visible across media switches, even when
     // the target collection has no records for that year.
@@ -2961,8 +3000,11 @@ function render(){
     insertCardsMarkup(view,rowMarkup(`${mediaLabel} ${year}`,list,`${list.length} عمل · ${filterSummary} · ${sortLabel()}`));
   }
 
-  startPosterCatalogWarmup(list);
-  startSynopsisCatalogWarmup(list);
+  if(!resultData.warmupsQueued){
+    startPosterCatalogWarmup(list);
+    startSynopsisCatalogWarmup(list);
+    resultData.warmupsQueued=true;
+  }
   observePosterCards(view.querySelectorAll('.card:not([data-o])'));
   posterReusePool=null;
   syncRailControls(view);
@@ -3045,6 +3087,7 @@ $('#clearWatched').onclick=function(){
   }
   disarmClearWatched();
   watchedKeys().forEach(k=>setMark(watched,k,false));saveMarks(WATCH_KEY,watched);
+  invalidateDerivedResults();
   showImdbNotice('تم إلغاء مشاهدات '+SEC_LABEL[curSection()]);
   render();
 };

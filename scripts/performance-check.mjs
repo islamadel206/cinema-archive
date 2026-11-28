@@ -97,6 +97,15 @@ assert.match(app, /SYNOPSIS_DETAIL_CACHE_TTL=30\*864e5/);
 assert.match(app, /function renderSynopsisDetails\(/);
 assert.match(app, /function enqueueSynopsisWarm\(/);
 assert.match(app, /function startSynopsisCatalogWarmup\(list\)/);
+assert.doesNotMatch(section(app, "function resetPosters(){", "let chunkIO="), /posterWarmGeneration\+\+|posterDiscoveryDone\.clear|queue\.clear\(\)|synopsisWarmQueue\.clear|posterAssetReady\.clear/);
+assert.doesNotMatch(section(app, "function startPosterCatalogWarmup(list){", "// Download posters"), /posterDiscoveryDone\.clear|posterAssetReady\.clear/);
+assert.doesNotMatch(section(app, "function startSynopsisCatalogWarmup(list){", "function scheduleSynopsisWarmResume"), /synopsisWarmQueue\.clear/);
+assert.match(app, /const derivedResultCache=new Map\(\)/);
+assert.match(app, /function resultCacheKey\(globalSearch\)/);
+assert.match(app, /const popularitySourceMemo=new Map\(\)/);
+assert.match(app, /const yearIndexByMedia=new Map\(\)/);
+assert.match(app, /const count=yearCounts\.get\(y\)\|\|0/);
+
 assert.match(app, /startSynopsisCatalogWarmup\(list\)/);
 assert.match(app, /SYNOPSIS_WARM_BACKGROUND_GAP=1200/);
 assert.match(app, /priority>=3&&now<posterScrollUntil/);
