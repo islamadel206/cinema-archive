@@ -275,8 +275,8 @@ try {
   assert.ok(bottomNavigationDiagnostics.topYearCount > 0 &&
     bottomNavigationDiagnostics.bottomYearCount === bottomNavigationDiagnostics.topYearCount + 1,
     'The bottom navigator must expose the same years as the sticky year rail, plus All.');
-  assert.ok(await bottomNav.locator('[aria-label="السنة السابقة (الأقدم)"]').count());
-  assert.ok(await bottomNav.locator('[aria-label="السنة التالية (الأحدث)"]').count());
+  assert.equal(await bottomNav.locator('.bottom-year-step').count(), 2,
+    'The bottom navigator must expose both previous and next year controls.');
   await bottomNav.locator('.bottom-year-pill').filter({ hasText: '2025' }).click();
   await waitForHeading(2025);
   await page.evaluate(() => window.scrollTo({
@@ -284,7 +284,7 @@ try {
     behavior: 'instant'
   }));
   await bottomNav.waitFor({ state: 'visible', timeout: 5000 });
-  await bottomNav.locator('[aria-label="السنة السابقة (الأقدم)"]').click();
+  await bottomNav.locator('.bottom-year-step').first().click();
   await waitForHeading(2024);
   await page.evaluate(() => window.scrollTo({
     top: document.documentElement.scrollHeight,
