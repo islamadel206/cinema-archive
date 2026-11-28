@@ -2070,28 +2070,28 @@ async function loadSynopsisCatalog(){
     const end=Math.min(entries.length,offset+120);
     for(let index=offset;index<end;index++){
       const [key,entry]=entries[index];
-    const record=BYKEY.get(key);
-    if(!record||!entry||entry.title!==norm(record.title)||Number(entry.year)!==Number(record.year)||entry.kind!==record.kind)continue;
-    const saved=entry.details;
-    if(saved&&saved.title===norm(record.title)&&Number(saved.year)===Number(record.year)&&saved.kind===record.kind&&
-      Array.isArray(saved.fields)&&saved.fields.length>0&&
-      saved.fields.every(field=>field&&typeof field.label==='string'&&typeof field.value==='string')){
-      synopsisDetailMemo.set(key,{title:saved.title,year:saved.year,kind:saved.kind,
-        savedAt:Number(saved.savedAt)||Date.parse(payload.generatedAt)||Date.now(),fields:saved.fields});
-      details++;
-    }
-    const plot=entry.plot;
-    if(plot?.verified===true&&plot.spoilerFree===true&&typeof plot.text==='string'&&plot.text.length>=90&&
-      plot.workTitle===norm(record.title)&&Number(plot.workYear)===Number(record.year)&&plot.workKind===record.kind&&
-      /^tt\d{5,12}$/.test(String(plot.workId||''))&&/^https:\/\//i.test(String(plot.sourceUrl||''))){
-      plotMemo.set(key,plot);
-      stories++;
-    }
-    if(plotMemo.has(key)&&synopsisDetailMemo.has(key)){
-      synopsisWarmDone.add(key);
-      synopsisWarmQueue.delete(key);
-    }
-    loaded++;
+      const record=BYKEY.get(key);
+      if(!record||!entry||entry.title!==norm(record.title)||Number(entry.year)!==Number(record.year)||entry.kind!==record.kind)continue;
+      const saved=entry.details;
+      if(saved&&saved.title===norm(record.title)&&Number(saved.year)===Number(record.year)&&saved.kind===record.kind&&
+        Array.isArray(saved.fields)&&saved.fields.length>0&&
+        saved.fields.every(field=>field&&typeof field.label==='string'&&typeof field.value==='string')){
+        synopsisDetailMemo.set(key,{title:saved.title,year:saved.year,kind:saved.kind,
+          savedAt:Number(saved.savedAt)||Date.parse(payload.generatedAt)||Date.now(),fields:saved.fields});
+        details++;
+      }
+      const plot=entry.plot;
+      if(plot?.verified===true&&plot.spoilerFree===true&&typeof plot.text==='string'&&plot.text.length>=90&&
+        plot.workTitle===norm(record.title)&&Number(plot.workYear)===Number(record.year)&&plot.workKind===record.kind&&
+        /^tt\d{5,12}$/.test(String(plot.workId||''))&&/^https:\/\//i.test(String(plot.sourceUrl||''))){
+        plotMemo.set(key,plot);
+        stories++;
+      }
+      if(plotMemo.has(key)&&synopsisDetailMemo.has(key)){
+        synopsisWarmDone.add(key);
+        synopsisWarmQueue.delete(key);
+      }
+      loaded++;
     }
     if(end<entries.length)await yieldToMainThread();
   }
