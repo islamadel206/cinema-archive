@@ -167,7 +167,7 @@ function virtualGenres(r){
   if(r.kind==='series'&&LIMITED_SERIES_TITLES.has(n))tags.push('مسلسلات قصيرة');
   return tags;
 }
-const GEN=[['أكشن','action'],['مغامرة','adventure'],['دراما','drama'],['كوميديا','comedy'],['كوميديا سوداء','black comedy dark comedy'],['جريمة','crime'],['إثارة','thriller suspense'],['رعب','horror'],['رعب نفسي','psychological horror'],['غموض','mystery'],['خيال علمي','science fiction sci fi'],['فانتازيا','fantasy'],['رسوم متحركة','animation animated'],['أنمي','anime japanese animation'],['مسلسلات قصيرة','miniseries limited series'],['وثائقي','documentary'],['تاريخي','history historical'],['سيرة ذاتية','biography biographical'],['رومانسية','romance'],['موسيقى','music musical'],['حرب','war'],['عائلي','family'],['رياضة','sport sports'],['غربي','western'],['أخبار','news current affairs'],['حواري','talk show talk-show'],['طبي','medical'],['طبيعة','nature'],['علمي','science'],['قانوني','legal courtroom']];
+const GEN=[['أكشن','action'],['مغامرة','adventure'],['دراما','drama'],['كوميديا','comedy'],['كوميديا سوداء','black comedy dark comedy'],['جريمة','crime'],['إثارة','thriller suspense'],['رعب','horror'],['رعب نفسي','psychological horror'],['غموض','mystery'],['خيال علمي','science fiction sci fi'],['فانتازيا','fantasy'],['رسوم متحركة','animation animated'],['أنمي','anime japanese animation'],['مسلسلات قصيرة','miniseries limited series'],['وثائقي','documentary'],['تاريخي','history historical'],['سيرة ذاتية','biography biographical'],['رومانسية','romance'],['موسيقى','music musical'],['حرب','war'],['عائلي','family'],['رياضة','sport sports'],['غربي','western'],['أخبار','news current affairs'],['حواري','talk show talk-show'],['طبي','medical'],['طبيعة','nature'],['علمي','science'],['قانوني','legal courtroom'],['واقعي','reality factual'],['خيال','fiction fantasy'],['تجسس','spy espionage'],['سخرية','satire parody'],['سياسي','political'],['إثارة نفسية','psychological thriller'],['إثارة سياسية','political thriller'],['مراهقون','teen young adult'],['بقاء','survival'],['نفسي','psychological']];
 const hay=new Map();
 function haystack(r){
   const k=KEY(r);let h=hay.get(k);
@@ -1509,7 +1509,7 @@ function card(r,rank,i,prioritize=false){
   const nv=votesKnown?fmtVotes(votes(r.imdb_votes)):'—',saved=favorites.has(k),isW=watched.has(k);
   const ini=(String(r.title).match(/[A-Za-z0-9]/)||['▶'])[0].toUpperCase();
   const displayYear=monthYear(r);
-  const rankMarkup=r.popUnranked?'':`<span class="rk">${String(rank).padStart(2,'0')}</span>`;
+  const publicRank=Number(rank);const rankMarkup=!r.popUnranked&&Number.isInteger(publicRank)&&publicRank>0&&publicRank<9000?`<span class="rk">${String(publicRank).padStart(2,'0')}</span>`:'';
   // Community cards intentionally use the exact same poster-first card layout as the
   // regular Movies / Series archive. Community evidence stays inside the details dialog.
   const metricMarkup='';
