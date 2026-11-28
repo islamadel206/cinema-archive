@@ -1,0 +1,46 @@
+name: Build poster manifest
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "assets/js/data.js"
+      - "scripts/build-poster-manifest.mjs"
+      - ".github/workflows/poster-manifest.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "25 2 * * 1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: poster-manifest-main
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate verified poster manifest
+        run: node scripts/build-poster-manifest.mjs
+      - name: Commit manifest when changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/data/posters.json
+          if git diff --cached --quiet; then
+            echo "Poster manifest is already up to date."
+            exit 0
+          fi
+          git commit -m "chore: refresh verified poster manifest"
+          git push origin main
