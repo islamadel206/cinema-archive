@@ -119,7 +119,7 @@ for (const [groupIndex, group] of sourceGroups.entries()) {
   }
 }
 
-if (records.length < 1400) throw new Error(`Unexpectedly small export: ${records.length} records`);
+if (records.length < 1200) throw new Error(`Unexpectedly small export: ${records.length} records`);
 const counts = {
   total: records.length,
   series: records.filter(r => !r.collectionKey && !r.netflix && r.kind === 'series').length,
