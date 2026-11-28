@@ -2945,15 +2945,18 @@ function renderActiveFilters(){
 const hasGenre=(r,g)=>virtualGenres(r).includes(g)||String(r.genres||'').split(/[،,]/).some(part=>{
   const name=part.trim();return name===g||(g!=='خيال'&&name.startsWith(g+' '));
 });
-/* Changing year returns the reader to the beginning of the results,
-   not to the top of the whole page. The document scroll-padding keeps the
-   sticky navigation clear while preserving a smooth, predictable transition. */
+/* Changing year targets the results start with one document-level scroll.
+   Avoid scrollIntoView: it may scroll multiple ancestors and cause a bottom-edge
+   bounce before settling on the results when the page is already far down. */
 function selectYear(y){
   if(year===y)return;
   year=y;
   render();
-  view.scrollIntoView({
-    block:'start',
+  const stickyBar=document.querySelector('.bar');
+  const stickyBottom=Math.max(0,Math.min(innerHeight,stickyBar?.getBoundingClientRect().bottom||0));
+  const targetTop=Math.max(0,window.scrollY+view.getBoundingClientRect().top-stickyBottom-12);
+  window.scrollTo({
+    top:targetTop,
     behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'
   });
 }
