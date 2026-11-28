@@ -53,6 +53,7 @@ assert.match(serviceWorker, /CACHE_PREFIX='cinema-poster-cache-'[\s\S]*?CACHE_PR
 assert.match(serviceWorker, /META_TOUCH_INTERVAL=6\*60\*60\*1000/);
 assert.match(serviceWorker, /TRIM_TARGET_POSTERS=1850/);
 assert.match(serviceWorker, /if\(now-lastTouch>=META_TOUCH_INTERVAL\)/);
+assert.match(serviceWorker, /cache\.match\(url,\{ignoreVary:true\}\)/);
 assert.match(app, /const FAV_KEY='cinema-archive-favorites-v1'/);
 assert.match(app, /const WATCH_KEY='cinema-archive-watched-v1'/);
 assert.match(app, /const CACHE_VERSION='1'/);
