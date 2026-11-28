@@ -1878,9 +1878,12 @@ function resultCacheKey(globalSearch){
 }
 // A tiny detached-DOM cache makes repeated Series / Movies switches reuse the
 // already-built cards instead of parsing and creating hundreds of nodes again.
-const gridViewCache=new Map();
-const GRID_VIEW_CACHE_LIMIT=2;
-const GRID_VIEW_CACHE_CARD_LIMIT=120;
+const sectionViewCache=new Map();
+// Retain one lightweight first-screen snapshot for each primary archive section,
+// including Netflix, Popularity categories and Favorites.
+const SECTION_VIEW_CACHE_LIMIT=13;
+const GRID_VIEW_CACHE_CARD_LIMIT=72;
+const SHELF_VIEW_CACHE_CARD_LIMIT=120;
 const INITIAL_GRID_BATCH_SIZE=48;
 let lastRenderedViewKey=null;
 function gridViewCacheKey(globalSearch){
@@ -1939,29 +1942,34 @@ function insertCardsMarkup(target,html,position='beforeend'){
   if(position==='beforebegin')target.parentNode?.insertBefore(template.content,target);
   else target.append(template.content);
 }
-function stashGridView(key,list){
-  if(!key||viewMode!=='grid'||year!=='all')return false;
+function stashSectionView(key,list){
+  if(!key)return false;
   const grid=view.querySelector('#grid.grid');
-  if(!grid)return false;
+  const cardCount=view.querySelectorAll('.card[data-k]').length;
+  // Year shelves can contain many rows. Cache compact shelf views only; larger
+  // ones keep the existing poster-node reuse path to avoid retaining huge DOM trees.
+  if(!grid&&(!cardCount||cardCount>SHELF_VIEW_CACHE_CARD_LIMIT))return false;
+  if(grid&&!cardCount)return false;
+  const railStates=[...railChunkStates.entries()];
   const fragment=document.createDocumentFragment();
   while(view.firstChild)fragment.appendChild(view.firstChild);
   const cachedGrid=fragment.querySelector('#grid');
-  while(cachedGrid?.children.length>GRID_VIEW_CACHE_CARD_LIMIT)cachedGrid.lastElementChild.remove();
+  if(cachedGrid)while(cachedGrid.children.length>GRID_VIEW_CACHE_CARD_LIMIT)cachedGrid.lastElementChild.remove();
   const shown=cachedGrid?.children.length||0;
-  gridViewCache.delete(key);
+  sectionViewCache.delete(key);
   // The exact result-array reference is stable while its derived-result revision
-  // is valid. Keep it instead of mapping/comparing every item on each tab switch.
-  gridViewCache.set(key,{fragment,list,shown});
-  while(gridViewCache.size>GRID_VIEW_CACHE_LIMIT)gridViewCache.delete(gridViewCache.keys().next().value);
+  // is valid. Keep it instead of mapping/comparing the full list on each switch.
+  sectionViewCache.set(key,{fragment,list,shown,mode:viewMode,railStates});
+  while(sectionViewCache.size>SECTION_VIEW_CACHE_LIMIT)sectionViewCache.delete(sectionViewCache.keys().next().value);
   return true;
 }
-function takeGridView(key,list){
-  const entry=gridViewCache.get(key);
+function takeSectionView(key,list){
+  const entry=sectionViewCache.get(key);
   if(!entry)return null;
-  gridViewCache.delete(key);
+  sectionViewCache.delete(key);
   return entry.list===list?entry:null;
 }
-function syncCachedGridCards(){
+function syncCachedViewCards(){
   for(const cardEl of view.querySelectorAll('.card[data-k]')){
     const key=cardEl.dataset.k,record=BYKEY.get(key);
     if(!record)continue;
@@ -2956,7 +2964,7 @@ function render(){
   const resultKey=resultCacheKey(globalSearch);
   const viewKey=gridViewCacheKey(globalSearch);
   const cachedCurrentView=lastRenderedViewKey&&lastRenderedViewKey!==viewKey
-    ?stashGridView(lastRenderedViewKey,activeList):false;
+    ?stashSectionView(lastRenderedViewKey,activeList):false;
   if(!cachedCurrentView)capturePosterReuse();
   resetPosters();if(chunkIO){chunkIO.disconnect();chunkIO=null}
   $('#main').classList.remove('popularity-layout');
@@ -2990,7 +2998,7 @@ function render(){
     const availableYears=[...yearCounts.keys()].sort((a,b)=>a-b);
     resultData={years,filteredAcrossYears,list,yearCounts,availableYears,warmupsQueued:false};
     derivedResultCache.set(resultKey,resultData);
-    if(derivedResultCache.size>12)derivedResultCache.delete(derivedResultCache.keys().next().value);
+    if(derivedResultCache.size>20)derivedResultCache.delete(derivedResultCache.keys().next().value);
   }
   const {years,filteredAcrossYears,list,yearCounts,availableYears}=resultData;
   activeList=list;
@@ -3092,12 +3100,14 @@ function render(){
     updateFavoriteUi();return;
   }
 
-  const cachedGridView=viewMode==='grid'?takeGridView(viewKey,list):null;
-  if(cachedGridView){
-    view.replaceChildren(cachedGridView.fragment);
-    syncCachedGridCards();
+  const cachedSectionView=takeSectionView(viewKey,list);
+  if(cachedSectionView){
+    view.replaceChildren(cachedSectionView.fragment);
+    railChunkStates.clear();
+    for(const [id,state] of cachedSectionView.railStates||[])railChunkStates.set(id,state);
+    syncCachedViewCards();
     observeExistingPosterCards(view.querySelectorAll('.card[data-k]'));
-    activateGridContent($('#grid'),list,cachedGridView.shown);
+    if(cachedSectionView.mode==='grid')activateGridContent($('#grid'),list,cachedSectionView.shown);
   }else{
     view.innerHTML=head;
     if(viewMode==='grid'){
