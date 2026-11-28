@@ -14,6 +14,10 @@
   }
 
   let { record, favorite, watched, index = 0, onFavorite, onWatched, onStory }: Props = $props();
+  let shell: HTMLElement;
+  let imageSource = $state('');
+  let rawSource = $state('');
+  let retinaSource = $state('');
   const initialPoster = $derived(posterSet(record));
   const initialRawSource = $derived.by(() => safeImageUrl(record.poster?.u)
     ? record.poster!.u!
@@ -22,10 +26,6 @@
   const resolvedImageSource = $derived(imageSource || initialPoster?.src || '');
   const effectiveRawSource = $derived(rawSource || initialRawSource);
   const effectiveRetinaSource = $derived(retinaSource || initialRetinaSource || effectiveRawSource);
-  let shell: HTMLElement;
-  let imageSource = $state('');
-  let rawSource = $state('');
-  let retinaSource = $state('');
   let imageFailed = $state(false);
   let directFallbackUsed = false;
   let alternateUsed = false;
