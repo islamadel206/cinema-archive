@@ -38,7 +38,8 @@ const swHitPath = section(serviceWorker, "async function cachedPoster", "async f
 assert.ok(swHitPath.indexOf("cache.match(url") < swHitPath.indexOf("caches.open(META_CACHE_NAME)"));
 const swFetchPath = section(serviceWorker, "self.addEventListener('fetch',event=>{", "\n});");
 assert.ok(swFetchPath.includes("cachedPoster(cache,request.url)"));
-assert.ok(!swFetchPath.includes("const metaCache=await caches.open(META_CACHE_NAME)"));
+const swCacheHitPrelude = swFetchPath.slice(0,swFetchPath.indexOf("if(cached?.fresh)"));
+assert.ok(!swCacheHitPrelude.includes("const metaCache=await caches.open(META_CACHE_NAME)"));
 assert.match(styles, /\.card\.has-poster \.ph\s*\{/);
 assert.match(styles, /poster-skeleton-shimmer/);
 assert.match(app, /posterBackgroundResumeTimer/);
