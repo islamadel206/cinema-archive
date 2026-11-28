@@ -318,7 +318,6 @@ function resetLegacyDerivedCaches(): void {
       mode,
       query,
       year,
-      genres,
       minRating: ratingFloor,
       sort: sortMode,
       direction: sortDirection,
