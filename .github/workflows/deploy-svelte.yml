@@ -3,24 +3,37 @@ name: Deploy CINÉMA ARCHIVE
 on:
   push:
     branches: [main]
+    paths:
+      - "vite-entry.html"
+      - "src/**"
+      - "public/**"
+      - "assets/js/data.js"
+      - "assets/data/posters.json"
+      - "assets/data/synopsis-catalog.json"
+      - "scripts/build-catalog.mjs"
+      - "scripts/catalog-enrichment.mjs"
+      - "package.json"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - ".github/workflows/deploy-svelte.yml"
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
-  group: github-pages
+  group: pages-static-build
   cancel-in-progress: false
 
 jobs:
-  build:
+  build-and-publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          ref: main
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -31,29 +44,31 @@ jobs:
         run: echo "VITE_BUILD_VERSION=${GITHUB_SHA}" >> "$GITHUB_ENV"
       - name: Build the Svelte archive and generated data
         run: npm run build
-      - name: Configure GitHub Pages for Actions deployment
-        uses: actions/github-script@v9
-        with:
-          script: |
-            await github.rest.repos.updateInformationAboutPages({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              build_type: 'workflow'
-            });
-      - name: Configure Pages
-        uses: actions/configure-pages@v6
-      - name: Upload production site
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Publish to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+      - name: Verify the production artifact
+        run: |
+          test -s dist/index.html
+          test -s dist/sw.js
+          test -s dist/data/catalog.json
+          test -s dist/data/synopsis-index.json
+          test -s dist/assets
+          node -e "const fs=require('node:fs'); const p=JSON.parse(fs.readFileSync('dist/data/build-info.json','utf8')); if(p.catalogRecords < 1200 || p.synopsisRecords < 1) process.exit(1); console.log(p)"
+      - name: Publish the generated site to the existing Pages branch source
+        run: |
+          # GitHub Pages is configured to publish main:/.
+          # Keep that setting and atomically replace only the public build files.
+          find assets -maxdepth 1 -type f \( \
+            -name 'index-*.js' -o \
+            -name 'search.worker-*.js' -o \
+            -name 'export-*.js' -o \
+            -name 'svelte-runtime-*.js' -o \
+            -name 'index-*.css' \) -delete
+          cp -a dist/. .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- .nojekyll index.html favicon.svg sw.js data assets
+          if git diff --cached --quiet; then
+            echo "The built GitHub Pages site is already current."
+            exit 0
+          fi
+          git commit -m "chore: publish built CINÉMA ARCHIVE site"
+          git push origin HEAD:main
