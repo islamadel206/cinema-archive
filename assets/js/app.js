@@ -1055,25 +1055,27 @@ function probePoster(url,timeout=15000){
 // A candidate only counts once its image really loads; the first valid one wins.
 const validated=(pr,failed=new Set())=>Promise.resolve(pr).then(async c=>
   c&&c.u&&!failed.has(c.u)&&await probePoster(c.u)?c:null,()=>null);
-function altPoster(r,failed=failedPosterSet(KEY(r))){
-  if(!r)return Promise.resolve(null);
-  const sources=r.kind==='movie'
-    ?[
-      ()=>cinemetaPoster(r),
-      ()=>imdbPoster(r),
+async function altPoster(r,failed=failedPosterSet(KEY(r))){
+  if(!r)return null;
+  const run=sources=>first(sources.map(fn=>validated(Promise.resolve().then(fn),failed)));
+  if(r.kind==='movie'){
+    let hit=await run([()=>cinemetaPoster(r),()=>imdbPoster(r)]);
+    if(hit)return hit;
+    hit=await run([
       ()=>r.year<=2025?(async()=>{const m=await movieYear(r.year);return m.get(KEY(r))})():null,
-      ()=>r.year<=2025?hfSearch(r):null,
-      ()=>itunesPoster(r),
-      ()=>wikiPoster(r)
-    ]
-    :[()=>cinemetaPoster(r),()=>imdbPoster(r),()=>tvmaze(r),()=>wikiPoster(r)];
-  return first(sources.map(fn=>validated(Promise.resolve().then(fn),failed)));
+      ()=>r.year<=2025?hfSearch(r):null
+    ]);
+    if(hit)return hit;
+    return run([()=>itunesPoster(r),()=>wikiPoster(r)]);
+  }
+  const primary=await run([()=>cinemetaPoster(r),()=>imdbPoster(r)]);
+  return primary||run([()=>tvmaze(r),()=>wikiPoster(r)]);
 }
 function fetchPoster(r){
   const k=KEY(r);
   if(jobs.has(k))return jobs.get(k);
   // Explicitly supplied artwork always wins over a previous negative cache entry.
-  if(safeImageUrl(r.poster_url)){
+  if(safeImageUrl(r.poster_url)&&!failedPosterSet(k).has(r.poster_url)){
     const pinned={u:r.poster_url,f:r.poster_url,id:null,src:'Supplied poster URL'};
     remember(k,pinned);return Promise.resolve(pinned);
   }
