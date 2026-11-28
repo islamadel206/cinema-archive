@@ -548,6 +548,8 @@ try {
     'The story dialog should restore the main work poster or its deliberate fallback.');
   const storySurface = page.locator('dialog.synopsis-dialog .synopsis-story');
   await storySurface.waitFor({ state: 'visible', timeout: 5000 });
+  await page.locator('dialog.synopsis-dialog .synopsis-story .story-text, dialog.synopsis-dialog .synopsis-story .story-empty')
+    .waitFor({ state: 'visible', timeout: 10000 });
   const storyReadingMetrics = await page.evaluate(() => {
     const section = document.querySelector('.synopsis-dialog .synopsis-story');
     const copy = section?.querySelector('.story-text, .story-empty');
