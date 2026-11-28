@@ -80,6 +80,12 @@ try {
 
   await page.addInitScript(() => {
     window.__cinemaMetrics = { cls: 0, firstResultAt: 0 };
+    // Simulate a poster URL saved by the previous production archive.
+    localStorage.setItem('cat-s1-p22:ca-archive-series-2013-peaky-blinders', JSON.stringify({
+      u: 'https://images.metahub.space/legacy-cache.jpg',
+      f: 'https://images.metahub.space/legacy-cache-retina.jpg',
+      t: Date.now()
+    }));
     try {
       const observer = new PerformanceObserver(list => {
         for (const entry of list.getEntries()) {
@@ -88,6 +94,19 @@ try {
       });
       observer.observe({ type: 'layout-shift', buffered: true });
     } catch {}
+  });
+
+  // Force one catalog row to lack a manifest URL so the legacy localStorage
+  // poster entry must be adopted by the new catalog loader.
+  await page.route(/\\/data\\/catalog\\.json(?:\\?|$)/, async route => {
+    const response = await route.fetch();
+    const payload = await response.json();
+    const legacyRecord = payload.records.find(record =>
+      record.uid === 'ca-archive-series-2013-peaky-blinders'
+    );
+    assert.ok(legacyRecord, 'The legacy poster compatibility fixture must exist in the catalog.');
+    legacyRecord.poster = null;
+    await route.fulfill({ response, body: JSON.stringify(payload) });
   });
 
   // The archive must remain fully testable even when all third-party services are unavailable.
@@ -179,6 +198,12 @@ try {
     const cards = [...document.querySelectorAll('.poster-card h3')];
     return cards.some(card => card.textContent?.toLowerCase().includes('peaky blinders'));
   }, null, { timeout: 10000 });
+  const legacyPoster = page.locator('.poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"] .poster-link img').first();
+  await legacyPoster.waitFor({ state: 'attached', timeout: 5000 });
+  const legacyPosterSrc = decodeURIComponent(await legacyPoster.getAttribute('src') || '');
+  assert.match(legacyPosterSrc, /legacy-cache\\.jpg/,
+    'The new catalog must reuse the old cat-s1-p22 poster URL instead of resolving it again.');
+  console.log('Legacy cached poster URL restored without re-discovery.');
   assert.equal(await page.locator('.year-row').evaluate(element => getComputedStyle(element).display), 'none');
   await search.fill('');
   await page.locator('.year-pill.all-years').click();
