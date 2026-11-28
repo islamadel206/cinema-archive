@@ -92,14 +92,9 @@ async function cachedPoster(cache,metaCache,url){
   // per URL per six hours is sufficient for the 2,000-item bounded cache.
   if(now-lastTouch>=META_TOUCH_INTERVAL){
     metaTouchTimes.set(url,now);
-    maintenance=(async()=>{
-      let savedAt=now;
-      try{
-        const meta=await metaCache.match(metaKey(url));
-        savedAt=Number((await meta?.json())?.savedAt)||now;
-      }catch(e){}
-      await savePosterMeta(metaCache,url,savedAt,now);
-    })().catch(()=>{});
+    // LRU uses lastUsed; savedAt is only a fallback for older/missing metadata.
+    // Re-stamp both values directly instead of issuing a second Cache Storage read.
+    maintenance=savePosterMeta(metaCache,url,now,now).catch(()=>{});
   }
   return{response,maintenance,fresh:true};
 }
