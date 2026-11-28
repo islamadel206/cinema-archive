@@ -85,7 +85,8 @@
   function onImageLoad(event: Event) {
     imageFailed = false;
     const image = event.currentTarget as HTMLImageElement;
-    cachePosterIfUncontrolled(effectiveRawSource || image.currentSrc || image.src);
+    // Cache the URL that was really displayed, so the next visit can reuse it.
+    cachePosterIfUncontrolled(image.currentSrc || image.src);
   }
 
   async function onImageError() {

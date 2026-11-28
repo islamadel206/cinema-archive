@@ -9,6 +9,7 @@ on:
       - "public/**"
       - "assets/js/data.js"
       - "assets/data/posters.json"
+      - "assets/data/ratings.json"
       - "assets/data/synopsis-catalog.json"
       - "scripts/build-catalog.mjs"
       - "scripts/finalize-build.mjs"

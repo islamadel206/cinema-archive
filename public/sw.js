@@ -158,6 +158,19 @@ self.addEventListener('message', event => {
   }
 });
 
+// Plain <img> requests are no-cors, so their responses are opaque and cannot be
+// verified or cached. Our image Worker allows CORS: ask it for a readable response.
+async function fetchPoster(request) {
+  if (new URL(request.url).hostname.endsWith('.workers.dev')) {
+    try {
+      return await fetch(request.url, { mode: 'cors', credentials: 'omit', cache: 'no-store' });
+    } catch {
+      // Fall back to the original request so the image can still be displayed.
+    }
+  }
+  return fetch(request, { cache: 'no-store' });
+}
+
 async function posterResponse(request) {
   const cache = await caches.open(POSTER_CACHE);
   const cached = await cachedPoster(cache, request.url);
@@ -166,12 +179,14 @@ async function posterResponse(request) {
   }
 
   try {
-    const response = await fetch(request, { cache: 'no-store' });
+    const response = await fetchPoster(request);
     let maintenance = Promise.resolve();
     if (cacheablePosterResponse(response)) {
+      // Clone before the first await: the page starts consuming the body immediately.
+      const copy = response.clone();
       maintenance = (async () => {
         const metaCache = await caches.open(META_CACHE);
-        await cache.put(request.url, response.clone());
+        await cache.put(request.url, copy);
         await savePosterMeta(metaCache, request.url);
         await trimPosterCache(cache, metaCache);
       })().catch(() => {});

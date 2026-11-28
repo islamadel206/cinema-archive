@@ -73,6 +73,21 @@ for (const group of sourceGroups.slice(0, 4)) {
   }
 }
 
+// Ratings collected by scripts/build-ratings.mjs. They only fill gaps; data.js always wins.
+let ratings = {};
+try {
+  const payload = JSON.parse(await read('assets/data/ratings.json'));
+  if (payload.version !== 1 || !payload.ratings) throw new Error('Ratings file is invalid.');
+  ratings = payload.ratings;
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+function formatVotes(count) {
+  if (count >= 999500) return `${Number((count / 1e6).toFixed(1))}M`;
+  if (count >= 1000) return `${Math.round(count / 1000)}K`;
+  return String(count);
+}
+
 const records = [];
 const seen = new Set();
 for (const [groupIndex, group] of sourceGroups.entries()) {
@@ -87,6 +102,12 @@ for (const [groupIndex, group] of sourceGroups.entries()) {
     const key = record.uid;
     const identity = `${record.kind}|${record.year}|${normalizeSearch(record.title)}`;
     record.poster = posterMap[key] || identityPoster.get(identity) || null;
+    const rated = ratings[key];
+    // Ignore a stored rating if the poster identity changed after it was collected.
+    if (rated && (!record.poster?.id || record.poster.id === rated.id)) {
+      if (!(Number(record.imdb_rating) > 0)) record.imdb_rating = rated.rating;
+      if (!record.imdb_votes || record.imdb_votes === '—') record.imdb_votes = formatVotes(rated.votes);
+    }
     record.genreTags = splitGenres(record.genres);
     const normalizedTitle = normalizeSearch(record.title);
     if (record.genres?.includes('أنمي') || animeTitles.has(normalizedTitle)) record.genreTags.push('أنمي');
