@@ -1,6 +1,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import vm from 'node:vm';
 import { dirname, resolve } from 'node:path';
+import {
+  ALIASES, GENRE_SEARCH_TERMS, ANIME_TITLES,
+  PSYCHOLOGICAL_HORROR_TITLES, LIMITED_SERIES_TITLES
+} from './catalog-enrichment.mjs';
 
 const root = process.cwd();
 const read = path => readFile(resolve(root, path), 'utf8');
@@ -28,37 +31,11 @@ function normalizeSearch(value) {
     .replace(/[^a-z0-9\u0600-\u06FF]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-const appSource = await read('assets/js/app.js');
-const aliasStart = appSource.indexOf('const ALIAS={');
-const aliasEnd = appSource.indexOf('\nconst names=', aliasStart);
-if (aliasStart < 0 || aliasEnd < 0) throw new Error('The archive title-alias table could not be exported.');
-const aliasSandbox = vm.createContext({});
-vm.runInContext(`${appSource.slice(aliasStart, aliasEnd)}\n;globalThis.__CINEMA_ALIASES=ALIAS;`, aliasSandbox, {
-  timeout: 15000,
-  filename: 'assets/js/app.js title aliases'
-});
-
-const virtualStart = appSource.indexOf('function norm(');
-const virtualEnd = appSource.indexOf('\nconst GEN=', virtualStart);
-if (virtualStart < 0 || virtualEnd < 0) throw new Error('The archive virtual genre index could not be exported.');
-vm.runInContext(`${appSource.slice(virtualStart, virtualEnd)}\n;globalThis.__CINEMA_VIRTUAL={ANIME_TITLES,PSYCHOLOGICAL_HORROR_TITLES,LIMITED_SERIES_TITLES};`, aliasSandbox, {
-  timeout: 15000,
-  filename: 'assets/js/app.js virtual genres'
-});
-
-const genreStart = appSource.indexOf('const GEN=');
-const genreEnd = appSource.indexOf('\nconst hay=', genreStart);
-if (genreStart < 0 || genreEnd < 0) throw new Error('The archive genre index could not be exported.');
-vm.runInContext(`${appSource.slice(genreStart, genreEnd)}\n;globalThis.__CINEMA_GENRES=GEN;`, aliasSandbox, {
-  timeout: 15000,
-  filename: 'assets/js/app.js genre index'
-});
-
-const aliases = aliasSandbox.__CINEMA_ALIASES || {};
-const genreSearchTerms = aliasSandbox.__CINEMA_GENRES || [];
-const animeTitles = aliasSandbox.__CINEMA_VIRTUAL.ANIME_TITLES;
-const psychologicalTitles = aliasSandbox.__CINEMA_VIRTUAL.PSYCHOLOGICAL_HORROR_TITLES;
-const limitedTitles = aliasSandbox.__CINEMA_VIRTUAL.LIMITED_SERIES_TITLES;
+const aliases = ALIASES;
+const genreSearchTerms = GENRE_SEARCH_TERMS;
+const animeTitles = ANIME_TITLES;
+const psychologicalTitles = PSYCHOLOGICAL_HORROR_TITLES;
+const limitedTitles = LIMITED_SERIES_TITLES;
 
 const source = await read('assets/js/data.js');
 const sandbox = vm.createContext({});
