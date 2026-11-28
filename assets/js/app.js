@@ -1586,23 +1586,19 @@ function tryCachedPosterImage(el,img,requested){
     if('fetchPriority' in img)img.fetchPriority=distance<=Math.max(80,innerHeight*.3)?'high':distance<=Math.max(700,innerHeight*.9)?'auto':'low';
     img.dataset.posterCacheFast='1';
     img.dataset.posterCacheKey=requested;
-    if(navigator.serviceWorker?.controller){
-      // The Service Worker returns this exact response from Cache Storage.
-      if(current!==requested)img.src=requested;
-    }else{
-      // Before the first control hand-off, use the stored body directly rather
-      // than causing an avoidable second network request.
-      const blob=await response.blob();
-      if(!blob.size||!/^image\//i.test(blob.type||''))return false;
-      if(!el.isConnected||img.dataset.posterRequestedUrl!==requested)return true;
-      revokePosterCacheObjectUrl(img);
-      const objectUrl=URL.createObjectURL(blob);
-      img.dataset.posterCacheObjectUrl=objectUrl;
-      const cleanup=()=>{if(img.dataset.posterCacheObjectUrl===objectUrl)revokePosterCacheObjectUrl(img)};
-      img.addEventListener('load',cleanup,{once:true});
-      img.addEventListener('error',cleanup,{once:true});
-      img.src=objectUrl;
-    }
+    // Reuse the Cache Storage response body directly. Assigning the original
+    // URL here would trigger a second Service Worker fetch/cache lookup on
+    // controlled pages, even though this exact image is already in memory.
+    const blob=await response.blob();
+    if(!blob.size||!/^image\//i.test(blob.type||''))return false;
+    if(!el.isConnected||img.dataset.posterRequestedUrl!==requested)return true;
+    revokePosterCacheObjectUrl(img);
+    const objectUrl=URL.createObjectURL(blob);
+    img.dataset.posterCacheObjectUrl=objectUrl;
+    const cleanup=()=>{if(img.dataset.posterCacheObjectUrl===objectUrl)revokePosterCacheObjectUrl(img)};
+    img.addEventListener('load',cleanup,{once:true});
+    img.addEventListener('error',cleanup,{once:true});
+    img.src=objectUrl;
     return true;
   })();
   const tracked=lookup.then(hit=>{
@@ -2508,6 +2504,9 @@ function mount(grid,list,from,batchSize=limit){
   return end;
 }
 function resetPosters(){
+  // A card can disappear before its Blob URL fires load/error. Release any
+  // remaining cache-hit object URLs before the current grid is replaced.
+  document.querySelectorAll('.poster img[data-poster-cache-object-url]').forEach(revokePosterCacheObjectUrl);
   if(io)io.disconnect();
   if(posterNearIO)posterNearIO.disconnect();
   if(posterViewportIO)posterViewportIO.disconnect();
