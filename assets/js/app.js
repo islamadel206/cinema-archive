@@ -38,7 +38,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 })();
 const posterCacheMessageSent=new Set();
 function cachePosterAfterLoad(url){
-  if(!('serviceWorker' in navigator)||!safeImageUrl(url)||posterCacheMessageSent.has(url))return;
+  if(!('serviceWorker' in navigator)||navigator.serviceWorker.controller||!safeImageUrl(url)||posterCacheMessageSent.has(url))return;
   posterCacheMessageSent.add(url);
   if(posterCacheMessageSent.size>2500)posterCacheMessageSent.clear();
   navigator.serviceWorker.ready.then(reg=>{
