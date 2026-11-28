@@ -374,11 +374,32 @@ try {
   const topButton = page.locator('.floating-to-top');
   await topButton.waitFor({ state: 'visible', timeout: 5000 });
   const topButtonBox = await topButton.boundingBox();
+  const desktopTopButtonMetrics = await page.evaluate(() => {
+    const button = document.querySelector('.floating-to-top');
+    const rect = button?.getBoundingClientRect();
+    return rect ? { width: rect.width, height: rect.height, rightGap: innerWidth - rect.right } : null;
+  });
   assert.ok(topButtonBox && topButtonBox.x > (await page.evaluate(() => innerWidth)) * 0.75,
     'Return-to-top must be a separate floating control at the far right.');
+  assert.ok(desktopTopButtonMetrics && desktopTopButtonMetrics.width <= 39 &&
+    desktopTopButtonMetrics.height <= 39 && desktopTopButtonMetrics.rightGap <= 10,
+    `Desktop return-to-top should stay small and close to the right edge: ${JSON.stringify(desktopTopButtonMetrics)}`);
+
+  await page.setViewportSize({ width:390, height:844 });
+  await page.waitForTimeout(100);
+  const mobileTopButtonMetrics = await page.evaluate(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+    const button = document.querySelector('.floating-to-top');
+    const rect = button?.getBoundingClientRect();
+    return rect ? { width: rect.width, height: rect.height, rightGap: innerWidth - rect.right } : null;
+  });
+  assert.ok(mobileTopButtonMetrics && mobileTopButtonMetrics.width <= 35 &&
+    mobileTopButtonMetrics.height <= 35 && mobileTopButtonMetrics.rightGap <= 7,
+    `Mobile return-to-top should be smaller and nearly flush to the right edge: ${JSON.stringify(mobileTopButtonMetrics)}`);
   await topButton.click();
   await page.waitForFunction(() => window.scrollY < 4, null, { timeout: 5000 });
-  console.log('In-page year navigation and isolated right-side return-to-top passed.');
+  await page.setViewportSize({ width:1440, height:980 });
+  console.log('In-page year navigation and compact, edge-aligned return-to-top passed.');
 
   // Section switches and adjacent Netflix movie / series shortcuts.
   await page.getByRole('button', { name: 'الأفلام', exact: true }).click();
@@ -525,6 +546,25 @@ try {
   await storyPoster.waitFor({ state: 'visible', timeout: 5000 });
   assert.ok(await storyPoster.locator('.synopsis-poster, .synopsis-poster-fallback').count(),
     'The story dialog should restore the main work poster or its deliberate fallback.');
+  const storySurface = page.locator('dialog.synopsis-dialog .synopsis-story');
+  await storySurface.waitFor({ state: 'visible', timeout: 5000 });
+  const storyReadingMetrics = await page.evaluate(() => {
+    const section = document.querySelector('.synopsis-dialog .synopsis-story');
+    const copy = section?.querySelector('.story-text, .story-empty');
+    const sectionStyle = section ? getComputedStyle(section) : null;
+    const copyStyle = copy ? getComputedStyle(copy) : null;
+    const fontSize = Number.parseFloat(copyStyle?.fontSize || '0');
+    const lineHeight = Number.parseFloat(copyStyle?.lineHeight || '0');
+    return {
+      accent: sectionStyle?.borderInlineStartColor,
+      fontSize,
+      lineHeightRatio: fontSize > 0 ? lineHeight / fontSize : 0,
+      inset: copy ? getComputedStyle(copy).paddingInlineStart : '0px'
+    };
+  });
+  assert.equal(storyReadingMetrics.accent, 'rgb(167, 134, 85)');
+  assert.ok(storyReadingMetrics.fontSize >= 12.5 && storyReadingMetrics.lineHeightRatio >= 1.85,
+    `Story copy should have a readable, relaxed typographic treatment: ${JSON.stringify(storyReadingMetrics)}`);
   const primaryDetail = page.locator('dialog.synopsis-dialog .synopsis-extra .extra-item').first();
   await primaryDetail.waitFor({ state: 'visible', timeout: 7000 });
   assert.ok(await page.locator('dialog.synopsis-dialog .synopsis-extra .extra-item').count() >= 2,
