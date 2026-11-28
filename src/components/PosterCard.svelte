@@ -14,10 +14,15 @@
   }
 
   let { record, favorite, watched, index = 0, onFavorite, onWatched, onStory }: Props = $props();
-  let shell: HTMLDivElement;
-  let imageSource = $state(posterSet(record)?.src || '');
-  let rawSource = $state(safeImageUrl(record.poster?.u) ? record.poster!.u! : safeImageUrl(record.poster_url) ? record.poster_url : '');
-  let retinaSource = $state(safeImageUrl(record.poster?.f) ? record.poster!.f! : rawSource);
+  const initialPoster = posterSet(record);
+  const initialRawSource = safeImageUrl(record.poster?.u)
+    ? record.poster!.u!
+    : safeImageUrl(record.poster_url) ? record.poster_url : '';
+  const initialRetinaSource = safeImageUrl(record.poster?.f) ? record.poster!.f! : initialRawSource;
+  let shell: HTMLElement;
+  let imageSource = $state(initialPoster?.src || '');
+  let rawSource = $state(initialRawSource);
+  let retinaSource = $state(initialRetinaSource);
   let imageFailed = $state(false);
   let directFallbackUsed = false;
   let alternateUsed = false;
