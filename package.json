@@ -4,7 +4,7 @@
   "version": "2.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0 --open /vite-entry.html",
+    "dev": "vite --host 0.0.0.0 --open /cinema-archive/vite-entry.html",
     "build:data": "node scripts/build-catalog.mjs",
     "prebuild": "npm run build:data",
     "build": "vite build",
