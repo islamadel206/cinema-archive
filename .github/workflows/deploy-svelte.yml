@@ -20,6 +20,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 concurrency:
   group: pages-static-build
@@ -72,3 +73,4 @@ jobs:
           fi
           git commit -m "chore: publish built CINÉMA ARCHIVE site"
           git push origin HEAD:main
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds"
