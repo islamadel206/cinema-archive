@@ -9,12 +9,11 @@ on:
       - ".github/workflows/synopsis-catalog.yml"
   pull_request:
     paths:
-      - "assets/js/app.js"
       - "assets/js/data.js"
       - "index.html"
-      - "service-worker.js"
+      - "src/**"
+      - "public/sw.js"
       - "scripts/build-synopsis-catalog.mjs"
-      - "scripts/performance-check.mjs"
       - ".github/workflows/synopsis-catalog.yml"
   workflow_dispatch:
   schedule:
@@ -40,7 +39,7 @@ jobs:
           node-version: 24
       - name: Validate source and catalog parser
         run: |
-          node --check assets/js/app.js
+          node --check assets/js/data.js
           node --check scripts/build-synopsis-catalog.mjs
           node scripts/build-synopsis-catalog.mjs --check
       - name: Generate complete synopsis catalog
