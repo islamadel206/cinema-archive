@@ -21,7 +21,11 @@ assert.match(app, /connection\?\.saveData/);
 assert.match(app, /type==='slow-2g'\|\|type==='2g'/);
 assert.match(app, /return\{discoveries:3,backgroundDiscoveries:1,cardImages:6/);
 assert.match(app, /return\{discoveries:6,backgroundDiscoveries:2,cardImages:10/);
-assert.match(app, /return\{discoveries:14,backgroundDiscoveries:6,cardImages:20/);
+assert.match(app, /return\{discoveries:14,backgroundDiscoveries:4,cardImages:20/);
+assert.match(app, /const POSTER_CACHE_NAME='cinema-poster-cache-v3'/);
+assert.match(app, /function tryCachedPosterImage/);
+assert.match(app, /Cache hits never wait behind other poster downloads/);
+assert.match(app, /posterBackgroundResumeTimer/);
 assert.match(app, /posterConnection\?\.addEventListener\?\.\('change'/);
 
 // Scroll scheduling must be coalesced to one scheduler pass per animation frame.
@@ -52,7 +56,7 @@ assert.match(serviceWorker, /if\(now-lastTouch>=META_TOUCH_INTERVAL\)/);
 assert.match(app, /const FAV_KEY='cinema-archive-favorites-v1'/);
 assert.match(app, /const WATCH_KEY='cinema-archive-watched-v1'/);
 assert.match(app, /const CACHE_VERSION='1'/);
-assert.match(html, /assets\/js\/app\.js\?v=84/);
+assert.match(html, /assets\/js\/app\.js\?v=85/);
 
 assert.ok(lighthouseWorkflow.includes("branches: [main]"));
 assert.match(lighthouseWorkflow, /Wait for the Pages deployment for this commit/);
