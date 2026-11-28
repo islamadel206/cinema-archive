@@ -66,7 +66,8 @@ assert.match(serviceWorker, /cache\.match\(url,\{ignoreVary:true\}\)/);
 assert.match(app, /const FAV_KEY='cinema-archive-favorites-v1'/);
 assert.match(app, /const WATCH_KEY='cinema-archive-watched-v1'/);
 assert.match(app, /const CACHE_VERSION='1'/);
-assert.match(html, /assets\/js\/app\.js\?v=\\d+/);
+const appAssetVersion = html.split("assets/js/app.js?v=")[1]?.match(/^[0-9]+/)?.[0];
+assert.ok(appAssetVersion, "App script must have a versioned URL.");
 
 assert.ok(lighthouseWorkflow.includes("branches: [main]"));
 assert.match(lighthouseWorkflow, /Wait for the Pages deployment for this commit/);
