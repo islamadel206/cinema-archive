@@ -962,3 +962,232 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   .results-year-navigation { margin-top: 8px; gap: 5px; }
   .results-year-step { min-width: 0; padding-inline: 10px; }
 }
+
+
+/* Warm CINÉMA identity: keep red for primary actions, bring gold back to the brand and highlights. */
+:root { --gold:#c8a66d; }
+.brand-mark svg { fill:#17151b; stroke:#c8a66d; }
+.brand-mark .inner { fill:#211820; stroke:#815c4f; }
+.brand-mark .holes { fill:#c8a66d; }
+.brand-mark .play { fill:#e3b38f; stroke:none; }
+.brand-copy small, .filter-mark, .year-label, .year-label span,
+.year-direction, .eyebrow, .result-count b, .shelf-title strong,
+.poster-placeholder b, .poster-rating, .poster-votes,
+.story-title-row h3, .community-note h3, .related-section h3,
+.source-link, .details-heading span:last-child { color:#c8a66d; }
+.more-genres {
+  border-color:#4b3d2b;
+  background:#141821;
+  color:#d3b17d;
+}
+.rating-filters button.active {
+  border-color:#8b6c3e;
+  background:#382e21;
+  color:#f3d39a;
+}
+.archive-export-button {
+  border-color:#84633d;
+  background:linear-gradient(120deg,#574127,#342a20);
+  color:#f4d7a8;
+}
+.archive-export-button:hover:not(:disabled) {
+  border-color:#d2a76d;
+  background:linear-gradient(120deg,#745431,#463522);
+  color:#fff2d9;
+}
+.archive-native-progress::-webkit-progress-value {
+  background:linear-gradient(90deg,#9b2c43,#d1a36a);
+}
+.archive-native-progress::-moz-progress-bar {
+  background:linear-gradient(90deg,#9b2c43,#d1a36a);
+}
+.loading-spinner { border-top-color:#c8a66d; }
+.floating-to-top {
+  border-color:#c8a66d;
+  background:linear-gradient(145deg,#652039,#351722);
+  color:#f2d5a6;
+}
+
+/* More of the archive, less chrome: tighten the top stack without shrinking posters. */
+.site-header {
+  min-height:60px;
+  padding-block:6px;
+  gap:clamp(12px,2vw,26px);
+}
+.brand-mark { width:39px; height:39px; flex-basis:39px; }
+.brand-copy b { font-size:20px; }
+.brand-copy small { margin-top:3px; font-size:7px; }
+.global-search { height:38px; }
+.my-list-button { min-height:38px; padding-inline:10px; }
+.mode-row { min-height:38px; gap:6px; }
+.mode-tabs button { min-height:31px; padding-inline:10px; font-size:12px; }
+.sub-tabs button { min-height:27px; padding-inline:9px; font-size:11px; }
+.year-row { min-height:40px; gap:9px; }
+.year-rail { gap:5px; padding-block:3px; }
+.year-pill { min-width:55px; min-height:31px; }
+.year-pill b { font-size:13px; }
+.year-pill small { font-size:9px; }
+.year-direction { min-height:29px; min-width:68px; font-size:10px; }
+.archive-shell { padding-top:6px; }
+.filter-panel { margin-bottom:8px; padding:7px 11px; }
+.filter-topline { min-height:16px; margin-bottom:5px; }
+.filter-label { font-size:11.5px; }
+.clear-filters { padding:3px 8px; font-size:10px; }
+.genre-controls { grid-template-columns:70px minmax(0,1fr); gap:7px; }
+.filter-caption { padding-top:2px; font-size:10.5px; }
+.genre-chips { gap:4px; }
+.genre-chip, .more-genres { min-height:25px; padding:2px 8px; font-size:11.5px; }
+.filter-bottomline { margin-top:6px; padding-top:6px; gap:6px 12px; }
+.filter-group { gap:5px; }
+.segmented, .rating-filters, .watch-filters { gap:3px; }
+.segmented button, .rating-filters button, .watch-filters button {
+  min-height:27px;
+  padding:2px 8px;
+  font-size:10.5px;
+}
+.rating-filters button { min-width:32px; }
+.archive-export-row { margin-top:5px; padding-top:5px; }
+.archive-export-copy b { font-size:10.5px; }
+.archive-export-button { min-height:28px; padding:2px 10px; font-size:10px; }
+.results-heading { min-height:50px; margin-bottom:8px; padding:6px 11px; }
+.results-heading .eyebrow { display:none; }
+.results-heading h1 { font-size:clamp(18px,1.7vw,21px); }
+.results-heading p { margin-top:1px; font-size:10px; }
+.result-count { min-width:58px; padding:3px 9px; }
+.result-count b { font-size:20px; }
+.result-count span { font-size:9px; }
+.results-grid { gap:16px 14px; }
+
+/* On phones, keep genre chips in one swipeable row and filters in a compact two-column layout. */
+@media (max-width:760px) {
+  :root { --dock-height:104px; --gutter:12px; }
+  .site-header {
+    min-height:0;
+    padding-block:5px;
+    grid-template-columns:1fr auto;
+    gap:6px 9px;
+  }
+  .brand-mark { width:34px; height:34px; flex-basis:34px; }
+  .brand-copy b { font-size:17px; }
+  .brand-copy small { margin-top:2px; font-size:6px; }
+  .global-search { grid-column:1/-1; grid-row:2; height:35px; }
+  .my-list-button { min-height:33px; padding-inline:8px; }
+  .mode-row { min-height:36px; gap:4px; }
+  .mode-tabs button { min-height:29px; padding-inline:8px; font-size:10px; }
+  .sub-tabs { padding:2px; }
+  .sub-tabs button { min-height:25px; padding-inline:7px; font-size:9px; }
+  .year-row { min-height:37px; gap:5px; }
+  .year-label { display:none; }
+  .year-pill { min-width:49px; min-height:29px; }
+  .year-pill b { font-size:12px; }
+  .year-pill small { font-size:8px; }
+  .year-direction { min-width:55px; min-height:27px; font-size:9px; }
+  .archive-shell { padding-top:5px; }
+  .filter-panel { margin-bottom:7px; padding:7px 8px; border-radius:10px; }
+  .filter-topline { min-height:14px; margin-bottom:4px; }
+  .filter-label { font-size:10.5px; }
+  .genre-controls { grid-template-columns:minmax(0,1fr); gap:0; }
+  .genre-controls > .filter-caption { display:none; }
+  .genre-chips {
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    padding-bottom:2px;
+    scrollbar-width:none;
+    overscroll-behavior-inline:contain;
+  }
+  .genre-chips::-webkit-scrollbar { display:none; }
+  .genre-chip, .more-genres { min-height:26px; flex:0 0 auto; padding-inline:9px; font-size:10.5px; }
+  .filter-bottomline {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:start;
+    gap:6px 8px;
+    margin-top:6px;
+    padding-top:6px;
+  }
+  .filter-group { min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:3px 5px; }
+  .filter-group .filter-caption { width:100%; flex:0 0 100%; padding:0; font-size:9px; }
+  .segmented button, .rating-filters button { min-height:25px; padding:2px 7px; font-size:9.5px; }
+  .rating-filters button { min-width:27px; }
+  .view-group { grid-column:1; }
+  .watch-filters {
+    grid-column:1/-1;
+    margin:0;
+    gap:4px;
+    flex-wrap:wrap;
+  }
+  .watch-filters button { min-height:25px; padding:2px 7px; font-size:9px; }
+  .archive-export-row { margin-top:5px; padding-top:5px; gap:6px; align-items:center; }
+  .archive-export-copy b { font-size:10px; }
+  .archive-export-button { min-height:26px; min-width:0; padding-inline:8px; font-size:9px; }
+  .results-heading { min-height:47px; margin-bottom:7px; padding:6px 9px; }
+  .results-heading h1 { font-size:16px; }
+  .results-heading p { font-size:9px; }
+  .result-count { min-width:48px; padding-inline:6px; }
+  .result-count b { font-size:18px; }
+  .results-grid { gap:13px 9px; }
+}
+@media (max-width:440px) {
+  .site-header { gap:5px 8px; }
+  .global-search { height:33px; }
+  .mode-tabs button { padding-inline:7px; font-size:9.5px; }
+  .year-pill { min-width:46px; }
+  .filter-group .filter-caption { font-size:8.5px; }
+  .results-heading h1 { font-size:15px; }
+  .results-grid { gap:12px 8px; }
+}
+
+/* Preserve the archive's minimum readable genre-chip size. */
+.genre-chip, .more-genres { font-size:12px; }
+
+
+/* Remove the filter title's dead space; the visible controls remain self-explanatory. */
+.filter-topline { min-height:0; margin-bottom:0; }
+.filter-label { display:none; }
+@media (max-width:760px) {
+  .filter-panel { padding:6px 8px; }
+  .filter-topline { min-height:0; margin:0; }
+  .filter-bottomline {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:5px 8px;
+    margin-top:5px;
+    padding-top:5px;
+  }
+  .filter-group {
+    min-width:0;
+    display:flex;
+    flex:0 0 auto;
+    flex-wrap:nowrap;
+    align-items:center;
+    gap:3px;
+  }
+  .filter-group .filter-caption { display:none; }
+  .segmented { padding:2px; }
+  .segmented button { min-height:25px; padding:2px 6px; font-size:9px; }
+  .rating-filters { gap:2px; }
+  .rating-filters button { min-width:25px; min-height:25px; padding:2px 5px; font-size:9px; }
+  .view-group { margin-inline-start:auto; }
+  .watch-filters {
+    flex:1 0 100%;
+    display:flex;
+    flex-wrap:nowrap;
+    align-items:center;
+    gap:4px;
+    min-width:0;
+    overflow-x:auto;
+    padding-bottom:1px;
+    scrollbar-width:none;
+  }
+  .watch-filters::-webkit-scrollbar { display:none; }
+  .watch-filters button { min-height:24px; flex:0 0 auto; padding:2px 7px; font-size:8.5px; }
+  .archive-export-row { margin-top:4px; padding-top:4px; }
+  .archive-export-button { min-height:25px; }
+}
+@media (max-width:440px) {
+  .filter-bottomline { gap:5px 6px; }
+  .segmented button { padding-inline:5px; font-size:8.5px; }
+  .rating-filters button { min-width:24px; padding-inline:4px; }
+  .view-group { margin-inline-start:auto; }
+}
