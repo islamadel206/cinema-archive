@@ -38,6 +38,8 @@ assert.ok(cardPosterPath.includes("posterDeliveryUrl(u,'card')"));
 assert.ok(cardPosterPath.includes("data-poster-source-url"));
 assert.ok(cardPosterPath.includes("knownPoster=!!safeImageUrl(c?.u)"));
 assert.ok(cardPosterPath.includes("data-poster-known="));
+assert.ok(cardPosterPath.includes("loading=\"${knownPoster||prioritize&&i<2?\'eager\':\'lazy\'}\""));
+assert.ok(cardPosterPath.includes("knownPoster?\'fetchpriority=\"low\"\'"));
 const swHitPath = section(serviceWorker, "async function cachedPoster", "async function cacheLoadedPoster");
 assert.ok(swHitPath.indexOf("cache.match(url") < swHitPath.indexOf("caches.open(META_CACHE_NAME)"));
 const swFetchPath = section(serviceWorker, "self.addEventListener('fetch',event=>{", "\n});");
