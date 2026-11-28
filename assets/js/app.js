@@ -1564,7 +1564,7 @@ function tryCachedPosterImage(el,img,requested){
     let response=null;
     try{
       const cache=await caches.open(POSTER_CACHE_NAME);
-      response=await cache.match(requested);
+      response=await cache.match(requested,{ignoreVary:true});
     }catch(e){}
     if(!response||!response.ok||!/^image\//i.test(response.headers.get('Content-Type')||''))return false;
     if(!el.isConnected||img.dataset.posterRequestedUrl!==requested)return true;
