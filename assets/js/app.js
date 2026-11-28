@@ -2949,21 +2949,15 @@ const hasGenre=(r,g)=>virtualGenres(r).includes(g)||String(r.genres||'').split(/
    Removing the currently focused button can make the browser jump the document
    to the top; restore focus without scrolling, then perform one results scroll. */
 function selectYear(y){
-  if(year===y)return;
-  const restoreYearFocus=rail.contains(document.activeElement);
-  if(restoreYearFocus)document.activeElement.blur();
-  const previousScrollY=window.scrollY;
-  year=y;
-  render();
-  if(restoreYearFocus)rail.querySelector('.yr.on')?.focus({preventScroll:true});
-  if(window.scrollY!==previousScrollY)window.scrollTo({top:previousScrollY,behavior:'instant'});
-  const stickyBar=document.querySelector('.bar');
-  const stickyBottom=Math.max(0,Math.min(innerHeight,stickyBar?.getBoundingClientRect().bottom||0));
-  const targetTop=Math.max(0,window.scrollY+view.getBoundingClientRect().top-stickyBottom-12);
-  window.scrollTo({
-    top:targetTop,
-    behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'
-  });
+  const pinned=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h'))||0;
+  const past=view.getBoundingClientRect().top<pinned+8;
+  if(past)view.style.minHeight=view.offsetHeight+'px';
+  year=y;render();
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  view.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+  let done=false;
+  const fin=()=>{if(done)return;done=true;removeEventListener('scrollend',fin);view.style.minHeight=''};
+  addEventListener('scrollend',fin);setTimeout(fin,1400);
 }
 function render(){
   const globalSearch=query.trim().length>0;
