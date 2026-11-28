@@ -1133,8 +1133,16 @@ function fetchPoster(r){
 }
 
 /* ================= poster scheduling ================= */
-const MAXPAR=6,queue=new Map();let running=0;
+// Limit poster discovery to two works at a time and slightly stagger their start.
+// This keeps the visible grid filling steadily instead of starting a burst of lookups.
+const MAXPAR=2,POSTER_START_GAP=220,queue=new Map();let running=0,nextPosterStartAt=0;
 function dist(el){const t=el.getBoundingClientRect().top;return t<0?Math.abs(t)*1.35:Math.max(0,t-innerHeight*.65)}
+async function fetchPosterGradually(record){
+  const now=Date.now(),wait=Math.max(0,nextPosterStartAt-now);
+  nextPosterStartAt=now+wait+POSTER_START_GAP;
+  if(wait)await sleep(wait);
+  return fetchPoster(record);
+}
 function pump(){
   while(running<MAXPAR&&queue.size){
     let bk=null,bd=Infinity;
@@ -1142,7 +1150,7 @@ function pump(){
     const el=queue.get(bk);queue.delete(bk);
     if(!el||!el.isConnected)continue;
     const r=BYKEY.get(bk);running++;
-    fetchPoster(r).then(res=>apply(el,res)).catch(()=>apply(el,null)).finally(()=>{running--;pump()});
+    fetchPosterGradually(r).then(res=>apply(el,res)).catch(()=>apply(el,null)).finally(()=>{running--;pump()});
   }
 }
 // A slow connection or a busy service can fail once: try each missing poster again, twice.
@@ -1228,9 +1236,9 @@ function apply(el,res){
 // must not be skipped just because their lookup (data-d) is complete.
 function preparePosterImage(el){
   const img=el?.querySelector('.poster img');
-  if(!img||!img.getAttribute('src'))return;
-  img.loading='eager';
-  img.decoding='async';
+  if(!img||!img.getAttribute('src')||!img.complete)return;
+  // Do not flip every cached image to eager in one observer callback.
+  // Native lazy loading now reveals cached posters progressively as they approach.
   const reveal=()=>{
     if(!el.isConnected||!img.isConnected)return;
     if(img.naturalWidth>40&&img.naturalHeight>60){
@@ -1240,8 +1248,8 @@ function preparePosterImage(el){
       posterRetries.delete(el.dataset.k);
     }
   };
-  if(img.complete){reveal();return}
-  if(typeof img.decode==='function')img.decode().then(reveal).catch(()=>{});
+  if(typeof img.decode==='function')img.decode().then(reveal).catch(reveal);
+  else reveal();
 }
 const posterRootMargin=matchMedia('(max-width:680px)').matches?'1100px 0px':'1450px 0px';
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
@@ -1679,7 +1687,7 @@ function card(r,rank,i,prioritize=false){
   const metricMarkup='';
   return `<article class="card${popularityRecord?' popularity-card':''}${isW?' is-watched':''}" data-k="${k}" ${u?'data-d="1"':''}>
 <a class="card-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="فتح بحث ${esc(r.title)} في الموقع في تبويب جديد">
-<div class="poster"><div class="ph" aria-hidden="true"><b>${ini}</b><span>${esc(r.title)}</span></div><img alt="بوستر ${esc(r.title)}" width="342" height="513" loading="${prioritize&&i<6?'eager':'lazy'}" decoding="async" ${prioritize&&i<2?'fetchpriority="high"':''} ${u?`src="${esc(c.u)}"`:''}>
+<div class="poster"><div class="ph" aria-hidden="true"><b>${ini}</b><span>${esc(r.title)}</span></div><img alt="بوستر ${esc(r.title)}" width="342" height="513" loading="${prioritize&&i<2?'eager':'lazy'}" decoding="async" ${prioritize&&i<2?'fetchpriority="high"':''} ${u?`src="${esc(c.u)}"`:''}>
 <span class="rt ${cls}">${ratingKnown?'★&nbsp;'+rt.toFixed(1):'—'}</span>${rankMarkup}</div></a>
 <div class="cap"><h4 dir="auto" translate="no">${esc(r.title)}</h4><div class="meta-row"><span class="meta-kind">${r.kind==='movie'?'فيلم':'مسلسل'} · ${displayYear}</span><span class="meta-votes${votesKnown?'':' na-votes'}" title="عدد أصوات IMDb">${nv}&nbsp;صوت</span></div>${r.genres?`<p class="gn" title="${esc(r.genres)}">${esc(String(r.genres).replace(/\s*،\s*/g,' · '))}</p>`:''}${metricMarkup}</div>
 <div class="acts"><button class="details-toggle" type="button" data-details="${k}" aria-label="${esc('عرض قصة '+r.title)}" aria-expanded="false" aria-controls="synopsisDialog">القصة</button>
