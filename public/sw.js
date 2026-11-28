@@ -54,17 +54,20 @@ async function appAssetResponse(request) {
   return response;
 }
 
-async function dataResponse(request) {
-  const cache = await caches.open(APP_CACHE);
-  try {
-    const response = await fetch(request, { cache: 'no-cache' });
-    if (response.ok) await cache.put(request, response.clone());
-    return response;
-  } catch (error) {
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    throw error;
-  }
+function dataResponse(request, event) {
+  const cachePromise = caches.open(APP_CACHE);
+  const cachedPromise = cachePromise.then(cache => cache.match(request));
+  const networkPromise = cachePromise.then(cache =>
+    fetch(request, { cache: 'no-cache' }).then(async response => {
+      if (response.ok) await cache.put(request, response.clone());
+      return response;
+    })
+  );
+
+  // Return a saved catalogue/story chunk immediately, while refreshing it
+  // in the background. The initial visit waits for the network response.
+  event.waitUntil(networkPromise.catch(() => undefined));
+  return cachedPromise.then(cached => cached || networkPromise);
 }
 
 self.addEventListener('fetch', event => {
@@ -79,7 +82,7 @@ self.addEventListener('fetch', event => {
 
   if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE_PATH)) return;
   if (url.pathname.includes('/data/')) {
-    event.respondWith(dataResponse(request));
+    event.respondWith(dataResponse(request, event));
     return;
   }
 
