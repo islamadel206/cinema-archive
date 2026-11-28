@@ -115,8 +115,8 @@ async function imageResponse(sourceUrl, size, headers, accept) {
     if (transformed.ok && /^image\//i.test(type)) {
       const responseHeaders = new Headers(transformed.headers);
       for (const [key, value] of Object.entries(headers)) responseHeaders.set(key, value);
-      responseHeaders.set("Cache-Control", "public, max-age=31536000, immutable");
-      responseHeaders.set("Vary", "Accept");
+      responseHeaders.set("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
+      responseHeaders.set("Vary", "Origin, Accept");
       return new Response(transformed.body, {
         status: transformed.status,
         headers: responseHeaders
