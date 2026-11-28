@@ -9,14 +9,14 @@ function preparePopularityExclusions(): void {
   popularityAllowed.clear();
   const archiveWorks = new Set<string>();
   for (const record of records) {
-    if (record.collectionKey === 'popularity') continue;
+    if (record.catalogSection?.startsWith('popularity-')) continue;
     const titles = [record.title, ...(record.searchAliases || [])];
     for (const title of titles) {
       archiveWorks.add(`${record.kind}|${normalize(title)}|${record.year}`);
     }
   }
   for (const record of records) {
-    if (record.collectionKey !== 'popularity') continue;
+    if (!record.catalogSection?.startsWith('popularity-')) continue;
     const titles = [record.title, ...(record.searchAliases || [])];
     const duplicate = titles.some(title =>
       [-1, 0, 1].some(offset =>
@@ -74,7 +74,7 @@ function compareRecords(a: CatalogRecord, b: CatalogRecord, request: FilterReque
     return tie();
   }
   if (request.mode.startsWith('popularity') &&
-      a.collectionKey === 'popularity' && b.collectionKey === 'popularity') {
+      a.catalogSection?.startsWith('popularity-') && b.catalogSection?.startsWith('popularity-')) {
     const diff = (Number(a.popCommunityScore) || 0) - (Number(b.popCommunityScore) || 0);
     return diff ? direction * diff : tie();
   }
