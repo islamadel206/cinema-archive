@@ -38,6 +38,7 @@ export interface CatalogRecord {
   popNote?: string;
   data_checked_on?: string;
   searchText: string;
+  searchAliases?: string[];
   [key: string]: unknown;
 }
 export interface CatalogPayload {
