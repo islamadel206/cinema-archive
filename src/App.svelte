@@ -17,6 +17,21 @@
   const ONLY_WATCHED_KEY = 'cinema-archive-only-watched-v1';
   const BASE = import.meta.env.BASE_URL;
 
+function resetLegacyDerivedCaches(): void {
+  const key = 'cinema-archive-engine-cache-version';
+  const version = 'svelte-2';
+  try {
+    if (localStorage.getItem(key) === version) return;
+    const derivedCache = /^(?:cat-s\\d+-|cinema-synopsis-details-|cinema-verified-imdb-meta|cinema-imdb-title-id|cinema-agregarr|cinema-plot)/;
+    for (const storageKey of Object.keys(localStorage)) {
+      if (derivedCache.test(storageKey)) localStorage.removeItem(storageKey);
+    }
+    localStorage.setItem(key, version);
+  } catch {
+    // Storage quota and private-mode restrictions must not block the archive.
+  }
+}
+
   const GENRES = [
     'أكشن','مغامرة','دراما','كوميديا','جريمة','إثارة','رعب','رعب نفسي','غموض',
     'خيال علمي','فانتازيا','رسوم متحركة','أنمي','مسلسلات قصيرة','وثائقي','تاريخي',
@@ -39,7 +54,7 @@
   let ratingFloor = $state(0);
   let sortMode = $state<SortMode>('votes');
   let sortDirection = $state<'asc' | 'desc'>('desc');
-  let viewMode = $state<ViewMode>('shelves');
+  let viewMode = $state<ViewMode>('grid');
   let favoritesOnly = $state(false);
   let hideWatched = $state(false);
   let onlyWatched = $state(false);
@@ -96,6 +111,7 @@
   const hasFilters = $derived(genres.length > 0 || ratingFloor > 0 || hideWatched || onlyWatched || favoritesOnly);
 
   onMount(() => {
+    resetLegacyDerivedCaches();
     favorites = restoreArray(FAVORITES_KEY);
     watched = restoreArray(WATCHED_KEY);
     try {
