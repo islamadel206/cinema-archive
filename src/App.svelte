@@ -525,7 +525,7 @@ function resetLegacyDerivedCaches(): void {
       <div class="filter-group">
         <span class="filter-caption">الترتيب</span>
         <div class="segmented">
-          <button class:active={sortMode === 'votes'} type="button" onclick={() => toggleSort('votes')}>الأصوات</button>
+          <button class:active={sortMode === 'votes'} type="button" onclick={() => toggleSort('votes')}>{isPopularity ? "الإشارة" : "الأصوات"}</button>
           <button class:active={sortMode === 'rating'} type="button" onclick={() => toggleSort('rating')}>التقييم</button>
           <button class:active={sortMode === 'date'} type="button" onclick={() => toggleSort('date')}>الأحدث</button>
         </div>
@@ -558,6 +558,9 @@ function resetLegacyDerivedCaches(): void {
     </div>
 
     {#if isPopularity}
+      <p class="popularity-method">
+        هذا القسم مكمل للأرشيف ولا يعيد الأعمال الموجودة فيه. الاختيار لا يعتمد على تقييم IMDb أو عدد الأصوات أو مشاهدات منصة واحدة؛ بل على حضور العمل في نقاشات مجتمعات السينما والمسلسلات، وتكرار ترشيحه، ووجود جمهور وفيّ له، مع تنويع الدول واللغات. ترتيب «الإشارة» تحريري بحسب فئة المصدر، وليس إحصاءً شاملًا لعدد مرات الذكر.
+      </p>
       <div class="popularity-categories" role="group" aria-label="تصنيف إشارات الشعبية">
         <button class:active={popularityCategory === 'all'} type="button" onclick={() => { popularityCategory = 'all'; runFilter(); }}>الكل</button>
         <button class:active={popularityCategory === 'talked'} type="button" onclick={() => { popularityCategory = 'talked'; runFilter(); }}>نقاشات جماهيرية</button>
