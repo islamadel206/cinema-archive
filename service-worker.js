@@ -1,6 +1,5 @@
 /* CINÉMA poster cache — same-origin service worker for GitHub Pages.
-   Caches poster responses from known image CDNs, with an age and size limit.
-   Cache Storage is browser-managed and may be evicted when device storage is low. */
+   Cache-first posters with stale fallback if the network is temporarily unavailable. */
 const CACHE_PREFIX='cinema-poster-cache-';
 const CACHE_NAME=CACHE_PREFIX+'v2';
 const META_CACHE_NAME='cinema-poster-meta-v2';
@@ -30,6 +29,15 @@ function metaKey(url){
   return new URL('__poster_cache_meta__?url='+encodeURIComponent(url),self.registration.scope).href;
 }
 
+async function savePosterMeta(metaCache,url,savedAt=Date.now()){
+  try{
+    await metaCache.put(metaKey(url),new Response(JSON.stringify({savedAt}),{
+      headers:{'Content-Type':'application/json'}
+    }));
+    return true;
+  }catch(e){return false}
+}
+
 async function trimPosterCache(cache,metaCache){
   const keys=await cache.keys();
   const excess=keys.length-MAX_POSTERS;
@@ -49,11 +57,21 @@ async function cachedPoster(cache,metaCache,url){
     const meta=await metaCache.match(metaKey(url));
     savedAt=Number((await meta?.json())?.savedAt)||0;
   }catch(e){}
+  // Older/partially written cache entries are still useful. Backfill their
+  // timestamp instead of deleting a perfectly good image and downloading it again.
+  if(!savedAt){
+    await savePosterMeta(metaCache,url);
+    return{response,fresh:true};
+  }
   const age=Date.now()-savedAt;
-  if(savedAt>0&&age>=0&&age<CACHE_TTL)return response;
-  await cache.delete(url);
-  await metaCache.delete(metaKey(url));
-  return null;
+  if(age<0){
+    await savePosterMeta(metaCache,url);
+    return{response,fresh:true};
+  }
+  if(age<CACHE_TTL)return{response,fresh:true};
+  // Keep an expired copy until a fresh network response arrives. It is a
+  // valuable offline/poor-connection fallback and is replaced on success.
+  return{response,fresh:false};
 }
 
 self.addEventListener('install',event=>{
@@ -88,30 +106,28 @@ self.addEventListener('fetch',event=>{
     const cache=await caches.open(CACHE_NAME);
     const metaCache=await caches.open(META_CACHE_NAME);
     const cached=await cachedPoster(cache,metaCache,request.url);
-    if(cached)return cached;
+    if(cached?.fresh)return cached.response;
 
-    const response=await fetch(request);
-    // Cross-origin image CDNs without CORS return opaque responses. They can still
-    // be cached and served as images; the page invalidates any opaque response that fails.
-    const cacheable=response.type==='opaque'||
-      (response.ok&&/^image\//i.test(response.headers.get('Content-Type')||''));
-    if(cacheable){
-      try{
-        await cache.put(request.url,response.clone());
-        await metaCache.put(metaKey(request.url),new Response(JSON.stringify({savedAt:Date.now()}),{
-          headers:{'Content-Type':'application/json'}
-        }));
-        await trimPosterCache(cache,metaCache);
-      }catch(e){}
+    try{
+      // Avoid an HTTP-cache revalidation on a Cache Storage miss; Cache Storage
+      // is the source of truth for poster bytes in this worker.
+      const response=await fetch(request,{cache:'no-store'});
+      const cacheable=response.type==='opaque'||
+        (response.ok&&/^image\//i.test(response.headers.get('Content-Type')||''));
+      if(cacheable){
+        try{
+          await cache.put(request.url,response.clone());
+          await savePosterMeta(metaCache,request.url);
+          await trimPosterCache(cache,metaCache);
+        }catch(e){}
+      }
+      return response;
+    }catch(error){
+      // Prefer a previously saved image over a broken/empty poster during outages.
+      if(cached?.response)return cached.response;
+      throw error;
     }
-    return response;
   })();
 
-  event.respondWith(task.catch(async()=>{
-    try{
-      const cache=await caches.open(CACHE_NAME);
-      const metaCache=await caches.open(META_CACHE_NAME);
-      return await cachedPoster(cache,metaCache,request.url)||Response.error();
-    }catch(e){return Response.error()}
-  }));
+  event.respondWith(task.catch(()=>Response.error()));
 });
