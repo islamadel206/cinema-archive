@@ -1,9 +1,10 @@
 import type { CatalogPayload, CatalogRecord } from './types';
 
 const base = import.meta.env.BASE_URL;
+const version = encodeURIComponent(import.meta.env.VITE_BUILD_VERSION || 'dev');
 
 export async function loadCatalog(): Promise<CatalogRecord[]> {
-  const response = await fetch(`${base}data/catalog.json`, {
+  const response = await fetch(`${base}data/catalog.json?v=${version}`, {
     cache: 'default',
     credentials: 'same-origin'
   });
