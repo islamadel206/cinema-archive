@@ -324,13 +324,21 @@ function resetLegacyDerivedCaches(): void {
       direction: sortDirection,
       favoritesOnly,
       netflixOnly,
-      favorites,
-      watched,
+      // Svelte 5 state arrays are reactive proxies; send plain arrays across the worker boundary.
+      favorites: [...favorites],
+      watched: [...watched],
+      genres: [...genres],
       hideWatched,
       onlyWatched,
       popularityCategory
     };
-    worker.postMessage(request);
+    try {
+      worker.postMessage(request);
+    } catch (error) {
+      filterBusy = false;
+      errorMessage = error instanceof Error ? error.message : 'تعذر إرسال طلب البحث إلى المحرك الخلفي.';
+      if (DEBUG) console.error('[CINEMA DEBUG] Worker request serialization failed', error);
+    }
     syncRoute();
   }
 
