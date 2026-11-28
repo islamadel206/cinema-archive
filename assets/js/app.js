@@ -1175,7 +1175,7 @@ function apply(el,res){
     const key=el.dataset.k,posterUrl=res.u;
     img.onload=()=>{
       if(!el.isConnected)return;
-      img.classList.add('on');
+      preparePosterImage(el);
       delete el.dataset.miss;
       posterFailures.delete(key);
       posterRetries.delete(key);
@@ -1194,16 +1194,11 @@ function apply(el,res){
       try{img.removeAttribute('src')}catch(e){}
       retryLater(el);
     };
-    img.loading='eager';img.decoding='async';
-    if(img.getAttribute('src')!==posterUrl){
-      img.src=posterUrl;
-    }else if(img.complete&&img.naturalWidth<=40){
-      // Re-fire the request when a recycled card still holds a failed URL.
-      img.removeAttribute('src');
-      img.src=posterUrl;
-    }
+    img.decoding='async';
+    // Route newly discovered images through the same preloading queue as cached posters.
+    schedulePosterImage(el,posterUrl);
     if(img.complete&&img.naturalWidth>40){
-      img.classList.add('on');
+      preparePosterImage(el);
       delete el.dataset.miss;
       posterFailures.delete(key);posterRetries.delete(key);
     }else if(img.complete&&(img.currentSrc||img.src)){
@@ -1248,45 +1243,76 @@ function preparePosterImage(el){
   else reveal();
 }
 
-// Cached URLs bypass poster discovery, so give their image requests a separate,
-// distance-prioritized queue. Each request starts ahead of the viewport, in steps.
-const cachedPosterQueue=new Set();
-let cachedPosterTimer=0,cachedPosterNextAt=0;
-function scheduleCachedPoster(el){
+// One image queue for both cached and newly discovered posters.
+// Requests start ahead of the viewport, nearest cards first, with the same stagger.
+const posterImageQueue=new Map();
+let posterImageTimer=0,posterImageNextAt=0;
+function schedulePosterImage(el,src=null){
   const img=el?.querySelector('.poster img');
-  if(!img||!img.getAttribute('src'))return;
-  if(img.complete){preparePosterImage(el);return}
-  if(img.loading==='eager')return;
-  cachedPosterQueue.add(el);
-  pumpCachedPosters();
+  if(!img)return;
+  const requested=typeof src==='string'&&src?src:null;
+  if(!requested&&!img.getAttribute('src'))return;
+  if(requested&&img.getAttribute('src')===requested&&img.complete){
+    if(img.naturalWidth>40&&img.naturalHeight>60){preparePosterImage(el);return}
+    img.removeAttribute('src');
+  }
+  if(!requested&&img.complete){preparePosterImage(el);return}
+  if(!requested&&img.loading==='eager')return;
+  if(requested&&img.getAttribute('src')===requested&&img.loading==='eager')return;
+  posterImageQueue.set(el,requested);
+  pumpPosterImages();
 }
-function pumpCachedPosters(){
-  if(cachedPosterTimer||!cachedPosterQueue.size)return;
-  const wait=Math.max(0,cachedPosterNextAt-Date.now());
-  cachedPosterTimer=setTimeout(()=>{
-    cachedPosterTimer=0;
+function pumpPosterImages(){
+  if(posterImageTimer||!posterImageQueue.size)return;
+  const wait=Math.max(0,posterImageNextAt-Date.now());
+  posterImageTimer=setTimeout(()=>{
+    posterImageTimer=0;
     let best=null,bestDistance=Infinity;
-    for(const el of cachedPosterQueue){
+    for(const [el,src] of posterImageQueue){
       const img=el?.querySelector('.poster img');
-      if(!el?.isConnected||!img||!img.getAttribute('src')){
-        cachedPosterQueue.delete(el);
+      if(!el?.isConnected||!img){
+        posterImageQueue.delete(el);
         continue;
       }
-      if(img.complete||img.loading==='eager'){
-        cachedPosterQueue.delete(el);
-        if(img.complete)preparePosterImage(el);
+      const current=img.getAttribute('src');
+      if(!src&&!current){
+        posterImageQueue.delete(el);
+        continue;
+      }
+      if((!src||current===src)&&img.complete){
+        if(img.naturalWidth>40&&img.naturalHeight>60){
+          posterImageQueue.delete(el);
+          preparePosterImage(el);
+          continue;
+        }
+        if(!src){
+          posterImageQueue.delete(el);
+          continue;
+        }
+      }
+      if((!src||current===src)&&img.loading==='eager'&&!img.complete){
+        posterImageQueue.delete(el);
         continue;
       }
       const d=dist(el);
       if(d<bestDistance){best=el;bestDistance=d}
     }
     if(best){
-      cachedPosterQueue.delete(best);
+      const src=posterImageQueue.get(best);
+      posterImageQueue.delete(best);
       const img=best.querySelector('.poster img');
-      if(img&&!img.complete)img.loading='eager';
-      cachedPosterNextAt=Date.now()+POSTER_START_GAP;
+      if(img){
+        img.decoding='async';
+        img.loading='eager';
+        if(src&&img.getAttribute('src')!==src)img.src=src;
+        else if(src&&img.complete&&img.naturalWidth<=40){
+          img.removeAttribute('src');
+          img.src=src;
+        }
+      }
+      posterImageNextAt=Date.now()+POSTER_START_GAP;
     }
-    pumpCachedPosters();
+    pumpPosterImages();
   },wait);
 }
 const posterRootMargin=matchMedia('(max-width:680px)').matches?'1100px 0px':'1450px 0px';
@@ -1294,13 +1320,12 @@ const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
   for(const e of es){
     const el=e.target,k=el.dataset.k;
     if(e.isIntersecting){
-      if(el.dataset.d==='1')scheduleCachedPoster(el);
+      if(el.dataset.d==='1')schedulePosterImage(el);
       const record=BYKEY.get(k);
       if(record)scheduleIMDbMetadata(record,true);
       if(el.dataset.d!=='1'&&!el.dataset.q){el.dataset.q='1';queue.set(k,el)}
     }else{
       if(queue.has(k)){queue.delete(k);delete el.dataset.q}
-      cachedPosterQueue.delete(el);
     }
   }
   pump();
@@ -1891,9 +1916,9 @@ function gridContent(list){
 
 view.addEventListener('load',e=>{
   if(e.target.tagName!=='IMG')return;
-  e.target.classList.add('on');
   const card=e.target.closest('.card');
   if(card){
+    preparePosterImage(card);
     const k=card.dataset.k;
     posterFailures.delete(k);posterRetries.delete(k);
     delete card.dataset.err;delete card.dataset.miss;
@@ -1914,20 +1939,20 @@ view.addEventListener('error',async e=>{
     const next=fallbacks[n];
     if(next&&!failedPosterSet(k).has(next)){
       remember(k,{u:next,f:next,id:null,src:'Verified poster fallback'});
-      img.classList.remove('on');img.src=next;return;
+      img.classList.remove('on');schedulePosterImage(el,next);return;
     }
   }
 
   const c=cached(k);
   if(n===0&&c?.f&&c.f!==failedUrl&&!failedPosterSet(k).has(c.f)){
-    img.src=c.f;return;
+    schedulePosterImage(el,c.f);return;
   }
   if(n<=2){
     let alt=null;
     try{alt=await altPoster(r,failedPosterSet(k))}catch(x){}
     if(!img.isConnected)return;
     if(alt?.u&&!failedPosterSet(k).has(alt.u)){
-      remember(k,alt);img.classList.remove('on');img.src=alt.u;return;
+      remember(k,alt);img.classList.remove('on');schedulePosterImage(el,alt.u);return;
     }
   }
   img.classList.remove('on');img.removeAttribute('src');el.dataset.miss='1';remember(k,null);retryLater(el);
@@ -1943,9 +1968,9 @@ function mount(grid,list,from,batchSize=limit){
 function resetPosters(){
   if(io)io.disconnect();
   queue.clear();
-  cachedPosterQueue.clear();
-  if(cachedPosterTimer){clearTimeout(cachedPosterTimer);cachedPosterTimer=0}
-  cachedPosterNextAt=0;
+  posterImageQueue.clear();
+  if(posterImageTimer){clearTimeout(posterImageTimer);posterImageTimer=0}
+  posterImageNextAt=0;
 }
 let chunkIO=null;
 function stateHash(){
@@ -2167,7 +2192,7 @@ function render(){
   }else{
     view.querySelectorAll('.card').forEach(c=>{
       const record=BYKEY.get(c.dataset.k);if(record)scheduleIMDbMetadata(record);
-      if(!c.dataset.d)queue.set(c.dataset.k,c);else scheduleCachedPoster(c);
+      if(!c.dataset.d)queue.set(c.dataset.k,c);else schedulePosterImage(c);
     });pump();
   }
   syncRailControls(view);
