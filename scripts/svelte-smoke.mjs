@@ -256,44 +256,39 @@ try {
   await waitForHeading(selectedYear);
   console.log('Year navigation passed from page bottom/middle and rapid repeated changes.');
 
-  // The fixed lower navigation must expose year choices and one-tap return-to-top.
+  // In-page previous/next year controls show the destination year; top button stays isolated at the right edge.
   await page.evaluate(() => window.scrollTo({
     top: document.documentElement.scrollHeight,
     behavior: 'instant'
   }));
-  const bottomNav = page.locator('.bottom-navigation');
-  await bottomNav.waitFor({ state: 'visible', timeout: 5000 });
-  const bottomNavigationDiagnostics = await page.evaluate(() => ({
-    visible: !!document.querySelector('.bottom-navigation'),
-    bottomYearCount: document.querySelectorAll('.bottom-navigation .bottom-year-pill').length,
-    topYearCount: document.querySelectorAll('.year-pill:not(.all-years)').length,
-    activeYear: document.querySelector('.year-pill.active')?.textContent?.trim(),
-    searchValue: document.querySelector('.global-search input')?.value,
-    bottomText: document.querySelector('.bottom-navigation')?.innerText
-  }));
-  console.log('Bottom navigation diagnostics: ' + JSON.stringify(bottomNavigationDiagnostics));
-  assert.ok(bottomNavigationDiagnostics.topYearCount > 0 &&
-    bottomNavigationDiagnostics.bottomYearCount === bottomNavigationDiagnostics.topYearCount + 1,
-    'The bottom navigator must expose the same years as the sticky year rail, plus All.');
-  assert.equal(await bottomNav.locator('.bottom-year-step').count(), 2,
-    'The bottom navigator must expose both previous and next year controls.');
-  await bottomNav.locator('.bottom-year-pill').filter({ hasText: '2025' }).click();
-  await waitForHeading(2025);
+  const yearNav = page.locator('.results-year-navigation');
+  await yearNav.waitFor({ state: 'visible', timeout: 5000 });
+  assert.equal(await yearNav.locator('.results-year-step').count(), 2);
+  const initialYearNav = await yearNav.innerText();
+  assert.match(initialYearNav, /السنة الحالية/);
+  assert.match(initialYearNav, /السنة الأقدم/);
+  assert.match(initialYearNav, /السنة الأحدث/);
+  await yearNav.locator('.results-year-step.older').click();
+  await waitForHeading(selectedYear - 1);
+  selectedYear -= 1;
   await page.evaluate(() => window.scrollTo({
     top: document.documentElement.scrollHeight,
     behavior: 'instant'
   }));
-  await bottomNav.waitFor({ state: 'visible', timeout: 5000 });
-  await bottomNav.locator('.bottom-year-step').first().click();
-  await waitForHeading(2024);
+  await yearNav.locator('.results-year-step.newer').click();
+  await waitForHeading(selectedYear + 1);
   await page.evaluate(() => window.scrollTo({
     top: document.documentElement.scrollHeight,
     behavior: 'instant'
   }));
-  await bottomNav.waitFor({ state: 'visible', timeout: 5000 });
-  await bottomNav.locator('[aria-label="العودة إلى أعلى الصفحة"]').click();
+  const topButton = page.locator('.floating-to-top');
+  await topButton.waitFor({ state: 'visible', timeout: 5000 });
+  const topButtonBox = await topButton.boundingBox();
+  assert.ok(topButtonBox && topButtonBox.x > (await page.evaluate(() => innerWidth)) * 0.75,
+    'Return-to-top must be a separate floating control at the far right.');
+  await topButton.click();
   await page.waitForFunction(() => window.scrollY < 4, null, { timeout: 5000 });
-  console.log('Bottom year rail, previous/next navigation, and smooth return-to-top passed.');
+  console.log('In-page year navigation and isolated right-side return-to-top passed.');
 
   // Section switches and adjacent Netflix movie / series shortcuts.
   await page.getByRole('button', { name: 'الأفلام', exact: true }).click();
@@ -331,6 +326,8 @@ try {
   assert.ok(legacyPosterCurrentSrc.includes('images.metahub.space') &&
     !legacyPosterCurrentSrc.includes('.workers.dev/image'),
     'A failed Worker poster URL must recover using the original CDN source, not retry the proxy srcset.');
+  assert.ok((await legacyPoster.locator('xpath=ancestor::a[contains(@class,"poster-link")]').getAttribute('href') || '').startsWith('https://egydead.fyi/'),
+    'Clicking a poster must open the EgyDead title search again.');
   console.log('Legacy cached poster URL restored, proxy failure recovered to original CDN image.');
   assert.equal(await page.locator('.year-row').evaluate(element => getComputedStyle(element).display), 'none');
   await search.fill('');
