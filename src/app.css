@@ -554,3 +554,234 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   .archive-export-copy span { max-width: 240px; }
   .archive-export-button { min-width: 98px; }
 }
+
+
+/* Readability, tighter spacing, and restored quick navigation. */
+.site-header { min-height: 76px; padding-block: 10px; gap: clamp(14px, 2.3vw, 30px); }
+.global-search input { font-size: 15px; }
+.my-list-button { min-height: 44px; font-size: 13px; }
+.my-list-button small { font-size: 11px; }
+
+.mode-row { min-height: 56px; gap: 8px; }
+.mode-tabs { flex: 1 1 auto; gap: 5px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.mode-tabs::-webkit-scrollbar { display: none; }
+.mode-tabs button { min-height: 40px; padding-inline: 12px; font-size: 13px; }
+.mode-tabs .netflix-tab { gap: 6px; }
+.sub-tabs { flex: 0 0 auto; }
+.sub-tabs button { min-height: 33px; padding-inline: 11px; font-size: 12px; }
+
+.year-row { min-height: 55px; gap: 11px; }
+.year-label { font-size: 12px; }
+.year-pill { min-width: 62px; min-height: 40px; }
+.year-pill b { font-size: 14px; }
+.year-pill small { font-size: 10px; }
+.year-direction { min-height: 37px; min-width: 78px; font-size: 11px; }
+
+.archive-shell { padding-top: 16px; padding-bottom: 76px; }
+.filter-panel { margin-bottom: 16px; padding: 13px 15px 11px; }
+.filter-topline { margin-bottom: 8px; }
+.filter-label { font-size: 14px; }
+.clear-filters { padding: 5px 10px; font-size: 11px; }
+.genre-controls { grid-template-columns: 86px minmax(0,1fr); gap: 9px; }
+.filter-caption { padding-top: 4px; font-size: 12px; }
+.genre-chips { gap: 5px; }
+.genre-chip, .more-genres { min-height: 32px; padding: 3px 11px; font-size: 12px; line-height: 1.35; }
+.filter-bottomline { margin-top: 9px; padding-top: 9px; gap: 8px 15px; }
+.filter-group { gap: 7px; }
+.segmented button, .rating-filters button, .watch-filters button {
+  min-height: 32px; padding: 3px 10px; font-size: 11.5px;
+}
+.rating-filters button { min-width: 37px; }
+.watch-filters { margin-inline-start: 0; gap: 5px; flex-wrap: wrap; }
+.popularity-method { margin-top: 9px; padding: 7px 10px; font-size: 11px; line-height: 1.65; }
+.popularity-categories { margin-top: 9px; padding-top: 9px; gap: 5px; }
+.popularity-categories button { min-height: 32px; padding: 3px 12px; font-size: 11.5px; }
+.archive-export-row { margin-top: 9px; padding-top: 9px; }
+.archive-export-copy b { font-size: 12px; }
+.archive-export-copy span { font-size: 10px; }
+.archive-export-button { min-height: 36px; font-size: 11px; }
+
+.results-heading { min-height: 70px; margin-bottom: 13px; padding: 11px 15px; }
+.results-heading h1 { font-size: clamp(19px, 2vw, 23px); }
+.results-heading p { margin-top: 3px; font-size: 12px; }
+.eyebrow { font-size: 9px; }
+.result-count { min-width: 75px; padding-inline: 12px; }
+.result-count b { font-size: 25px; }
+.result-count span { font-size: 11px; }
+
+.shelves-list { gap: 23px; }
+.shelf-heading { min-height: 34px; margin-bottom: 9px; }
+.shelf-title strong { font-size: 21px; }
+.shelf-title span { font-size: 11px; }
+.shelf-track { gap: 14px; padding-bottom: 9px; }
+.shelf-track .poster-card, .shelf-placeholder div {
+  width: clamp(158px, 13vw, 190px);
+  flex-basis: clamp(158px, 13vw, 190px);
+}
+.results-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px 15px; }
+.poster-card { gap: 6px; }
+.poster-caption { gap: 5px; }
+.poster-caption h3 { min-height: 2.55em; font-size: 13.5px; line-height: 1.4; }
+.poster-meta { min-height: 18px; font-size: 10.5px; }
+.poster-genres { min-height: 2.5em; font-size: 10.5px; line-height: 1.5; }
+.poster-actions { min-height: 34px; gap: 6px; }
+.story-action { min-height: 33px; font-size: 11.5px; }
+.icon-action { width: 34px; height: 33px; flex-basis: 34px; font-size: 16px; }
+.poster-rating, .poster-rank { min-height: 26px; font-size: 12px; }
+.poster-placeholder span { font-size: 12px; }
+.poster-placeholder small { font-size: 10px; }
+.grid-sentinel { font-size: 11px; }
+.results-footer { margin-top: 18px; padding-top: 9px; font-size: 10px; }
+.site-footer { padding-top: 16px; font-size: 10px; }
+.footer-brand span { font-size: 8px; }
+
+.bottom-navigation {
+  position: fixed;
+  z-index: 60;
+  inset-inline-start: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(1080px, calc(100vw - 32px));
+  min-width: 0;
+  transform: translateX(50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid #45404a;
+  border-radius: 14px;
+  background: rgba(15,18,26,.96);
+  box-shadow: 0 12px 35px rgba(0,0,0,.48), inset 0 1px rgba(255,255,255,.04);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  animation: bottom-nav-in .22s ease-out both;
+}
+@keyframes bottom-nav-in {
+  from { opacity: 0; transform: translate(50%, 10px); }
+  to { opacity: 1; transform: translate(50%, 0); }
+}
+.bottom-to-top {
+  min-width: 58px;
+  min-height: 42px;
+  flex: 0 0 auto;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0;
+  border: 1px solid #80513f;
+  border-radius: 9px;
+  background: linear-gradient(145deg,#4d2e28,#281d22);
+  color: #f2d5a6;
+}
+.bottom-to-top span { font-family: Arial,sans-serif; font-size: 22px; font-weight: 800; line-height: 1; }
+.bottom-to-top small { font-size: 9px; }
+.bottom-year-step {
+  min-height: 39px;
+  flex: 0 0 auto;
+  padding: 0 10px;
+  border: 1px solid #353b47;
+  border-radius: 8px;
+  background: #1a1f29;
+  color: #d3c5b1;
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.bottom-year-step span { color: #e5bd83; font-family: Arial,sans-serif; font-size: 17px; vertical-align: -1px; }
+.bottom-year-step:disabled { opacity: .35; cursor: default; }
+.bottom-year-rail {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 1px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: #754051 transparent;
+  overscroll-behavior-inline: contain;
+}
+.bottom-year-pill {
+  min-width: 57px;
+  min-height: 35px;
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border: 1px solid #303744;
+  border-radius: 8px;
+  background: #161b24;
+  color: #bdc2ca;
+  font-family: Arial,sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+}
+.bottom-year-pill.active {
+  border-color: #a43c52;
+  background: linear-gradient(145deg,#6c2437,#351a25);
+  color: white;
+}
+
+@media (max-width: 1050px) {
+  .genre-controls { grid-template-columns: 78px minmax(0,1fr); }
+  .filter-bottomline { gap: 8px 12px; }
+  .filter-group { gap: 6px; }
+  .results-grid { grid-template-columns: repeat(5,minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  :root { --dock-height: 150px; }
+  .site-header { padding-block: 10px; }
+  .mode-row { min-height: 51px; gap: 5px; overflow: hidden; }
+  .mode-tabs { flex: 1 1 auto; gap: 4px; overflow-x: auto; }
+  .mode-tabs button { min-height: 38px; padding-inline: 9px; font-size: 11.5px; }
+  .sub-tabs { gap: 2px; padding: 2px; }
+  .sub-tabs button { min-height: 31px; padding-inline: 8px; font-size: 10.5px; }
+  .year-row { min-height: 54px; gap: 7px; }
+  .year-label { font-size: 10px; }
+  .year-pill { min-width: 54px; min-height: 37px; }
+  .year-pill b { font-size: 12.5px; }
+  .year-pill small { font-size: 9.5px; }
+  .year-direction { min-width: 61px; min-height: 33px; font-size: 9.5px; }
+  .archive-shell { padding-top: 12px; padding-bottom: 82px; }
+  .filter-panel { margin-bottom: 13px; padding: 11px 12px 10px; }
+  .genre-controls { grid-template-columns: 1fr; gap: 5px; }
+  .filter-caption { padding-top: 0; font-size: 11.5px; }
+  .genre-chip, .more-genres { min-height: 30px; padding-inline: 9px; font-size: 11px; }
+  .filter-bottomline { align-items: flex-start; gap: 9px 11px; }
+  .filter-group { flex-wrap: wrap; align-items: flex-start; gap: 6px; }
+  .filter-group .filter-caption { width: 100%; }
+  .segmented button, .rating-filters button, .watch-filters button { min-height: 30px; font-size: 10.5px; }
+  .watch-filters { margin-inline-start: 0; }
+  .results-heading { min-height: 64px; margin-bottom: 12px; padding: 9px 11px; }
+  .results-heading h1 { font-size: 17px; }
+  .results-heading p { font-size: 10.5px; }
+  .result-count { min-width: 59px; padding-inline: 8px; }
+  .result-count b { font-size: 21px; }
+  .results-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 17px 10px; }
+  .shelf-track { gap: 11px; }
+  .shelf-track .poster-card, .shelf-placeholder div { width: 39vw; flex-basis: 39vw; max-width: 180px; }
+  .poster-caption h3 { min-height: 2.6em; font-size: 11.5px; }
+  .poster-meta { font-size: 9.5px; }
+  .poster-genres { font-size: 9.5px; }
+  .story-action { min-height: 30px; font-size: 10.5px; }
+  .icon-action { width: 30px; height: 30px; flex-basis: 30px; }
+  .bottom-navigation {
+    width: calc(100vw - 16px);
+    bottom: max(8px, env(safe-area-inset-bottom));
+    gap: 5px;
+    padding: 6px;
+    border-radius: 12px;
+  }
+  .bottom-to-top { min-width: 40px; min-height: 38px; }
+  .bottom-to-top span { font-size: 19px; }
+  .bottom-to-top small { font-size: 8px; }
+  .bottom-year-step { min-height: 35px; padding-inline: 6px; font-size: 9px; }
+  .bottom-year-pill { min-width: 48px; min-height: 32px; padding-inline: 5px; font-size: 10.5px; }
+  .bottom-year-rail { gap: 4px; }
+}
+@media (max-width: 440px) {
+  .mode-tabs button { padding-inline: 8px; font-size: 10.5px; }
+  .mode-tabs button:last-child { max-width: none; }
+  .results-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 17px 12px; }
+  .poster-caption h3 { font-size: 12px; }
+  .poster-meta, .poster-genres { font-size: 9.5px; }
+  .bottom-year-step { font-size: 8.5px; }
+  .bottom-year-pill { min-width: 44px; }
+}
