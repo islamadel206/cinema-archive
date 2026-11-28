@@ -86,7 +86,7 @@ try {
   });
 
   // The archive must remain fully testable even when all third-party services are unavailable.
-  await page.route(/^https?:\\/\\/(?!127\\.0\\.0\\.1(?::|\\/))/, route => route.abort());
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
   await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('.results-heading h1').waitFor({ state: 'visible', timeout: 20000 });
   await page.locator('.poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
@@ -113,7 +113,7 @@ try {
   // Deep-page navigation, then a second selection from mid-page.
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
   await years.first().click();
-  let selectedYear = Number((await page.locator('.year-pill.active').innerText()).trim().split(/\\s/)[0]);
+  let selectedYear = Number((await page.locator('.year-pill.active').innerText()).trim().split(/\s/)[0]);
   await waitForHeading(selectedYear);
   assert.match(await page.locator('.results-heading h1').innerText(), new RegExp(String(selectedYear)));
 
@@ -123,7 +123,7 @@ try {
   }));
   await years.nth(1).click();
   await years.nth(2).click();
-  selectedYear = Number((await page.locator('.year-pill.active').innerText()).trim().split(/\\s/)[0]);
+  selectedYear = Number((await page.locator('.year-pill.active').innerText()).trim().split(/\s/)[0]);
   await waitForHeading(selectedYear);
   console.log('Year navigation passed from page bottom/middle and rapid repeated changes.');
 
