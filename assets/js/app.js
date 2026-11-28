@@ -1214,13 +1214,16 @@ function pump(){
       if(best.generation!==posterWarmGeneration)return;
       posterDiscoveryDone.add(bestKey);
       const el=best.el?.isConnected?best.el:findPosterCard(bestKey);
-      if(el)apply(el,res);
-      else if(res?.u)queuePosterAsset(res.u,best.generation,best.order);
+      if(el){
+        apply(el,res);
+        if(best.order>=60)queuePosterAsset(null,best.generation,best.order);
+      }else if(best.order>=60)queuePosterAsset(res?.u||null,best.generation,best.order);
     }).catch(()=>{
       if(best.generation!==posterWarmGeneration)return;
       posterDiscoveryDone.add(bestKey);
       const el=best.el?.isConnected?best.el:findPosterCard(bestKey);
       if(el)apply(el,null);
+      else if(best.order>=60)queuePosterAsset(null,best.generation,best.order);
     }).finally(()=>{
       if(posterDiscoveryActive.get(bestKey)===best)posterDiscoveryActive.delete(bestKey);
       running--;pump();
@@ -1228,40 +1231,36 @@ function pump(){
   }
 }
 function startPosterCatalogWarmup(list){
-  posterDiscoverySeq=0;posterDiscoveryDone.clear();
+  posterDiscoverySeq=0;posterDiscoveryDone.clear();posterAssetReady.clear();posterAssetNextOrder=60;
   list.forEach((record,index)=>enqueuePosterDiscovery(record,null,index<16?0:2,index));
   pump();
 }
-// Download posters outside the rendered 60-card window without creating extra DOM cards.
-const posterAssetQueue=new Map(),posterAssetQueued=new Set(),posterAssetActive=new Map();
+// Download posters outside the rendered 60-card window, preserving their list order.
+const posterAssetReady=new Map(),posterAssetActive=new Map();
 const MAX_BACKGROUND_POSTER_IMAGES=4,BACKGROUND_POSTER_START_GAP=100;
-let posterAssetTimer=0,posterAssetNextAt=0;
-function queuePosterAsset(url,generation=posterWarmGeneration,order=0){
-  if(generation!==posterWarmGeneration||!safeImageUrl(url)||posterAssetActive.has(url))return;
-  const old=posterAssetQueue.get(url);
-  if(old){old.order=Math.min(old.order,order);return}
-  posterAssetQueue.set(url,{url,generation,order});
-  posterAssetQueued.add(url);
+let posterAssetTimer=0,posterAssetNextAt=0,posterAssetNextOrder=60;
+function queuePosterAsset(url,generation=posterWarmGeneration,order=60){
+  if(generation!==posterWarmGeneration||order<posterAssetNextOrder)return;
+  posterAssetReady.set(order,{url:safeImageUrl(url)?url:null,generation});
   pumpPosterAssets();
 }
 function pumpPosterAssets(){
-  if(!posterCacheGateResolved||posterAssetTimer||!posterAssetQueue.size||posterAssetActive.size>=MAX_BACKGROUND_POSTER_IMAGES)return;
+  if(!posterCacheGateResolved||posterAssetTimer||posterAssetActive.size>=MAX_BACKGROUND_POSTER_IMAGES)return;
+  if(!posterAssetReady.has(posterAssetNextOrder))return;
   const wait=Math.max(0,posterAssetNextAt-Date.now());
   posterAssetTimer=setTimeout(()=>{
     posterAssetTimer=0;
     if(posterAssetActive.size>=MAX_BACKGROUND_POSTER_IMAGES)return;
-    let bestUrl=null,best=null;
-    for(const [url,item] of posterAssetQueue){
-      if(item.generation!==posterWarmGeneration){posterAssetQueue.delete(url);posterAssetQueued.delete(url);continue}
-      if(!best||item.order<best.order){best=item;bestUrl=url}
-    }
-    if(!best)return;
-    posterAssetQueue.delete(bestUrl);
+    const order=posterAssetNextOrder,item=posterAssetReady.get(order);
+    if(!item)return;
+    posterAssetReady.delete(order);posterAssetNextOrder++;
+    const url=item.url;
+    if(!url||posterAssetActive.has(url)){pumpPosterAssets();return}
     const img=new Image();img.decoding='async';
-    posterAssetActive.set(bestUrl,img);
+    posterAssetActive.set(url,img);
     const finish=()=>{
       img.onload=img.onerror=null;
-      posterAssetActive.delete(bestUrl);posterAssetQueued.delete(bestUrl);
+      posterAssetActive.delete(url);
       pumpPosterAssets();
     };
     img.onload=()=>{
@@ -1269,7 +1268,7 @@ function pumpPosterAssets(){
       else finish();
     };
     img.onerror=finish;
-    img.src=bestUrl;
+    img.src=url;
     posterAssetNextAt=Date.now()+BACKGROUND_POSTER_START_GAP;
     pumpPosterAssets();
   },wait);
@@ -2092,7 +2091,7 @@ function resetPosters(){
   posterWarmGeneration++;
   posterDiscoveryDone.clear();
   queue.clear();
-  posterAssetQueue.clear();posterAssetQueued.clear();
+  posterAssetReady.clear();posterAssetNextOrder=60;
   if(posterAssetTimer){clearTimeout(posterAssetTimer);posterAssetTimer=0}
   posterImageQueue.clear();
   posterImageActive.clear();
