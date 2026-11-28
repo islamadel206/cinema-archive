@@ -93,7 +93,8 @@ async function cacheLoadedPoster(url){
   }
   // This message path covers the first page view, when an image may load before
   // the new Service Worker has taken control of the page.
-  const response=await fetch(url,{mode:'no-cors',credentials:'omit',cache:'force-cache'});
+  const workerImage=new URL(url).hostname.toLowerCase().endsWith('.workers.dev');
+  const response=await fetch(url,{mode:workerImage?'cors':'no-cors',credentials:'omit',cache:'force-cache'});
   const cacheable=response.type==='opaque'||
     (response.ok&&/^image\//i.test(response.headers.get('Content-Type')||''));
   if(!cacheable)return false;
