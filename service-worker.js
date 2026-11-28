@@ -4,6 +4,9 @@ const CACHE_PREFIX='cinema-poster-cache-';
 const CACHE_NAME=CACHE_PREFIX+'v3';
 const META_CACHE_NAME='cinema-poster-meta-v3';
 const MAX_POSTERS=2000;
+const TRIM_TARGET_POSTERS=1850;
+const META_TOUCH_INTERVAL=6*60*60*1000;
+const metaTouchTimes=new Map();
 const TRUSTED_HOSTS=new Set([
   'images.metahub.space',
   'm.media-amazon.com',
@@ -48,6 +51,12 @@ function cacheablePosterResponse(response){
 }
 
 async function savePosterMeta(metaCache,url,savedAt=Date.now(),lastUsed=Date.now()){
+  metaTouchTimes.set(url,lastUsed);
+  if(metaTouchTimes.size>MAX_POSTERS*2){
+    const cutoff=Date.now()-META_TOUCH_INTERVAL*2;
+    for(const [key,touched] of metaTouchTimes)if(touched<cutoff)metaTouchTimes.delete(key);
+    if(metaTouchTimes.size>MAX_POSTERS*2)metaTouchTimes.delete(metaTouchTimes.keys().next().value);
+  }
   try{
     await metaCache.put(metaKey(url),new Response(JSON.stringify({savedAt,lastUsed}),{
       headers:{'Content-Type':'application/json'}
@@ -58,7 +67,9 @@ async function savePosterMeta(metaCache,url,savedAt=Date.now(),lastUsed=Date.now
 
 async function trimPosterCache(cache,metaCache){
   const keys=await cache.keys();
-  const excess=keys.length-MAX_POSTERS;
+  // Hysteresis avoids rescanning the full cache for every single image after the cap is hit.
+  if(keys.length<=MAX_POSTERS)return;
+  const excess=keys.length-TRIM_TARGET_POSTERS;
   if(excess<=0)return;
   const entries=await Promise.all(keys.map(async key=>{
     let meta=null;
@@ -75,15 +86,16 @@ async function trimPosterCache(cache,metaCache){
 async function cachedPoster(cache,metaCache,url){
   const response=await cache.match(url);
   if(!response)return null;
-  const maintenance=(async()=>{
-    let savedAt=0;
-    try{
-      const meta=await metaCache.match(metaKey(url));
-      savedAt=Number((await meta?.json())?.savedAt)||0;
-    }catch(e){}
-    if(!savedAt)savedAt=Date.now();
-    await savePosterMeta(metaCache,url,savedAt,Date.now());
-  })().catch(()=>{});
+  const now=Date.now(),lastTouch=metaTouchTimes.get(url)||0;
+  let maintenance=Promise.resolve();
+  // Avoid a Cache Storage metadata read/write on every poster hit. One LRU touch
+  // per URL per six hours is sufficient for the 2,000-item bounded cache.
+  if(now-lastTouch>=META_TOUCH_INTERVAL){
+    metaTouchTimes.set(url,now);
+    // LRU uses lastUsed; savedAt is only a fallback for older/missing metadata.
+    // Re-stamp both values directly instead of issuing a second Cache Storage read.
+    maintenance=savePosterMeta(metaCache,url,now,now).catch(()=>{});
+  }
   return{response,maintenance,fresh:true};
 }
 

@@ -1,0 +1,43 @@
+name: Live Lighthouse audit
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "35 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-lighthouse-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Lighthouse against the published site
+        run: |
+          npx --yes lighthouse@12 "https://islamadel206.github.io/cinema-archive/" \
+            --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" \
+            --only-categories=performance \
+            --preset=desktop \
+            --output=json \
+            --output-path=./lighthouse-report.json
+      - name: Print key performance metrics
+        run: node scripts/summarize-lighthouse.mjs
+      - name: Upload Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cinema-archive-lighthouse-report
+          path: lighthouse-report.json
+          if-no-files-found: ignore
+          retention-days: 30

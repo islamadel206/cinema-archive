@@ -924,7 +924,7 @@ async function hydrateIMDbMetadata(r){
   META_JOBS.set(key,job);return job;
 }
 function pumpIMDbMetadata(){
-  while(metaRunning<6&&META_PENDING.size){
+  while(metaRunning<posterNetworkBudget().metadata&&META_PENDING.size){
     const [key,r]=META_PENDING.entries().next().value;META_PENDING.delete(key);
     restoreIMDbMetadata(r);
     const attempted=META_ATTEMPTS.get(key)||0;
@@ -950,6 +950,7 @@ function scheduleIMDbMetadata(r,urgent){
   pumpIMDbMetadata();
 }
 function scheduleAllPopularityMeta(){
+  if(minRating<=0)return;
   for(const r of POPULARITY_RECORDS)if(r.kind===popularityMedia)scheduleIMDbMetadata(r);
 }
 async function fullCinemetaDetails(r,seed){
@@ -1256,8 +1257,22 @@ function fetchPoster(r){
 }
 
 /* ================= poster scheduling ================= */
-// Discover posters for the full active result list, not only cards near the viewport.
-const MAXPAR=14,MAX_BACKGROUND_DISCOVERIES=6,POSTER_BACKGROUND_START_GAP=5,queue=new Map();let running=0,nextPosterStartAt=0,posterScrollUntil=0;
+// Scale background work down only when the connection or device is constrained.
+// On a normal fast desktop connection the existing maximum throughput is retained.
+function posterNetworkBudget(){
+  const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+  const type=String(connection?.effectiveType||'').toLowerCase();
+  const downlink=Number(connection?.downlink)||0;
+  const lowMemory=Number(navigator.deviceMemory)>0&&Number(navigator.deviceMemory)<=2;
+  if(connection?.saveData||type==='slow-2g'||type==='2g'||(downlink>0&&downlink<0.7)){
+    return{discoveries:3,backgroundDiscoveries:1,cardImages:6,backgroundCardImages:1,backgroundAssets:2,metadata:1};
+  }
+  if(type==='3g'||(downlink>0&&downlink<1.5)||lowMemory){
+    return{discoveries:6,backgroundDiscoveries:2,cardImages:10,backgroundCardImages:2,backgroundAssets:4,metadata:2};
+  }
+  return{discoveries:14,backgroundDiscoveries:6,cardImages:20,backgroundCardImages:6,backgroundAssets:14,metadata:4};
+}
+const POSTER_BACKGROUND_START_GAP=5,queue=new Map();let running=0,nextPosterStartAt=0,posterScrollUntil=0;
 let posterWarmGeneration=0,posterDiscoverySeq=0;
 const posterDiscoveryActive=new Map(),posterDiscoveryDone=new Set();
 function dist(el){const t=el.getBoundingClientRect().top;return t<0?Math.abs(t)*1.35:Math.max(0,t-innerHeight*.65)}
@@ -1292,7 +1307,7 @@ function enqueuePosterDiscovery(record,el=null,priority=2,order=null){
   pump();
 }
 function pump(){
-  while(running<MAXPAR&&queue.size){
+  while(running<posterNetworkBudget().discoveries&&queue.size){
     let backgroundRunning=0;
     for(const active of posterDiscoveryActive.values()){
       if(active.generation===posterWarmGeneration&&active.priority>=2)backgroundRunning++;
@@ -1303,7 +1318,7 @@ function pump(){
       const active=posterDiscoveryActive.get(k);
       if(active?.generation===item.generation){queue.delete(k);continue}
       const priority=item.priority;
-      if(priority>=2&&backgroundRunning>=MAX_BACKGROUND_DISCOVERIES)continue;
+      if(priority>=2&&backgroundRunning>=posterNetworkBudget().backgroundDiscoveries)continue;
       const score=priority<=1&&item.el?.isConnected?dist(item.el):item.order;
       if(priority<bestPriority||(priority===bestPriority&&score<bestScore)){
         bestKey=k;best=item;bestPriority=priority;bestScore=score;
@@ -1360,7 +1375,7 @@ function startPosterCatalogWarmup(list){
 }
 // Download posters outside the rendered 60-card window, preserving their list order.
 const posterAssetReady=new Map(),posterAssetActive=new Map();
-const MAX_BACKGROUND_POSTER_IMAGES=14,BACKGROUND_POSTER_START_GAP=20;
+const BACKGROUND_POSTER_START_GAP=20;
 let posterAssetTimer=0,posterAssetNextAt=0,posterAssetNextOrder=60;
 function queuePosterAsset(url,generation=posterWarmGeneration,order=60){
   if(generation!==posterWarmGeneration||order<posterAssetNextOrder)return;
@@ -1368,7 +1383,7 @@ function queuePosterAsset(url,generation=posterWarmGeneration,order=60){
   pumpPosterAssets();
 }
 function pumpPosterAssets(){
-  if(posterAssetTimer||posterAssetActive.size>=MAX_BACKGROUND_POSTER_IMAGES)return;
+  if(posterAssetTimer||posterAssetActive.size>=posterNetworkBudget().backgroundAssets)return;
   if(!posterAssetReady.has(posterAssetNextOrder))return;
   const wait=Math.max(0,posterAssetNextAt-Date.now());
   posterAssetTimer=setTimeout(()=>{
@@ -1377,7 +1392,7 @@ function pumpPosterAssets(){
       posterAssetTimer=setTimeout(()=>{posterAssetTimer=0;pumpPosterAssets()},Math.max(60,posterScrollUntil-Date.now()));
       return;
     }
-    if(posterAssetActive.size>=MAX_BACKGROUND_POSTER_IMAGES)return;
+    if(posterAssetActive.size>=posterNetworkBudget().backgroundAssets)return;
     const order=posterAssetNextOrder,item=posterAssetReady.get(order);
     if(!item)return;
     posterAssetReady.delete(order);posterAssetNextOrder++;
@@ -1469,7 +1484,7 @@ function apply(el,res){
 // Decode an image before revealing it, and free its scheduler slot only afterwards.
 const posterImageQueue=new Map();
 const posterImageActive=new Set();
-const MAX_ACTIVE_POSTER_IMAGES=20,MAX_BACKGROUND_ACTIVE_POSTER_IMAGES=6,POSTER_IMAGE_START_GAP=5;
+const POSTER_IMAGE_START_GAP=5;
 let posterImageTimer=0,posterImageNextAt=0;
 function releasePosterImage(el,expectedUrl=null){
   const img=el?.querySelector('.poster img');
@@ -1499,7 +1514,8 @@ function preparePosterImage(el){
 // During fast scrolling, stop distant in-flight card downloads from occupying
 // the image slots needed by the new viewport. Their URLs return to the queue.
 function rebalancePosterImages(){
-  if(Date.now()>=posterScrollUntil||posterImageActive.size<MAX_ACTIVE_POSTER_IMAGES-4)return;
+  const budget=posterNetworkBudget();
+  if(Date.now()>=posterScrollUntil||posterImageActive.size<budget.cardImages-4)return;
   const farLimit=Math.max(900,innerHeight*1.1);
   const far=[...posterImageActive]
     .map(el=>({el,d:dist(el)}))
@@ -1507,7 +1523,7 @@ function rebalancePosterImages(){
     .sort((a,b)=>b.d-a.d);
   // Keep at most two distant requests alive; return the rest so a new
   // viewport can use the freed slots immediately, even during a long scroll.
-  const keepFar=2;
+  const keepFar=Math.min(2,budget.backgroundCardImages);
   for(let i=keepFar;i<far.length;i++){
     const el=far[i].el,img=el?.querySelector('.poster img');
     const src=img?.dataset.posterActiveUrl||img?.getAttribute('src')||'';
@@ -1553,12 +1569,12 @@ function schedulePosterImage(el,src=null,bypassCdn=false){
   pumpPosterImages();
 }
 function pumpPosterImages(){
-  if(posterImageTimer||!posterImageQueue.size||posterImageActive.size>=MAX_ACTIVE_POSTER_IMAGES)return;
+  if(posterImageTimer||!posterImageQueue.size||posterImageActive.size>=posterNetworkBudget().cardImages)return;
   const wait=Math.max(0,posterImageNextAt-Date.now());
   posterImageTimer=setTimeout(()=>{
     posterImageTimer=0;
     rebalancePosterImages();
-    if(posterImageActive.size>=MAX_ACTIVE_POSTER_IMAGES)return;
+    if(posterImageActive.size>=posterNetworkBudget().cardImages)return;
     let best=null,bestDistance=Infinity;
     for(const [el,src] of posterImageQueue){
       const img=el?.querySelector('.poster img');
@@ -1580,8 +1596,8 @@ function pumpPosterImages(){
       if(dist(activeEl)>backgroundThreshold)backgroundImages++;
     }
     const bestIsBackground=bestDistance>backgroundThreshold;
-    if(bestIsBackground&&backgroundImages>=MAX_BACKGROUND_ACTIVE_POSTER_IMAGES)return;
-    if(best&&posterImageActive.size<MAX_ACTIVE_POSTER_IMAGES){
+    if(bestIsBackground&&backgroundImages>=posterNetworkBudget().backgroundCardImages)return;
+    if(best&&posterImageActive.size<posterNetworkBudget().cardImages){
       const src=posterImageQueue.get(best);
       posterImageQueue.delete(best);
       const img=best.querySelector('.poster img');
@@ -1604,16 +1620,24 @@ function pumpPosterImages(){
     pumpPosterImages();
   },wait);
 }
+let posterScrollRaf=0;
 function onPosterScroll(){
   posterScrollUntil=Date.now()+850;
-  rebalancePosterImages();
-  pumpPosterImages();
-  pumpPosterAssets();
+  if(posterScrollRaf)return;
+  posterScrollRaf=requestAnimationFrame(()=>{
+    posterScrollRaf=0;
+    rebalancePosterImages();
+    pumpPosterImages();
+    pumpPosterAssets();
+  });
 }
 window.addEventListener('scroll',onPosterScroll,{passive:true});
 posterCacheControlReady.then(()=>{posterCacheGateResolved=true;pumpPosterImages();pumpPosterAssets()}).catch(()=>{posterCacheGateResolved=true;pumpPosterImages();pumpPosterAssets()});
+const posterConnection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+posterConnection?.addEventListener?.('change',()=>{pump();pumpPosterImages();pumpPosterAssets();pumpIMDbMetadata()});
 const posterRootMargin=matchMedia('(max-width:680px)').matches?'1600px 0px':'1900px 0px';
 const posterNearRootMargin='1100px 0px';
+const posterMetadataRootMargin='520px 0px';
 function warmKnownPoster(el,k){
   const img=el?.querySelector('.poster img');
   const known=img?.dataset.posterSrc||img?.getAttribute('src')||'';
@@ -1629,7 +1653,6 @@ const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
     if(e.isIntersecting){
       warmKnownPoster(el,k);
       const record=BYKEY.get(k);
-      if(record)scheduleIMDbMetadata(record,true);
       if(el.dataset.d!=='1'&&!el.dataset.q){el.dataset.q='1';if(record)enqueuePosterDiscovery(record,el,3)}
     }else{
       delete el.dataset.q;
@@ -1667,6 +1690,13 @@ const posterViewportIO='IntersectionObserver' in window?new IntersectionObserver
   }
   pump();
 },{rootMargin:'0px'}):null;
+const posterMetaIO='IntersectionObserver' in window?new IntersectionObserver(es=>{
+  for(const e of es){
+    if(!e.isIntersecting)continue;
+    const record=BYKEY.get(e.target.dataset.k);
+    if(record)scheduleIMDbMetadata(record,true);
+  }
+},{rootMargin:posterMetadataRootMargin}):null;
 
 /* ================= rendering ================= */
 const view=$('#view'),rail=$('#rail');
@@ -2205,11 +2235,30 @@ function updateFavoriteUi(){
   b.classList.toggle('on',favMode);
   b.setAttribute('aria-pressed',String(favMode));
 }
+const RAIL_BATCH_SIZE=18,railChunkStates=new Map();
 function rowMarkup(title,items,subtitle=''){
   if(!items.length)return '';
-  const id='row-'+Math.random().toString(36).slice(2,9);
+  const id='row-'+Math.random().toString(36).slice(2,9),initialCount=Math.min(items.length,RAIL_BATCH_SIZE);
+  if(items.length>initialCount)railChunkStates.set(id,{items,next:initialCount});
+  // Horizontal shelves mount the next batch only as the user approaches their end.
+  const initial=items.slice(0,initialCount).map((r,i)=>card(r,i+1,i)).join('');
+  const sentinel=items.length>initialCount?'<span class="rail-chunk-sentinel" aria-hidden="true"></span>':'';
   // In RTL layout the rightmost control moves back to the right; the left control advances left.
-  return `<section class="rail-section"><div class="rail-head"><div><h3>${esc(title)}</h3>${subtitle?`<p>${esc(subtitle)}</p>`:''}</div><div class="rail-controls"><button type="button" data-scroll="1" data-track="${id}" aria-label="تمرير لليمين">›</button><button type="button" data-scroll="-1" data-track="${id}" aria-label="تمرير لليسار">‹</button></div></div><div class="rail-track" id="${id}">${items.map((r,i)=>card(r,i+1,i)).join('')}</div></section>`;
+  return `<section class="rail-section"><div class="rail-head"><div><h3>${esc(title)}</h3>${subtitle?`<p>${esc(subtitle)}</p>`:''}</div><div class="rail-controls"><button type="button" data-scroll="1" data-track="${id}" aria-label="تمرير لليمين">›</button><button type="button" data-scroll="-1" data-track="${id}" aria-label="تمرير لليسار">‹</button></div></div><div class="rail-track" id="${id}">${initial}${sentinel}</div></section>`;
+}
+function mountRailChunk(track){
+  const state=railChunkStates.get(track?.id);
+  if(!state)return;
+  const sentinel=track.querySelector('.rail-chunk-sentinel');
+  if(!sentinel){railChunkStates.delete(track.id);return;}
+  const from=state.next,end=Math.min(state.items.length,from+RAIL_BATCH_SIZE);
+  let html='';
+  for(let i=from;i<end;i++)html+=card(state.items[i],i+1,i);
+  if(html)sentinel.insertAdjacentHTML('beforebegin',html);
+  state.next=end;
+  observePosterCards(track.querySelectorAll('.card:not([data-o])'));
+  if(end>=state.items.length){sentinel.remove();railChunkStates.delete(track.id);}
+  syncRailControls(track.closest('.rail-section'));
 }
 function yearShelves(list,years){
   // Each record belongs to exactly one premiere year, so no title is duplicated.
@@ -2335,19 +2384,33 @@ function retryMissingPosters(){
 }
 window.addEventListener('online',()=>setTimeout(retryMissingPosters,250));
 
+function observePosterCards(cards){
+  for(const cardEl of cards){
+    if(cardEl.dataset.o==='1')continue;
+    cardEl.dataset.o='1';
+    const record=BYKEY.get(cardEl.dataset.k);
+    if(io||posterNearIO||posterViewportIO||posterMetaIO){
+      io?.observe(cardEl);posterNearIO?.observe(cardEl);posterViewportIO?.observe(cardEl);posterMetaIO?.observe(cardEl);
+    }else if(record){
+      scheduleIMDbMetadata(record,true);
+      if(!cardEl.dataset.d)enqueuePosterDiscovery(record,cardEl,0);
+      else if(posterDiscoveryDone.has(cardEl.dataset.k))schedulePosterImage(cardEl);
+    }
+  }
+}
 function mount(grid,list,from,batchSize=limit){
   const end=Math.min(list.length,from+batchSize);
   let html='';for(let i=from;i<end;i++)html+=card(list[i],i+1,i,true);
   grid.insertAdjacentHTML('beforeend',html);
-  if(io||posterNearIO||posterViewportIO)grid.querySelectorAll('.card:not([data-o])').forEach(c=>{
-    c.dataset.o='1';io?.observe(c);posterNearIO?.observe(c);posterViewportIO?.observe(c);
-  });
+  observePosterCards(grid.querySelectorAll('.card:not([data-o])'));
   return end;
 }
 function resetPosters(){
   if(io)io.disconnect();
   if(posterNearIO)posterNearIO.disconnect();
   if(posterViewportIO)posterViewportIO.disconnect();
+  if(posterMetaIO)posterMetaIO.disconnect();
+  railChunkStates.clear();
   posterWarmGeneration++;
   posterDiscoveryDone.clear();
   queue.clear();
@@ -2574,16 +2637,8 @@ function render(){
   }
 
   startPosterCatalogWarmup(list);
-  if(io||posterNearIO||posterViewportIO){
-    view.querySelectorAll('.card:not([data-o])').forEach(c=>{
-      c.dataset.o='1';io?.observe(c);posterNearIO?.observe(c);posterViewportIO?.observe(c);
-    });
-  }else{
-    view.querySelectorAll('.card').forEach(c=>{
-      const record=BYKEY.get(c.dataset.k);if(record)scheduleIMDbMetadata(record);
-      if(!c.dataset.d)enqueuePosterDiscovery(record,c,0);else if(posterDiscoveryDone.has(c.dataset.k))schedulePosterImage(c);
-    });pump();
-  }
+  observePosterCards(view.querySelectorAll('.card:not([data-o])'));
+  pump();
   syncRailControls(view);
   updateFavoriteUi();
 }
@@ -2719,7 +2774,16 @@ function syncRailControls(root){
   });
 }
 let railRaf=0;
-view.addEventListener('scroll',e=>{const t=e.target;if(!t?.classList?.contains('rail-track')||railRaf)return;railRaf=requestAnimationFrame(()=>{railRaf=0;syncRailControls(t.closest('.rail-section'))})},{capture:true,passive:true});
+view.addEventListener('scroll',e=>{
+  const track=e.target;
+  if(!track?.classList?.contains('rail-track'))return;
+  const rtl=getComputedStyle(track).direction==='rtl';
+  const pos=Math.max(0,Math.min(Math.max(0,track.scrollWidth-track.clientWidth),rtl?-track.scrollLeft:track.scrollLeft));
+  const remaining=Math.max(0,track.scrollWidth-track.clientWidth-pos);
+  if(railChunkStates.has(track.id)&&remaining<Math.max(480,track.clientWidth*.6))mountRailChunk(track);
+  if(railRaf)return;
+  railRaf=requestAnimationFrame(()=>{railRaf=0;syncRailControls(track.closest('.rail-section'))});
+},{capture:true,passive:true});
 
 $('#pPrev').onclick=()=>{if(pagerRight!==null)selectYear(pagerRight)};
 $('#pNext').onclick=()=>{if(pagerLeft!==null)selectYear(pagerLeft)};
