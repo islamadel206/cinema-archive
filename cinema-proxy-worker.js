@@ -1,6 +1,6 @@
 // Cloudflare Worker: proxy محدود لمصادر CINÉMA المطلوبة فقط.
 // النشر: Cloudflare Dashboard → Workers → Create → الصق الكود → Deploy.
-// ضع رابط الـ Worker في window.CINEMA_PROXY داخل index.html.
+// ضع رابط الـ Worker في window.CINEMA_PROXY داخل assets/js/config.js.
 const ALLOWED = ['v3.sg.media-imdb.com', 'v3-cinemeta.strem.io', 'api.agregarr.org'];
 const ORIGINS = ['https://islamadel206.github.io'];
 

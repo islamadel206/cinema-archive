@@ -682,7 +682,7 @@ function applyAgregarrRating(r,row){
   }
   if(changed){
     refreshRecordMetaUI(r);
-    if(activeList.includes(r))scheduleMetadataResort();
+    if(metadataAffectsView(r))scheduleMetadataResort();
   }
   return changed;
 }
@@ -747,6 +747,8 @@ async function flushAgregarrRatings(){
     if(AGREGARR_PENDING.size&&!agregarrFlushTimer)agregarrFlushTimer=setTimeout(flushAgregarrRatings,100);
   }
 }
+// New ratings can reorder the list, or let a popularity title pass the rating filter.
+const metadataAffectsView=r=>activeList.includes(r)||(media==='popularity'&&minRating>0&&r.collectionKey==='popularity');
 function scheduleMetadataResort(){
   const needsPopularityFilterRefresh=()=>media==='popularity'&&minRating>0;
   if(!['votes','rating'].includes(sortMode)&&!needsPopularityFilterRefresh())return;
@@ -807,7 +809,7 @@ async function hydrateIMDbMetadata(r){
     cacheIMDbMetadata(r,checkedAt);
     if(changed||rating!==null||voteText){
       refreshRecordMetaUI(r);
-      if(activeList.includes(r))scheduleMetadataResort();
+      if(metadataAffectsView(r))scheduleMetadataResort();
     }
     return r;
   })().finally(()=>META_JOBS.delete(key));
@@ -1680,7 +1682,7 @@ function yearShelves(list,years){
   }).join('');
 }
 function sortLabel(){
-  if(media==='popularity'&&sortMode==='votes')return 'ترتيب الإشارة المجتمعية '(sortDir==='desc'?'تنازليًا':'تصاعديًا');
+  if(media==='popularity'&&sortMode==='votes')return 'ترتيب الإشارة المجتمعية '+(sortDir==='desc'?'تنازليًا':'تصاعديًا');
   const name=sortMode==='community'?'ترشيحات الجمهور':sortMode==='views'?'عدد المشاهدات العالمية':sortMode==='rating'?'تقييم IMDb':sortMode==='date'?'الأحدث':'عدد الأصوات';
   return `${name} ${sortDir==='desc'?'تنازليًا':'تصاعديًا'}`;
 }
@@ -1806,7 +1808,11 @@ function renderActiveFilters(){
     ...list.map(f=>button(f.label+' ✕','af-chip','إلغاء الفلتر: '+f.label,f.off)),
     button('مسح الكل','af-clear','مسح كل الفلاتر',()=>activeFilters().forEach(f=>f.off())));
 }
-const hasGenre=(r,g)=>virtualGenres(r).includes(g)||String(r.genres||'').includes(g);
+// A chip matches a whole genre or its sub-genres ("رعب" includes "رعب نفسي"), never part of
+// another name: "علمي" and "خيال" are not "خيال علمي".
+const hasGenre=(r,g)=>virtualGenres(r).includes(g)||String(r.genres||'').split(/[،,]/).some(part=>{
+  const name=part.trim();return name===g||(g!=='خيال'&&name.startsWith(g+' '));
+});
 /* Switch year, then glide up to the start of the results.
    The old height is held while the swap happens so the page never jumps. */
 function selectYear(y){
