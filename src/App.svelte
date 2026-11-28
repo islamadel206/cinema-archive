@@ -18,6 +18,7 @@
   const ONLY_WATCHED_KEY = 'cinema-archive-only-watched-v1';
   const BASE = import.meta.env.BASE_URL;
   const DEBUG = new URLSearchParams(location.search).has('debug');
+  const TEST_EXPORT = DEBUG && new URLSearchParams(location.search).has('testExport');
 
 function resetLegacyDerivedCaches(): void {
   const key = 'cinema-archive-engine-cache-version';
@@ -503,12 +504,13 @@ function resetLegacyDerivedCaches(): void {
   }
 
   async function downloadPosterArchive() {
-    if (exporting || !exportRecords.length || status !== 'ready') return;
+    const selectedRecords = TEST_EXPORT ? exportRecords.slice(0, 3) : exportRecords;
+    if (exporting || !selectedRecords.length || status !== 'ready') return;
     exporting = true;
     exportMessage = '';
-    exportProgress = { completed: 0, total: exportRecords.length, downloaded: 0, missing: 0, currentTitle: '' };
+    exportProgress = { completed: 0, total: selectedRecords.length, downloaded: 0, missing: 0, currentTitle: '' };
     try {
-      const blob = await createPosterArchive(exportRecords, progress => {
+      const blob = await createPosterArchive(selectedRecords, progress => {
         exportProgress = progress;
       });
       const url = URL.createObjectURL(blob);
