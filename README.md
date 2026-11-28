@@ -96,7 +96,7 @@ npm install
 npm run dev
 ```
 
-يفتح Vite عنوان التطوير الذي يطبعه في الطرفية. لبناء نسخة الإنتاج:
+يفتح Vite ملف المصدر `vite-entry.html` عبر العنوان الذي يطبعه في الطرفية. أما `index.html` في جذر المستودع فهو ناتج الإنتاج المنشور إلى GitHub Pages، وليس ملف المصدر. لبناء نسخة الإنتاج:
 
 ```bash
 npm run check
@@ -117,7 +117,7 @@ npm run test:browser
 
 - `scripts/svelte-smoke.mjs` يشغل الموقع المبني في Chromium ويختبر أول ظهور للنتائج، وتغيير السنوات من أعلى/منتصف/أسفل الصفحة، والتنقل السريع، والأقسام، والبحث الشامل، واستعادة المفضلة والمشاهدة، ونافذة القصة.
 - `.github/workflows/performance-ci.yml` يشغّل فحص الأنواع والبناء واختبار Chromium لكل تغيير مؤثر.
-- `.github/workflows/deploy-svelte.yml` هو مسار النشر الوحيد إلى GitHub Pages، وينشر محتوى `dist/` بعد بناء الإنتاج.
+- `.github/workflows/deploy-svelte.yml` يبني `dist/` ثم ينسخ ملفات الإنتاج إلى جذر `main` لأن إعداد GitHub Pages الحالي ينشر `main:/`. GitHub Pages ينشر هذا التحديث تلقائيًا؛ لا يتطلب تغيير إعدادات Pages.
 - `.github/workflows/lighthouse-audit.yml` ينتظر نجاح نشر نفس commit ثم يقيس الموقع المنشور.
 
 ## مفاتيح بيانات المستخدم
