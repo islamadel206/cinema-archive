@@ -498,6 +498,10 @@ function resetLegacyDerivedCaches(): void {
     runFilter();
   }
 
+  function closeSynopsis(record: CatalogRecord) {
+    if (activeRecord?.uid === record.uid) activeRecord = null;
+  }
+
   async function downloadPosterArchive() {
     if (exporting || !exportRecords.length || status !== 'ready') return;
     exporting = true;
@@ -788,5 +792,12 @@ function resetLegacyDerivedCaches(): void {
 </footer>
 
 {#if activeRecord}
-  <SynopsisDialog record={activeRecord} {records} onClose={() => activeRecord = null} />
+  {#key activeRecord.uid}
+    <SynopsisDialog
+      record={activeRecord}
+      {records}
+      onClose={() => closeSynopsis(activeRecord!)}
+      onSelectRecord={record => activeRecord = record}
+    />
+  {/key}
 {/if}
