@@ -472,16 +472,18 @@
     const offset = sticky?.getBoundingClientRect().height || 0;
     const targetTop = Math.max(0, window.scrollY + heading.getBoundingClientRect().top - offset - 12);
     const view = document.getElementById('archive-view');
+    // Release the old full-list height reservation before measuring the short result.
+    // Otherwise the spacer is calculated against the previous long page, then the
+    // reservation disappears at scrollend and clamps the final position again.
+    if (view) view.style.minHeight = '';
     // A short selected year may leave too little document height to align its heading
-    // beneath the sticky dock. Add only the scroll range that is actually missing.
+    // beneath the sticky dock. Calculate the missing range using the final page height.
     if (view) {
       const currentMaxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       const extraScroll = Math.max(0, targetTop - currentMaxScroll + 24);
       if (extraScroll > 0) view.style.setProperty('--year-scroll-spacer', `${extraScroll}px`);
     }
     // Force the pseudo-element spacer into layout before requesting the scroll.
-    // Without this read, browsers can clamp the target to the old scroll range and
-    // immediately emit scrollend, which previously left short-year headings obscured.
     const expandedMaxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     const top = Math.min(targetTop, expandedMaxScroll);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
