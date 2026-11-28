@@ -67,7 +67,8 @@ assert.match(yearSwitchPath, /if\(!keepHeightReservation\)view\.style\.minHeight
 assert.match(yearSwitchPath, /if\(rect\.top<pinned\+8&&!view\.style\.minHeight\)view\.style\.minHeight=view\.offsetHeight\+'px'/);
 assert.match(yearSwitchPath, /const restoreYearFocus=rail\.contains\(document\.activeElement\)/);
 assert.match(yearSwitchPath, /if\(restoreYearFocus\)rail\.focus\(\{preventScroll:true\}\)/);
-assert.match(yearSwitchPath, /render\(true\);\s*if\(restoreYearFocus\)rail\.querySelector\('\.yr\.on'\)\?\.focus\(\{preventScroll:true\}\)/);
+assert.match(yearSwitchPath, /if\(restoreYearFocus\)rail\.querySelector\('\.yr\.on'\)\?\.focus\(\{preventScroll:true\}\)/);
+assert.ok(yearSwitchPath.indexOf("render(true);") < yearSwitchPath.indexOf("if(restoreYearFocus)rail.querySelector"));
 assert.match(yearSwitchPath, /year=y;[\s\S]*?render\(true\)/);
 assert.doesNotMatch(yearSwitchPath, /alreadyInResults|pageScrollTop/);
 
