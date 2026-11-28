@@ -793,10 +793,11 @@ function resetLegacyDerivedCaches(): void {
 
 {#if activeRecord}
   {#key activeRecord.uid}
+    {@const dialogRecord = activeRecord}
     <SynopsisDialog
-      record={activeRecord}
+      record={dialogRecord}
       {records}
-      onClose={() => closeSynopsis(activeRecord!)}
+      onClose={() => closeSynopsis(dialogRecord)}
       onSelectRecord={record => activeRecord = record}
     />
   {/key}
