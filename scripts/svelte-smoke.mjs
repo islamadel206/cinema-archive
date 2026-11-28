@@ -377,7 +377,7 @@ try {
   const desktopTopButtonMetrics = await page.evaluate(() => {
     const button = document.querySelector('.floating-to-top');
     const rect = button?.getBoundingClientRect();
-    return rect ? { width: rect.width, height: rect.height, rightGap: innerWidth - rect.right } : null;
+    return rect ? { width: rect.width, height: rect.height, rightGap: document.documentElement.clientWidth - rect.right } : null;
   });
   assert.ok(topButtonBox && topButtonBox.x > (await page.evaluate(() => innerWidth)) * 0.75,
     'Return-to-top must be a separate floating control at the far right.');
@@ -391,7 +391,7 @@ try {
     window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
     const button = document.querySelector('.floating-to-top');
     const rect = button?.getBoundingClientRect();
-    return rect ? { width: rect.width, height: rect.height, rightGap: innerWidth - rect.right } : null;
+    return rect ? { width: rect.width, height: rect.height, rightGap: document.documentElement.clientWidth - rect.right } : null;
   });
   assert.ok(mobileTopButtonMetrics && mobileTopButtonMetrics.width <= 35 &&
     mobileTopButtonMetrics.height <= 35 && mobileTopButtonMetrics.rightGap <= 7,
