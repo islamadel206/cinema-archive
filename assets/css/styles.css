@@ -5210,6 +5210,5 @@ html body .seg button.popularity-tab.on {
 .card[data-miss] .ph::after{
   content:none !important;
   display:none !important;
-  animation:none !important;
 }
 .card:hover .poster img{transform:none !important}
