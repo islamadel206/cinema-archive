@@ -69,7 +69,15 @@ vm.runInContext(`${appSource.slice(aliasStart, aliasEnd)}\n;globalThis.__CINEMA_
   timeout: 15000,
   filename: 'assets/js/app.js title aliases'
 });
+const genreStart = appSource.indexOf('const GEN=');
+const genreEnd = appSource.indexOf('\\nconst hay=', genreStart);
+if (genreStart < 0 || genreEnd < 0) throw new Error('The archive genre index could not be exported.');
+vm.runInContext(`${appSource.slice(genreStart, genreEnd)}\\n;globalThis.__CINEMA_GENRES=GEN;`, aliasSandbox, {
+  timeout: 15000,
+  filename: 'assets/js/app.js genre index'
+});
 const aliases = aliasSandbox.__CINEMA_ALIASES || {};
+const genreSearchTerms = aliasSandbox.__CINEMA_GENRES || [];
 
 const posterManifest = JSON.parse(await read('assets/data/posters.json'));
 if (posterManifest.version !== 1 || !posterManifest.posters) throw new Error('Poster manifest is invalid.');
@@ -110,10 +118,14 @@ for (const [groupIndex, group] of sourceGroups.entries()) {
     if (record.kind === 'series' && limitedTitles.has(normalizedTitle)) record.genreTags.push('مسلسلات قصيرة');
     record.genreTags = [...new Set(record.genreTags)];
     record.searchAliases = [...new Set([record.title, ...(aliases[record.title] || [])])];
+    const genreAliases = genreSearchTerms
+      .filter(([label]) => record.genres?.includes(label) || record.genreTags.includes(label))
+      .map(([, aliases]) => aliases);
     record.searchText = [
-      ...record.searchAliases, record.slugTitle, record.genres, record.popOrigin,
-      record.popEdition, record.popNote, record.popSourceName, record.catalog_scope,
-      record.original_title, record.country, record.network
+      ...record.searchAliases, record.slugTitle, record.year, record.premiere_date,
+      record.genres, ...genreAliases, record.popOrigin, record.popEdition, record.popNote,
+      record.popSourceName, record.catalog_scope, record.original_title, record.country,
+      record.network, record.kind === 'movie' ? 'movie film فيلم افلام' : 'series tv show مسلسل مسلسلات'
     ].filter(Boolean).join(' ');
     records.push(record);
   }
