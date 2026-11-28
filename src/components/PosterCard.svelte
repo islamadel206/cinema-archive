@@ -18,6 +18,11 @@
   let imageSource = $state('');
   let rawSource = $state('');
   let retinaSource = $state('');
+  let imageFailed = $state(false);
+  let bypassDelivery = $state(false);
+  let directFallbackUsed = false;
+  let alternateUsed = false;
+  let recoveryUsed = false;
   const initialPoster = $derived(posterSet(record));
   const initialRawSource = $derived(originalSourceUrl(record.poster?.u) || originalSourceUrl(record.poster_url));
   const initialRetinaSource = $derived(originalSourceUrl(record.poster?.f) || initialRawSource);
@@ -35,12 +40,6 @@
     originalSourceUrl(record.poster?.f),
     ...(Array.isArray(record.poster_fallbacks) ? record.poster_fallbacks.map(originalSourceUrl) : [])
   ].filter(Boolean))]);
-  let imageFailed = $state(false);
-  let bypassDelivery = $state(false);
-  let directFallbackUsed = false;
-  let alternateUsed = false;
-  let recoveryUsed = false;
-
   const initials = $derived((record.title.match(/[A-Za-z0-9\u0600-\u06ff]/)?.[0] || 'C').toUpperCase());
   const imdbId = $derived(
     /^tt\d{5,12}$/.test(record.imdb_id || '') ? record.imdb_id! :
