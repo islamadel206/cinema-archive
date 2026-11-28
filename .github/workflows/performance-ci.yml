@@ -7,6 +7,8 @@ on:
       - "service-worker.js"
       - "index.html"
       - "scripts/performance-check.mjs"
+      - "scripts/summarize-lighthouse.mjs"
+      - ".github/workflows/lighthouse-audit.yml"
       - ".github/workflows/performance-ci.yml"
   push:
     branches: [main]
@@ -41,6 +43,7 @@ jobs:
           node --check assets/js/app.js
           node --check service-worker.js
           node --check scripts/performance-check.mjs
+          node --check scripts/summarize-lighthouse.mjs
       - name: Check performance safeguards and data preservation
         run: node scripts/performance-check.mjs
       - name: Check whitespace errors
