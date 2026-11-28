@@ -27,9 +27,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // Cache actual poster responses on this browser (not only their URLs in localStorage).
 (function registerPosterCache(){
   if(!('serviceWorker' in navigator)||location.protocol!=='https:')return;
-  const scriptUrl=document.currentScript?.src;
-  if(!scriptUrl)return;
-  const projectRoot=new URL('../../',scriptUrl);
+  // Resolve from the page URL, not document.currentScript, so registration also
+  // works when this script is cached, wrapped or loaded by a different entry point.
+  const projectRoot=new URL('./',document.baseURI);
   const workerUrl=new URL('service-worker.js',projectRoot);
   navigator.serviceWorker.register(workerUrl.href,{
     scope:projectRoot.pathname,
@@ -1155,14 +1155,47 @@ function apply(el,res){
   el.dataset.d='1';
   const img=el.querySelector('img');
   const record=BYKEY.get(el.dataset.k);
-  if(res&&res.u){
-    img.onload=()=>img.classList.add('on');
-    img.onerror=null;
+  if(res&&res.u&&img){
+    const key=el.dataset.k,posterUrl=res.u;
+    img.onload=()=>{
+      if(!el.isConnected)return;
+      img.classList.add('on');
+      delete el.dataset.miss;
+      posterFailures.delete(key);
+      posterRetries.delete(key);
+    };
+    // A saved URL is only a pointer: the CDN image can expire or fail later.
+    // Handle that failure explicitly, evict both caches, and resolve a new source.
+    img.onerror=()=>{
+      if(!el.isConnected)return;
+      img.onload=null;img.onerror=null;
+      rememberPosterFailure(key,posterUrl);
+      mem.delete(key);
+      try{localStorage.removeItem(LS+key)}catch(e){}
+      img.classList.remove('on');
+      el.dataset.miss='1';
+      delete el.dataset.d;delete el.dataset.q;
+      try{img.removeAttribute('src')}catch(e){}
+      retryLater(el);
+    };
     img.loading='eager';img.decoding='async';
-    if(img.getAttribute('src')!==res.u)img.src=res.u;
-    if(img.complete&&img.naturalWidth>40){img.classList.add('on');posterFailures.delete(el.dataset.k);posterRetries.delete(el.dataset.k)}
-    img.alt='بوستر '+(BYKEY.get(el.dataset.k)?.title||'العمل');
-    if(/^tt\d{5,12}$/.test(String(res.id||'')))setCardImdbId(el,res.id);
+    if(img.getAttribute('src')!==posterUrl){
+      img.src=posterUrl;
+    }else if(img.complete&&img.naturalWidth<=40){
+      // Re-fire the request when a recycled card still holds a failed URL.
+      img.removeAttribute('src');
+      img.src=posterUrl;
+    }
+    if(img.complete&&img.naturalWidth>40){
+      img.classList.add('on');
+      delete el.dataset.miss;
+      posterFailures.delete(key);posterRetries.delete(key);
+    }else if(img.complete&&(img.currentSrc||img.src)){
+      // Some already-failed cached images do not emit a second error event.
+      img.onerror?.();
+    }
+    img.alt='بوستر '+(record?.title||'العمل');
+    if(/^tt\\d{5,12}$/.test(String(res.id||'')))setCardImdbId(el,res.id);
     if(record){
       const badge=el.querySelector('.rt');
       const rating=record.imdb_rating;
@@ -1178,7 +1211,9 @@ function apply(el,res){
         voteNode.textContent=(count?fmtVotes(count):'—')+' صوت';
       }
     }
-  }else{el.dataset.miss='1';delete el.dataset.q;retryLater(el)}
+  }else{
+    el.dataset.miss='1';delete el.dataset.q;retryLater(el);
+  }
 }
 const posterRootMargin=matchMedia('(max-width:680px)').matches?'420px 0px':'680px 0px';
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
