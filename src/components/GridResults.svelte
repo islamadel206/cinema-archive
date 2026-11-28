@@ -63,8 +63,6 @@
     />
   {/each}
 </div>
-{#if shown < records.length}
-  <div class="grid-sentinel" bind:this={sentinel}>
-    <span>{loadingMore ? 'جاري تجهيز المزيد…' : 'تحميل بقية النتائج تلقائيًا'}</span>
-  </div>
-{/if}
+<div class="grid-sentinel" bind:this={sentinel} hidden={shown >= records.length}>
+  <span>{loadingMore ? 'جاري تجهيز المزيد…' : 'تحميل بقية النتائج تلقائيًا'}</span>
+</div>
