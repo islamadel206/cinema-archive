@@ -1848,6 +1848,56 @@ const synopsisWarmIO='IntersectionObserver' in window?new IntersectionObserver(e
 
 /* ================= rendering ================= */
 const view=$('#view'),rail=$('#rail');
+
+let posterReusePool=null;
+function capturePosterReuse(){
+  posterReusePool=new Map();
+  view.querySelectorAll('.card[data-k]').forEach(card=>{
+    const img=card.querySelector('.poster img');
+    if(img)posterReusePool.set(card.dataset.k,img);
+  });
+}
+function restorePosterReuse(root){
+  if(!posterReusePool?.size||!root?.querySelectorAll)return;
+  const cards=root.matches?.('.card[data-k]')?[root,...root.querySelectorAll('.card[data-k]')]:[...root.querySelectorAll('.card[data-k]')];
+  for(const card of cards){
+    const key=card.dataset.k,previous=posterReusePool.get(key);
+    if(!previous)continue;
+    const next=card.querySelector('.poster img');
+    if(!next)continue;
+    const oldUrl=previous.getAttribute('src')||'',nextUrl=next.getAttribute('src')||'';
+    const oldSource=previous.dataset.posterSourceUrl||oldUrl,nextSource=next.dataset.posterSourceUrl||nextUrl;
+    const sameSource=!!oldUrl&&!!nextUrl&&oldUrl===nextUrl||!!oldSource&&!!nextSource&&oldSource===nextSource;
+    const loaded=!!oldUrl&&previous.complete&&previous.naturalWidth>40&&previous.naturalHeight>60;
+    const pending=!!oldUrl&&!previous.complete&&sameSource;
+    if(!sameSource||(!loaded&&!pending))continue;
+    next.replaceWith(previous);
+    card.dataset.d='1';
+    delete card.dataset.miss;
+    if(loaded){
+      previous.classList.add('on');
+      card.classList.add('has-poster');
+    }else{
+      previous.onload=()=>{
+        const loadedUrl=previous.getAttribute('src')||'';
+        if(!card.isConnected||!loadedUrl)return;
+        cachePosterAfterLoad(loadedUrl);
+        preparePosterImage(card);
+        delete card.dataset.miss;
+        posterFailures.delete(key);posterRetries.delete(key);
+      };
+    }
+    posterReusePool.delete(key);
+  }
+}
+function insertCardsMarkup(target,html,position='beforeend'){
+  const template=document.createElement('template');
+  template.innerHTML=html;
+  restorePosterReuse(template.content);
+  if(position==='beforebegin')target.parentNode?.insertBefore(template.content,target);
+  else target.append(template.content);
+}
+
 function setCardImdbId(cardOrLink,id){
   if(!/^tt\d{5,12}$/.test(String(id||'')))return;
   const card=cardOrLink?.matches?.('.card')?cardOrLink:cardOrLink?.closest?.('.card')||cardOrLink?.querySelector?.('.card');
@@ -2482,7 +2532,7 @@ function mountRailChunk(track){
   const from=state.next,end=Math.min(state.items.length,from+RAIL_BATCH_SIZE);
   let html='';
   for(let i=from;i<end;i++)html+=card(state.items[i],i+1,i);
-  if(html)sentinel.insertAdjacentHTML('beforebegin',html);
+  if(html)insertCardsMarkup(sentinel,html,'beforebegin');
   state.next=end;
   observePosterCards(track.querySelectorAll('.card:not([data-o])'));
   if(end>=state.items.length){sentinel.remove();railChunkStates.delete(track.id);}
@@ -2634,7 +2684,7 @@ function observePosterCards(cards){
 function mount(grid,list,from,batchSize=limit){
   const end=Math.min(list.length,from+batchSize),firstNew=grid.children.length;
   let html='';for(let i=from;i<end;i++)html+=card(list[i],i+1,i,true);
-  grid.insertAdjacentHTML('beforeend',html);
+  insertCardsMarkup(grid,html);
   const added=[];
   for(let i=firstNew;i<grid.children.length;i++){
     const el=grid.children[i];
@@ -2781,6 +2831,7 @@ function selectYear(y){
 }
 function render(){
   const globalSearch=query.trim().length>0;
+  capturePosterReuse();
   resetPosters();if(chunkIO){chunkIO.disconnect();chunkIO=null}
   $('#main').classList.remove('popularity-layout');
   $('.year-nav').hidden=globalSearch;$('.filter-sidebar').hidden=false;$('#zip').hidden=false;$('.archive-data-note').hidden=false;$('#pager').hidden=false;
@@ -2893,6 +2944,7 @@ function render(){
   if(!list.length){
     const emptyTitle=showingFavorites?'لا توجد أعمال محفوظة تطابق الاختيارات':onlyWatched?'لم تعلّم أي عمل كمشاهَد في هذا القسم بعد':hideWatched?'شاهدت كل الأعمال المطابقة':'لا توجد نتائج مطابقة';
     view.innerHTML=head+`<div class="empty"><b>${emptyTitle}</b>${showingFavorites?'اضغط ♡ على أي كارت لإضافته، أو غيّر السنة وامسح الفلاتر.':onlyWatched?'اضغط ○ على أي كارت لتعليمه، أو أوقف «المشاهَد فقط».':hideWatched?'أوقف «إخفاء ما شاهدته» لرؤيتها مجددًا.':'جرّب اختيار سنة أخرى أو امسح أحد فلاتر النوع أو البحث.'}</div>`;
+    posterReusePool=null;
     updateFavoriteUi();return;
   }
 
@@ -2902,16 +2954,17 @@ function render(){
   }else if(year==='all'&&!favMode){
     // In all-years mode, the filtered results are regrouped into their
     // original premiere-year shelves. Each title still appears only once.
-    view.insertAdjacentHTML('beforeend',yearShelves(list,years));
+    insertCardsMarkup(view,yearShelves(list,years));
   }else if(favMode){
-    view.insertAdjacentHTML('beforeend',rowMarkup('أعمالك المحفوظة',list,`${list.length} عمل · ${filterSummary} · ${sortLabel()}`));
+    insertCardsMarkup(view,rowMarkup('أعمالك المحفوظة',list,`${list.length} عمل · ${filterSummary} · ${sortLabel()}`));
   }else{
-    view.insertAdjacentHTML('beforeend',rowMarkup(`${mediaLabel} ${year}`,list,`${list.length} عمل · ${filterSummary} · ${sortLabel()}`));
+    insertCardsMarkup(view,rowMarkup(`${mediaLabel} ${year}`,list,`${list.length} عمل · ${filterSummary} · ${sortLabel()}`));
   }
 
   startPosterCatalogWarmup(list);
   startSynopsisCatalogWarmup(list);
   observePosterCards(view.querySelectorAll('.card:not([data-o])'));
+  posterReusePool=null;
   syncRailControls(view);
   updateFavoriteUi();
 }
