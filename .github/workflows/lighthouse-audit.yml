@@ -1,14 +1,14 @@
 name: Live Lighthouse audit
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "35 3 * * 1"
-  workflow_run:
-    workflows: ["pages build and deployment"]
-    types: [completed]
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -17,7 +17,6 @@ concurrency:
 
 jobs:
   audit:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -27,6 +26,30 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Wait for the Pages deployment for this commit
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 36); do
+            response="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?event=dynamic&per_page=50")"
+            matched="$(printf '%s' "$response" | jq -c --arg sha "$GITHUB_SHA" '[.workflow_runs[] | select(.head_sha == $sha)] | first // empty')"
+            if [ -n "$matched" ]; then
+              status="$(printf '%s' "$matched" | jq -r '.status')"
+              conclusion="$(printf '%s' "$matched" | jq -r '.conclusion // empty')"
+              if [ "$status" = "completed" ]; then
+                if [ "$conclusion" = "success" ]; then
+                  echo "Pages deployment succeeded for $GITHUB_SHA."
+                  exit 0
+                fi
+                echo "Pages deployment failed for $GITHUB_SHA."
+                exit 1
+              fi
+            fi
+            sleep 10
+          done
+          echo "Timed out waiting for the matching Pages deployment."
+          exit 1
       - name: Run Lighthouse against the published site
         run: |
           npx --yes lighthouse@12 "https://islamadel206.github.io/cinema-archive/" \
