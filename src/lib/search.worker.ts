@@ -87,14 +87,7 @@ function premiereTimestamp(record: CatalogRecord): number {
 }
 
 function recordMatchesMode(record: CatalogRecord, mode: FilterRequest['mode']): boolean {
-  switch (mode) {
-    case 'series': return !record.collectionKey && !record.netflix && record.kind === 'series';
-    case 'movie': return !record.collectionKey && !record.netflix && record.kind === 'movie';
-    case 'netflix-series': return !!record.netflix && record.kind === 'series';
-    case 'netflix-movie': return !!record.netflix && record.kind === 'movie';
-    case 'popularity-series': return record.collectionKey === 'popularity' && record.kind === 'series';
-    case 'popularity-movie': return record.collectionKey === 'popularity' && record.kind === 'movie';
-  }
+  return record.catalogSection === mode;
 }
 
 function compareRecords(a: CatalogRecord, b: CatalogRecord, request: FilterRequest): number {
