@@ -14,9 +14,7 @@ export default defineConfig({
     cssCodeSplit: true,
     reportCompressedSize: true,
     rollupOptions: {
-      input: {
-        index: resolve(process.cwd(), 'vite-entry.html')
-      },
+      input: resolve(process.cwd(), 'vite-entry.html'),
       output: {
         manualChunks(id) {
           if (id.includes('/node_modules/svelte/')) return 'svelte-runtime';
