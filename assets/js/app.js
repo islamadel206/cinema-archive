@@ -2949,27 +2949,33 @@ const hasGenre=(r,g)=>virtualGenres(r).includes(g)||String(r.genres||'').split(/
    Removing the currently focused button can make the browser jump the document
    to the top; restore focus without scrolling, then perform one results scroll. */
 let yearScrollSequence=0,yearScrollTimer=0,yearScrollFinish=null;
+/* Keep keyboard focus on the selected year while render() rebuilds the rail.
+   Hold the results height across consecutive year changes and use one measured
+   document scroll after the replacement heading has been laid out. */
+let yearScrollSequence=0,yearScrollTimer=0,yearScrollFinish=null;
 function selectYear(y){
   const sequence=++yearScrollSequence;
+  const keepHeightReservation=Boolean(yearScrollFinish||yearScrollTimer);
   if(yearScrollTimer){clearTimeout(yearScrollTimer);yearScrollTimer=0;}
   if(yearScrollFinish){window.removeEventListener('scrollend',yearScrollFinish);yearScrollFinish=null;}
-  view.style.minHeight='';
+  if(!keepHeightReservation)view.style.minHeight='';
 
   const pinned=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h'))||0;
   const rect=view.getBoundingClientRect();
-  // Preserve the old results height while replacing cards so the browser cannot
-  // clamp the current document position before the new target is measured.
-  if(rect.top<pinned+8)view.style.minHeight=view.offsetHeight+'px';
+  // Keep the previous results footprint while replacing cards below the header.
+  if(rect.top<pinned+8&&!view.style.minHeight)view.style.minHeight=view.offsetHeight+'px';
 
-  // render() rebuilds the year buttons. Move focus to their stable parent first,
-  // otherwise removing the focused button can make the browser jump the page.
-  if(rail.contains(document.activeElement))rail.focus({preventScroll:true});
+  const restoreYearFocus=rail.contains(document.activeElement);
+  // The focused button is replaced by render(), so move focus to its stable parent.
+  if(restoreYearFocus)rail.focus({preventScroll:true});
 
   year=y;
   render(true);
 
-  // Wait for the new heading and layout to be committed before measuring it.
-  // Two frames avoid using stale geometry immediately after replacing the cards.
+  // Restore keyboard focus to the newly-created selected button without scrolling.
+  if(restoreYearFocus)rail.querySelector('.yr.on')?.focus({preventScroll:true});
+
+  // Wait for layout to commit, then measure the new heading rather than stale DOM.
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(sequence!==yearScrollSequence)return;
     const resultsStart=view.querySelector('.yhead')||view;
@@ -2987,9 +2993,9 @@ function selectYear(y){
     };
     yearScrollFinish=finish;
     window.addEventListener('scrollend',finish);
+    yearScrollTimer=setTimeout(finish,3500);
     window.scrollTo({top:targetTop,behavior:reduce?'instant':'smooth'});
     if(Math.abs(window.scrollY-targetTop)<2)requestAnimationFrame(finish);
-    yearScrollTimer=setTimeout(finish,3500);
   }));
 }
 function render(skipSectionViewCache=false){
@@ -2997,8 +3003,8 @@ function render(skipSectionViewCache=false){
   const selectedGenres=[...genres];
   const resultKey=resultCacheKey(globalSearch);
   const viewKey=sectionViewCacheKey(globalSearch);
-  // Year switches use the original direct-render path (pre-v97). Detached view
-  // fragments are reserved for section switches, where they avoid rebuilding.
+  // Year changes bypass detached view snapshots to rebuild from current filters;
+  // section navigation continues to reuse cached views for fast switching.
   const cachedCurrentView=!skipSectionViewCache&&lastRenderedViewKey&&lastRenderedViewKey!==viewKey
     ?stashSectionView(lastRenderedViewKey,activeList):false;
   if(!cachedCurrentView)capturePosterReuse();
