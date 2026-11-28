@@ -2951,7 +2951,11 @@ const hasGenre=(r,g)=>virtualGenres(r).includes(g)||String(r.genres||'').split(/
 function selectYear(y){
   const pinned=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h'))||0;
   const rect=view.getBoundingClientRect();
-  const alreadyInResults=rect.top<innerHeight&&rect.bottom>pinned+8;
+  // Treat the reader as already at results only after the results start has
+  // reached the sticky-navigation edge (including its small scroll margin).
+  // Merely having the results container peek into the bottom of the viewport
+  // must still trigger the smooth move to its beginning.
+  const alreadyInResults=rect.top<=pinned+48&&rect.bottom>pinned+8;
   if(alreadyInResults){
     // The reader is already looking at results: change the year in place.
     // Keep the current results footprint through the paint so replacing a
