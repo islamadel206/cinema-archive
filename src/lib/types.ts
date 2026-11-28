@@ -10,6 +10,7 @@ export interface PosterInfo { u?: string; f?: string; src?: string; id?: string 
 export interface CatalogRecord {
   uid: string;
   collectionKey?: string;
+  catalogSection?: CatalogMode;
   kind: 'movie' | 'series';
   year: number;
   rank?: number;
