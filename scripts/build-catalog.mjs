@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import vm from 'node:vm';
 import { dirname, resolve } from 'node:path';
 import {
   ALIASES, GENRE_SEARCH_TERMS, ANIME_TITLES,
