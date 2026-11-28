@@ -82,6 +82,16 @@ assert.match(app, /function scheduleGridWarmFill\(/);
 assert.match(app, /requestIdleCallback\(run,\{timeout:260\}\)/);
 assert.match(app, /rootMargin:Math.max\(9000,Math.round\(innerHeight\*10\)\)\+'px 0px'/);
 assert.match(app, /cancelGridWarmFill\(\)/);
+assert.match(app, /SYNOPSIS_DETAIL_CACHE_PREFIX='cinema-synopsis-details-v1:'/);
+assert.match(app, /SYNOPSIS_DETAIL_CACHE_TTL=30\*864e5/);
+assert.match(app, /function renderSynopsisDetails\(/);
+assert.match(app, /function enqueueSynopsisWarm\(/);
+assert.match(app, /SYNOPSIS_WARM_LIMIT=2/);
+assert.match(app, /rootMargin:'1800px 0px'/);
+const plotFetchPath=section(app, "function fetchPlot(r)", "const synopsisDialog=");
+assert.match(plotFetchPath, /await first\(providers\.map/);
+assert.doesNotMatch(plotFetchPath, /Promise\.all\(providers\.map/);
+assert.match(app, /splitTranslationText\(value,1200\)\.slice\(0,2\)/);
 assert.match(app, /const added=\[\]/);
 
 // Cache changes must preserve warmed v3 posters and must not wipe user marks.
