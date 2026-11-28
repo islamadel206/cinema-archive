@@ -41,7 +41,7 @@ const synopsisPosterPath = section(app, "const cardImage=card.querySelector('.po
 assert.match(synopsisPosterPath, /dataset\.posterSourceUrl/);
 assert.match(synopsisPosterPath, /dataset\.posterRequestedUrl/);
 assert.match(synopsisPosterPath, /posterCandidates\.find\(safeImageUrl\)/);
-assert.doesNotMatch(synopsisPosterPath, /cardImage\\?\.currentSrc/);
+assert.ok(!synopsisPosterPath.includes("cardImage?.currentSrc"));
 
 // Scroll scheduling must be coalesced to one scheduler pass per animation frame.
 const scrollBlock = section(app, "function onPosterScroll()", "window.addEventListener('scroll',onPosterScroll");
