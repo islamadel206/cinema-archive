@@ -1881,7 +1881,7 @@ async function loadSynopsisCatalog(){
   }catch(e){}
   const generatedAt=Date.parse(cachedPayload?.generatedAt||'');
   const cachedAge=Date.now()-generatedAt;
-  const cachedFresh=!!cachedPayload&&cachedPayload.schemaVersion===1&&cachedPayload.records&&
+  const cachedFresh=!!cachedPayload&&cachedPayload.schemaVersion===1&&cachedPayload.records&&Number(cachedPayload.recordCount)>0&&
     Number.isFinite(generatedAt)&&cachedAge>=0&&cachedAge<SYNOPSIS_CATALOG_CACHE_TTL;
   if(cachedFresh)payload=cachedPayload;
   else{
@@ -1889,7 +1889,7 @@ async function loadSynopsisCatalog(){
       const response=await fetch(url,{cache:'no-cache'});
       if(response.ok){
         const next=await response.clone().json();
-        if(next?.schemaVersion===1&&next.records&&typeof next.records==='object'){
+        if(next?.schemaVersion===1&&next.records&&typeof next.records==='object'&&Number(next.recordCount)>0){
           payload=next;
           if(cache)cache.put(url,response.clone()).catch(()=>{});
         }
