@@ -48,7 +48,14 @@ assert.ok(swFetchPath.includes("cachedPoster(cache,request.url)"));
 const swCacheHitPrelude = swFetchPath.slice(0,swFetchPath.indexOf("if(cached?.fresh)"));
 assert.ok(!swCacheHitPrelude.includes("const metaCache=await caches.open(META_CACHE_NAME)"));
 assert.match(styles, /\.card\.has-poster \.ph\s*\{/);
-assert.match(styles, /poster-skeleton-shimmer/);
+assert.doesNotMatch(styles, /poster-skeleton-shimmer|animation:\\s*[^;]+infinite/);
+assert.match(app, /function capturePosterReuse\\(\\)/);
+assert.match(app, /function restorePosterReuse\\(root\\)/);
+assert.match(app, /function insertCardsMarkup\\(target,html,position='beforeend'\\)/);
+assert.match(app, /restorePosterReuse\\(template\\.content\\)/);
+const renderFlickerPath=section(app, "function render(){", "/* ================= controls ================= */");
+assert.ok(renderFlickerPath.indexOf("capturePosterReuse()") < renderFlickerPath.indexOf("resetPosters()"));
+assert.match(renderFlickerPath, /posterReusePool=null/);
 assert.match(app, /posterBackgroundResumeTimer/);
 assert.match(app, /posterConnection\?\.addEventListener\?\.\('change'/);
 
