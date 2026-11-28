@@ -1037,8 +1037,16 @@ function failedPosterSet(k){
   return posterFailures.get(k);
 }
 function invalidatePosterResource(url){
-  if(!safeImageUrl(url))return;
-  try{navigator.serviceWorker?.controller?.postMessage({type:'INVALIDATE_POSTER',url})}catch(e){}
+  if(!safeImageUrl(url)||!('serviceWorker' in navigator))return;
+  const message={type:'INVALIDATE_POSTER',url};
+  try{
+    if(navigator.serviceWorker.controller){
+      navigator.serviceWorker.controller.postMessage(message);
+      return;
+    }
+    // The active worker can still clear its cache before it controls this tab.
+    navigator.serviceWorker.ready.then(reg=>reg.active?.postMessage(message)).catch(()=>{});
+  }catch(e){}
 }
 function rememberPosterFailure(k,url){
   if(!safeImageUrl(url))return;
@@ -1195,7 +1203,7 @@ function apply(el,res){
       img.onerror?.();
     }
     img.alt='بوستر '+(record?.title||'العمل');
-    if(/^tt\\d{5,12}$/.test(String(res.id||'')))setCardImdbId(el,res.id);
+    if(/^tt\d{5,12}$/.test(String(res.id||'')))setCardImdbId(el,res.id);
     if(record){
       const badge=el.querySelector('.rt');
       const rating=record.imdb_rating;
