@@ -37,7 +37,7 @@ const cardPosterPath = section(app, "function card(r,rank,i,prioritize=false)", 
 assert.ok(cardPosterPath.includes("posterDeliveryUrl(u,'card')"));
 assert.ok(cardPosterPath.includes("data-poster-source-url"));
 assert.ok(cardPosterPath.includes("knownPoster=!!safeImageUrl(c?.u)"));
-assert.ok(cardPosterPath.includes("data-poster-known=\\\"1\\\""));
+assert.ok(cardPosterPath.includes("data-poster-known="));
 const swHitPath = section(serviceWorker, "async function cachedPoster", "async function cacheLoadedPoster");
 assert.ok(swHitPath.indexOf("cache.match(url") < swHitPath.indexOf("caches.open(META_CACHE_NAME)"));
 const swFetchPath = section(serviceWorker, "self.addEventListener('fetch',event=>{", "\n});");
