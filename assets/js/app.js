@@ -1886,7 +1886,7 @@ const GRID_VIEW_CACHE_CARD_LIMIT=72;
 const SHELF_VIEW_CACHE_CARD_LIMIT=120;
 const INITIAL_GRID_BATCH_SIZE=48;
 let lastRenderedViewKey=null;
-function gridViewCacheKey(globalSearch){
+function sectionViewCacheKey(globalSearch){
   return JSON.stringify([
     media,popularityMedia,popularityCategory,globalSearch?query.trim():'',favMode,year,
     sortMode,sortDir,viewMode,[...genres].sort(),minRating,nfOnly,hideWatched,onlyWatched,
@@ -2962,7 +2962,7 @@ function render(){
   const globalSearch=query.trim().length>0;
   const selectedGenres=[...genres];
   const resultKey=resultCacheKey(globalSearch);
-  const viewKey=gridViewCacheKey(globalSearch);
+  const viewKey=sectionViewCacheKey(globalSearch);
   const cachedCurrentView=lastRenderedViewKey&&lastRenderedViewKey!==viewKey
     ?stashSectionView(lastRenderedViewKey,activeList):false;
   if(!cachedCurrentView)capturePosterReuse();
