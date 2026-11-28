@@ -832,3 +832,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   .results-current-year { display:none; }
   .floating-to-top { right:12px; bottom:12px; width:44px; height:44px; }
 }
+
+/* Keep filter labels comfortably readable after tightening vertical spacing. */
+.genre-chip, .more-genres { font-size: 12px; }
