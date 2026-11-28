@@ -5229,3 +5229,8 @@ html body .seg button.popularity-tab.on {
 #view .card:hover {
   transform: none !important;
 }
+
+/* Keep the page viewport fixed when the selected year replaces the results. */
+#view {
+  overflow-anchor: none !important;
+}
