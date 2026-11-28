@@ -154,14 +154,36 @@ try {
   console.log(`Initial render passed: ${initial.cards} cards mounted, count ${initial.records}.`);
 
   const years = page.locator('.year-pill:not(.all-years)');
-  const waitForHeading = async expected => page.waitForFunction(value => {
-    const heading = document.getElementById('results-heading');
-    const dock = document.getElementById('sticky-dock');
-    const selected = document.querySelector('.year-pill.active');
-    const offset = dock?.getBoundingClientRect().height || 0;
-    return !!heading && !!selected && selected.innerText.trim().startsWith(String(value)) &&
-      Math.abs(heading.getBoundingClientRect().top - offset - 12) < 40;
-  }, expected, { timeout: 7000 });
+  const waitForHeading = async expected => {
+    try {
+      await page.waitForFunction(value => {
+        const heading = document.getElementById('results-heading');
+        const dock = document.getElementById('sticky-dock');
+        const selected = document.querySelector('.year-pill.active');
+        const offset = dock?.getBoundingClientRect().height || 0;
+        return !!heading && !!selected && selected.innerText.trim().startsWith(String(value)) &&
+          Math.abs(heading.getBoundingClientRect().top - offset - 12) < 40;
+      }, expected, { timeout: 7000 });
+    } catch (error) {
+      const diagnostics = await page.evaluate(() => {
+        const heading = document.getElementById('results-heading');
+        const dock = document.getElementById('sticky-dock');
+        const selected = document.querySelector('.year-pill.active');
+        return {
+          selected: selected?.innerText?.trim(),
+          heading: heading?.getBoundingClientRect().top,
+          dock: dock?.getBoundingClientRect().height,
+          scrollY: window.scrollY,
+          maxScroll: document.documentElement.scrollHeight - window.innerHeight,
+          documentHeight: document.documentElement.scrollHeight,
+          resultText: document.querySelector('.results-heading h1')?.textContent,
+          cardCount: document.querySelectorAll('.poster-card').length
+        };
+      });
+      console.log('Year navigation diagnostics: ' + JSON.stringify(diagnostics));
+      throw error;
+    }
+  };
 
   // Deep-page navigation, then a second selection from mid-page.
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
