@@ -46,12 +46,17 @@
     /^tt\d{5,12}$/.test(record.poster?.id || '') ? record.poster!.id! : ''
   );
   const externalSearch = $derived(imdbId
-    ? `https://www.imdb.com/title/${imdbId}/`
-    : `https://www.imdb.com/find/?q=${encodeURIComponent(record.title + ' ' + record.year)}`);
+    ? `https://egydead.fyi/?s=${encodeURIComponent(record.title)}`
+    : `https://egydead.fyi/?s=${encodeURIComponent(record.title + ' ' + record.year)}`);
   const rating = $derived(record.imdb_rating != null && Number(record.imdb_rating) > 0
     ? Number(record.imdb_rating).toFixed(1) : '');
 
   onMount(() => {
+    // Prime the first visible poster rows immediately; defer only below-the-fold images.
+    if (index < 16) {
+      if (!resolvedImageSource) void resolveWhenVisible();
+      return;
+    }
     if (resolvedImageSource || !('IntersectionObserver' in window)) {
       if (!resolvedImageSource) void resolveWhenVisible();
       return;
