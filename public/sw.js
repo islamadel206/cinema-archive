@@ -158,27 +158,27 @@ self.addEventListener('message', event => {
   }
 });
 
-async function posterResponse(request, event) {
+async function posterResponse(request) {
   const cache = await caches.open(POSTER_CACHE);
   const cached = await cachedPoster(cache, request.url);
   if (cached) {
-    event.waitUntil(cached.maintenance);
-    return cached.response;
+    return { response: cached.response, maintenance: cached.maintenance };
   }
 
   try {
     const response = await fetch(request, { cache: 'no-store' });
+    let maintenance = Promise.resolve();
     if (cacheablePosterResponse(response)) {
-      event.waitUntil((async () => {
+      maintenance = (async () => {
         const metaCache = await caches.open(META_CACHE);
         await cache.put(request.url, response.clone());
         await savePosterMeta(metaCache, request.url);
         await trimPosterCache(cache, metaCache);
-      })().catch(() => {}));
+      })().catch(() => {});
     }
-    return response;
+    return { response, maintenance };
   } catch (error) {
-    if (cached?.response) return cached.response;
+    if (cached?.response) return { response: cached.response, maintenance: Promise.resolve() };
     throw error;
   }
 }
@@ -222,7 +222,9 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
 
   if (request.destination === 'image' && url.protocol === 'https:' && trustedPosterUrl(request.url)) {
-    event.respondWith(posterResponse(request, event).catch(() => Response.error()));
+    const task = posterResponse(request);
+    event.respondWith(task.then(result => result.response).catch(() => Response.error()));
+    event.waitUntil(task.then(result => result.maintenance).catch(() => undefined));
     return;
   }
 
