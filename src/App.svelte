@@ -110,7 +110,7 @@ function resetLegacyDerivedCaches(): void {
     );
   });
   const visibleGenres = $derived(showAllGenres ? GENRES : GENRES.slice(0, 14));
-  const hasFilters = $derived(genres.length > 0 || ratingFloor > 0 || hideWatched || onlyWatched || favoritesOnly || netflixOnly);
+  const hasFilters = $derived(genres.length > 0 || ratingFloor > 0 || hideWatched || onlyWatched || favoritesOnly || netflixOnly || (isPopularity && popularityCategory !== 'all'));
 
   onMount(() => {
     resetLegacyDerivedCaches();
@@ -375,7 +375,7 @@ function resetLegacyDerivedCaches(): void {
     };
     yearScrollFinish = finish;
     window.addEventListener('scrollend', finish, { once: true });
-    yearScrollTimer = window.setTimeout(finish, 1600);
+    yearScrollTimer = window.setTimeout(finish, 3000);
     window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
     if (Math.abs(window.scrollY - top) < 2) requestAnimationFrame(finish);
   }
@@ -434,6 +434,7 @@ function resetLegacyDerivedCaches(): void {
     genres = [];
     ratingFloor = 0;
     netflixOnly = false;
+    popularityCategory = 'all';
     hideWatched = false;
     onlyWatched = false;
     favoritesOnly = false;
