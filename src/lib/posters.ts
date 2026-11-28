@@ -4,6 +4,20 @@ const workerBase = 'https://cinema-archive.islamnew2040.workers.dev';
 const pendingResolution = new Map<string, Promise<string | null>>();
 const resolved = new Map<string, string>();
 const waiting: Array<() => void> = [];
+const cacheMessageSent = new Set<string>();
+
+export function cachePosterIfUncontrolled(url: string): void {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) ||
+      navigator.serviceWorker.controller || !safeImageUrl(url) || cacheMessageSent.has(url)) return;
+  cacheMessageSent.add(url);
+  if (cacheMessageSent.size > 2500) cacheMessageSent.clear();
+  navigator.serviceWorker.ready.then(registration => {
+    const worker = navigator.serviceWorker.controller || registration.active;
+    worker?.postMessage({ type: 'CACHE_POSTER', url });
+  }).catch(() => {
+    cacheMessageSent.delete(url);
+  });
+}
 let active = 0;
 const MAX_RESOLVE = 3;
 
