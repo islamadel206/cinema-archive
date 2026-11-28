@@ -28,26 +28,37 @@ function normalizeSearch(value) {
     .replace(/[^a-z0-9\u0600-\u06FF]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-const animeTitles = new Set([
-  'Attack on Titan','One-Punch Man','My Hero Academia','Demon Slayer','Cyberpunk: Edgerunners',
-  'Castlevania','Bleach: Thousand-Year Blood War','Chainsaw Man','Solo Leveling','Violet Evergarden',
-  'Pluto','Vinland Saga','Jujutsu Kaisen','Spy x Family','Tokyo Revengers','Blue Period',
-  'Dorohedoro','Devilman Crybaby','Beastars','Great Pretender','Baki','Record of Ragnarok',
-  'JoJo’s Bizarre Adventure','Your Name.','Suzume','The Boy and the Heron','A Silent Voice',
-  'Weathering with You','I Want to Eat Your Pancreas','The First Slam Dunk','Look Back'
-].map(normalizeSearch));
+const appSource = await read('assets/js/app.js');
+const aliasStart = appSource.indexOf('const ALIAS={');
+const aliasEnd = appSource.indexOf('\nconst names=', aliasStart);
+if (aliasStart < 0 || aliasEnd < 0) throw new Error('The archive title-alias table could not be exported.');
+const aliasSandbox = vm.createContext({});
+vm.runInContext(`${appSource.slice(aliasStart, aliasEnd)}\n;globalThis.__CINEMA_ALIASES=ALIAS;`, aliasSandbox, {
+  timeout: 15000,
+  filename: 'assets/js/app.js title aliases'
+});
 
-const psychologicalTitles = new Set([
-  'The Haunting of Hill House','The Haunting of Bly Manor','Midnight Mass',
-  'The Fall of the House of Usher','Marianne','Archive 81','Brand New Cherry Flavor',
-  'The Outsider','Servant','The Babadook','The Witch','Hereditary','Midsommar'
-].map(normalizeSearch));
+const virtualStart = appSource.indexOf('function norm(');
+const virtualEnd = appSource.indexOf('\nconst GEN=', virtualStart);
+if (virtualStart < 0 || virtualEnd < 0) throw new Error('The archive virtual genre index could not be exported.');
+vm.runInContext(`${appSource.slice(virtualStart, virtualEnd)}\n;globalThis.__CINEMA_VIRTUAL={ANIME_TITLES,PSYCHOLOGICAL_HORROR_TITLES,LIMITED_SERIES_TITLES};`, aliasSandbox, {
+  timeout: 15000,
+  filename: 'assets/js/app.js virtual genres'
+});
 
-const limitedTitles = new Set([
-  'Chernobyl','The Queen’s Gambit','The Night Of','Unbelievable','When They See Us',
-  'Mare of Easttown','Sharp Objects','The Haunting of Hill House','The Haunting of Bly Manor',
-  'Midnight Mass','The Fall of the House of Usher','Band of Brothers','The Pacific'
-].map(normalizeSearch));
+const genreStart = appSource.indexOf('const GEN=');
+const genreEnd = appSource.indexOf('\nconst hay=', genreStart);
+if (genreStart < 0 || genreEnd < 0) throw new Error('The archive genre index could not be exported.');
+vm.runInContext(`${appSource.slice(genreStart, genreEnd)}\n;globalThis.__CINEMA_GENRES=GEN;`, aliasSandbox, {
+  timeout: 15000,
+  filename: 'assets/js/app.js genre index'
+});
+
+const aliases = aliasSandbox.__CINEMA_ALIASES || {};
+const genreSearchTerms = aliasSandbox.__CINEMA_GENRES || [];
+const animeTitles = aliasSandbox.__CINEMA_VIRTUAL.ANIME_TITLES;
+const psychologicalTitles = aliasSandbox.__CINEMA_VIRTUAL.PSYCHOLOGICAL_HORROR_TITLES;
+const limitedTitles = aliasSandbox.__CINEMA_VIRTUAL.LIMITED_SERIES_TITLES;
 
 const source = await read('assets/js/data.js');
 const sandbox = vm.createContext({});
@@ -59,25 +70,6 @@ const exported = sandbox.__CINEMA_EXPORT;
 if (!exported || !Array.isArray(exported.SERIES) || !Array.isArray(exported.MOVIES)) {
   throw new Error('The authoritative archive arrays could not be exported.');
 }
-
-const appSource = await read('assets/js/app.js');
-const aliasStart = appSource.indexOf('const ALIAS={');
-const aliasEnd = appSource.indexOf('\nconst names=', aliasStart);
-if (aliasStart < 0 || aliasEnd < 0) throw new Error('The archive title-alias table could not be exported.');
-const aliasSandbox = vm.createContext({});
-vm.runInContext(`${appSource.slice(aliasStart, aliasEnd)}\n;globalThis.__CINEMA_ALIASES=ALIAS;`, aliasSandbox, {
-  timeout: 15000,
-  filename: 'assets/js/app.js title aliases'
-});
-const genreStart = appSource.indexOf('const GEN=');
-const genreEnd = appSource.indexOf('\nconst hay=', genreStart);
-if (genreStart < 0 || genreEnd < 0) throw new Error('The archive genre index could not be exported.');
-vm.runInContext(`${appSource.slice(genreStart, genreEnd)}\n;globalThis.__CINEMA_GENRES=GEN;`, aliasSandbox, {
-  timeout: 15000,
-  filename: 'assets/js/app.js genre index'
-});
-const aliases = aliasSandbox.__CINEMA_ALIASES || {};
-const genreSearchTerms = aliasSandbox.__CINEMA_GENRES || [];
 
 const posterManifest = JSON.parse(await read('assets/data/posters.json'));
 if (posterManifest.version !== 1 || !posterManifest.posters) throw new Error('Poster manifest is invalid.');
