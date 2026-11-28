@@ -5200,6 +5200,7 @@ html body .seg button.popularity-tab.on {
   object-fit:cover;
   transition:none !important;
   transform:none !important;
+  will-change:auto !important;
 }
 .card .poster img.on{opacity:1}
 .card .ph{pointer-events:none}

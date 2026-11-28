@@ -1238,7 +1238,28 @@ function pump(){
 }
 function startPosterCatalogWarmup(list){
   posterDiscoverySeq=0;posterDiscoveryDone.clear();posterAssetReady.clear();posterAssetNextOrder=60;
-  list.forEach((record,index)=>enqueuePosterDiscovery(record,null,index<16?2:3,index));
+  const generation=posterWarmGeneration;
+  // Seed the full catalog in one pass, then run the scheduler once. Calling
+  // enqueuePosterDiscovery for every record re-scanned the growing Map each
+  // time, doing avoidable repeated work before the first poster could start.
+  for(let index=0;index<list.length;index++){
+    const record=list[index];if(!record)continue;
+    const key=KEY(record),priority=index<16?2:3;
+    const active=posterDiscoveryActive.get(key);
+    if(active?.generation===generation){
+      active.priority=Math.min(active.priority,priority);
+      active.order=Math.min(active.order??index,index);
+      continue;
+    }
+    const pending=queue.get(key);
+    if(pending?.generation===generation){
+      pending.priority=Math.min(pending.priority,priority);
+      pending.order=Math.min(pending.order,index);
+      continue;
+    }
+    queue.set(key,{key,record,el:null,priority,order:index,generation});
+  }
+  posterDiscoverySeq=list.length;
   pump();
 }
 // Download posters outside the rendered 60-card window, preserving their list order.
@@ -1395,8 +1416,10 @@ function rebalancePosterImages(){
     .map(el=>({el,d:dist(el)}))
     .filter(x=>x.d>farLimit)
     .sort((a,b)=>b.d-a.d);
+  // Keep at most two distant requests alive; return the rest so a new
+  // viewport can use the freed slots immediately, even during a long scroll.
   const keepFar=2;
-  for(let i=keepFar;i<far.length&&posterImageActive.size>=MAX_ACTIVE_POSTER_IMAGES-4;i++){
+  for(let i=keepFar;i<far.length;i++){
     const el=far[i].el,img=el?.querySelector('.poster img');
     const src=img?.dataset.posterActiveUrl||img?.getAttribute('src')||'';
     if(!img||!src)continue;
