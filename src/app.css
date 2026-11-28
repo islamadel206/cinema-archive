@@ -785,3 +785,53 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   .bottom-year-step { font-size: 8.5px; }
   .bottom-year-pill { min-width: 44px; }
 }
+
+
+/* Compact first-screen layout: keep the first poster row visible without scrolling. */
+.site-header { min-height: 68px; padding-block: 8px; gap: clamp(12px, 2vw, 26px); }
+.brand-mark { width: 43px; height: 43px; }
+.global-search { height: 40px; }
+.sticky-dock .mode-row { min-height: 43px; }
+.sticky-dock .mode-tabs button { min-height: 33px; font-size: 12.5px; }
+.sticky-dock .year-row { min-height: 45px; }
+.archive-shell { padding-top: 10px; }
+.filter-panel { margin-bottom: 12px; padding: 10px 13px; }
+.filter-topline { min-height: 19px; margin-bottom: 7px; }
+.genre-controls { gap: 8px; }
+.genre-chips { gap: 5px; }
+.genre-chip, .more-genres { min-height: 25px; padding-inline: 9px; font-size: 11px; }
+.filter-bottomline { margin-top: 9px; padding-top: 8px; gap: 8px 15px; }
+.archive-export-row { margin-top: 8px; padding-top: 7px; }
+.archive-export-copy span { display: none; }
+.results-heading { min-height: 62px; margin-bottom: 10px; padding: 8px 13px; }
+.results-heading h1 { font-size: clamp(20px, 2vw, 24px); }
+.results-heading p { font-size: 11px; }
+.results-year-navigation { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:26px 0 8px; padding:14px; border:1px solid #34303a; border-radius:12px; background:#12151d; }
+.results-year-step { min-width:150px; min-height:48px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:7px 13px; border:1px solid #45404a; border-radius:9px; background:#1b202a; color:#eee; font-size:13px; font-weight:750; }
+.results-year-step b { color:#f0cc91; font-family:Arial,sans-serif; font-size:18px; }
+.results-year-step:disabled { opacity:.35; }
+.results-current-year { color:#a6aab4; font-size:11px; white-space:nowrap; }
+.results-current-year b { color:#f0cc91; font-family:Arial,sans-serif; font-size:17px; margin-inline-start:4px; }
+.floating-to-top { position:fixed; z-index:70; right:max(18px,env(safe-area-inset-right)); bottom:max(18px,env(safe-area-inset-bottom)); width:48px; height:48px; display:grid; place-content:center; justify-items:center; border:1px solid #80513f; border-radius:50%; background:linear-gradient(145deg,#4d2e28,#281d22); color:#f2d5a6; box-shadow:0 8px 24px #0008; }
+.floating-to-top span { font:800 23px/1 Arial,sans-serif; }
+.floating-to-top small { font-size:8px; }
+@media (max-width:760px) {
+  .site-header { padding-block:7px; }
+  .sticky-dock .mode-row { min-height:43px; }
+  .sticky-dock .year-row { min-height:45px; }
+  .archive-shell { padding-top:8px; padding-bottom:40px; }
+  .filter-panel { margin-bottom:10px; padding:9px 10px; }
+  .filter-topline { margin-bottom:5px; }
+  .filter-bottomline { margin-top:7px; padding-top:7px; gap:7px 9px; }
+  .results-heading { min-height:58px; margin-bottom:9px; padding:7px 10px; }
+  .results-heading h1 { font-size:18px; }
+  .results-heading p { font-size:10.5px; }
+  .results-year-navigation { gap:6px; margin-top:20px; padding:8px; }
+  .results-year-step { min-width:0; flex:1 1 0; min-height:44px; padding:6px 8px; font-size:11px; }
+  .results-year-step b { font-size:16px; }
+  .results-current-year { display:none; }
+  .floating-to-top { right:12px; bottom:12px; width:44px; height:44px; }
+}
+
+/* Keep filter labels comfortably readable after tightening vertical spacing. */
+.genre-chip, .more-genres { font-size: 12px; }
