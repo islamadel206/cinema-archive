@@ -1886,7 +1886,8 @@ let lastRenderedViewKey=null;
 function gridViewCacheKey(globalSearch){
   return JSON.stringify([
     media,popularityMedia,popularityCategory,globalSearch?query.trim():'',favMode,year,
-    sortMode,sortDir,viewMode,[...genres].sort(),minRating,nfOnly,hideWatched,onlyWatched
+    sortMode,sortDir,viewMode,[...genres].sort(),minRating,nfOnly,hideWatched,onlyWatched,
+    derivedResultRevision
   ]);
 }
 
@@ -1948,16 +1949,17 @@ function stashGridView(key,list){
   while(cachedGrid?.children.length>GRID_VIEW_CACHE_CARD_LIMIT)cachedGrid.lastElementChild.remove();
   const shown=cachedGrid?.children.length||0;
   gridViewCache.delete(key);
-  gridViewCache.set(key,{fragment,listKeys:list.map(KEY),shown});
+  // The exact result-array reference is stable while its derived-result revision
+  // is valid. Keep it instead of mapping/comparing every item on each tab switch.
+  gridViewCache.set(key,{fragment,list,shown});
   while(gridViewCache.size>GRID_VIEW_CACHE_LIMIT)gridViewCache.delete(gridViewCache.keys().next().value);
   return true;
 }
 function takeGridView(key,list){
   const entry=gridViewCache.get(key);
   if(!entry)return null;
-  const sameList=entry.listKeys.length===list.length&&entry.listKeys.every((value,index)=>value===KEY(list[index]));
   gridViewCache.delete(key);
-  return sameList?entry:null;
+  return entry.list===list?entry:null;
 }
 function syncCachedGridCards(){
   for(const cardEl of view.querySelectorAll('.card[data-k]')){
@@ -3010,8 +3012,17 @@ function render(){
     query.trim()?`بحث: ${query.trim()}`:''
   ].filter(Boolean).join(' · ');
   const mediaLabel=globalSearch?'كل المكتبة (أفلام ومسلسلات وNetflix والشعبية)':media==='popularity'?(isSeriesMedia(media)?'المسلسلات ذات الشعبية العالمية':'الأفلام ذات الشعبية العالمية'):isNetflixMedia(media)?(isSeriesMedia(media)?'مسلسلات نتفليكس':'أفلام نتفليكس'):(isSeriesMedia(media)?'المسلسلات':'الأفلام');
-  const ratedList=list.filter(r=>r.imdb_rating!==null&&r.imdb_rating!==undefined&&r.imdb_rating!=='');
-  const avg=ratedList.length?ratedList.reduce((sum,r)=>sum+(+r.imdb_rating||0),0)/ratedList.length:null;
+  // The average is only displayed for one selected year. Do not scan the
+  // complete archive again while switching sections in the all-years view.
+  let avg=null;
+  if(year!=='all'){
+    let ratingTotal=0,ratingCount=0;
+    for(const record of list){
+      if(record.imdb_rating===null||record.imdb_rating===undefined||record.imdb_rating==='')continue;
+      ratingTotal+=Number(record.imdb_rating)||0;ratingCount++;
+    }
+    if(ratingCount)avg=ratingTotal/ratingCount;
+  }
 
   const showingFavorites=favMode&&!globalSearch;
   if(showingFavorites){
@@ -3103,9 +3114,17 @@ function render(){
   }
 
   if(!resultData.warmupsQueued){
-    startPosterCatalogWarmup(list);
-    startSynopsisCatalogWarmup(list);
     resultData.warmupsQueued=true;
+    // Let the browser paint the newly selected section before seeding the
+    // session-wide background queues across the entire catalog.
+    const queueCatalogWarmups=()=>{
+      startPosterCatalogWarmup(list);
+      startSynopsisCatalogWarmup(list);
+    };
+    requestAnimationFrame(()=>{
+      if('requestIdleCallback' in window)requestIdleCallback(queueCatalogWarmups,{timeout:1200});
+      else setTimeout(queueCatalogWarmups,0);
+    });
   }
   observePosterCards(view.querySelectorAll('.card:not([data-o])'));
   posterReusePool=null;
