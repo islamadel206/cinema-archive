@@ -72,15 +72,17 @@ assert.match(yearSwitchPath, /window\.scrollTo\(\{top:pageScrollTop,behavior:'in
 assert.match(yearSwitchPath, /requestAnimationFrame\(\(\)=>\{view\.style\.minHeight=''\}\)/);
 assert.match(yearSwitchPath, /if\(alreadyInResults\)\{[\s\S]*?return;\s*\}/);
 
-// The outside-results path targets the first visible results heading, not the full container.
+// When outside results (including below the list), scroll the document directly
+// to the first results heading with a sticky-header offset.
 assert.match(yearSwitchPath, /year=y;render\(true\)/);
 assert.match(yearSwitchPath, /addEventListener\('scrollend',fin\)/);
 assert.match(yearSwitchPath, /setTimeout\(fin,1400\)/);
 const yearOutsideResultsPath=yearSwitchPath.slice(yearSwitchPath.indexOf("const past="));
 assert.match(yearOutsideResultsPath, /const resultsStart=view\.querySelector\('\.yhead'\)\|\|view/);
-assert.match(yearOutsideResultsPath, /resultsStart\.scrollIntoView\(\{behavior:reduce\?'auto':'smooth',block:'start'\}\)/);
-assert.doesNotMatch(yearOutsideResultsPath, /view\.scrollIntoView/);
-assert.doesNotMatch(yearOutsideResultsPath, /window\.scrollTo|targetTop|previousScrollY|document\.activeElement\.blur/);
+assert.match(yearOutsideResultsPath, /const headingTop=window\.scrollY\+resultsStart\.getBoundingClientRect\(\)\.top/);
+assert.match(yearOutsideResultsPath, /const targetTop=Math\.max\(0,headingTop-pinned-12\)/);
+assert.match(yearOutsideResultsPath, /window\.scrollTo\(\{top:targetTop,behavior:reduce\?'instant':'smooth'\}\)/);
+assert.doesNotMatch(yearOutsideResultsPath, /scrollIntoView/);
 const renderViewCachePath=section(app, "function render(skipSectionViewCache=false){", "/* ================= controls ================= */");
 assert.match(renderViewCachePath, /!skipSectionViewCache&&lastRenderedViewKey/);
 assert.match(renderViewCachePath, /skipSectionViewCache\?null:takeSectionView\(viewKey,list\)/);
