@@ -205,10 +205,21 @@ try {
   await years.first().click();
   let selectedYear = Number((await page.locator('.year-pill.active').innerText()).trim().split(/\s/)[0]);
   await waitForHeading(selectedYear);
-  const reservedSpace = Number.parseFloat(await page.locator('#archive-view').evaluate(
-    element => getComputedStyle(element, '::after').height
-  ));
-  assert.ok(reservedSpace > 0, 'Short-year navigation should reserve only the scroll range needed to align the results heading.');
+  const shortYearAlignment = await page.evaluate(() => {
+    const heading = document.getElementById('results-heading');
+    const dock = document.getElementById('sticky-dock');
+    return {
+      headingTop: heading?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY,
+      dockHeight: dock?.getBoundingClientRect().height ?? 0,
+      scrollY: window.scrollY,
+      maxScroll: document.documentElement.scrollHeight - window.innerHeight
+    };
+  });
+  assert.ok(
+    Math.abs(shortYearAlignment.headingTop - shortYearAlignment.dockHeight - 12) < 40 &&
+    shortYearAlignment.scrollY <= shortYearAlignment.maxScroll + 1,
+    'Short-year navigation must leave the results heading aligned and within the available document scroll range.'
+  );
   assert.match(await page.locator('.results-heading h1').innerText(), new RegExp(String(selectedYear)));
 
   await page.evaluate(() => window.scrollTo({
