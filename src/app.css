@@ -498,8 +498,18 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 .archive-export-button:disabled { opacity: .58; cursor: wait; }
 .archive-export-progress { margin-top: 9px; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px 12px; align-items: center; color: #99a2ad; font-size: 9px; }
-.archive-progress-track { height: 5px; overflow: hidden; border-radius: 8px; background: #292e38; }
-.archive-progress-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #9b2c43, #d1a36a); transition: width .15s linear; }
+.archive-native-progress {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  background: #292e38;
+}
+.archive-native-progress::-webkit-progress-bar { border-radius: 8px; background: #292e38; }
+.archive-native-progress::-webkit-progress-value { border-radius: 8px; background: linear-gradient(90deg, #9b2c43, #d1a36a); }
+.archive-native-progress::-moz-progress-bar { border-radius: 8px; background: linear-gradient(90deg, #9b2c43, #d1a36a); }
 .archive-export-progress small { grid-column: 1/-1; overflow: hidden; color: #707986; text-overflow: ellipsis; white-space: nowrap; }
 .archive-export-message { margin: 8px 0 0; color: #c6b18d; font-size: 9px; line-height: 1.6; }
 
