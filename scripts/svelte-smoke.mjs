@@ -351,10 +351,10 @@ try {
   assert.equal(endingDiagnostics.hiddenSentinelDisplay, 'none');
   assert.ok(endingDiagnostics.archivePaddingBottom <= 6,
     `Only a small page-end margin should remain: ${JSON.stringify(endingDiagnostics)}`);
-  assert.match(endingDiagnostics.logoStroke, /rgb\(224, 68, 97\)/,
-    `The whole logo should use the red brand palette: ${JSON.stringify(endingDiagnostics)}`);
-  assert.match(endingDiagnostics.logoHoleFill, /rgb\(240, 74, 100\)/);
-  assert.match(endingDiagnostics.taglineColor, /rgb\(240, 74, 100\)/);
+  assert.equal(endingDiagnostics.logoStroke, 'rgb(200, 166, 109)',
+    `The logo outline should use the restored gold palette: ${JSON.stringify(endingDiagnostics)}`);
+  assert.equal(endingDiagnostics.logoHoleFill, 'rgb(200, 166, 109)');
+  assert.equal(endingDiagnostics.taglineColor, 'rgb(200, 166, 109)');
   const initialYearNav = await yearNav.innerText();
   assert.match(initialYearNav, /السنة الأقدم/);
   assert.match(initialYearNav, /السنة الأحدث/);
