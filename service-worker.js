@@ -113,7 +113,7 @@ self.addEventListener('fetch',event=>{
       // is the source of truth for poster bytes in this worker.
       const response=await fetch(request,{cache:'no-store'});
       const cacheable=response.type==='opaque'||
-        (response.ok&&/^image\\//i.test(response.headers.get('Content-Type')||''));
+        (response.ok&&/^image\//i.test(response.headers.get('Content-Type')||''));
       if(cacheable){
         try{
           await cache.put(request.url,response.clone());
