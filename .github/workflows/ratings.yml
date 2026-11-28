@@ -2,7 +2,7 @@ name: Refresh ratings
 
 on:
   push:
-    branches: [main, fix/poster-cache-data-redeploy-ratings]
+    branches: [main]
     paths:
       - "assets/js/data.js"
       - "scripts/build-ratings.mjs"
