@@ -883,3 +883,82 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* Keep filter labels comfortably readable after tightening vertical spacing. */
 .genre-chip, .more-genres { font-size: 12px; }
+
+
+/* Finish the results at the year controls: no redundant counters/footer or hidden sentinel gap. */
+.archive-shell { padding-bottom: 6px !important; }
+.grid-sentinel[hidden] { display: none !important; }
+.results-year-navigation {
+  width: max-content;
+  max-width: 100%;
+  min-height: 32px;
+  margin: 9px auto 0;
+  gap: 6px;
+}
+.results-year-step {
+  min-width: 132px;
+  min-height: 32px;
+  flex: 0 1 auto;
+  padding: 4px 11px;
+}
+.results-year-step b { font-size: 13px; }
+
+/* Restore CINÉMA's red identity consistently, including the complete film-reel logo. */
+:root { --gold: #e04461; }
+.brand-mark svg {
+  fill: #1b1017;
+  stroke: #e04461;
+}
+.brand-mark .inner {
+  fill: #24121b;
+  stroke: #a82b45;
+}
+.brand-mark .holes { fill: #f04a64; }
+.brand-mark .play {
+  fill: #f52f51;
+  stroke: #ffc0ca;
+}
+.brand-copy small { color: #f04a64; }
+.filter-mark { color: #f04a64; }
+.year-label, .year-label span { color: #ee526b; }
+.year-direction {
+  border-color: #693044;
+  background: #26131d;
+  color: #f0788c;
+}
+.more-genres {
+  border-color: #793347;
+  background: #29151f;
+  color: #f28b9b;
+}
+.rating-filters button.active {
+  border-color: #b33a55;
+  background: #4b1d2b;
+  color: #ffdce2;
+}
+.eyebrow, .result-count b, .shelf-title strong { color: #e94c66; }
+.poster-placeholder b, .poster-rating, .poster-votes { color: #f06b80; }
+.story-title-row h3, .community-note h3, .related-section h3,
+.source-link { color: #ed788b; }
+.archive-export-button {
+  border-color: #bd3c57;
+  background: linear-gradient(120deg,#8a2038,#4a1727);
+  color: #fff0f3;
+}
+.archive-export-button:hover:not(:disabled) {
+  border-color: #f05a73;
+  background: linear-gradient(120deg,#b52b49,#681e35);
+  color: #fff;
+}
+.archive-native-progress::-webkit-progress-value {
+  background: linear-gradient(90deg,#9b1f3b,#ec4564);
+}
+.archive-native-progress::-moz-progress-bar {
+  background: linear-gradient(90deg,#9b1f3b,#ec4564);
+}
+.loading-spinner { border-top-color: #f04a64; }
+@media (max-width:760px) {
+  .archive-shell { padding-bottom: 5px !important; }
+  .results-year-navigation { margin-top: 8px; gap: 5px; }
+  .results-year-step { min-width: 0; padding-inline: 10px; }
+}
