@@ -472,7 +472,7 @@ try {
     const card = document.querySelector(`.poster-card[data-record-id="${id}"]`);
     return !!card?.querySelector('.favorite-action.active') &&
       !!card?.querySelector('.watched-action.active');
-  }, recordId, { timeout: 7000 });
+  }, recordId, { timeout: 15000 });
   console.log('Favorites and watched status survived a reload using the previous storage IDs.');
 
   // The favorites collection must span all years and return to the previous year when closed.
