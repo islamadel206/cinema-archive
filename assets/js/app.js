@@ -1208,7 +1208,7 @@ function pump(){
       if(active?.generation===item.generation){queue.delete(k);continue}
       const priority=item.priority;
       if(priority>=2&&backgroundRunning>=MAX_BACKGROUND_DISCOVERIES)continue;
-      const score=priority===0&&item.el?.isConnected?dist(item.el):item.order;
+      const score=priority<=1&&item.el?.isConnected?dist(item.el):item.order;
       if(priority<bestPriority||(priority===bestPriority&&score<bestScore)){
         bestKey=k;best=item;bestPriority=priority;bestScore=score;
       }
