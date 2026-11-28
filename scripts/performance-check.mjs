@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 const app = await readFile("assets/js/app.js", "utf8");
 const serviceWorker = await readFile("service-worker.js", "utf8");
 const html = await readFile("index.html", "utf8");
+const lighthouseWorkflow = await readFile(".github/workflows/lighthouse-audit.yml", "utf8");
 
 function section(source, start, end) {
   const a = source.indexOf(start);
@@ -53,6 +54,9 @@ assert.match(app, /const WATCH_KEY='cinema-archive-watched-v1'/);
 assert.match(app, /const CACHE_VERSION='1'/);
 assert.match(html, /assets\/js\/app\.js\?v=84/);
 
+assert.match(lighthouseWorkflow, /push:[\\s\\S]*branches: \\[main\\]/);
+assert.match(lighthouseWorkflow, /Wait for the Pages deployment for this commit/);
+assert.ok(lighthouseWorkflow.includes("select(.head_sha == $sha)"));
 console.log("Performance regression checks passed:");
 console.log("- Adaptive discovery, image and metadata budgets");
 console.log("- Scroll work coalesced with requestAnimationFrame");
