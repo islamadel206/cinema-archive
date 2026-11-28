@@ -1136,3 +1136,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   .results-heading h1 { font-size:15px; }
   .results-grid { gap:12px 8px; }
 }
+
+/* Preserve the archive's minimum readable genre-chip size. */
+.genre-chip, .more-genres { font-size:12px; }
