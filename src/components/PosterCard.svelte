@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { CatalogRecord } from '../lib/types';
-  import { deliveryUrl, posterSet, resolvePoster, safeImageUrl } from '../lib/posters';
+  import { cachePosterIfUncontrolled, deliveryUrl, posterSet, resolvePoster, safeImageUrl } from '../lib/posters';
 
   interface Props {
     record: CatalogRecord;
@@ -66,6 +66,12 @@
     }
   }
 
+  function onImageLoad(event: Event) {
+    imageFailed = false;
+    const image = event.currentTarget as HTMLImageElement;
+    cachePosterIfUncontrolled(image.currentSrc || image.src);
+  }
+
   async function onImageError() {
     const directSource = rawSource || initialRawSource;
     if (!directFallbackUsed && directSource && resolvedImageSource !== directSource) {
@@ -111,7 +117,7 @@
           loading={index < 4 ? 'eager' : 'lazy'}
           fetchpriority={index < 4 ? 'high' : 'auto'}
           decoding="async"
-          onload={() => { imageFailed = false; }}
+          onload={onImageLoad}
           onerror={onImageError}
         />
       {:else}
