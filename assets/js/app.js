@@ -58,6 +58,11 @@ const posterCacheControlReady=(()=>{
 })();
 let posterCacheGateResolved=(!('serviceWorker' in navigator)||location.protocol!=='https:'||!!navigator.serviceWorker.controller);
 
+// Ask the browser to keep this site's poster cache across storage pressure when supported.
+(function requestPersistentPosterStorage(){
+  try{if(location.protocol==='https:'&&navigator.storage?.persist)navigator.storage.persist().catch(()=>false)}catch(e){}
+})();
+
 /* ================= state ================= */
 let media='series',year='all',query='',genres=new Set(),sortMode='votes',sortDir='desc',viewMode='grid',limit=60;
 let popularityMedia='movie',popularityCategory='all',archiveReturnState=null;
