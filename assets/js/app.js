@@ -1442,7 +1442,9 @@ const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
       if(record)scheduleIMDbMetadata(record,true);
       if(el.dataset.d!=='1'&&!el.dataset.q){el.dataset.q='1';if(record)enqueuePosterDiscovery(record,el,1)}
     }else{
-      if(queue.has(k))delete el.dataset.q
+      const pending=queue.get(k);if(pending?.priority===1)pending.priority=2;
+      const active=posterDiscoveryActive.get(k);if(active?.priority===1)active.priority=2;
+      delete el.dataset.q
     }
   }
   pump();
