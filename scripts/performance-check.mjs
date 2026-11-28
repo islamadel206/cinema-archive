@@ -57,7 +57,8 @@ assert.match(app, /railChunkStates\.has\(track\.id\)/);
 assert.match(app, /const batchSize=limit/);
 
 // Cache changes must preserve warmed v3 posters and must not wipe user marks.
-assert.match(serviceWorker, /META_CACHE_NAME='cinema-poster-meta-v3'/);\nassert.match(serviceWorker, /CACHE_PREFIX='cinema-poster-cache-'[\s\S]*?CACHE_PREFIX\+'v3'/);
+assert.match(serviceWorker, /META_CACHE_NAME='cinema-poster-meta-v3'/);
+assert.match(serviceWorker, /CACHE_PREFIX='cinema-poster-cache-'[\s\S]*?CACHE_PREFIX\+'v3'/);
 assert.match(serviceWorker, /META_TOUCH_INTERVAL=6\*60\*60\*1000/);
 assert.match(serviceWorker, /TRIM_TARGET_POSTERS=1850/);
 assert.match(serviceWorker, /if\(now-lastTouch>=META_TOUCH_INTERVAL\)/);
