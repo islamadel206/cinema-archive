@@ -291,7 +291,7 @@ const LS='cat-s1-p22:',NEG=3*60e3;
 const CACHE_VERSION='1',CACHE_VERSION_KEY='cinema-archive-cache-version';
 (function resetOldCaches(){try{
   if(localStorage.getItem(CACHE_VERSION_KEY)===CACHE_VERSION)return;
-  const cacheKey=/^(?:cat-s\d+-|cinema-verified-imdb-meta|cinema-imdb-title-id|cinema-agregarr|cinema-plot)/;
+  const cacheKey=/^(?:cat-s\d+-|cinema-synopsis-details-|cinema-verified-imdb-meta|cinema-imdb-title-id|cinema-agregarr|cinema-plot)/;
   for(const key of Object.keys(localStorage))if(cacheKey.test(key))localStorage.removeItem(key);
   localStorage.setItem(CACHE_VERSION_KEY,CACHE_VERSION);
 }catch(e){}})();
@@ -981,79 +981,121 @@ async function fullCinemetaDetails(r,seed){
   })().then(v=>{if(v?.id)DETAIL_META_MEMO.set(k,v);return v}).finally(()=>DETAIL_META_JOBS.delete(k));
   DETAIL_META_JOBS.set(k,job);return job;
 }
-async function loadSupplementalMetadata(r){
-  const panel=$('#synopsisExtra');if(!panel)return;
-  const key=KEY(r),kind=r.kind==='movie'?'فيلم':virtualGenres(r).includes('مسلسلات قصيرة')?'مسلسل قصير / محدود':'مسلسل';
-  const labels=[
-    ['تاريخ العرض الأول','تاريخ العرض الأول'],['نوع العمل','نوع العمل'],['المدة / متوسط مدة الحلقة','المدة / متوسط مدة الحلقة'],
-    ['عدد المواسم','عدد المواسم'],['حالة العرض','حالة العرض'],['المخرجون','المخرجون'],['أبرز الممثلين','أبرز الممثلين'],
-    ['بلد الإنتاج / المنشأ','بلد الإنتاج / المنشأ'],['اللغة الأصلية','اللغة الأصلية'],['الشبكة / منصة العرض','الشبكة / منصة العرض'],
-    ['وضع Netflix','وضع Netflix'],['معرّف IMDb','معرّف IMDb'],['مصدر التقييم والأصوات','مصدر التقييم والأصوات'],
-    ['تاريخ تدقيق التقييم','تاريخ تدقيق التقييم'],['تنبيه جودة البيانات','تنبيه جودة البيانات'],['مصادر التفاصيل','مصادر التفاصيل']
-  ];
-  panel.hidden=false;
-  // Reserve the same compact primary/secondary layout while data loads; the expanded state is preserved.
-  panel.innerHTML=extraMarkup(labels.map(([label])=>({label,value:'جارٍ التحميل…'})),r);
-  // Start the shared ratings/votes refresh in the background; don't hold the synopsis UI open for it.
-  hydrateIMDbMetadata(r).catch(()=>{});
-  const [cmResult,show]=await Promise.all([
-    fullCinemetaDetails(r).catch(()=>({meta:{},id:savedImdbId(key),source:'غير متاح'})),
-    r.kind==='series'?tvmazeShow(r).catch(()=>null):Promise.resolve(null)
-  ]);
-  const m=cmResult?.meta||{};
-  const discoveredRating=Number(m.imdbRating);
-  if((r.imdb_rating===null||r.imdb_rating===undefined||r.imdb_rating==='')&&Number.isFinite(discoveredRating)&&discoveredRating>0&&discoveredRating<=10)r.imdb_rating=discoveredRating;
-  const discoveredVotes=String(m.imdbVotes??'').trim();
-  if((!r.imdb_votes||r.imdb_votes==='—')&&discoveredVotes&&discoveredVotes!=='N/A'&&votes(discoveredVotes)>0)r.imdb_votes=discoveredVotes;
-  refreshRecordMetaUI(r);
-  let seasons=null,cast=[],crew=[];
-  if(show){[seasons,cast,crew]=await Promise.all([tvmazeSeasons(show),tvmazeCast(show),tvmazeCrew(show)]);}
-  if(!synopsisDialog.open||activeSynopsisKey!==key)return;
-  const directors=Array.isArray(crew)?crew.filter(x=>/director/i.test(String(x?.type||''))).map(x=>x.person?.name).filter(Boolean):[];
-  const tvCast=Array.isArray(cast)?cast.map(x=>x.person?.name).filter(Boolean):[];
-  const statusMap={Ended:'منتهٍ',Running:'مستمر','In Development':'قيد التطوير','To Be Determined':'لم يُحدد بعد','Canceled':'ملغي','番組終了':'منتهٍ'};
-  const showStatus=show?(statusMap[show.status]||show.status||''):firstValue(m.status,m.statusText);
-  const seasonCount=Array.isArray(seasons)?seasons.length:firstValue(m.numberOfSeasons,m.seasonsCount,m.seasonCount);
-  const runtime=r.kind==='movie'
-    ?formatRuntime(firstValue(m.runtime,m.duration,m.runtimeMinutes))
-    :formatRuntime(firstValue(show?.averageRuntime,show?.runtime,m.averageRuntime,m.runtime,m.episodeRuntime));
-  const director=firstValue(toPeople(directors),toPeople(m.director),toPeople(m.directors));
-  const actors=firstValue(toPeople(tvCast),toPeople(m.cast),toPeople(m.starring),toPeople(m.actors));
-  const country=firstValue(toPeople(m.country),show?.network?.country?.name,show?.webChannel?.country?.name,show?.webChannel?.country?.code,r.collectionKey==='popularity'?r.popOrigin:null);
-  const language=firstValue(toPeople(m.language||m.languages),show?.language);
-  const network=firstValue(toPeople(m.network||m.networks),show?.network?.name,show?.webChannel?.name);
-  const release=normalizeReleaseDate(firstValue(r.premiere_date,m.released,m.releaseInfo,show?.premiered),r.year);
-  const id=cmResult?.id||savedImdbId(key)||'';
-  const fields=[
-    {label:'تاريخ العرض الأول',value:release||META_UNAVAILABLE},
-    {label:'نوع العمل',value:kind},
-    {label:'المدة / متوسط مدة الحلقة',value:runtime||META_UNAVAILABLE},
-    {label:'عدد المواسم',value:r.kind==='movie'?'لا ينطبق على الأفلام':(seasonCount!==null&&seasonCount!==undefined&&seasonCount!==''?String(seasonCount):META_UNAVAILABLE)},
-    {label:'حالة العرض',value:r.kind==='movie'?'لا ينطبق على الأفلام':(showStatus||META_UNAVAILABLE)},
-    {label:'المخرجون',value:director||META_UNAVAILABLE},
-    {label:'أبرز الممثلين',value:actors||META_UNAVAILABLE},
-    {label:'بلد الإنتاج / المنشأ',value:country||META_UNAVAILABLE},
-    {label:'اللغة الأصلية',value:language||META_UNAVAILABLE},
-    {label:'الشبكة / منصة العرض',value:network||(r.netflix?'Netflix':META_UNAVAILABLE)},
-    {label:'وضع Netflix',value:r.netflix?netflixScope(r):'ليس ضمن قسم Netflix في هذا الأرشيف'},
-    {label:'معرّف IMDb',value:id||META_UNAVAILABLE},
-    {label:'مصدر التقييم والأصوات',value:r.rating_source||'IMDb — لقطة محفوظة في الأرشيف'},
-    {label:'تاريخ تدقيق التقييم',value:r.data_checked_on||'غير محدد في السجل الأصلي'},
-    {label:'تنبيه جودة البيانات',value:r.vote_status==='unusual_activity'?'نشاط تصويت غير معتاد؛ يُفضّل قراءة التقييم بحذر':'لا يوجد تنبيه مسجل'},
-    {label:'مصادر التفاصيل',value:[cmResult?.source==='Cinemeta'?'Cinemeta':cmResult?.id?'Cinemeta catalog / IMDb ID':'Cinemeta غير متاح',show?'TVmaze':'لا يوجد مصدر تلفزيوني إضافي'].join(' · ')}
-  ];
-  if(r.collectionKey==='popularity'){
-    fields.push(
-      {label:'نوع الحضور الجماهيري',value:COMMUNITY_CATEGORY_LABELS[r.popCategory]||'اختيار جماهيري'},
-      {label:'سياق النقاش والترشيح',value:r.popMetricContext||r.popMetricValue||META_UNAVAILABLE},
-      {label:'ملاحظة الترشيح',value:r.popNote||META_UNAVAILABLE},
-      {label:'المجتمع المرجعي',value:r.popSourceName||META_UNAVAILABLE}
-    );
+const SYNOPSIS_DETAIL_CACHE_PREFIX='cinema-synopsis-details-v1:';
+const SYNOPSIS_DETAIL_CACHE_TTL=30*864e5,SYNOPSIS_DETAIL_REFRESH_TTL=10*864e5;
+const synopsisDetailMemo=new Map(),synopsisDetailJobs=new Map();
+function readSynopsisDetailCache(r){
+  const key=KEY(r);
+  if(synopsisDetailMemo.has(key)){
+    const saved=synopsisDetailMemo.get(key),age=Date.now()-Number(saved?.savedAt||0);
+    if(saved&&age>=0&&age<SYNOPSIS_DETAIL_CACHE_TTL)return saved;
+    synopsisDetailMemo.delete(key);
   }
-  panel.innerHTML=extraMarkup(fields,r);
+  try{
+    const saved=JSON.parse(localStorage.getItem(SYNOPSIS_DETAIL_CACHE_PREFIX+key)||'null');
+    const age=Date.now()-Number(saved?.savedAt||0);
+    const valid=saved&&saved.title===norm(r.title)&&Number(saved.year)===Number(r.year)&&saved.kind===r.kind&&
+      Array.isArray(saved.fields)&&saved.fields.length>0&&age>=0&&age<SYNOPSIS_DETAIL_CACHE_TTL&&
+      saved.fields.every(x=>x&&typeof x.label==='string'&&typeof x.value==='string');
+    if(valid){synopsisDetailMemo.set(key,saved);return saved}
+    if(saved)localStorage.removeItem(SYNOPSIS_DETAIL_CACHE_PREFIX+key);
+  }catch(e){}
+  return null;
+}
+function saveSynopsisDetailCache(r,fields){
+  const key=KEY(r),saved={title:norm(r.title),year:Number(r.year),kind:r.kind,savedAt:Date.now(),fields};
+  synopsisDetailMemo.set(key,saved);
+  try{localStorage.setItem(SYNOPSIS_DETAIL_CACHE_PREFIX+key,JSON.stringify(saved))}catch(e){}
+  return saved;
+}
+function renderSynopsisDetails(r,fields){
+  const panel=$('#synopsisExtra');if(!panel||!fields?.length)return;
+  panel.hidden=false;panel.innerHTML=extraMarkup(fields,r);
   if(r.collectionKey==='popularity'&&r.popNote){
-    const note=document.createElement('div');note.className='synopsis-community-note';note.textContent='سبب إدراج العمل: '+r.popNote;panel.appendChild(note);
+    const note=document.createElement('div');note.className='synopsis-community-note';
+    note.textContent='سبب إدراج العمل: '+r.popNote;panel.appendChild(note);
   }
+}
+function getSynopsisDetails(r,forceRefresh=false){
+  const key=KEY(r),saved=readSynopsisDetailCache(r);
+  if(saved&&!forceRefresh)return Promise.resolve(saved.fields);
+  if(synopsisDetailJobs.has(key))return synopsisDetailJobs.get(key);
+  const job=(async()=>{
+    const kind=r.kind==='movie'?'فيلم':virtualGenres(r).includes('مسلسلات قصيرة')?'مسلسل قصير / محدود':'مسلسل';
+    const [cmResult,show]=await Promise.all([
+      fullCinemetaDetails(r).catch(()=>({meta:{},id:savedImdbId(key),source:'غير متاح'})),
+      r.kind==='series'?tvmazeShow(r).catch(()=>null):Promise.resolve(null)
+    ]);
+    const m=cmResult?.meta||{};
+    const discoveredRating=Number(m.imdbRating);
+    if((r.imdb_rating===null||r.imdb_rating===undefined||r.imdb_rating==='')&&Number.isFinite(discoveredRating)&&discoveredRating>0&&discoveredRating<=10)r.imdb_rating=discoveredRating;
+    const discoveredVotes=String(m.imdbVotes??'').trim();
+    if((!r.imdb_votes||r.imdb_votes==='—')&&discoveredVotes&&discoveredVotes!=='N/A'&&votes(discoveredVotes)>0)r.imdb_votes=discoveredVotes;
+    refreshRecordMetaUI(r);
+    let seasons=null,cast=[],crew=[];
+    if(show){[seasons,cast,crew]=await Promise.all([tvmazeSeasons(show),tvmazeCast(show),tvmazeCrew(show)]);}
+    const directors=Array.isArray(crew)?crew.filter(x=>/director/i.test(String(x?.type||''))).map(x=>x.person?.name).filter(Boolean):[];
+    const tvCast=Array.isArray(cast)?cast.map(x=>x.person?.name).filter(Boolean):[];
+    const statusMap={Ended:'منتهٍ',Running:'مستمر','In Development':'قيد التطوير','To Be Determined':'لم يُحدد بعد','Canceled':'ملغي','番組終了':'منتهٍ'};
+    const showStatus=show?(statusMap[show.status]||show.status||''):firstValue(m.status,m.statusText);
+    const seasonCount=Array.isArray(seasons)?seasons.length:firstValue(m.numberOfSeasons,m.seasonsCount,m.seasonCount);
+    const runtime=r.kind==='movie'
+      ?formatRuntime(firstValue(m.runtime,m.duration,m.runtimeMinutes))
+      :formatRuntime(firstValue(show?.averageRuntime,show?.runtime,m.averageRuntime,m.runtime,m.episodeRuntime));
+    const director=firstValue(toPeople(directors),toPeople(m.director),toPeople(m.directors));
+    const actors=firstValue(toPeople(tvCast),toPeople(m.cast),toPeople(m.starring),toPeople(m.actors));
+    const country=firstValue(toPeople(m.country),show?.network?.country?.name,show?.webChannel?.country?.name,show?.webChannel?.country?.code,r.collectionKey==='popularity'?r.popOrigin:null);
+    const language=firstValue(toPeople(m.language||m.languages),show?.language);
+    const network=firstValue(toPeople(m.network||m.networks),show?.network?.name,show?.webChannel?.name);
+    const release=normalizeReleaseDate(firstValue(r.premiere_date,m.released,m.releaseInfo,show?.premiered),r.year);
+    const id=cmResult?.id||savedImdbId(key)||'';
+    const fields=[
+      {label:'تاريخ العرض الأول',value:release||META_UNAVAILABLE},
+      {label:'نوع العمل',value:kind},
+      {label:'المدة / متوسط مدة الحلقة',value:runtime||META_UNAVAILABLE},
+      {label:'عدد المواسم',value:r.kind==='movie'?'لا ينطبق على الأفلام':(seasonCount!==null&&seasonCount!==undefined&&seasonCount!==''?String(seasonCount):META_UNAVAILABLE)},
+      {label:'حالة العرض',value:r.kind==='movie'?'لا ينطبق على الأفلام':(showStatus||META_UNAVAILABLE)},
+      {label:'المخرجون',value:director||META_UNAVAILABLE},
+      {label:'أبرز الممثلين',value:actors||META_UNAVAILABLE},
+      {label:'بلد الإنتاج / المنشأ',value:country||META_UNAVAILABLE},
+      {label:'اللغة الأصلية',value:language||META_UNAVAILABLE},
+      {label:'الشبكة / منصة العرض',value:network||(r.netflix?'Netflix':META_UNAVAILABLE)},
+      {label:'وضع Netflix',value:r.netflix?netflixScope(r):'ليس ضمن قسم Netflix في هذا الأرشيف'},
+      {label:'معرّف IMDb',value:id||META_UNAVAILABLE},
+      {label:'مصدر التقييم والأصوات',value:r.rating_source||'IMDb — لقطة محفوظة في الأرشيف'},
+      {label:'تاريخ تدقيق التقييم',value:r.data_checked_on||'غير محدد في السجل الأصلي'},
+      {label:'تنبيه جودة البيانات',value:r.vote_status==='unusual_activity'?'نشاط تصويت غير معتاد؛ يُفضّل قراءة التقييم بحذر':'لا يوجد تنبيه مسجل'},
+      {label:'مصادر التفاصيل',value:[cmResult?.source==='Cinemeta'?'Cinemeta':cmResult?.id?'Cinemeta catalog / IMDb ID':'Cinemeta غير متاح',show?'TVmaze':'لا يوجد مصدر تلفزيوني إضافي'].join(' · ')}
+    ];
+    if(r.collectionKey==='popularity'){
+      fields.push(
+        {label:'نوع الحضور الجماهيري',value:COMMUNITY_CATEGORY_LABELS[r.popCategory]||'اختيار جماهيري'},
+        {label:'سياق النقاش والترشيح',value:r.popMetricContext||r.popMetricValue||META_UNAVAILABLE},
+        {label:'ملاحظة الترشيح',value:r.popNote||META_UNAVAILABLE},
+        {label:'المجتمع المرجعي',value:r.popSourceName||META_UNAVAILABLE}
+      );
+    }
+    if(cmResult?.id||show)saveSynopsisDetailCache(r,fields);
+    return fields;
+  })().finally(()=>synopsisDetailJobs.delete(key));
+  synopsisDetailJobs.set(key,job);return job;
+}
+function loadSupplementalMetadata(r){
+  const panel=$('#synopsisExtra');if(!panel)return Promise.resolve(null);
+  const key=KEY(r),saved=readSynopsisDetailCache(r);
+  panel.hidden=false;
+  if(saved){
+    renderSynopsisDetails(r,saved.fields);
+  }else{
+    const labels=['تاريخ العرض الأول','نوع العمل','المدة / متوسط مدة الحلقة','عدد المواسم','حالة العرض','المخرجون','أبرز الممثلين','بلد الإنتاج / المنشأ','اللغة الأصلية','الشبكة / منصة العرض','وضع Netflix','معرّف IMDb','مصدر التقييم والأصوات','تاريخ تدقيق التقييم','تنبيه جودة البيانات','مصادر التفاصيل'];
+    panel.innerHTML=extraMarkup(labels.map(label=>({label,value:'جارٍ التحميل…'})),r);
+  }
+  hydrateIMDbMetadata(r).catch(()=>{});
+  if(saved&&Date.now()-saved.savedAt<SYNOPSIS_DETAIL_REFRESH_TTL)return Promise.resolve(saved.fields);
+  return getSynopsisDetails(r,!!saved).then(fields=>{
+    if(synopsisDialog.open&&activeSynopsisKey===key)renderSynopsisDetails(r,fields);
+    return fields;
+  }).catch(()=>saved?.fields||null);
 }
 
 /* ---- iTunes (movies): reliable artwork for titles the index lacks, e.g. numeric titles ---- */
@@ -1642,7 +1684,7 @@ function schedulePosterBackgroundResume(){
     posterBackgroundResumeTimer=0;
     if(Date.now()<posterScrollUntil){schedulePosterBackgroundResume();return}
     pump();
-    pumpPosterAssets();
+    pumpPosterAssets();pumpSynopsisWarm();
   },Math.max(60,posterScrollUntil-Date.now()+10));
 }
 function onPosterScroll(){
@@ -1658,7 +1700,7 @@ function onPosterScroll(){
 }
 window.addEventListener('scroll',onPosterScroll,{passive:true});
 document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden){pump();pumpPosterImages();pumpPosterAssets();pumpIMDbMetadata()}
+  if(!document.hidden){pump();pumpPosterImages();pumpPosterAssets();pumpIMDbMetadata();pumpSynopsisWarm()}
 });
 posterCacheControlReady.then(()=>{pumpPosterImages();pumpPosterAssets()}).catch(()=>{pumpPosterImages();pumpPosterAssets()});
 const posterConnection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
@@ -1725,6 +1767,47 @@ const posterMetaIO='IntersectionObserver' in window?new IntersectionObserver(es=
     if(record)scheduleIMDbMetadata(record,true);
   }
 },{rootMargin:posterMetadataRootMargin}):null;
+const synopsisWarmQueue=new Map(),synopsisWarmActive=new Set(),synopsisWarmDone=new Set();
+let synopsisWarmTimer=0;
+const SYNOPSIS_WARM_LIMIT=2;
+function enqueueSynopsisWarm(record,el=null){
+  if(!record)return;
+  const key=KEY(record);
+  if(synopsisWarmDone.has(key)||synopsisWarmActive.has(key))return;
+  const distance=el?.isConnected?dist(el):0,old=synopsisWarmQueue.get(key);
+  if(old){old.distance=Math.min(old.distance,distance);return}
+  synopsisWarmQueue.set(key,{record,distance});
+  pumpSynopsisWarm();
+}
+function pumpSynopsisWarm(){
+  if(document.hidden||!synopsisWarmQueue.size)return;
+  if(Date.now()<posterScrollUntil){
+    if(!synopsisWarmTimer)synopsisWarmTimer=setTimeout(()=>{synopsisWarmTimer=0;pumpSynopsisWarm()},Math.max(80,posterScrollUntil-Date.now()+20));
+    return;
+  }
+  const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+  const constrained=!!connection?.saveData||['slow-2g','2g'].includes(String(connection?.effectiveType||''))||
+    (Number(navigator.deviceMemory)>0&&Number(navigator.deviceMemory)<=2);
+  const budget=constrained?1:SYNOPSIS_WARM_LIMIT;
+  while(synopsisWarmActive.size<budget&&synopsisWarmQueue.size){
+    let bestKey=null,best=null,bestDistance=Infinity;
+    for(const [key,item] of synopsisWarmQueue){if(item.distance<bestDistance){bestKey=key;best=item;bestDistance=item.distance}}
+    if(!best)break;
+    synopsisWarmQueue.delete(bestKey);synopsisWarmActive.add(bestKey);
+    const saved=readSynopsisDetailCache(best.record);
+    const detailJob=saved&&Date.now()-saved.savedAt<SYNOPSIS_DETAIL_REFRESH_TTL
+      ?Promise.resolve(saved.fields):getSynopsisDetails(best.record,!!saved);
+    Promise.all([fetchPlot(best.record).catch(()=>null),detailJob.catch(()=>null)])
+      .finally(()=>{synopsisWarmActive.delete(bestKey);synopsisWarmDone.add(bestKey);pumpSynopsisWarm()});
+  }
+}
+const synopsisWarmIO='IntersectionObserver' in window?new IntersectionObserver(entries=>{
+  for(const entry of entries){
+    if(!entry.isIntersecting)continue;
+    const record=BYKEY.get(entry.target.dataset.k);
+    if(record)enqueueSynopsisWarm(record,entry.target);
+  }
+},{rootMargin:'1800px 0px'}):null;
 
 /* ================= rendering ================= */
 const view=$('#view'),rail=$('#rail');
@@ -1766,7 +1849,7 @@ async function translateChunkToArabic(text){
 }
 async function translatePlotToArabic(text){
   const value=String(text||'').replace(/\s+/g,' ').trim();if(!value)return null;
-  const chunks=splitTranslationText(value,780).slice(0,4);
+  const chunks=splitTranslationText(value,1200).slice(0,2);
   const translated=await Promise.all(chunks.map(chunk=>translateChunkToArabic(chunk).catch(()=>null)));
   const joined=translated.filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
   if(translated.some(x=>!x)||!joined||!/[\u0600-\u06FF]/.test(joined))return null;
@@ -1937,7 +2020,13 @@ function fetchPlot(r){
   const job=(async()=>{
     try{
       const raw=localStorage.getItem(PLOT_CACHE_PREFIX+k);
-      if(raw){const v=JSON.parse(raw);const cacheMatches=v?.verified===true&&/^tt\d{5,12}$/.test(String(v.workId||''))&&['Wikipedia','Cinemeta','TVmaze'].includes(v.source)&&v.workTitle===norm(r.title)&&Number(v.workYear)===Number(r.year)&&v.workKind===r.kind&&v.text&&/[\u0600-\u06FF]/.test(v.text);if(cacheMatches&&Date.now()-v.t<30*864e5){plotMemo.set(k,v);return v}}
+      if(raw){
+        const v=JSON.parse(raw),age=Date.now()-Number(v?.t||0);
+        const cacheMatches=v?.verified===true&&/^tt\d{5,12}$/.test(String(v.workId||''))&&
+          ['Wikipedia','Cinemeta','TVmaze'].includes(v.source)&&v.workTitle===norm(r.title)&&
+          Number(v.workYear)===Number(r.year)&&v.workKind===r.kind&&v.text&&/[\u0600-\u06FF]/.test(v.text);
+        if(cacheMatches&&age>=0&&age<30*864e5){plotMemo.set(k,v);return v}
+      }
     }catch(e){}
     const identity=await verifiedPlotIdentity(r);if(!identity?.id)return null;
     const providers=[()=>cinemetaSynopsis(r,identity),()=>wikipediaSynopsis(r,identity)];
@@ -1948,20 +2037,19 @@ function fetchPlot(r){
       text=premiseOnly(text,1900,EN_SPOILER_CUES);
       return isNarrativePlot(text)?{text,url:show.url||('https://www.tvmaze.com/shows/'+show.id),source:'TVmaze'}:null;
     });
-    const records=(await Promise.all(providers.map(fn=>fn().catch(()=>null)))).filter(x=>x?.text);
-    const candidates=records.map(record=>{
+    const candidate=await first(providers.map(fn=>Promise.resolve().then(fn).catch(()=>null).then(record=>{
+      if(!record?.text)return null;
       const english=premiseOnly(removeNonPlotSentences(record.text),1900,EN_SPOILER_CUES);
-      if(!isNarrativePlot(english))return null;
-      return{...record,english,score:plotCandidateScore(english,record.source)};
-    }).filter(Boolean).sort((a,b)=>b.score-a.score);
-    for(const candidate of candidates){
-      const translated=await translatePlotToArabic(candidate.english);if(!translated)continue;
-      const safeArabic=premiseOnly(translated,2450,AR_SPOILER_CUES);
-      if(safeArabic.length<90)continue;
-      const result={text:safeArabic,sourceUrl:candidate.url,source:candidate.source,t:Date.now(),spoilerFree:true,quality:'identity-verified-editorial',verified:true,workTitle:norm(r.title),workYear:Number(r.year),workKind:r.kind,workId:identity.id};
-      plotMemo.set(k,result);try{localStorage.setItem(PLOT_CACHE_PREFIX+k,JSON.stringify(result))}catch(e){}return result;
-    }
-    return null;
+      return isNarrativePlot(english)?{...record,english}:null;
+    })));
+    if(!candidate)return null;
+    const translated=await translatePlotToArabic(candidate.english);
+    if(!translated)return null;
+    const safeArabic=premiseOnly(translated,2450,AR_SPOILER_CUES);
+    if(safeArabic.length<90)return null;
+    const result={text:safeArabic,sourceUrl:candidate.url,source:candidate.source,t:Date.now(),spoilerFree:true,quality:'identity-verified-editorial',verified:true,workTitle:norm(r.title),workYear:Number(r.year),workKind:r.kind,workId:identity.id};
+    plotMemo.set(k,result);try{localStorage.setItem(PLOT_CACHE_PREFIX+k,JSON.stringify(result))}catch(e){}
+    return result;
   })().finally(()=>plotJobs.delete(k));
   plotJobs.set(k,job);return job;
 }
@@ -2433,8 +2521,8 @@ function observePosterCards(cards){
     if(cardEl.dataset.o==='1')continue;
     cardEl.dataset.o='1';
     const record=BYKEY.get(cardEl.dataset.k);
-    if(io||posterNearIO||posterViewportIO||posterMetaIO){
-      io?.observe(cardEl);posterNearIO?.observe(cardEl);posterViewportIO?.observe(cardEl);posterMetaIO?.observe(cardEl);
+    if(io||posterNearIO||posterViewportIO||posterMetaIO||synopsisWarmIO){
+      io?.observe(cardEl);posterNearIO?.observe(cardEl);posterViewportIO?.observe(cardEl);posterMetaIO?.observe(cardEl);synopsisWarmIO?.observe(cardEl);
     }else if(record){
       scheduleIMDbMetadata(record,true);
       if(!cardEl.dataset.d)enqueuePosterDiscovery(record,cardEl,0);
@@ -2456,6 +2544,7 @@ function mount(grid,list,from,batchSize=limit){
 }
 function resetPosters(){
   cancelGridWarmFill();
+  synopsisWarmIO?.disconnect();synopsisWarmQueue.clear();
   // Reset in-flight direct image requests and observer queues before replacing the grid.
   if(io)io.disconnect();
   if(posterNearIO)posterNearIO.disconnect();
