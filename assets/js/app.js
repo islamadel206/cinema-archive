@@ -1174,7 +1174,7 @@ function apply(el,res){
   if(res&&res.u&&img){
     const key=el.dataset.k,posterUrl=res.u;
     img.onload=()=>{
-      if(!el.isConnected)return;
+      if(!el.isConnected||img.getAttribute('src')!==posterUrl)return;
       preparePosterImage(el);
       delete el.dataset.miss;
       posterFailures.delete(key);
@@ -1183,7 +1183,7 @@ function apply(el,res){
     // A saved URL is only a pointer: the CDN image can expire or fail later.
     // Handle that failure explicitly, evict both caches, and resolve a new source.
     img.onerror=()=>{
-      if(!el.isConnected)return;
+      if(!el.isConnected||img.getAttribute('src')!==posterUrl)return;
       img.onload=null;img.onerror=null;
       rememberPosterFailure(key,posterUrl);
       mem.delete(key);
@@ -1197,11 +1197,11 @@ function apply(el,res){
     img.decoding='async';
     // Route newly discovered images through the same preloading queue as cached posters.
     schedulePosterImage(el,posterUrl);
-    if(img.complete&&img.naturalWidth>40){
+    if(img.getAttribute('src')===posterUrl&&img.complete&&img.naturalWidth>40){
       preparePosterImage(el);
       delete el.dataset.miss;
       posterFailures.delete(key);posterRetries.delete(key);
-    }else if(img.complete&&(img.currentSrc||img.src)){
+    }else if(img.getAttribute('src')===posterUrl&&img.complete&&(img.currentSrc||img.src)){
       // Some already-failed cached images do not emit a second error event.
       img.onerror?.();
     }
