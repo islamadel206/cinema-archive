@@ -2945,12 +2945,18 @@ function renderActiveFilters(){
 const hasGenre=(r,g)=>virtualGenres(r).includes(g)||String(r.genres||'').split(/[،,]/).some(part=>{
   const name=part.trim();return name===g||(g!=='خيال'&&name.startsWith(g+' '));
 });
-/* Changing the selected year must not move the document viewport.
-   Only the results change; the user stays at the exact browsing position. */
+/* Switch year and smoothly return to the beginning of the results.
+   Hold the previous result height during the transition to avoid a layout jump. */
 function selectYear(y){
-  if(year===y)return;
-  year=y;
-  render();
+  const pinned=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h'))||0;
+  const past=view.getBoundingClientRect().top<pinned+8;
+  if(past)view.style.minHeight=view.offsetHeight+'px';
+  year=y;render();
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  view.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+  let done=false;
+  const fin=()=>{if(done)return;done=true;removeEventListener('scrollend',fin);view.style.minHeight=''};
+  addEventListener('scrollend',fin);setTimeout(fin,1400);
 }
 function render(){
   const globalSearch=query.trim().length>0;
