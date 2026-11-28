@@ -46,6 +46,14 @@ function cachePosterAfterLoad(url){
     worker?.postMessage({type:'CACHE_POSTER',url});
   }).catch(()=>{});
 }
+// Cover every poster surface (cards, similar titles and the synopsis dialog),
+// including the first page view before the Service Worker controls the tab.
+document.addEventListener('load',event=>{
+  const img=event.target;
+  if(img?.tagName!=='IMG')return;
+  const url=img.currentSrc||img.getAttribute('src')||'';
+  if(isImageWorkerUrl(url))cachePosterAfterLoad(url);
+},true);
 
 // Wait for the service worker to control this page before assigning poster URLs.
 const posterCacheControlReady=(()=>{
@@ -2149,7 +2157,7 @@ function card(r,rank,i,prioritize=false){
   const metricMarkup='';
   return `<article class="card${popularityRecord?' popularity-card':''}${isW?' is-watched':''}" data-k="${k}" ${u?'data-d="1"':''}>
 <a class="card-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="فتح بحث ${esc(r.title)} في الموقع في تبويب جديد">
-<div class="poster"><div class="ph" aria-hidden="true"><b>${ini}</b><span>${esc(r.title)}</span></div><img alt="بوستر ${esc(r.title)}" width="342" height="513" loading="${prioritize&&i<2?'eager':'lazy'}" decoding="async" ${prioritize&&i<2?'fetchpriority="high"':''} ${u?`src="${esc(posterDeliveryUrl(u,'card'))}" crossorigin="anonymous" data-poster-source-url="${esc(u)}" data-poster-src="${esc(u)}"`:''}>
+<div class="poster"><div class="ph" aria-hidden="true"><b>${ini}</b><span>${esc(r.title)}</span></div><img alt="بوستر ${esc(r.title)}" width="342" height="513" loading="${prioritize&&i<2?'eager':'lazy'}" decoding="async" ${prioritize&&i<2?'fetchpriority="high"':''} ${u?`src="${esc(posterDeliveryUrl(u,'card'))}" ${isImageWorkerUrl(posterDeliveryUrl(u,'card'))?'crossorigin="anonymous"':''} data-poster-source-url="${esc(u)}" data-poster-src="${esc(u)}"`:''}>
 <span class="rt ${cls}">${ratingKnown?'★&nbsp;'+rt.toFixed(1):'—'}</span>${rankMarkup}</div></a>
 <div class="cap"><h4 dir="auto" translate="no">${esc(r.title)}</h4><div class="meta-row"><span class="meta-kind">${r.kind==='movie'?'فيلم':'مسلسل'} · ${displayYear}</span><span class="meta-votes${votesKnown?'':' na-votes'}" title="عدد أصوات IMDb">${nv}&nbsp;صوت</span></div>${r.genres?`<p class="gn" title="${esc(r.genres)}">${esc(String(r.genres).replace(/\s*،\s*/g,' · '))}</p>`:''}${metricMarkup}</div>
 <div class="acts"><button class="details-toggle" type="button" data-details="${k}" aria-label="${esc('عرض قصة '+r.title)}" aria-expanded="false" aria-controls="synopsisDialog">القصة</button>
