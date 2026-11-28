@@ -1,0 +1,256 @@
+const APP_CACHE = 'cinema-archive-shell-v5';
+// Keep the existing poster cache generation so already-downloaded posters remain instant.
+const POSTER_CACHE = 'cinema-poster-cache-v3';
+const META_CACHE = 'cinema-poster-meta-v3';
+const POSTER_LIMIT = 2000;
+const TRIM_TARGET = 1850;
+const META_TOUCH_INTERVAL = 6 * 60 * 60 * 1000;
+const SCOPE_PATH = new URL(self.registration.scope).pathname;
+const metaTouchTimes = new Map();
+
+const TRUSTED_HOSTS = new Set([
+  'images.metahub.space',
+  'm.media-amazon.com',
+  'images-na.ssl-images-amazon.com',
+  'image.tmdb.org',
+  'static.tvmaze.com',
+  'upload.wikimedia.org',
+  'images.contentstack.io',
+  'd32qys9a6wm9no.cloudfront.net'
+]);
+
+function trustedSourceUrl(value) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    return url.protocol === 'https:' && !url.username && !url.password && !url.port && !url.hash &&
+      (TRUSTED_HOSTS.has(host) || host.endsWith('.mzstatic.com') || host.endsWith('.contentstack.io'));
+  } catch {
+    return false;
+  }
+}
+
+function trustedPosterUrl(value) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    if (host.endsWith('.workers.dev')) {
+      const source = url.searchParams.get('url');
+      const size = url.searchParams.get('size');
+      return url.protocol === 'https:' && !url.username && !url.password && !url.port && !url.hash &&
+        url.pathname === '/image' && ['card', 'retina'].includes(size) && trustedSourceUrl(source);
+    }
+    return trustedSourceUrl(value);
+  } catch {
+    return false;
+  }
+}
+
+function metaKey(url) {
+  return new URL('__poster_cache_meta__?url=' + encodeURIComponent(url), self.registration.scope).href;
+}
+
+function cacheablePosterResponse(response) {
+  return !!response && response.ok && response.type !== 'opaque' &&
+    /^image\//i.test(response.headers.get('content-type') || '');
+}
+
+async function savePosterMeta(metaCache, url, savedAt = Date.now(), lastUsed = Date.now()) {
+  metaTouchTimes.set(url, lastUsed);
+  if (metaTouchTimes.size > POSTER_LIMIT * 2) {
+    const cutoff = Date.now() - META_TOUCH_INTERVAL * 2;
+    for (const [key, touched] of metaTouchTimes) {
+      if (touched < cutoff) metaTouchTimes.delete(key);
+    }
+    if (metaTouchTimes.size > POSTER_LIMIT * 2) {
+      metaTouchTimes.delete(metaTouchTimes.keys().next().value);
+    }
+  }
+  try {
+    await metaCache.put(metaKey(url), new Response(JSON.stringify({ savedAt, lastUsed }), {
+      headers: { 'content-type': 'application/json' }
+    }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function trimPosterCache(cache, metaCache) {
+  const keys = await cache.keys();
+  if (keys.length <= POSTER_LIMIT) return;
+  const excess = keys.length - TRIM_TARGET;
+  if (excess <= 0) return;
+  const entries = await Promise.all(keys.map(async key => {
+    let meta = null;
+    try { meta = await metaCache.match(metaKey(key.url)).then(response => response?.json()); } catch {}
+    return { key, lastUsed: Number(meta?.lastUsed) || Number(meta?.savedAt) || 0 };
+  }));
+  entries.sort((a, b) => a.lastUsed - b.lastUsed);
+  await Promise.all(entries.slice(0, excess).map(async entry => {
+    await cache.delete(entry.key);
+    await metaCache.delete(metaKey(entry.key.url));
+  }));
+}
+
+async function cachedPoster(cache, url) {
+  const response = await cache.match(url, { ignoreVary: true });
+  if (!response) return null;
+  const now = Date.now();
+  const lastTouch = metaTouchTimes.get(url) || 0;
+  let maintenance = Promise.resolve();
+  if (now - lastTouch >= META_TOUCH_INTERVAL) {
+    metaTouchTimes.set(url, now);
+    maintenance = (async () => {
+      const metaCache = await caches.open(META_CACHE);
+      await savePosterMeta(metaCache, url, now, now);
+    })().catch(() => {});
+  }
+  return { response, maintenance };
+}
+
+self.addEventListener('install', event => {
+  event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener('activate', event => {
+  // Do not delete prior cache generations during an application-engine migration.
+  // The current poster cache and its LRU metadata are deliberately reused.
+  event.waitUntil(self.clients.claim());
+});
+
+async function cacheLoadedPoster(url) {
+  if (!trustedPosterUrl(url)) return false;
+  const cache = await caches.open(POSTER_CACHE);
+  const metaCache = await caches.open(META_CACHE);
+  const existing = await cache.match(url, { ignoreVary: true });
+  if (existing) {
+    await savePosterMeta(metaCache, url);
+    return true;
+  }
+  const workerImage = new URL(url).hostname.toLowerCase().endsWith('.workers.dev');
+  const response = await fetch(url, {
+    mode: workerImage ? 'cors' : 'no-cors',
+    credentials: 'omit',
+    cache: 'force-cache'
+  });
+  if (!cacheablePosterResponse(response)) return false;
+  await cache.put(url, response.clone());
+  await savePosterMeta(metaCache, url);
+  await trimPosterCache(cache, metaCache);
+  return true;
+}
+
+self.addEventListener('message', event => {
+  const data = event.data;
+  if (!data || !trustedPosterUrl(data.url)) return;
+  if (data.type === 'INVALIDATE_POSTER') {
+    event.waitUntil((async () => {
+      const cache = await caches.open(POSTER_CACHE);
+      const metaCache = await caches.open(META_CACHE);
+      await cache.delete(data.url);
+      await metaCache.delete(metaKey(data.url));
+    })().catch(() => false));
+    return;
+  }
+  if (data.type === 'CACHE_POSTER') {
+    event.waitUntil(cacheLoadedPoster(data.url).catch(() => false));
+  }
+});
+
+async function posterResponse(request) {
+  const cache = await caches.open(POSTER_CACHE);
+  const cached = await cachedPoster(cache, request.url);
+  if (cached) {
+    return { response: cached.response, maintenance: cached.maintenance };
+  }
+
+  try {
+    const response = await fetch(request, { cache: 'no-store' });
+    let maintenance = Promise.resolve();
+    if (cacheablePosterResponse(response)) {
+      maintenance = (async () => {
+        const metaCache = await caches.open(META_CACHE);
+        await cache.put(request.url, response.clone());
+        await savePosterMeta(metaCache, request.url);
+        await trimPosterCache(cache, metaCache);
+      })().catch(() => {});
+    }
+    return { response, maintenance };
+  } catch (error) {
+    throw error;
+  }
+}
+
+async function appAssetResponse(request) {
+  const cache = await caches.open(APP_CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.ok) await cache.put(request, response.clone());
+  return response;
+}
+
+async function storeCurrentData(cache, request, response) {
+  const currentUrl = new URL(request.url);
+  const keys = await cache.keys();
+  const obsolete = keys.filter(key => {
+    const oldUrl = new URL(key.url);
+    return oldUrl.pathname === currentUrl.pathname && oldUrl.search !== currentUrl.search;
+  });
+  if (obsolete.length) await Promise.all(obsolete.map(key => cache.delete(key)));
+  await cache.put(request, response.clone());
+}
+
+function dataResponse(request, event) {
+  const cachePromise = caches.open(APP_CACHE);
+  const cachedPromise = cachePromise.then(cache => cache.match(request));
+  const networkPromise = cachePromise.then(cache =>
+    fetch(request, { cache: 'no-cache' }).then(async response => {
+      if (response.ok) await storeCurrentData(cache, request, response);
+      return response;
+    })
+  );
+  event.waitUntil(networkPromise.catch(() => undefined));
+  return cachedPromise.then(cached => cached || networkPromise);
+}
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+
+  if (request.destination === 'image' && url.protocol === 'https:' && trustedPosterUrl(request.url)) {
+    const task = posterResponse(request);
+    event.respondWith(task.then(result => result.response).catch(() => Response.error()));
+    event.waitUntil(task.then(result => result.maintenance).catch(() => undefined));
+    return;
+  }
+
+  if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE_PATH)) return;
+  if (url.pathname.includes('/data/')) {
+    event.respondWith(dataResponse(request, event));
+    return;
+  }
+
+  if (request.destination === 'script' || request.destination === 'style' ||
+      request.destination === 'font' || url.pathname.includes('/assets/')) {
+    event.respondWith(appAssetResponse(request));
+    return;
+  }
+
+  if (request.destination === 'document') {
+    event.respondWith((async () => {
+      const cache = await caches.open(APP_CACHE);
+      try {
+        const response = await fetch(request, { cache: 'no-cache' });
+        if (response.ok) await cache.put(request, response.clone());
+        return response;
+      } catch (error) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        throw error;
+      }
+    })());
+  }
+});
