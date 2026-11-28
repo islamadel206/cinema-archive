@@ -2326,17 +2326,21 @@ function popularityToolbarMarkup(){
 function gridContent(list){
   view.insertAdjacentHTML('beforeend','<div class="grid" id="grid"></div><div class="sentinel" id="sent"></div>');
   const grid=$('#grid');
-  // Render larger chunks so fast scrolling does not catch up with card insertion.
-  // Keep the DOM progressive rather than mounting the entire catalog on first paint.
-  const batchSize=limit;
-  let shown=mount(grid,activeList,0,batchSize);
-  if(shown<activeList.length&&'IntersectionObserver' in window){
+  // Paint the first screen immediately, then keep filling upcoming cards during idle time.
+  // The large observer margin remains a safety net for very fast scrolling.
+  const state={grid,list,shown:mount(grid,list,0,limit),scheduled:false};
+  gridWarmState=state;
+  if(state.shown<list.length&&'IntersectionObserver' in window){
     chunkIO=new IntersectionObserver(es=>{
-      if(es[0].isIntersecting&&shown<activeList.length)shown=mount(grid,activeList,shown);
-      if(shown>=activeList.length)chunkIO.disconnect();
-    },{rootMargin:Math.max(2800,Math.round(innerHeight*3))+'px 0px'});
+      if(es.some(e=>e.isIntersecting)&&state.shown<state.list.length){
+        state.shown=mount(grid,state.list,state.shown,limit);
+        scheduleGridWarmFill(state);
+      }
+      if(state.shown>=state.list.length)chunkIO.disconnect();
+    },{rootMargin:Math.max(9000,Math.round(innerHeight*10))+'px 0px'});
     chunkIO.observe($('#sent'));
-  }else if(shown<activeList.length){while(shown<activeList.length)shown=mount(grid,activeList,shown)}
+  }
+  if(state.shown<list.length)scheduleGridWarmFill(state);
 }
 
 view.addEventListener('load',e=>{
@@ -2439,13 +2443,19 @@ function observePosterCards(cards){
   }
 }
 function mount(grid,list,from,batchSize=limit){
-  const end=Math.min(list.length,from+batchSize);
+  const end=Math.min(list.length,from+batchSize),firstNew=grid.children.length;
   let html='';for(let i=from;i<end;i++)html+=card(list[i],i+1,i,true);
   grid.insertAdjacentHTML('beforeend',html);
-  observePosterCards(grid.querySelectorAll('.card:not([data-o])'));
+  const added=[];
+  for(let i=firstNew;i<grid.children.length;i++){
+    const el=grid.children[i];
+    if(el.matches('.card:not([data-o])'))added.push(el);
+  }
+  observePosterCards(added);
   return end;
 }
 function resetPosters(){
+  cancelGridWarmFill();
   // Reset in-flight direct image requests and observer queues before replacing the grid.
   if(io)io.disconnect();
   if(posterNearIO)posterNearIO.disconnect();
@@ -2468,7 +2478,33 @@ function resetPosters(){
   if(posterImageTimer){clearTimeout(posterImageTimer);posterImageTimer=0}
   posterImageNextAt=0;
 }
-let chunkIO=null;
+let chunkIO=null,gridWarmState=null,gridWarmIdleId=0,gridWarmTimer=0;
+const GRID_WARM_BATCH_SIZE=90;
+function cancelGridWarmFill(){
+  if(gridWarmIdleId&&'cancelIdleCallback' in window)cancelIdleCallback(gridWarmIdleId);
+  if(gridWarmTimer)clearTimeout(gridWarmTimer);
+  gridWarmIdleId=0;gridWarmTimer=0;gridWarmState=null;
+}
+function scheduleGridWarmFill(state=gridWarmState){
+  if(!state||state!==gridWarmState||state.scheduled||state.shown>=state.list.length)return;
+  state.scheduled=true;
+  const run=deadline=>{
+    gridWarmIdleId=0;gridWarmTimer=0;state.scheduled=false;
+    if(state!==gridWarmState||!state.grid.isConnected)return;
+    let chunks=0;
+    do{
+      state.shown=mount(state.grid,state.list,state.shown,GRID_WARM_BATCH_SIZE);
+      chunks++;
+    }while(state.shown<state.list.length&&chunks<2&&(deadline?.didTimeout||deadline?.timeRemaining?.()>10));
+    if(state.shown>=state.list.length){
+      if(chunkIO)chunkIO.disconnect();
+      return;
+    }
+    scheduleGridWarmFill(state);
+  };
+  if('requestIdleCallback' in window)gridWarmIdleId=requestIdleCallback(run,{timeout:260});
+  else gridWarmTimer=setTimeout(()=>run({didTimeout:true,timeRemaining:()=>0}),40);
+}
 function stateHash(){
   const p=new URLSearchParams();
   if(media!=='series')p.set('t',media);
