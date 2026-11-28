@@ -2972,7 +2972,10 @@ function selectYear(y){
   if(past)view.style.minHeight=view.offsetHeight+'px';
   year=y;render(true);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  view.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+  // Scroll to the compact heading at the top of the results, not the tall
+  // results container; this gives the browser an unambiguous start target.
+  const resultsStart=view.querySelector('.yhead')||view;
+  resultsStart.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
   let done=false;
   const fin=()=>{if(done)return;done=true;removeEventListener('scrollend',fin);view.style.minHeight=''};
   addEventListener('scrollend',fin);setTimeout(fin,1400);
