@@ -72,6 +72,9 @@
     isNetflix ? (modeIsMovie ? 'أفلام Netflix' : 'مسلسلات Netflix') :
     mode === 'movie' ? 'أرشيف الأفلام' : 'أرشيف المسلسلات'
   );
+  const yearHeading = $derived(!isSearching && !favoritesOnly && year !== 'all'
+    ? `${resultTitle} · ${year}`
+    : resultTitle);
   const yearOptions = $derived.by(() => {
     const values = Object.entries(yearCounts).map(([value, count]) => ({ year: Number(value), count }));
     if (typeof year === 'number' && !values.some(item => item.year === year)) values.push({ year, count: 0 });
@@ -516,7 +519,7 @@
     <div class="results-heading" id="results-heading">
       <div>
         <span class="eyebrow">CURATED COLLECTION · 2013—2026</span>
-        <h1>{resultTitle}</h1>
+        <h1>{yearHeading}</h1>
         <p>{headingMeta()}</p>
       </div>
       <div class="result-count">
