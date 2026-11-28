@@ -748,13 +748,18 @@ async function flushAgregarrRatings(){
   }
 }
 function scheduleMetadataResort(){
-  if(!['votes','rating'].includes(sortMode))return;
+  const needsPopularityFilterRefresh=()=>media==='popularity'&&minRating>0;
+  if(!['votes','rating'].includes(sortMode)&&!needsPopularityFilterRefresh())return;
   clearTimeout(metaRefreshTimer);
   const settle=()=>{
-    // Wait for the metadata queue to drain, then reorder the live DOM once.
-    // No cards, images or poster requests are recreated during metadata updates.
+    // Wait until all metadata requests finish. A rating filter must re-run the
+    // source list, not merely sort the cards that passed before metadata arrived.
     if(metaRunning||META_PENDING.size||META_JOBS.size||AGREGARR_PENDING.size||agregarrFlushRunning){
       metaRefreshTimer=setTimeout(settle,700);return;
+    }
+    if(needsPopularityFilterRefresh()){
+      render();
+      return;
     }
     activeList.sort(cmp);
     const containers=view?.querySelectorAll?.('.grid,.rail-track')||[];
@@ -1643,7 +1648,7 @@ function yearShelves(list,years){
   }).join('');
 }
 function sortLabel(){
-  if(media==='popularity'&&sortMode==='votes')return 'قوة الحضور الجماهيري '+(sortDir==='desc'?'تنازليًا':'تصاعديًا');
+  if(media==='popularity'&&sortMode==='votes')return 'ترتيب الإشارة المجتمعية '(sortDir==='desc'?'تنازليًا':'تصاعديًا');
   const name=sortMode==='community'?'ترشيحات الجمهور':sortMode==='views'?'عدد المشاهدات العالمية':sortMode==='rating'?'تقييم IMDb':sortMode==='date'?'الأحدث':'عدد الأصوات';
   return `${name} ${sortDir==='desc'?'تنازليًا':'تصاعديًا'}`;
 }
@@ -1940,7 +1945,7 @@ function syncMediaTabs(){
   $('.year-nav').hidden=query.trim().length>0;$('#main').classList.remove('popularity-layout');
   $('.filter-sidebar').hidden=false;$('#zip').hidden=false;$('.archive-data-note').hidden=false;$('#pager').hidden=false;
   const note=$('.archive-data-note');
-  if(note)note.innerHTML=popularity?'<b>منهجية الشعبية الجماهيرية:</b> هذا القسم مكمل للأرشيف ولا يعيد الأعمال الموجودة فيه. الاختيار لا يعتمد على تقييم IMDb أو عدد الأصوات أو مشاهدات منصة واحدة؛ بل على حضور العمل في نقاشات مجتمعات السينما والمسلسلات، وتكرار ترشيحه، ووجود جمهور وفيّ له، مع تنويع الدول واللغات. روابط المصادر على البطاقات تقود إلى نقاشات المجتمع المستخدمة كإشارات اختيار؛ وهي عينة من النقاشات وليست إحصاءً شاملًا لكل الإنترنت.':archiveNoteMarkup;
+  if(note)note.innerHTML=popularity?'<b>منهجية الشعبية الجماهيرية:</b> هذا القسم مكمل للأرشيف ولا يعيد الأعمال الموجودة فيه. الاختيار لا يعتمد على تقييم IMDb أو عدد الأصوات أو مشاهدات منصة واحدة؛ بل على حضور العمل في نقاشات مجتمعات السينما والمسلسلات، وتكرار ترشيحه، ووجود جمهور وفيّ له، مع تنويع الدول واللغات. الترتيب الافتراضي تحريري بحسب فئة الإشارة: النقاشات الجماهيرية (3)، ثم الترشيحات المتكررة (2)، ثم الجمهور الوفي (1)، ثم ترتيب الإدراج داخل الفئة؛ وهذه أوزان تصنيفية وليست إحصاءً لعدد مرات الذكر. روابط المصادر على البطاقات تقود إلى نقاشات المجتمع المستخدمة كإشارات اختيار؛ وهي عينة وليست إحصاءً شاملًا لكل الإنترنت.':archiveNoteMarkup;
   syncSortControls();
   $('#q').placeholder='ابحث عن فيلم أو مسلسل…';
 }
@@ -1979,7 +1984,7 @@ function syncSortControls(){
     b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
   });
   const voteButton=document.querySelector('.sbtn[data-s="votes"]');
-  if(voteButton)voteButton.textContent=media==='popularity'?'الحضور':'الأصوات';
+  if(voteButton)voteButton.textContent=media==='popularity'?'الإشارة':'الأصوات';
   const ratingGroup=$('.filter-split .tgroup:last-child');if(ratingGroup)ratingGroup.hidden=false;
   document.querySelectorAll('.view-btn').forEach(b=>{
     b.hidden=false;
