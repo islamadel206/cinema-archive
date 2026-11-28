@@ -7,22 +7,41 @@ const waiting: Array<() => void> = [];
 let active = 0;
 const MAX_RESOLVE = 3;
 
-export function safeImageUrl(value: unknown): value is string {
-  if (typeof value !== 'string') return false;
+const TRUSTED_IMAGE_HOSTS = new Set([
+  'images.metahub.space',
+  'image.tmdb.org',
+  'm.media-amazon.com',
+  'images-na.ssl-images-amazon.com',
+  'static.tvmaze.com',
+  'upload.wikimedia.org',
+  'images.contentstack.io',
+  'd32qys9a6wm9no.cloudfront.net'
+]);
+
+function trustedSourceUrl(value: string): boolean {
   try {
     const url = new URL(value);
-    return url.protocol === 'https:' &&
-      (url.hostname === 'images.metahub.space' ||
-       url.hostname === 'image.tmdb.org' ||
-       url.hostname === 'm.media-amazon.com' ||
-       url.hostname === 'images-na.ssl-images-amazon.com' ||
-       url.hostname === 'static.tvmaze.com' ||
-       url.hostname === 'upload.wikimedia.org' ||
-       url.hostname === 'd32qys9a6wm9no.cloudfront.net' ||
-       url.hostname.endsWith('.mzstatic.com') ||
-       url.hostname.endsWith('.contentstack.io') ||
-       url.hostname.endsWith('.workers.dev'));
-  } catch { return false; }
+    const host = url.hostname.toLowerCase();
+    return url.protocol === 'https:' && !url.username && !url.password && !url.port && !url.hash &&
+      (TRUSTED_IMAGE_HOSTS.has(host) || host.endsWith('.mzstatic.com') || host.endsWith('.contentstack.io'));
+  } catch {
+    return false;
+  }
+}
+
+export function safeImageUrl(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > 4096) return false;
+  if (trustedSourceUrl(value)) return true;
+  try {
+    const url = new URL(value);
+    if (url.origin !== workerBase || url.pathname !== '/image' ||
+        !['card', 'retina'].includes(url.searchParams.get('size') || '') ||
+        url.username || url.password || url.port || url.hash) return false;
+    const source = url.searchParams.get('url');
+    return !!source && trustedSourceUrl(source);
+  } catch {
+    return false;
+  }
 }
 
 export function deliveryUrl(source: string, size: 'card' | 'retina' = 'card'): string {
