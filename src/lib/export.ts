@@ -151,7 +151,7 @@ export async function createPosterArchive(
         rank: record.rank ?? '',
         title: record.title,
         premiere_date: record.premiere_date || '',
-        imdb_id: record.imdb_id || '',
+        imdb_id: record.imdb_id || record.poster?.id || '',
         imdb_rating: record.imdb_rating ?? '',
         imdb_votes: record.imdb_votes || '',
         genres: record.genres || '',
