@@ -122,7 +122,7 @@ async function imageResponse(sourceUrl,size,headers,accept){
       }
     });
     const type=transformed.headers.get("Content-Type")||"";
-    if(transformed.ok&&/^image\\//i.test(type)){
+    if(transformed.ok&&/^image\//i.test(type)){
       const responseHeaders=new Headers(transformed.headers);
       for(const [key,value] of Object.entries(headers))responseHeaders.set(key,value);
       responseHeaders.set("Cache-Control","public, max-age=86400, stale-while-revalidate=604800");
@@ -142,7 +142,7 @@ async function imageResponse(sourceUrl,size,headers,accept){
     redirect:"follow"
   });
   const originalType=original.headers.get("Content-Type")||"";
-  if(!original.ok||!/^image\\//i.test(originalType)){
+  if(!original.ok||!/^image\//i.test(originalType)){
     const status=original.status===404?404:502;
     try{await original.body?.cancel()}catch{}
     return imageErrorResponse("image source unavailable",status,headers);
@@ -163,15 +163,17 @@ export default {
     const headers = corsHeaders(request);
 
     if (request.method === "OPTIONS") {
-      if (!allowedPageRequest(request)) return new Response("forbidden origin", { status: 403 });
+      if (!allowedPageRequest(request)) return imageErrorResponse("forbidden origin",403,headers);
       return new Response(null, { status: 204, headers });
     }
     if (request.method !== "GET") {
-      return new Response("method not allowed", { status: 405, headers });
+      return isImage
+        ? imageErrorResponse("method not allowed",405,headers)
+        : new Response("method not allowed", { status: 405, headers });
     }
 
     if (isImage) {
-      if (!allowedPageRequest(request)) return new Response("forbidden origin", { status: 403 });
+      if (!allowedPageRequest(request)) return imageErrorResponse("forbidden origin",403,headers);
       const rawTarget = requestUrl.searchParams.get("url");
       const size = requestUrl.searchParams.get("size") || "card";
       if (!rawTarget || rawTarget.length > 4096 || !["card", "retina"].includes(size)) {
