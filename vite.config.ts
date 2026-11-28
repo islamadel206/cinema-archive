@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { resolve } from 'node:path';
 
 export default defineConfig({
   base: '/cinema-archive/',
@@ -13,6 +14,9 @@ export default defineConfig({
     cssCodeSplit: true,
     reportCompressedSize: true,
     rollupOptions: {
+      input: {
+        index: resolve(process.cwd(), 'vite-entry.html')
+      },
       output: {
         manualChunks(id) {
           if (id.includes('/node_modules/svelte/')) return 'svelte-runtime';
