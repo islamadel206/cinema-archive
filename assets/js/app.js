@@ -1163,7 +1163,7 @@ function fetchPoster(r){
 // Discover posters for the full active result list, not only cards near the viewport.
 const MAXPAR=2,POSTER_START_GAP=220,queue=new Map();let running=0,nextPosterStartAt=0;
 let posterWarmGeneration=0,posterDiscoverySeq=0;
-const posterDiscoveryActive=new Map();
+const posterDiscoveryActive=new Map(),posterDiscoveryDone=new Set();
 function dist(el){const t=el.getBoundingClientRect().top;return t<0?Math.abs(t)*1.35:Math.max(0,t-innerHeight*.65)}
 async function fetchPosterGradually(record){
   const now=Date.now(),wait=Math.max(0,nextPosterStartAt-now);
@@ -1212,11 +1212,13 @@ function pump(){
     running++;posterDiscoveryActive.set(bestKey,best);
     fetchPosterGradually(best.record).then(res=>{
       if(best.generation!==posterWarmGeneration)return;
+      posterDiscoveryDone.add(bestKey);
       const el=best.el?.isConnected?best.el:findPosterCard(bestKey);
       if(el)apply(el,res);
       else if(res?.u)queuePosterAsset(res.u,best.generation,best.order);
     }).catch(()=>{
       if(best.generation!==posterWarmGeneration)return;
+      posterDiscoveryDone.add(bestKey);
       const el=best.el?.isConnected?best.el:findPosterCard(bestKey);
       if(el)apply(el,null);
     }).finally(()=>{
@@ -1226,7 +1228,7 @@ function pump(){
   }
 }
 function startPosterCatalogWarmup(list){
-  posterDiscoverySeq=0;
+  posterDiscoverySeq=0;posterDiscoveryDone.clear();
   list.forEach((record,index)=>enqueuePosterDiscovery(record,null,index<16?0:2,index));
   pump();
 }
@@ -1437,7 +1439,7 @@ const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
   for(const e of es){
     const el=e.target,k=el.dataset.k;
     if(e.isIntersecting){
-      if(el.dataset.d==='1')schedulePosterImage(el);
+      if(el.dataset.d==='1'&&posterDiscoveryDone.has(k))schedulePosterImage(el);
       const record=BYKEY.get(k);
       if(record)scheduleIMDbMetadata(record,true);
       if(el.dataset.d!=='1'&&!el.dataset.q){el.dataset.q='1';if(record)enqueuePosterDiscovery(record,el,1)}
@@ -2088,6 +2090,7 @@ function mount(grid,list,from,batchSize=limit){
 function resetPosters(){
   if(io)io.disconnect();
   posterWarmGeneration++;
+  posterDiscoveryDone.clear();
   queue.clear();
   posterAssetQueue.clear();posterAssetQueued.clear();
   if(posterAssetTimer){clearTimeout(posterAssetTimer);posterAssetTimer=0}
@@ -2317,7 +2320,7 @@ function render(){
   }else{
     view.querySelectorAll('.card').forEach(c=>{
       const record=BYKEY.get(c.dataset.k);if(record)scheduleIMDbMetadata(record);
-      if(!c.dataset.d)enqueuePosterDiscovery(record,c,1);else schedulePosterImage(c);
+      if(!c.dataset.d)enqueuePosterDiscovery(record,c,1);else if(posterDiscoveryDone.has(c.dataset.k))schedulePosterImage(c);
     });pump();
   }
   syncRailControls(view);
