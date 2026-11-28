@@ -378,7 +378,9 @@ const validTmdb=u=>{try{const x=new URL(u);return safeImageUrl(u)&&x.hostname===
 let POSTER_MANIFEST=Object.create(null);
 const posterManifestReady=(()=>{
   const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),8000);
+  // Do not block visible poster discovery for several seconds on a slow manifest request.
+  // The preload still feeds the same request; the live resolver is only a short fallback.
+  const timer=setTimeout(()=>controller.abort(),2000);
   // Match index.html's preload URL and credentials so the browser can reuse
   // the same transfer instead of downloading the manifest a second time.
   return fetch(new URL('assets/data/posters.json?v=2',document.baseURI),{
