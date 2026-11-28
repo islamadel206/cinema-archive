@@ -16,6 +16,9 @@ export function safeImageUrl(value: unknown): value is string {
        url.hostname === 'image.tmdb.org' ||
        url.hostname === 'm.media-amazon.com' ||
        url.hostname === 'images-na.ssl-images-amazon.com' ||
+       url.hostname === 'static.tvmaze.com' ||
+       url.hostname === 'upload.wikimedia.org' ||
+       url.hostname === 'd32qys9a6wm9no.cloudfront.net' ||
        url.hostname.endsWith('.mzstatic.com') ||
        url.hostname.endsWith('.contentstack.io') ||
        url.hostname.endsWith('.workers.dev'));
