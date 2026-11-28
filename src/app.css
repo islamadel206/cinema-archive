@@ -211,6 +211,12 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .year-direction { min-width: 72px; min-height: 34px; flex: 0 0 auto; border: 1px solid #303642; border-radius: 8px; background: #151922; color: #c3a474; font-size: 10px; font-weight: 700; }
 
 .archive-shell { width: min(var(--content), 100%); margin: 0 auto; padding: 23px var(--gutter) 54px; }
+.archive-shell::after {
+  content: "";
+  display: block;
+  height: var(--year-scroll-spacer, 0px);
+  pointer-events: none;
+}
 .filter-panel {
   margin-bottom: 24px;
   padding: 15px 17px 13px;
