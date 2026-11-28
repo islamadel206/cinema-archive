@@ -63,7 +63,7 @@ assert.ok(renderFlickerPath.includes("posterReusePool=null"));
 const yearSwitchPath=section(app, "function selectYear(y){", "function render(skipSectionViewCache=false){");
 assert.match(yearSwitchPath, /getComputedStyle\(document\.documentElement\)\.getPropertyValue\('--bar-h'\)/);
 assert.match(yearSwitchPath, /view\.style\.minHeight=view\.offsetHeight\+'px'/);
-assert.match(yearSwitchPath, /year=y;render\(\)/);
+assert.match(yearSwitchPath, /year=y;render\(true\)/);
 assert.match(yearSwitchPath, /view\.scrollIntoView\(\{behavior:reduce\?'auto':'smooth',block:'start'\}\)/);
 assert.match(yearSwitchPath, /year=y;render\(true\)/);
 assert.match(yearSwitchPath, /addEventListener\('scrollend',fin\)/);
