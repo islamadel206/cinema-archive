@@ -2296,12 +2296,14 @@ view.addEventListener('error',async e=>{
     const next=fallbacks[n];
     if(next&&!failedPosterSet(k).has(next)){
       remember(k,{u:next,f:next,id:null,src:'Verified poster fallback'});
+      img.dataset.posterSourceUrl=next;
       img.classList.remove('on');schedulePosterImage(el,next);return;
     }
   }
 
   const c=cached(k);
   if(n===0&&c?.f&&c.f!==failedUrl&&!failedPosterSet(k).has(c.f)){
+    img.dataset.posterSourceUrl=c.f;
     schedulePosterImage(el,c.f);return;
   }
   if(n<=2){
@@ -2309,7 +2311,8 @@ view.addEventListener('error',async e=>{
     try{alt=await altPoster(r,failedPosterSet(k))}catch(x){}
     if(!img.isConnected)return;
     if(alt?.u&&!failedPosterSet(k).has(alt.u)){
-      remember(k,alt);img.classList.remove('on');schedulePosterImage(el,alt.u);return;
+      remember(k,alt);img.dataset.posterSourceUrl=alt.u;
+      img.classList.remove('on');schedulePosterImage(el,alt.u);return;
     }
   }
   img.classList.remove('on');img.removeAttribute('src');el.dataset.miss='1';remember(k,null);retryLater(el);
