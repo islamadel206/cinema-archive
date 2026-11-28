@@ -1,13 +1,14 @@
 import type { SynopsisEntry } from './types';
 
 const base = import.meta.env.BASE_URL;
+const version = encodeURIComponent(import.meta.env.VITE_BUILD_VERSION || 'dev');
 const inMemory = new Map<number, Promise<Record<string, SynopsisEntry>>>();
 let indexJob: Promise<Record<string, string>> | null = null;
 
 function loadSynopsisIndex(): Promise<Record<string, string>> {
   if (!indexJob) {
     indexJob = (async () => {
-      const response = await fetch(`${base}data/synopsis-index.json`, { cache: 'default' });
+      const response = await fetch(`${base}data/synopsis-index.json?v=${version}`, { cache: 'default' });
       if (!response.ok) throw new Error('تعذر تحميل فهرس القصص');
       const index = await response.json() as { files?: Record<string, string> };
       return index.files || {};
@@ -26,7 +27,7 @@ export async function loadSynopsisYear(year: number): Promise<Record<string, Syn
     const files = await loadSynopsisIndex();
     const file = files[String(year)];
     if (!file) return {};
-    const response = await fetch(`${base}data/${file}`, { cache: 'default' });
+    const response = await fetch(`${base}data/${file}?v=${version}`, { cache: 'default' });
     if (!response.ok) throw new Error('القصة غير متاحة حاليًا');
     const payload = await response.json() as { records?: Record<string, SynopsisEntry> };
     return payload.records || {};
