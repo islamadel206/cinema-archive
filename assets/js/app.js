@@ -271,7 +271,7 @@ function first(ps){return new Promise(res=>{let n=ps.length;if(!n)return res(nul
   ps.forEach(p=>Promise.resolve(p).then(v=>{if(v)res(v);else if(--n===0)res(null)},()=>{if(--n===0)res(null)}))})}
 async function jget(url,ms=4000){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
-  try{const r=await fetch(url,{credentials:'omit',cache:'default',signal:c.signal,headers:{Accept:'application/json'}});
+  try{const r=await fetch(url,{credentials:'omit',cache:'force-cache',signal:c.signal,headers:{Accept:'application/json'}});
     return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}
 }
 const tmdb=(u,w)=>String(u).replace(/\/t\/p\/(?:w\d+|original)\//,'/t/p/'+w+'/');
@@ -1010,7 +1010,7 @@ async function wikiPoster(r){
 async function altPoster(r){return first([itunesPoster(r),wikiPoster(r)])}
 
 const jobs=new Map(),POSTER_OWNER=new Map();
-function probePoster(url,timeout=3500){
+function probePoster(url,timeout=15000){
   return new Promise(resolve=>{
     if(!safeImageUrl(url)||typeof Image==='undefined')return resolve(false);
     const img=new Image();let done=false;
@@ -1080,6 +1080,19 @@ function pump(){
     fetchPoster(r).then(res=>apply(el,res)).catch(()=>apply(el,null)).finally(()=>{running--;pump()});
   }
 }
+// A slow connection or a busy service can fail once: try each missing poster again, twice.
+const RETRY_DELAYS=[10000,45000],posterRetries=new Map();
+function retryLater(el){
+  const k=el.dataset.k,n=posterRetries.get(k)||0;
+  if(n>=RETRY_DELAYS.length)return;
+  posterRetries.set(k,n+1);
+  setTimeout(()=>{
+    if(!el.isConnected||!el.dataset.miss)return;
+    mem.delete(k);try{localStorage.removeItem(LS+k)}catch(e){}
+    delete el.dataset.miss;delete el.dataset.d;delete el.dataset.q;delete el.dataset.err;
+    if(io){io.unobserve(el);io.observe(el)}else{queue.set(k,el);pump()}
+  },RETRY_DELAYS[n]);
+}
 function apply(el,res){
   if(!el.isConnected)return;
   el.dataset.d='1';
@@ -1108,7 +1121,7 @@ function apply(el,res){
         voteNode.textContent=(count?fmtVotes(count):'—')+' صوت';
       }
     }
-  }else{el.dataset.miss='1';delete el.dataset.q}
+  }else{el.dataset.miss='1';delete el.dataset.q;retryLater(el)}
 }
 const posterRootMargin=matchMedia('(max-width:680px)').matches?'600px 0px':'950px 0px';
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
@@ -1718,7 +1731,7 @@ view.addEventListener('error',async e=>{
       const u=fallbacks[n];remember(k,{u,f:u,id:null,src:'Verified poster fallback'});
       img.classList.remove('on');img.src=u;return;
     }
-    img.classList.remove('on');img.removeAttribute('src');el.dataset.miss='1';remember(k,null);return;
+    img.classList.remove('on');img.removeAttribute('src');el.dataset.miss='1';remember(k,null);retryLater(el);return;
   }
   const c=cached(k);
   if(n===0&&c&&c.f&&c.f!==img.getAttribute('src')){img.src=c.f;return}
@@ -1727,7 +1740,7 @@ view.addEventListener('error',async e=>{
     if(!img.isConnected)return;
     if(alt&&alt.u&&alt.u!==img.getAttribute('src')){remember(k,alt);img.src=alt.u;return}
   }
-  img.classList.remove('on');img.removeAttribute('src');el.dataset.miss='1';remember(k,null);
+  img.classList.remove('on');img.removeAttribute('src');el.dataset.miss='1';remember(k,null);retryLater(el);
 },true);
 
 function mount(grid,list,from,batchSize=limit){
