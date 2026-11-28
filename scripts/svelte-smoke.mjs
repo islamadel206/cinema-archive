@@ -208,7 +208,14 @@ try {
           maxScroll: document.documentElement.scrollHeight - window.innerHeight,
           documentHeight: document.documentElement.scrollHeight,
           resultText: document.querySelector('.results-heading h1')?.textContent,
-          cardCount: document.querySelectorAll('.poster-card').length
+          cardCount: document.querySelectorAll('.poster-card').length,
+          spacerVariable: document.getElementById('archive-view')?.style.getPropertyValue('--year-scroll-spacer'),
+          pseudoSpacerHeight: document.getElementById('archive-view')
+            ? getComputedStyle(document.getElementById('archive-view'), '::after').height : null,
+          inlineMinHeight: document.getElementById('archive-view')?.style.minHeight,
+          inlinePaddingBottom: document.getElementById('archive-view')?.style.paddingBottom,
+          computedPaddingBottom: document.getElementById('archive-view')
+            ? getComputedStyle(document.getElementById('archive-view')).paddingBottom : null
         };
       });
       console.log('Year navigation diagnostics: ' + JSON.stringify(diagnostics));
