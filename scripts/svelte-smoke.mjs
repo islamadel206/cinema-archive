@@ -99,7 +99,7 @@ try {
     }
     return route.abort();
   });
-  await page.goto(origin + '?debug=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.goto(origin + '?debug=1&testExport=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('.results-heading h1').waitFor({ state: 'visible', timeout: 20000 });
   await page.waitForTimeout(600);
   const startupDiagnostics = await page.evaluate(() => ({
