@@ -128,8 +128,9 @@ function globalSearchSource(){
 }
 const yearIndexByMedia=new Map();
 const yearsOf=m=>{
-  if(!yearIndexByMedia.has(m))yearIndexByMedia.set(m,[...new Set(sourceForMedia(m).map(x=>x.year))].sort((a,b)=>a-b));
-  return yearIndexByMedia.get(m).slice();
+  const key=m==='popularity'?m+':'+popularityMedia+':'+popularityCategory:m;
+  if(!yearIndexByMedia.has(key))yearIndexByMedia.set(key,[...new Set(sourceForMedia(m).map(x=>x.year))].sort((a,b)=>a-b));
+  return yearIndexByMedia.get(key).slice();
 };
 
 /* ================= helpers ================= */
@@ -156,7 +157,6 @@ function synopsisMetaMarkup(r){
 }
 function refreshRecordMetaUI(r){
   if(!r)return;
-  invalidateDerivedResults();
   const key=KEY(r),rating=Number(r.imdb_rating),ratingKnown=Number.isFinite(rating)&&rating>0&&rating<=10;
   const ratingClass=ratingKnown?(rating>=8?'g':rating>=6.5?'m':'l'):'na';
   const voteCount=votes(r.imdb_votes),voteText=voteCount>0?fmtVotes(voteCount):'—';
@@ -472,10 +472,12 @@ function cinemetaLookup(r){
     const toMeta=m=>{
       if(!m)return null;
       const poster=safeImageUrl(m.poster)?m.poster:'';
+      const previousRating=r.imdb_rating,previousVotes=r.imdb_votes;
       const rating=Number(m.imdbRating);
       if((r.imdb_rating===null||r.imdb_rating===undefined||r.imdb_rating==='')&&Number.isFinite(rating)&&rating>0&&rating<=10)r.imdb_rating=rating;
       const voteText=String(m.imdbVotes??'').trim();
       if((!r.imdb_votes||r.imdb_votes==='—')&&voteText&&voteText!=='N/A'&&votes(voteText)>0)r.imdb_votes=voteText;
+      if(previousRating!==r.imdb_rating||previousVotes!==r.imdb_votes)invalidateDerivedResults();
       refreshRecordMetaUI(r);
       return{id:String(m.id||''),poster,rating:Number.isFinite(rating)&&rating>0&&rating<=10?rating:null,meta:m};
     };
@@ -789,7 +791,7 @@ function restoreIMDbMetadata(r){
     if(saved.data_checked_on)r.data_checked_on=saved.data_checked_on;
     const attemptedAt=Number(saved.attemptedAt)||0;
     if(attemptedAt>0&&Date.now()-attemptedAt<META_RETRY_TTL)META_ATTEMPTS.set(key,attemptedAt);
-    if(changed)refreshRecordMetaUI(r);
+    if(changed){invalidateDerivedResults();refreshRecordMetaUI(r);}
     return changed;
   }catch(e){return false}
 }
@@ -806,6 +808,7 @@ function applyAgregarrRating(r,row){
     cacheIMDbMetadata(r,Date.now());
   }
   if(changed){
+    invalidateDerivedResults();
     refreshRecordMetaUI(r);
     if(metadataAffectsView(r))scheduleMetadataResort();
   }
@@ -933,6 +936,7 @@ async function hydrateIMDbMetadata(r){
     // Cache successful values and failed attempts alike, but retry misses after 30 minutes.
     cacheIMDbMetadata(r,checkedAt);
     if(changed||rating!==null||voteText){
+      if(changed)invalidateDerivedResults();
       refreshRecordMetaUI(r);
       if(metadataAffectsView(r))scheduleMetadataResort();
     }
@@ -1039,10 +1043,12 @@ function getSynopsisDetails(r,forceRefresh=false){
       r.kind==='series'?tvmazeShow(r).catch(()=>null):Promise.resolve(null)
     ]);
     const m=cmResult?.meta||{};
+    const previousRating=r.imdb_rating,previousVotes=r.imdb_votes;
     const discoveredRating=Number(m.imdbRating);
     if((r.imdb_rating===null||r.imdb_rating===undefined||r.imdb_rating==='')&&Number.isFinite(discoveredRating)&&discoveredRating>0&&discoveredRating<=10)r.imdb_rating=discoveredRating;
     const discoveredVotes=String(m.imdbVotes??'').trim();
     if((!r.imdb_votes||r.imdb_votes==='—')&&discoveredVotes&&discoveredVotes!=='N/A'&&votes(discoveredVotes)>0)r.imdb_votes=discoveredVotes;
+    if(previousRating!==r.imdb_rating||previousVotes!==r.imdb_votes)invalidateDerivedResults();
     refreshRecordMetaUI(r);
     let seasons=null,cast=[],crew=[];
     if(show){[seasons,cast,crew]=await Promise.all([tvmazeSeasons(show),tvmazeCast(show),tvmazeCrew(show)]);}
