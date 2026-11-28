@@ -1,192 +1,27 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' file:; img-src 'self' file: https: data: blob:; connect-src https:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#090a0e">
-<meta name="description" content="أرشيف سينمائي للأفلام والمسلسلات من 2013 إلى 2026، مع البحث والفرز والتصفية ومؤشرات الشعبية العالمية.">
-<link rel="preconnect" href="https://v3-cinemeta.strem.io" crossorigin>
-<link rel="preconnect" href="https://images.metahub.space">
-<link rel="preconnect" href="https://cinema-archive.islamnew2040.workers.dev" crossorigin>
-<link rel="preconnect" href="https://v3.sg.media-imdb.com" crossorigin>
-<link rel="preconnect" href="https://m.media-amazon.com">
-<link rel="dns-prefetch" href="https://image.tmdb.org">
-<link rel="dns-prefetch" href="https://api.tvmaze.com">
-<link rel="dns-prefetch" href="https://static.tvmaze.com">
-<link rel="dns-prefetch" href="https://datasets-server.huggingface.co">
-<link rel="dns-prefetch" href="https://translate.googleapis.com">
-<link rel="dns-prefetch" href="https://www.imdb.com">
-<title>CINÉMA — Black, Red & Gold Archive 2013–2026</title>
-<link rel="stylesheet" href="assets/css/styles.css?v=72">
-<link rel="preload" as="fetch" href="assets/data/posters.json?v=2" crossorigin="anonymous">
-<link rel="preload" as="fetch" href="assets/data/synopsis-catalog.json" crossorigin="anonymous">
-
-<script src="assets/js/config.js?v=69"></script>
-</head>
-<body data-v="39-popularity">
-<a class="skip" href="#main">انتقل مباشرة إلى المكتبة</a>
-<header class="hero">
-  <div class="wrap compact-masthead">
-    <a class="brand" id="home" href="./" aria-label="CINÉMA — الصفحة الرئيسية">
-      <span class="logo" aria-hidden="true">
-        <svg viewBox="0 0 48 48" focusable="false" aria-hidden="true">
-          <rect class="logo-shell" x="2.5" y="2.5" width="43" height="43" rx="11" />
-          <rect class="logo-frame" x="9" y="8.5" width="30" height="31" rx="3.5" />
-          <path class="logo-holes" d="M12 12h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4zm20-20h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4z" />
-          <path class="logo-play" d="M20 16.5 32 24 20 31.5z" />
-          <path class="logo-glint" d="M7.5 7.5 11 5.5" />
-        </svg>
-      </span>
-      <span><strong class="brand-name">CINÉMA</strong><small>THE CINEMA ARCHIVE</small></span>
-    </a>
-    <div class="compact-title">
-      <h1>مكتبة الأفلام <em>والمسلسلات</em></h1>
-      <span>2013 <i>—</i> 2026</span>
-    </div>
-  </div>
-</header>
-
-<nav class="bar" aria-label="البحث والتنقل في الأرشيف">
-  <div class="wrap">
-    <div class="bar-row">
-      <div class="seg" role="group" aria-label="اختيار المحتوى">
-        <button id="mS" class="on" type="button" aria-pressed="true">المسلسلات <i id="cS">—</i></button>
-        <button id="mM" type="button" aria-pressed="false">الأفلام <i id="cM">—</i></button>
-        <button id="mN" class="netflix-tab" type="button" aria-pressed="false"><b aria-hidden="true">N</b> Netflix</button>
-        <div class="netflix-mode netflix-inline" id="netflixMode" role="group" aria-label="اختيار أفلام أو مسلسلات Netflix" hidden>
-          <button id="nfSeries" class="on netflix-inline-btn" type="button" aria-pressed="true" aria-label="مسلسلات Netflix" title="مسلسلات Netflix">مسلسلات <i id="nfSeriesCount">0</i></button>
-          <button id="nfMovies" class="netflix-inline-btn" type="button" aria-pressed="false" aria-label="أفلام Netflix" title="أفلام Netflix">أفلام <i id="nfMoviesCount">0</i></button>
-        </div>
-        <button id="mP" class="popularity-tab" type="button" aria-pressed="false"><span aria-hidden="true">◉</span><span class="pop-tab-ar">الشعبية</span><small>POPULAR</small></button>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#090a0e" />
+    <meta name="description" content="CINÉMA ARCHIVE — أرشيف سينمائي للأفلام والمسلسلات، مع بحث شامل وتصنيفات وبيانات IMDb وقصص عربية دون حرق." />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; connect-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="preconnect" href="https://cinema-archive.islamnew2040.workers.dev" crossorigin />
+    <link rel="preconnect" href="https://images.metahub.space" />
+    <link rel="preconnect" href="https://v3-cinemeta.strem.io" crossorigin />
+    <link rel="preconnect" href="https://m.media-amazon.com" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>CINÉMA ARCHIVE — مكتبة الأفلام والمسلسلات</title>
+  </head>
+  <body>
+    <div id="app">
+      <div class="boot-screen" role="status" aria-live="polite">
+        <div class="boot-mark">C</div>
+        <p>CINÉMA ARCHIVE</p>
+        <span>جاري تجهيز المكتبة…</span>
       </div>
-      <label class="search">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <span class="vh">ابحث في المكتبة</span><input id="q" name="q" type="search" enterkeyhint="search" aria-label="ابحث في المكتبة" placeholder="اكتب اسم فيلم أو مسلسل…" autocomplete="off" spellcheck="false">
-      </label>
-      <button class="favorites-tab" id="favoritesToggle" type="button" aria-pressed="false">♡ قائمتي <i id="favCount">0</i></button>
     </div>
-    <div class="netflix-mode popularity-mode" id="popularityMode" role="group" aria-label="نوع محتوى الشعبية العالمية" hidden><span class="netflix-mode-label"><b>◉</b> POPULARITY</span><button id="pmMovies" class="on" type="button" aria-pressed="true">أفلام شعبية</button><button id="pmSeries" type="button" aria-pressed="false">مسلسلات شعبية</button></div>
-    <div class="year-nav">
-      <div class="year-nav-label"><b>◷</b><span>انتقل إلى سنة</span></div>
-      <nav class="rail" id="rail" aria-label="سنوات الإصدار" tabindex="-1"></nav>
-    </div>
-  </div>
-</nav>
-
-<main class="wrap app-layout" id="main" tabindex="-1">
-  <aside class="filter-sidebar" aria-label="خيارات التصفية والترتيب">
-    <details class="filter-drawer" open>
-      <summary>تخصيص نتائج المكتبة</summary>
-      <div class="filter-content">
-        <div class="filter-heading"><h2>تصفية واكتشاف</h2><span>FILTER & SORT</span></div>
-        <section class="filter-section genre-block">
-          <div class="filter-title" title="يمكن اختيار أكثر من نوع"><span class="ft-main">التصنيفات</span></div>
-          <div class="chips collapsed" id="chips"></div>
-          <button class="chips-more" id="chipsMore" type="button" aria-expanded="false" aria-controls="chips">عرض المزيد ▾</button>
-          <button class="clear" id="clear" type="button">مسح التصنيفات ×</button>
-        </section>
-        <section class="filter-section">
-          <div class="tgroup" role="group" aria-label="ترتيب النتائج">
-            <span class="filter-title">ترتيب الأعمال <small>اختر معيار الترتيب</small></span>
-            <div class="tbtns">
-              <button class="sbtn on" data-s="votes" type="button" aria-pressed="true">الأصوات</button>
-              <button class="sbtn" data-s="rating" type="button" aria-pressed="false">التقييم</button>
-              <button class="sbtn" data-s="date" type="button" aria-pressed="false">الأحدث</button>
-            </div>
-            <button class="dir" id="dir" type="button">↓ تنازلي</button>
-          </div>
-        </section>
-        <section class="filter-section filter-split">
-          <div class="tgroup" role="group" aria-label="طريقة عرض النتائج">
-            <span class="filter-title">شكل العرض</span>
-            <div class="tbtns">
-              <button class="view-btn on" data-view="grid" type="button" aria-pressed="true">بطاقات</button>
-              <button class="view-btn" data-view="shelves" type="button" aria-pressed="false">رفوف</button>
-            </div>
-          </div>
-          <div class="tgroup" role="group" aria-label="الحد الأدنى للتقييم">
-            <span class="filter-title">IMDb</span>
-            <div class="tbtns">
-              <button class="rbtn on" data-r="0" type="button" aria-pressed="true">الكل</button>
-              <button class="rbtn" data-r="6" type="button" aria-pressed="false">6+</button>
-              <button class="rbtn" data-r="7" type="button" aria-pressed="false">7+</button>
-              <button class="rbtn" data-r="8" type="button" aria-pressed="false">8+</button>
-              <button class="rbtn" data-r="9" type="button" aria-pressed="false">9+</button>
-            </div>
-          </div>
-        </section>
-        <div class="filter-actions">
-          <button class="zipbtn" id="nfOnly" type="button" aria-pressed="false" hidden>المتاح على Netflix فقط</button>
-          <button class="zipbtn" id="hideWatched" type="button" aria-pressed="false">إخفاء ما شاهدته <i id="watchedCount">0</i></button>
-          <button class="zipbtn" id="onlyWatched" type="button" aria-pressed="false">المشاهَد فقط <i id="watchedCount2">0</i></button>
-          <button class="zipbtn" id="clearWatched" type="button" hidden>✕ إلغاء مشاهدات المسلسلات</button>
-          <button class="zipbtn" id="reload" type="button">↻ إعادة الصور</button>
-          <button class="zipbtn" id="zipBtn" type="button">↓ تنزيل ZIP</button>
-        </div>
-        <div class="filter-footnote"><b>معلومة:</b> عند اختيار أكثر من تصنيف، ستظهر الأعمال التي تجمع بين جميع الأنواع المحددة.</div>
-      </div>
-    </details>
-  </aside>
-
-  <section class="results-column" aria-label="نتائج الأرشيف">
-    <div aria-live="polite" class="vh" id="count" role="status">جارٍ تجهيز النتائج…</div>
-    <section class="zip" id="zip"><b id="zT">تجهيز الأرشيف</b> <span id="zC"></span><div class="tr"><div class="fl" id="zF"></div></div><div class="nt" id="zN"></div><div id="zR"></div></section>
-    <div class="active-filters" id="activeFilters" role="group" aria-label="الفلاتر المفعّلة" hidden></div>
-    <div id="view"></div>
-    <p class="archive-data-note"><b>ملاحظة البيانات:</b> تقييمات وأصوات IMDb لقطة ثابتة وليست تحديثًا لحظيًا؛ تمت مراجعة سجلات 2026 في 12/11/2026. قوائم المسلسلات السنوية تطبق حدًا أدنى قدره 85 ألف صوت، أما دليل Netflix فهو فهرس أوسع ولا يخضع لهذا الحد. سنة العمل تعني تاريخ العرض الأول، وليس سنة الموسم الأحدث. تُستكمل معرّفات IMDb والبوسترات تدريجيًا بعد مطابقة العنوان والنوع والسنة؛ والبيانات غير المؤكدة لا تُستبدل بتخمين.</p>
-    <div class="pager" id="pager">
-      <button id="pPrev" type="button"><small id="pPrevS">→ السنة الأحدث</small><span id="pPrevL">—</span></button>
-      <button id="pNext" type="button"><small id="pNextS">السنة الأقدم ←</small><span id="pNextL">—</span></button>
-    </div>
-  </section>
-</main>
-<button id="top" type="button" aria-label="العودة إلى أعلى الصفحة">↑</button>
-<dialog class="synopsis-dialog" id="synopsisDialog" aria-labelledby="synopsisTitle" aria-describedby="synopsisText">
-  <div class="synopsis-modal">
-    <div class="synopsis-accent"></div>
-    <header class="synopsis-header">
-      <div class="synopsis-kicker">تفاصيل العمل</div>
-      <button class="synopsis-close" id="synopsisClose" type="button" aria-label="إغلاق القصة">×</button>
-    </header>
-    <div class="synopsis-overview">
-      <section class="synopsis-heading">
-        <div class="synopsis-heading-top">
-          <h2 id="synopsisTitle" dir="auto">عنوان العمل</h2>
-          <a class="synopsis-watch" id="synopsisWatch" href="#" target="_blank" rel="noopener noreferrer" aria-label="فتح صفحة IMDb في تبويب جديد">صفحة IMDb ↗</a>
-        </div>
-        <div class="synopsis-meta" id="synopsisMeta"></div>
-        <div class="synopsis-genres" id="synopsisGenres"></div>
-      </section>
-      <a class="synopsis-poster-wrap" id="synopsisPosterWrap" href="#" target="_blank" rel="noopener noreferrer" aria-label="فتح صفحة العمل في الموقع في تبويب جديد">
-        <img class="synopsis-poster" id="synopsisPoster" alt="" width="342" height="513">
-        <div class="synopsis-poster-fallback" id="synopsisPosterFallback" hidden>
-          <b id="synopsisPosterInitial">▶</b><strong id="synopsisPosterFallbackTitle"></strong><small>CINÉMA ARCHIVE</small>
-        </div>
-      </a>
-    </div>
-    <section class="synopsis-story" aria-labelledby="synopsisStoryTitle">
-      <div class="synopsis-story-head">
-        <span class="synopsis-story-mark" aria-hidden="true">▤</span>
-        <h3 id="synopsisStoryTitle">قصة العمل</h3>
-        <span class="synopsis-story-sub">دون حرق</span>
-      </div>
-      <div class="synopsis-text" id="synopsisText" aria-live="polite">اضغط على زر «القصة» لعرض تفاصيل العمل.</div>
-    </section>
-    <section class="synopsis-extra" id="synopsisExtra" aria-label="بيانات إضافية عن العمل" hidden></section>
-    <section class="synopsis-similar" id="synopsisSimilar" aria-labelledby="simTitle" hidden>
-      <h3 id="simTitle">أعمال مشابهة</h3>
-      <div class="sim-list" id="simList"></div>
-    </section>
-    <footer class="synopsis-footer">
-      <a class="synopsis-source" id="synopsisSource" href="#" target="_blank" rel="noopener noreferrer" hidden>مصدر القصة ↗</a>
-      <a class="synopsis-source" id="synopsisCommunitySource" href="#" target="_blank" rel="noopener noreferrer" hidden>نقاش الجمهور ↗</a>
-    </footer>
-  </div>
-</dialog>
-<script src="assets/js/data.js?v=67"></script>
-<script src="assets/js/app.js?v=114"></script>
-
-</body>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>

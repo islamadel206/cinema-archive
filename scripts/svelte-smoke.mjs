@@ -1,0 +1,367 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import { extname, resolve, sep } from 'node:path';
+import { chromium } from 'playwright';
+import { unzipSync } from 'fflate';
+
+const root = resolve('dist');
+const prefix = '/cinema-archive/';
+const contentTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.woff2': 'font/woff2'
+};
+
+const server = createServer(async (request, response) => {
+  try {
+    const url = new URL(request.url || '/', 'http://127.0.0.1');
+    if (!url.pathname.startsWith(prefix)) {
+      response.writeHead(404).end('Not found');
+      return;
+    }
+    let relative = decodeURIComponent(url.pathname.slice(prefix.length));
+    if (!relative || relative.endsWith('/')) relative += 'index.html';
+    const file = resolve(root, relative);
+    if (file !== root && !file.startsWith(root + sep)) {
+      response.writeHead(403).end('Forbidden');
+      return;
+    }
+    const info = await stat(file);
+    if (!info.isFile()) {
+      response.writeHead(404).end('Not found');
+      return;
+    }
+    const body = await readFile(file);
+    response.writeHead(200, {
+      'Content-Type': contentTypes[extname(file).toLowerCase()] || 'application/octet-stream',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    response.end(body);
+  } catch {
+    response.writeHead(404).end('Not found');
+  }
+});
+
+let browser;
+try {
+  await new Promise((resolveListen, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolveListen);
+  });
+  const address = server.address();
+  const origin = `http://127.0.0.1:${address.port}${prefix}`;
+  browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 980 },
+    serviceWorkers: 'block',
+    acceptDownloads: true,
+    reducedMotion: 'reduce'
+  });
+  const page = await context.newPage();
+  const pageErrors = [];
+  const failedRequests = [];
+  const clsSamples = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') console.log(`[browser console] ${message.text()}`);
+  });
+  page.on('requestfailed', request => {
+    if (request.url().startsWith('http://')) failedRequests.push(request.url());
+  });
+
+  await page.addInitScript(() => {
+    window.__cinemaMetrics = { cls: 0, firstResultAt: 0 };
+    // Simulate a poster URL saved by the previous production archive.
+    localStorage.setItem('cat-s1-p22:ca-archive-series-2013-peaky-blinders', JSON.stringify({
+      u: 'https://images.metahub.space/legacy-cache.jpg',
+      f: 'https://images.metahub.space/legacy-cache-retina.jpg',
+      t: Date.now()
+    }));
+    try {
+      const observer = new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) {
+          if (!entry.hadRecentInput) window.__cinemaMetrics.cls += entry.value;
+        }
+      });
+      observer.observe({ type: 'layout-shift', buffered: true });
+    } catch {}
+  });
+
+  // Force one catalog row to lack a manifest URL so the legacy localStorage
+  // poster entry must be adopted by the new catalog loader.
+  await page.route(url => new URL(url).pathname.endsWith('/data/catalog.json'), async route => {
+    const response = await route.fetch();
+    const payload = await response.json();
+    const legacyRecord = payload.records.find(record =>
+      record.uid === 'ca-archive-series-2013-peaky-blinders'
+    );
+    assert.ok(legacyRecord, 'The legacy poster compatibility fixture must exist in the catalog.');
+    legacyRecord.poster = null;
+    await route.fulfill({ response, body: JSON.stringify(payload) });
+  });
+
+  // The archive must remain fully testable even when all third-party services are unavailable.
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.resourceType() === 'fetch' && url.pathname === '/image' &&
+        url.hostname.endsWith('.workers.dev')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'image/jpeg',
+        headers: { 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=60' },
+        body: Buffer.alloc(2048, 0x5a)
+      });
+    }
+    if (request.resourceType() === 'image') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 3"><rect width="2" height="3" fill="#171a22"/></svg>'
+      });
+    }
+    return route.abort();
+  });
+  await page.goto(origin + '?debug=1&testExport=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.locator('.results-heading h1').waitFor({ state: 'visible', timeout: 20000 });
+  await page.waitForTimeout(600);
+  const startupDiagnostics = await page.evaluate(() => ({
+    cards: document.querySelectorAll('.poster-card').length,
+    body: document.body.innerText.slice(0, 1800),
+    heading: document.querySelector('.results-heading h1')?.textContent?.trim(),
+    yearPills: document.querySelectorAll('.year-pill:not(.all-years)').length,
+    busy: document.querySelector('#archive-view')?.getAttribute('aria-busy')
+  }));
+  console.log('Startup diagnostics: ' + JSON.stringify(startupDiagnostics));
+  await page.locator('.poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
+  await page.waitForFunction(() => document.querySelectorAll('.year-pill:not(.all-years)').length >= 8);
+  const initial = await page.evaluate(() => ({
+    cards: document.querySelectorAll('.poster-card').length,
+    title: document.querySelector('.results-heading h1')?.textContent?.trim(),
+    records: document.querySelector('.result-count b')?.textContent?.trim()
+  }));
+  assert.ok(initial.cards > 0, 'The first archive shelf should mount without third-party services.');
+  assert.equal(initial.title, 'أرشيف المسلسلات');
+  console.log(`Initial render passed: ${initial.cards} cards mounted, count ${initial.records}.`);
+
+  const years = page.locator('.year-pill:not(.all-years)');
+  const waitForHeading = async expected => {
+    try {
+      await page.waitForFunction(value => {
+        const heading = document.getElementById('results-heading');
+        const dock = document.getElementById('sticky-dock');
+        const selected = document.querySelector('.year-pill.active');
+        const offset = dock?.getBoundingClientRect().height || 0;
+        return !!heading && !!selected && selected.innerText.trim().startsWith(String(value)) &&
+          Math.abs(heading.getBoundingClientRect().top - offset - 12) < 40;
+      }, expected, { timeout: 7000 });
+    } catch (error) {
+      const diagnostics = await page.evaluate(() => {
+        const heading = document.getElementById('results-heading');
+        const dock = document.getElementById('sticky-dock');
+        const selected = document.querySelector('.year-pill.active');
+        return {
+          selected: selected?.innerText?.trim(),
+          heading: heading?.getBoundingClientRect().top,
+          dock: dock?.getBoundingClientRect().height,
+          scrollY: window.scrollY,
+          maxScroll: document.documentElement.scrollHeight - window.innerHeight,
+          documentHeight: document.documentElement.scrollHeight,
+          resultText: document.querySelector('.results-heading h1')?.textContent,
+          cardCount: document.querySelectorAll('.poster-card').length
+        };
+      });
+      console.log('Year navigation diagnostics: ' + JSON.stringify(diagnostics));
+      throw error;
+    }
+  };
+
+  // Deep-page navigation, then a second selection from mid-page.
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await years.first().click();
+  let selectedYear = Number((await page.locator('.year-pill.active').innerText()).trim().split(/\s/)[0]);
+  await waitForHeading(selectedYear);
+  assert.match(await page.locator('.results-heading h1').innerText(), new RegExp(String(selectedYear)));
+
+  await page.evaluate(() => window.scrollTo({
+    top: Math.max(0, (document.documentElement.scrollHeight - innerHeight) / 2),
+    behavior: 'instant'
+  }));
+  await years.nth(1).click();
+  await years.nth(2).click();
+  selectedYear = Number((await page.locator('.year-pill.active').innerText()).trim().split(/\s/)[0]);
+  await waitForHeading(selectedYear);
+  console.log('Year navigation passed from page bottom/middle and rapid repeated changes.');
+
+  // Section switches and sub-catalogs.
+  await page.getByRole('button', { name: 'الأفلام', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('.mode-tabs button.active')?.textContent?.trim() === 'الأفلام');
+  await page.getByRole('button', { name: 'N Netflix', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('.mode-tabs button.active')?.textContent?.includes('Netflix'));
+  await page.getByRole('button', { name: 'الشعبية العالمية' }).click();
+  await page.waitForFunction(() => document.querySelector('.mode-tabs button.active')?.textContent?.includes('الشعبية'));
+  await page.getByRole('button', { name: 'المسلسلات', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('.mode-tabs button.active')?.textContent?.trim() === 'المسلسلات');
+  await page.locator('.year-pill.all-years').click();
+
+  // Search is global even while another year / collection was selected.
+  const search = page.locator('.global-search input');
+  await search.fill('Peaky Blinders');
+  await page.waitForFunction(() => {
+    const cards = [...document.querySelectorAll('.poster-card h3')];
+    return cards.some(card => card.textContent?.toLowerCase().includes('peaky blinders'));
+  }, null, { timeout: 10000 });
+  const legacyPoster = page.locator('.poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"] .poster-link img').first();
+  await legacyPoster.waitFor({ state: 'attached', timeout: 5000 });
+  const legacyPosterSrc = decodeURIComponent(await legacyPoster.getAttribute('src') || '');
+  assert.ok(legacyPosterSrc.includes('legacy-cache.jpg'),
+    'The new catalog must reuse the old cat-s1-p22 poster URL instead of resolving it again.');
+  console.log('Legacy cached poster URL restored without re-discovery.');
+  assert.equal(await page.locator('.year-row').evaluate(element => getComputedStyle(element).display), 'none');
+  await search.fill('');
+  await page.locator('.year-pill.all-years').click();
+  await page.locator('.poster-card').first().waitFor({ state: 'attached' });
+  console.log('Section tabs, global search, and year-filter independence passed.');
+
+  // Favorites and watched use the exact legacy storage keys and values.
+  const firstCard = page.locator('.poster-card').first();
+  const recordId = await firstCard.getAttribute('data-record-id');
+  assert.ok(recordId, 'Every rendered poster needs a stable legacy-compatible record ID.');
+  await firstCard.locator('.favorite-action').click();
+  await firstCard.locator('.watched-action').click();
+  const saved = await page.evaluate(() => ({
+    favorites: JSON.parse(localStorage.getItem('cinema-archive-favorites-v1') || '[]'),
+    watched: JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]')
+  }));
+  assert.ok(saved.favorites.includes(recordId), 'Favorite was not persisted under the legacy key.');
+  assert.ok(saved.watched.includes(recordId), 'Watched mark was not persisted under the legacy key.');
+
+  await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+  const restored = page.locator(`.poster-card[data-record-id="${recordId}"]`).first();
+  await restored.waitFor({ state: 'attached', timeout: 15000 });
+  await page.waitForFunction(id => {
+    const card = document.querySelector(`.poster-card[data-record-id="${id}"]`);
+    return !!card?.querySelector('.favorite-action.active') &&
+      !!card?.querySelector('.watched-action.active');
+  }, recordId, { timeout: 7000 });
+  console.log('Favorites and watched status survived a reload using the previous storage IDs.');
+
+  // The favorites collection must span all years and return to the previous year when closed.
+  await years.first().click();
+  const previousYear = (await page.locator('.year-pill.active').innerText()).trim().split(/\\s/)[0];
+  await page.locator('.my-list-button').click();
+  await page.waitForFunction(() => document.querySelector('.year-pill.all-years')?.classList.contains('active'));
+  await page.waitForFunction(id =>
+    !!document.querySelector(`.poster-card[data-record-id="${id}"]`),
+    recordId,
+    { timeout: 7000 }
+  );
+  assert.ok(await restored.count(), 'Favorites must show saved works regardless of the previously selected year.');
+  await page.locator('.my-list-button').click();
+  await page.waitForFunction(value => {
+    const active = document.querySelector('.year-pill.active');
+    return !!active && active.innerText.trim().startsWith(value);
+  }, previousYear);
+  await page.locator('.year-pill.all-years').click();
+  console.log('Favorites spans all years and restores the previous year on exit.');
+
+  // Duplicate appearances share favorite and watched marks across the archive and Netflix.
+  await search.fill('Peaky Blinders');
+  const archivePeaky = page.locator('.poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"]').first();
+  await archivePeaky.waitFor({ state: 'attached', timeout: 8000 });
+  await archivePeaky.locator('.favorite-action').click();
+  await archivePeaky.locator('.watched-action').click();
+  let linkedMarks = await page.evaluate(() => ({
+    favorites: JSON.parse(localStorage.getItem('cinema-archive-favorites-v1') || '[]'),
+    watched: JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]')
+  }));
+  assert.ok(linkedMarks.favorites.includes('ca-netflix-series-2013-peaky-blinders'));
+  assert.ok(linkedMarks.watched.includes('ca-netflix-series-2013-peaky-blinders'));
+  await search.fill('');
+  await page.getByRole('button', { name: 'N Netflix', exact: true }).click();
+  const netflixPeaky = page.locator('.poster-card[data-record-id="ca-netflix-series-2013-peaky-blinders"]').first();
+  await netflixPeaky.waitFor({ state: 'attached', timeout: 10000 });
+  assert.ok(await netflixPeaky.locator('.favorite-action.active').count());
+  assert.ok(await netflixPeaky.locator('.watched-action.active').count());
+  await netflixPeaky.locator('.favorite-action').click();
+  linkedMarks = await page.evaluate(() => ({
+    favorites: JSON.parse(localStorage.getItem('cinema-archive-favorites-v1') || '[]')
+  }));
+  assert.ok(!linkedMarks.favorites.includes('ca-archive-series-2013-peaky-blinders'));
+  assert.ok(!linkedMarks.favorites.includes('ca-netflix-series-2013-peaky-blinders'));
+  console.log('Duplicate archive / Netflix cards share one favorite and watched identity.');
+
+  // Clearing watched marks from Netflix must remove the matching archive duplicate too.
+  const clearNetflixWatched = page.locator('.watch-filters button[aria-label="حذف علامات المشاهدة للقسم الحالي"]');
+  await clearNetflixWatched.waitFor({ state: 'visible', timeout: 5000 });
+  await clearNetflixWatched.click();
+  assert.equal((await clearNetflixWatched.innerText()).trim(), 'اضغط للتأكيد');
+  await clearNetflixWatched.click();
+  await page.waitForFunction(() => {
+    const watchedIds = JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]');
+    return !watchedIds.includes('ca-archive-series-2013-peaky-blinders') &&
+      !watchedIds.includes('ca-netflix-series-2013-peaky-blinders');
+  }, null, { timeout: 5000 });
+
+  await page.getByRole('button', { name: 'المسلسلات', exact: true }).click();
+  await page.locator('.year-pill.all-years').click();
+  await restored.waitFor({ state: 'attached', timeout: 7000 });
+
+  // Story dialog must open independently from poster delivery and close cleanly.
+  await restored.locator('.story-action').click();
+  await page.locator('dialog.synopsis-dialog[open]').waitFor({ state: 'visible', timeout: 7000 });
+  assert.ok(await page.locator('dialog.synopsis-dialog h2').innerText());
+  assert.ok(await page.locator('dialog.synopsis-dialog a[href*="imdb.com"]').count(),
+    'The story dialog should contain a direct IMDb or exact-title search link.');
+  const related = page.locator('dialog.synopsis-dialog .related-item-button').first();
+  if (await related.count()) {
+    const relatedTitle = (await related.locator('b').innerText()).trim();
+    await related.click();
+    await page.waitForFunction(title =>
+      document.querySelector('dialog.synopsis-dialog h2')?.textContent?.trim() === title,
+      relatedTitle,
+      { timeout: 7000 }
+    );
+    console.log('Related-work navigation opened the matching story dialog.');
+  }
+  await page.locator('dialog.synopsis-dialog .modal-close').click();
+  await page.locator('dialog.synopsis-dialog[open]').waitFor({ state: 'detached', timeout: 5000 });
+  console.log('Synopsis dialog, IMDb link, and close passed.');
+
+  console.log('Watched cleanup confirmation clears shared archive / Netflix duplicates.');
+
+  // ZIP export is generated in a worker-friendly streaming path and includes its audit manifests.
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('.archive-export-button').click();
+  const archiveDownload = await downloadPromise;
+  assert.equal(archiveDownload.suggestedFilename(), 'Cinema_Archive_Posters_2013_2026.zip');
+  const archivePath = await archiveDownload.path();
+  assert.ok(archivePath);
+  const zipContents = unzipSync(new Uint8Array(await readFile(archivePath)));
+  assert.ok(zipContents['MANIFEST.csv'], 'ZIP must include MANIFEST.csv');
+  assert.ok(zipContents['MANIFEST.json'], 'ZIP must include MANIFEST.json');
+  assert.ok(zipContents['MISSING.csv'], 'ZIP must include MISSING.csv');
+  assert.ok(Object.keys(zipContents).some(name => /^(Movies|Series)\//.test(name)),
+    'ZIP must include at least one poster file.');
+  await page.waitForFunction(() => document.querySelector('.archive-export-message')?.textContent?.includes('اكتمل الأرشيف'), null, { timeout: 10000 });
+  console.log('Poster ZIP export and all three manifest files passed.');
+
+  await page.waitForTimeout(800);
+  const cls = await page.evaluate(() => window.__cinemaMetrics.cls);
+  console.log(`Observed cumulative layout shift during smoke journey: ${cls.toFixed(3)}`);
+  assert.deepEqual(pageErrors, [], `Browser runtime errors: ${pageErrors.join(' | ')}`);
+
+  console.log('Svelte browser smoke tests passed.');
+} finally {
+  if (browser) await browser.close();
+  await new Promise(resolveClose => server.close(resolveClose));
+}

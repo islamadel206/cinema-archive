@@ -1,52 +1,68 @@
-name: Performance regression checks
+name: Svelte archive quality gates
 
 on:
   pull_request:
     paths:
-      - "assets/js/app.js"
-      - "service-worker.js"
       - "index.html"
-      - "scripts/performance-check.mjs"
-      - "scripts/summarize-lighthouse.mjs"
-      - ".github/workflows/lighthouse-audit.yml"
-      - ".github/workflows/performance-ci.yml"
+      - "src/**"
+      - "public/**"
+      - "assets/js/data.js"
+      - "assets/data/posters.json"
+      - "assets/data/synopsis-catalog.json"
+      - "scripts/build-catalog.mjs"
+      - "scripts/catalog-enrichment.mjs"
+      - "scripts/svelte-smoke.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "svelte.config.js"
+      - "tsconfig.json"
+      - ".github/workflows/**"
   push:
     branches: [main]
     paths:
-      - "assets/js/app.js"
-      - "service-worker.js"
       - "index.html"
-      - "scripts/performance-check.mjs"
-      - "scripts/summarize-lighthouse.mjs"
-      - ".github/workflows/lighthouse-audit.yml"
-      - ".github/workflows/performance-ci.yml"
+      - "src/**"
+      - "public/**"
+      - "assets/js/data.js"
+      - "assets/data/posters.json"
+      - "assets/data/synopsis-catalog.json"
+      - "scripts/build-catalog.mjs"
+      - "scripts/catalog-enrichment.mjs"
+      - "scripts/svelte-smoke.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "svelte.config.js"
+      - "tsconfig.json"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: performance-check-${{ github.ref }}
+  group: svelte-quality-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  static-performance:
+  build-and-browser-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
-      - name: Check JavaScript syntax
-        run: |
-          node --check assets/js/app.js
-          node --check service-worker.js
-          node --check scripts/performance-check.mjs
-          node --check scripts/summarize-lighthouse.mjs
-      - name: Check performance safeguards and data preservation
-        run: node scripts/performance-check.mjs
+          node-version: 24
+      - name: Install exact project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Type-check Svelte and build production assets
+        run: npm test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Exercise the production build in Chromium
+        run: npm run test:browser
       - name: Check whitespace errors
         run: git diff --check

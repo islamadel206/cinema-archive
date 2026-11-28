@@ -9,9 +9,9 @@ on:
       - ".github/workflows/poster-manifest.yml"
   pull_request:
     paths:
-      - "assets/js/app.js"
-      - "service-worker.js"
       - "cinema-proxy-worker.js"
+      - "public/sw.js"
+      - "src/lib/posters.ts"
       - "scripts/build-poster-manifest.mjs"
       - ".github/workflows/poster-manifest.yml"
   workflow_dispatch:
@@ -31,15 +31,14 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
       - name: Check JavaScript syntax and data parser
         run: |
-          node --check assets/js/app.js
-          node --check service-worker.js
+          node --check assets/js/data.js
           node --input-type=module --check < cinema-proxy-worker.js
           node --check scripts/build-poster-manifest.mjs
           node scripts/build-poster-manifest.mjs --check
