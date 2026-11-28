@@ -3184,13 +3184,17 @@ function render(skipSectionViewCache=false){
     resultData.warmupsQueued=true;
     // Let the browser paint the newly selected section before seeding the
     // session-wide background queues across the entire catalog.
-    const queueCatalogWarmups=()=>{
-      startPosterCatalogWarmup(list);
-      startSynopsisCatalogWarmup(list);
-    };
+    const queuePosterWarmup=()=>startPosterCatalogWarmup(list);
+    const queueSynopsisWarmup=()=>startSynopsisCatalogWarmup(list);
     requestAnimationFrame(()=>{
-      if('requestIdleCallback' in window)requestIdleCallback(queueCatalogWarmups,{timeout:1200});
-      else setTimeout(queueCatalogWarmups,0);
+      if('requestIdleCallback' in window){
+        requestIdleCallback(queuePosterWarmup,{timeout:1200});
+        // Story hydration is intentionally lower priority than poster discovery and first interaction.
+        setTimeout(()=>requestIdleCallback(queueSynopsisWarmup,{timeout:3000}),1200);
+      }else{
+        setTimeout(queuePosterWarmup,0);
+        setTimeout(queueSynopsisWarmup,1800);
+      }
     });
   }
   observePosterCards(view.querySelectorAll('.card:not([data-o])'));
