@@ -57,16 +57,18 @@ async function trimPosterCache(cache,metaCache){
 async function cachedPoster(cache,metaCache,url){
   const response=await cache.match(url);
   if(!response)return null;
-  let savedAt=0;
-  try{
-    const meta=await metaCache.match(metaKey(url));
-    savedAt=Number((await meta?.json())?.savedAt)||0;
-  }catch(e){}
-  // Keep a verified image indefinitely. Backfill old metadata and record each
-  // access so the cache can evict only the least recently used items if needed.
-  if(!savedAt)savedAt=Date.now();
-  await savePosterMeta(metaCache,url,savedAt,Date.now());
-  return{response,fresh:true};
+  // Return the cached bytes immediately. Metadata maintenance runs in the
+  // background and must never delay painting a poster that is already saved.
+  const maintenance=(async()=>{
+    let savedAt=0;
+    try{
+      const meta=await metaCache.match(metaKey(url));
+      savedAt=Number((await meta?.json())?.savedAt)||0;
+    }catch(e){}
+    if(!savedAt)savedAt=Date.now();
+    await savePosterMeta(metaCache,url,savedAt,Date.now());
+  })().catch(()=>{});
+  return{response,maintenance,fresh:true};
 }
 
 self.addEventListener('install',event=>{
@@ -97,24 +99,30 @@ self.addEventListener('fetch',event=>{
   const request=event.request;
   if(request.method!=='GET'||request.destination!=='image'||!trustedPosterUrl(request.url))return;
 
+  let maintenance=Promise.resolve();
   const task=(async()=>{
     const cache=await caches.open(CACHE_NAME);
     const metaCache=await caches.open(META_CACHE_NAME);
     const cached=await cachedPoster(cache,metaCache,request.url);
-    if(cached?.fresh)return cached.response;
+    if(cached?.fresh){
+      maintenance=cached.maintenance||maintenance;
+      return cached.response;
+    }
 
     try{
-      // Avoid an HTTP-cache revalidation on a Cache Storage miss; Cache Storage
-      // is the source of truth for poster bytes in this worker.
+      // Fetch only on a true Cache Storage miss. Return the network bytes as
+      // soon as they arrive; persist the clone without blocking image display.
       const response=await fetch(request,{cache:'no-store'});
       const cacheable=response.type==='opaque'||
         (response.ok&&/^image\//i.test(response.headers.get('Content-Type')||''));
       if(cacheable){
-        try{
-          await cache.put(request.url,response.clone());
-          await savePosterMeta(metaCache,request.url);
-          await trimPosterCache(cache,metaCache);
-        }catch(e){}
+        maintenance=(async()=>{
+          try{
+            await cache.put(request.url,response.clone());
+            await savePosterMeta(metaCache,request.url);
+            await trimPosterCache(cache,metaCache);
+          }catch(e){}
+        })();
       }
       return response;
     }catch(error){
@@ -125,4 +133,6 @@ self.addEventListener('fetch',event=>{
   })();
 
   event.respondWith(task.catch(()=>Response.error()));
+  // Keep cache writes/touches alive without delaying the response sent to the image.
+  event.waitUntil(task.then(()=>maintenance).catch(()=>{}));
 });
