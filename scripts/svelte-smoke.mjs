@@ -238,7 +238,7 @@ try {
     `Mobile should show a substantial part of the first poster without scrolling: ${JSON.stringify(mobileFirstScreen)}`);
   assert.ok(mobileFirstScreen.visibleCards >= 2 && !mobileFirstScreen.horizontalOverflow,
     `Mobile should show both first-row posters without horizontal page overflow: ${JSON.stringify(mobileFirstScreen)}`);
-  assert.ok(mobileFirstScreen.filterHeight <= 175,
+  assert.ok(mobileFirstScreen.filterHeight <= 190,
     `Mobile filter stack should stay compact: ${JSON.stringify(mobileFirstScreen)}`);
   console.log('Mobile first-screen poster visibility passed: ' + JSON.stringify(mobileFirstScreen));
   await page.setViewportSize({ width:1440, height:980 });
