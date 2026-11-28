@@ -1141,7 +1141,7 @@ const NETFLIX_LICENSE_OR_CONTINUATION = new Map([
 function popRecord(kind,title,year,genres,origin,category,tag,score,context,sourceName,sourceUrl,note,rank){
   return {
     collectionKey:'popularity',popPeriod:'community',kind,title,year,rank,
-    popReleaseYear:year,popMetricNumber:1,popCommunityScore:1,
+    popReleaseYear:year,popMetricNumber:Number(score)||1,popCommunityScore:Number(score)||1,
     popMetricValue:tag,popMetricContext:context,popSourceName:sourceName,
     popSourceUrl:sourceUrl,popEdition:origin,popOrigin:origin,
     popCategory:category,popNote:note,genres,
