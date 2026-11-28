@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
+import { unzipSync } from 'fflate';
 
 const root = resolve('dist');
 const prefix = '/cinema-archive/';
@@ -62,6 +63,7 @@ try {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 980 },
     serviceWorkers: 'block',
+    acceptDownloads: true,
     reducedMotion: 'reduce'
   });
   const page = await context.newPage();
@@ -90,7 +92,18 @@ try {
 
   // The archive must remain fully testable even when all third-party services are unavailable.
   await page.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => {
-    if (route.request().resourceType() === 'image') {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.resourceType() === 'fetch' && url.pathname === '/image' &&
+        url.hostname.endsWith('.workers.dev')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'image/jpeg',
+        headers: { 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=60' },
+        body: Buffer.alloc(2048, 0x5a)
+      });
+    }
+    if (request.resourceType() === 'image') {
       return route.fulfill({
         status: 200,
         contentType: 'image/svg+xml',
@@ -199,9 +212,51 @@ try {
   await restored.locator('.story-action').click();
   await page.locator('dialog.synopsis-dialog[open]').waitFor({ state: 'visible', timeout: 7000 });
   assert.ok(await page.locator('dialog.synopsis-dialog h2').innerText());
+  assert.ok(await page.locator('dialog.synopsis-dialog a[href*="imdb.com"]').count(),
+    'The story dialog should contain a direct IMDb or exact-title search link.');
+  const related = page.locator('dialog.synopsis-dialog .related-item-button').first();
+  if (await related.count()) {
+    const relatedTitle = (await related.locator('b').innerText()).trim();
+    await related.click();
+    await page.waitForFunction(title =>
+      document.querySelector('dialog.synopsis-dialog h2')?.textContent?.trim() === title,
+      relatedTitle,
+      { timeout: 7000 }
+    );
+    console.log('Related-work navigation opened the matching story dialog.');
+  }
   await page.locator('dialog.synopsis-dialog .modal-close').click();
   await page.locator('dialog.synopsis-dialog[open]').waitFor({ state: 'detached', timeout: 5000 });
-  console.log('Synopsis dialog open / close passed.');
+  console.log('Synopsis dialog, IMDb link, and close passed.');
+
+  // Clearing watched marks must require a deliberate second click.
+  const clearWatched = page.locator('.watch-filters button.clear-armed');
+  await clearWatched.waitFor({ state: 'visible', timeout: 5000 });
+  await clearWatched.click();
+  assert.equal((await clearWatched.innerText()).trim(), 'اضغط للتأكيد');
+  await clearWatched.click();
+  await page.waitForFunction(id =>
+    !JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]').includes(id),
+    recordId,
+    { timeout: 5000 }
+  );
+  console.log('Section watched-mark cleanup requires a second confirmation.');
+
+  // ZIP export is generated in a worker-friendly streaming path and includes its audit manifests.
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('.archive-export-button').click();
+  const archiveDownload = await downloadPromise;
+  assert.equal(archiveDownload.suggestedFilename(), 'Cinema_Archive_Posters_2013_2026.zip');
+  const archivePath = await archiveDownload.path();
+  assert.ok(archivePath);
+  const zipContents = unzipSync(new Uint8Array(await readFile(archivePath)));
+  assert.ok(zipContents['MANIFEST.csv'], 'ZIP must include MANIFEST.csv');
+  assert.ok(zipContents['MANIFEST.json'], 'ZIP must include MANIFEST.json');
+  assert.ok(zipContents['MISSING.csv'], 'ZIP must include MISSING.csv');
+  assert.ok(Object.keys(zipContents).some(name => /^(Movies|Series)\//.test(name)),
+    'ZIP must include at least one poster file.');
+  await page.waitForFunction(() => document.querySelector('.archive-export-message')?.textContent?.includes('اكتمل الأرشيف'), null, { timeout: 10000 });
+  console.log('Poster ZIP export and all three manifest files passed.');
 
   await page.waitForTimeout(800);
   const cls = await page.evaluate(() => window.__cinemaMetrics.cls);
