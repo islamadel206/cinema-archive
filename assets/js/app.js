@@ -121,7 +121,8 @@ function monthYear(r){const t=exactPremiereTimestamp(r);if(t){const d=new Date(t
 function cmp(a,b){
   const direction=sortDir==='desc'?-1:1;
   const tie=()=> (+a.rank||0)-(+b.rank||0)||String(a.title).localeCompare(String(b.title),'en',{sensitivity:'base'});
-  if(sortMode==='community'&&a.collectionKey==='popularity'&&b.collectionKey==='popularity'){
+  const communitySort=sortMode==='community'||(media==='popularity'&&sortMode==='votes');
+  if(communitySort&&a.collectionKey==='popularity'&&b.collectionKey==='popularity'){
     const x=Number(a.popCommunityScore)||0,y=Number(b.popCommunityScore)||0;
     return x===y?tie():direction*(x-y);
   }
@@ -242,18 +243,30 @@ const LS='cat-s1-p22:',TTL=30*864e5,NEG=3*60e3;
   keep.forEach(([k,v])=>{try{localStorage.setItem(k,v)}catch(e){}});
 }catch(e){}})();
 const mem=new Map();
+function isValidPosterEntry(value){
+  return !!value&&safeImageUrl(value.u)&&(!value.f||safeImageUrl(value.f));
+}
 function cached(k){
-  if(mem.has(k)){const o=mem.get(k);if(o.u||Date.now()-o.t<NEG)return o;mem.delete(k)}
+  if(mem.has(k)){
+    const o=mem.get(k),age=Date.now()-Number(o?.t||0);
+    if(o?.u&&isValidPosterEntry(o)&&age>=0&&age<TTL)return o;
+    if(!o?.u&&age>=0&&age<NEG)return o;
+    mem.delete(k);
+  }
   try{
     const s=localStorage.getItem(LS+k);
-    if(s){const o=JSON.parse(s);
-      if(o.u&&Date.now()-o.t<TTL){mem.set(k,o);return o}
-      if(!o.u&&Date.now()-o.t<NEG){mem.set(k,o);return o}
-      localStorage.removeItem(LS+k)}
+    if(s){
+      const o=JSON.parse(s),age=Date.now()-Number(o?.t||0);
+      if(o?.u&&isValidPosterEntry(o)&&age>=0&&age<TTL){mem.set(k,o);return o}
+      if(!o?.u&&age>=0&&age<NEG){mem.set(k,o);return o}
+      localStorage.removeItem(LS+k);
+    }
   }catch(e){}
 }
 function remember(k,res){
-  const o=res?{...res,t:Date.now()}:{u:null,t:Date.now()};
+  // Cached artwork must come from a known image CDN, even if an upstream API changes.
+  const valid=res&&isValidPosterEntry(res);
+  const o=valid?{...res,t:Date.now()}:{u:null,t:Date.now()};
   mem.set(k,o);
   try{localStorage.setItem(LS+k,JSON.stringify(o))}catch(e){}
 }
@@ -266,7 +279,20 @@ async function jget(url,ms=4000){
 }
 const tmdb=(u,w)=>String(u).replace(/\/t\/p\/(?:w\d+|original)\//,'/t/p/'+w+'/');
 const imdbImg=(u,w)=>String(u).replace(/\._V1_.*?\.(jpg|jpeg|png|webp)$/i,'._V1_UX'+w+'_.$1');
-const validTmdb=u=>{try{const x=new URL(u);return x.protocol==='https:'&&x.hostname==='image.tmdb.org'}catch(e){return false}};
+const TRUSTED_IMAGE_HOSTS=new Set([
+  'images.metahub.space','m.media-amazon.com','images-na.ssl-images-amazon.com',
+  'image.tmdb.org','static.tvmaze.com','upload.wikimedia.org',
+  'images.contentstack.io','d32qys9a6wm9no.cloudfront.net'
+]);
+function safeImageUrl(value){
+  if(typeof value!=='string'||!value||value.length>4096)return false;
+  try{
+    const url=new URL(value),host=url.hostname.toLowerCase();
+    return url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&!url.hash&&
+      (TRUSTED_IMAGE_HOSTS.has(host)||host.endsWith('.mzstatic.com'));
+  }catch(e){return false}
+}
+const validTmdb=u=>{try{const x=new URL(u);return safeImageUrl(u)&&x.hostname==='image.tmdb.org'}catch(e){return false}};
 
 /* ---- movies: one batched query per year from a TMDb-derived index ---- */
 const DS='ROSCOSMOS/Movie-Poster-WebURL-Dataset-1874-2025';
@@ -331,7 +357,7 @@ function cinemetaLookup(r){
     const type=r.kind==='movie'?'movie':'series',nm=names(r);
     const toMeta=m=>{
       if(!m)return null;
-      const poster=typeof m.poster==='string'&&/^https:\/\//.test(m.poster)?m.poster:'';
+      const poster=safeImageUrl(m.poster)?m.poster:'';
       const rating=Number(m.imdbRating);
       if((r.imdb_rating===null||r.imdb_rating===undefined||r.imdb_rating==='')&&Number.isFinite(rating)&&rating>0&&rating<=10)r.imdb_rating=rating;
       const voteText=String(m.imdbVotes??'').trim();
@@ -490,13 +516,13 @@ async function tvmaze(r){
     const image=seasonOne?.image;
     const u=image?.medium||image?.original;
     const f=image?.original||image?.medium;
-    if(u&&/^https:\/\//i.test(u))return{u,f,src:'TVmaze · Season 1',seasonOne:true};
+    if(safeImageUrl(u)&&safeImageUrl(f))return{u,f,src:'TVmaze · Season 1',seasonOne:true};
   }
   // Use the series poster only as an honest fallback when no Season 1 image is available.
   const image=show.image;
   const u=image?.medium||image?.original;
   const f=image?.original||image?.medium;
-  if(u&&/^https:\/\//i.test(u))return{u,f,src:'TVmaze · series poster',seasonOne:false};
+  if(safeImageUrl(u)&&safeImageUrl(f))return{u,f,src:'TVmaze · series poster',seasonOne:false};
   return null;
 }
 const tvSeasonMemo=new Map(),tvCastMemo=new Map(),tvCrewMemo=new Map();
@@ -919,7 +945,7 @@ async function itunesJson(term){
   }
   return first(relayUrls(url).map(u=>jget(u,4500).then(ok)));
 }
-const isAppleArt=u=>/^https:\/\/[a-z0-9-]+\.mzstatic\.com\//i.test(String(u||''));
+const isAppleArt=u=>{try{const x=new URL(u);return safeImageUrl(u)&&x.hostname.toLowerCase().endsWith('.mzstatic.com')}catch(e){return false}};
 async function itunesPoster(r){
   if(r.kind!=='movie')return null;
   const nm=names(r);
@@ -942,7 +968,7 @@ async function itunesPoster(r){
 
 /* ---- Wikipedia lead image (CORS-enabled); verifies title + year from the intro text ---- */
 function wikiAccept(pg,r,nm){
-  const th=pg?.thumbnail;if(!th?.source)return null;
+  const th=pg?.thumbnail;if(!safeImageUrl(th?.source))return null;
   const base=String(pg.title).replace(/\s*\([^)]*\)\s*$/,'');
   if(!closeAny(base,nm))return null;
   const txt=String(pg.extract||'');
@@ -982,7 +1008,7 @@ async function altPoster(r){return first([itunesPoster(r),wikiPoster(r)])}
 const jobs=new Map(),POSTER_OWNER=new Map();
 function probePoster(url,timeout=3500){
   return new Promise(resolve=>{
-    if(!url||typeof Image==='undefined')return resolve(false);
+    if(!safeImageUrl(url)||typeof Image==='undefined')return resolve(false);
     const img=new Image();let done=false;
     const finish=ok=>{if(done)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;if(!ok){try{img.removeAttribute('src')}catch(e){}}resolve(ok)};
     const timer=setTimeout(()=>finish(false),timeout);
@@ -997,7 +1023,7 @@ function fetchPoster(r){
   const k=KEY(r);
   if(jobs.has(k))return jobs.get(k);
   // Explicitly supplied artwork always wins over a previous negative cache entry.
-  if(typeof r.poster_url==='string'&&/^https:\/\//i.test(r.poster_url)){
+  if(safeImageUrl(r.poster_url)){
     const pinned={u:r.poster_url,f:r.poster_url,id:null,src:'Supplied poster URL'};
     remember(k,pinned);return Promise.resolve(pinned);
   }
@@ -1650,8 +1676,8 @@ view.addEventListener('error',async e=>{
   const img=e.target;if(img.tagName!=='IMG')return;
   const el=img.closest('.card');if(!el)return;
   const k=el.dataset.k,r=BYKEY.get(k),n=+(el.dataset.err||0);el.dataset.err=n+1;
-  if(r&&typeof r.poster_url==='string'&&/^https:\/\//i.test(r.poster_url)){
-    const fallbacks=Array.isArray(r.poster_fallbacks)?r.poster_fallbacks.filter(u=>typeof u==='string'&&/^https:\/\//i.test(u)):[];
+  if(r&&safeImageUrl(r.poster_url)){
+    const fallbacks=Array.isArray(r.poster_fallbacks)?r.poster_fallbacks.filter(safeImageUrl):[];
     if(fallbacks[n]){
       const u=fallbacks[n];remember(k,{u,f:u,id:null,src:'Verified poster fallback'});
       img.classList.remove('on');img.src=u;return;
@@ -1952,6 +1978,8 @@ function syncSortControls(){
     const on=b.dataset.s===sortMode;
     b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
   });
+  const voteButton=document.querySelector('.sbtn[data-s="votes"]');
+  if(voteButton)voteButton.textContent=media==='popularity'?'الحضور':'الأصوات';
   const ratingGroup=$('.filter-split .tgroup:last-child');if(ratingGroup)ratingGroup.hidden=false;
   document.querySelectorAll('.view-btn').forEach(b=>{
     b.hidden=false;
@@ -2190,14 +2218,30 @@ if(homeBrand){
       const s=document.createElement('script');s.integrity=JSZIP_HASH;s.crossOrigin='anonymous';s.src=srcs[i++];s.onload=()=>window.JSZip?ok():next();s.onerror=()=>{s.remove();next()};document.head.appendChild(s)})();
   }).catch(e=>{libP=null;throw e}));
   async function blobOf(urls){
-    const q=[...new Set(urls.filter(Boolean))];
-    for(const u of [...q])try{const x=new URL(u);q.push('https://images.weserv.nl/?url='+encodeURIComponent(x.host+x.pathname+x.search))}catch(e){}
-    for(const u of q){
+    const originals=[...new Set(urls.filter(safeImageUrl))],candidates=[...originals];
+    // The image relay is only used for known poster CDNs; never turn it into an open fetch proxy.
+    for(const u of originals)try{
+      const x=new URL(u);
+      candidates.push('https://images.weserv.nl/?url='+encodeURIComponent(x.host+x.pathname+x.search));
+    }catch(e){}
+    const mimeExt={'image/jpeg':'jpg','image/jpg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif','image/gif':'gif'};
+    for(const u of [...new Set(candidates)]){
+      const isRelay=u.startsWith('https://images.weserv.nl/');
       const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
-      try{const r=await fetch(u,{mode:'cors',credentials:'omit',signal:c.signal});if(!r.ok)continue;
-        const b=await r.blob();if(b.size<1500)continue;
-        const ty=(b.type||'').toLowerCase();return{b,ext:ty.includes('png')?'png':ty.includes('webp')?'webp':'jpg'}}
-      catch(e){}finally{clearTimeout(t)}
+      try{
+        const r=await fetch(u,{mode:'cors',credentials:'omit',signal:c.signal});
+        if(!r.ok)continue;
+        const finalUrl=r.url||u;
+        if(isRelay?!finalUrl.startsWith('https://images.weserv.nl/'):!safeImageUrl(finalUrl))continue;
+        const mime=(r.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+        const ext=mimeExt[mime];
+        if(!ext)continue;
+        const length=Number(r.headers.get('content-length')||0);
+        if(length>8*1024*1024)continue;
+        const b=await r.blob();
+        if(b.size<1500||b.size>8*1024*1024)continue;
+        return{b,ext};
+      }catch(e){}finally{clearTimeout(t)}
     }
     throw new Error('تعذر تنزيل الصورة');
   }
