@@ -2951,36 +2951,23 @@ const hasGenre=(r,g)=>virtualGenres(r).includes(g)||String(r.genres||'').split(/
 function selectYear(y){
   const pinned=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h'))||0;
   const rect=view.getBoundingClientRect();
-  // Treat the reader as already at results only after the results start has
-  // reached the sticky-navigation edge (including its small scroll margin).
-  // Merely having the results container peek into the bottom of the viewport
-  // must still trigger the smooth move to its beginning.
-  const alreadyInResults=rect.top<=pinned+48&&rect.bottom>pinned+8;
-  if(alreadyInResults){
-    // The reader is already looking at results: change the year in place.
-    // Keep the current results footprint through the paint so replacing a
-    // long list with a shorter one cannot pull the viewport upward.
-    const heldHeight=view.offsetHeight;
-    const pageScrollTop=window.scrollY;
-    view.style.minHeight=heldHeight+'px';
-    year=y;render(true);
-    if(window.scrollY!==pageScrollTop)window.scrollTo({top:pageScrollTop,behavior:'instant'});
-    requestAnimationFrame(()=>{view.style.minHeight=''});
-    return;
-  }
+  // If the reader has entered or passed the results area, hold its current
+  // height while replacing the cards so the document position stays stable.
   const past=rect.top<pinned+8;
   if(past)view.style.minHeight=view.offsetHeight+'px';
-  year=y;render(true);
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Scroll to the compact heading at the top of the results, not the tall
-  // results container; this gives the browser an unambiguous start target.
+
+  year=y;
+  render(true);
+
+  // Every year change returns to the first results heading, whether the reader
+  // started above, inside or below the results. Measure after rendering so the
+  // destination reflects the newly selected year's results.
   const resultsStart=view.querySelector('.yhead')||view;
-  // Calculate the heading's document position after the new year has rendered,
-  // then move the document scroller directly. This reliably scrolls upward
-  // when the reader is below the results instead of relying on implicit alignment.
   const headingTop=window.scrollY+resultsStart.getBoundingClientRect().top;
   const targetTop=Math.max(0,headingTop-pinned-12);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.scrollTo({top:targetTop,behavior:reduce?'instant':'smooth'});
+
   let done=false;
   const fin=()=>{if(done)return;done=true;removeEventListener('scrollend',fin);view.style.minHeight=''};
   addEventListener('scrollend',fin);setTimeout(fin,1400);
