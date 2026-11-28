@@ -20,6 +20,7 @@ on:
     - cron: "35 3 * * 1"
 
 permissions:
+  actions: write
   contents: write
 
 concurrency:
@@ -47,6 +48,8 @@ jobs:
         run: node scripts/build-synopsis-catalog.mjs
       - name: Commit catalog when changed
         if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -56,4 +59,7 @@ jobs:
             exit 0
           fi
           git commit -m "chore: refresh prebuilt synopsis catalog"
+          git pull --rebase origin main
           git push origin main
+          # Pushes made with GITHUB_TOKEN do not start other workflows; start the site build explicitly.
+          gh workflow run deploy-svelte.yml --ref main
