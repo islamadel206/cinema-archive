@@ -61,9 +61,11 @@ const renderFlickerPath=section(app, "function render(){", "/* =================
 assert.ok(renderFlickerPath.indexOf("capturePosterReuse()") < renderFlickerPath.indexOf("resetPosters()"));
 assert.ok(renderFlickerPath.includes("posterReusePool=null"));
 const yearSwitchPath=section(app, "function selectYear(y){", "function render(){");
-assert.ok(yearSwitchPath.includes("year=y;"));
-assert.ok(yearSwitchPath.includes("render();"));
-assert.doesNotMatch(yearSwitchPath, /scrollIntoView|scrollTo|scrollend|style\.minHeight/);
+assert.ok(yearSwitchPath.includes("year=y;render();"));
+assert.match(yearSwitchPath, /view\.scrollIntoView\(\{behavior:reduce\?'auto':'smooth',block:'start'\}\)/);
+assert.match(yearSwitchPath, /view\.style\.minHeight=view\.offsetHeight\+'px'/);
+assert.match(yearSwitchPath, /addEventListener\('scrollend',fin\)/);
+assert.match(yearSwitchPath, /setTimeout\(fin,1400\)/);
 assert.match(app, /posterBackgroundResumeTimer/);
 assert.match(app, /posterConnection\?\.addEventListener\?\.\('change'/);
 
@@ -179,7 +181,7 @@ console.log("- First-screen DOM is mounted in a small batch and recent grid view
 console.log("- Section view reuse validates by result-array identity, without scanning the full catalog");
 console.log("- Full-catalog poster and synopsis warmups start after the section has painted");
 console.log("- Grid and compact shelf views are reused across all archive sections");
-console.log("- Year changes update results without moving the page viewport");
+console.log("- Year changes smoothly return to results while holding layout height");
 console.log("- Poster and card transitions are disabled to prevent visual flashes");
 console.log("- Direct native image delivery through the cache-first Service Worker");
 console.log("- Existing poster cache and user-data keys preserved");
