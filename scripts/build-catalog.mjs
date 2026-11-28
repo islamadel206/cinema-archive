@@ -60,6 +60,17 @@ if (!exported || !Array.isArray(exported.SERIES) || !Array.isArray(exported.MOVI
   throw new Error('The authoritative archive arrays could not be exported.');
 }
 
+const appSource = await read('assets/js/app.js');
+const aliasStart = appSource.indexOf('const ALIAS={');
+const aliasEnd = appSource.indexOf('\\nconst names=', aliasStart);
+if (aliasStart < 0 || aliasEnd < 0) throw new Error('The archive title-alias table could not be exported.');
+const aliasSandbox = vm.createContext({});
+vm.runInContext(`${appSource.slice(aliasStart, aliasEnd)}\\n;globalThis.__CINEMA_ALIASES=ALIAS;`, aliasSandbox, {
+  timeout: 15000,
+  filename: 'assets/js/app.js title aliases'
+});
+const aliases = aliasSandbox.__CINEMA_ALIASES || {};
+
 const posterManifest = JSON.parse(await read('assets/data/posters.json'));
 if (posterManifest.version !== 1 || !posterManifest.posters) throw new Error('Poster manifest is invalid.');
 const posterMap = posterManifest.posters;
@@ -97,8 +108,9 @@ for (const group of sourceGroups) {
     if (record.genres?.includes('رعب نفسي') || psychologicalTitles.has(normalizedTitle)) record.genreTags.push('رعب نفسي');
     if (record.kind === 'series' && limitedTitles.has(normalizedTitle)) record.genreTags.push('مسلسلات قصيرة');
     record.genreTags = [...new Set(record.genreTags)];
+    record.searchAliases = [...new Set([record.title, ...(aliases[record.title] || [])])];
     record.searchText = [
-      record.title, record.slugTitle, record.genres, record.popOrigin,
+      ...record.searchAliases, record.slugTitle, record.genres, record.popOrigin,
       record.popEdition, record.popNote, record.popSourceName, record.catalog_scope,
       record.original_title, record.country, record.network
     ].filter(Boolean).join(' ');
