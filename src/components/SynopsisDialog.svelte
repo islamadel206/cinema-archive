@@ -7,9 +7,10 @@
     record: CatalogRecord;
     records: CatalogRecord[];
     onClose: () => void;
+    onSelectRecord: (record: CatalogRecord) => void;
   }
 
-  let { record, records, onClose }: Props = $props();
+  let { record, records, onClose, onSelectRecord }: Props = $props();
   let dialog: HTMLDialogElement;
   let entry = $state<SynopsisEntry | null>(null);
   let loading = $state(true);
@@ -17,6 +18,9 @@
   let expanded = $state(false);
   const story = $derived(verifiedStory(entry || undefined));
   const details = $derived(entry?.details?.fields || []);
+  const imdbUrl = $derived(/^tt\\d{5,12}$/.test(record.imdb_id || '')
+    ? `https://www.imdb.com/title/${record.imdb_id}/`
+    : `https://www.imdb.com/find/?q=${encodeURIComponent(record.title + ' ' + record.year)}`);
   const related = $derived(records
     .filter(item => item.uid !== record.uid && item.kind === record.kind &&
       item.genreTags.some(tag => record.genreTags.includes(tag)))
@@ -57,6 +61,12 @@
           {#if record.imdb_rating}<span>★ {Number(record.imdb_rating).toFixed(1)} IMDb</span>{/if}
           {#if record.imdb_votes && record.imdb_votes !== '—'}<span>{record.imdb_votes} صوت</span>{/if}
         </div>
+        <div class="synopsis-external-links">
+          <a href={imdbUrl} target="_blank" rel="noopener noreferrer">صفحة IMDb ↗</a>
+          {#if entry?.plot?.sourceUrl}
+            <a href={entry.plot.sourceUrl} target="_blank" rel="noopener noreferrer">مصدر القصة ↗</a>
+          {/if}
+        </div>
       </div>
       <button class="modal-close" type="button" aria-label="إغلاق" onclick={close}>×</button>
     </header>
@@ -70,9 +80,6 @@
         <div class="story-loading"><span></span><span></span><span></span></div>
       {:else if story}
         <p class="story-text">{story}</p>
-        {#if entry?.plot?.sourceUrl}
-          <a class="source-link" href={entry.plot.sourceUrl} target="_blank" rel="noopener noreferrer">مصدر القصة ↗</a>
-        {/if}
       {:else}
         <p class="story-empty">{error || 'لا توجد قصة عربية موثقة وخالية من الحرق لهذا العمل حتى الآن.'}</p>
       {/if}
@@ -112,10 +119,10 @@
         <h3>أعمال قريبة من نفس النوع</h3>
         <div class="related-list">
           {#each related as item (item.uid)}
-            <div class="related-item">
+            <button class="related-item-button" type="button" onclick={() => onSelectRecord(item)}>
               <b>{item.title}</b>
-              <span>{item.year} · {item.kind === 'movie' ? 'فيلم' : 'مسلسل'}</span>
-            </div>
+              <span>{item.year} · {item.kind === 'movie' ? 'فيلم' : 'مسلسل'} · فتح التفاصيل</span>
+            </button>
           {/each}
         </div>
       </section>
