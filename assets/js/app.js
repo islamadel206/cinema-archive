@@ -371,7 +371,7 @@ const posterManifestReady=(()=>{
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),1200);
   return fetch(new URL('assets/data/posters.json?v=1',document.baseURI),{
-    cache:'force-cache',credentials:'omit',signal:controller.signal
+    cache:'no-cache',credentials:'omit',signal:controller.signal
   }).then(response=>response.ok?response.json():null).then(data=>{
     if(data&&data.version===1&&data.posters&&typeof data.posters==='object')POSTER_MANIFEST=data.posters;
     return true;
