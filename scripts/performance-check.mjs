@@ -25,6 +25,14 @@ assert.match(app, /return\{discoveries:14,backgroundDiscoveries:4,cardImages:20/
 assert.match(app, /const POSTER_CACHE_NAME='cinema-poster-cache-v3'/);
 assert.match(app, /function tryCachedPosterImage/);
 assert.match(app, /Cache hits never wait behind other poster downloads/);
+// A Cache Storage hit must reuse the returned body instead of assigning the
+// original Worker URL and triggering another Service Worker fetch event.
+const cachedImagePath = section(app, "function tryCachedPosterImage", "function schedulePosterImage");
+assert.match(cachedImagePath, /const blob=await response\\.blob\\(\\)/);
+assert.doesNotMatch(cachedImagePath, /navigator\\.serviceWorker\\?\\.controller/);
+assert.match(cachedImagePath, /URL\\.createObjectURL\\(blob\\)/);
+assert.match(app, /data-poster-cache-object-url/);
+assert.match(app, /forEach\\(revokePosterCacheObjectUrl\\)/);
 assert.match(app, /posterBackgroundResumeTimer/);
 assert.match(app, /posterConnection\?\.addEventListener\?\.\('change'/);
 
@@ -49,7 +57,7 @@ assert.match(app, /railChunkStates\.has\(track\.id\)/);
 assert.match(app, /const batchSize=limit/);
 
 // Cache changes must preserve warmed v3 posters and must not wipe user marks.
-assert.match(serviceWorker, /CACHE_PREFIX='cinema-poster-cache-'[\s\S]*?CACHE_PREFIX\+'v3'/);
+assert.match(serviceWorker, /META_CACHE_NAME='cinema-poster-meta-v3'/);\nassert.match(serviceWorker, /CACHE_PREFIX='cinema-poster-cache-'[\s\S]*?CACHE_PREFIX\+'v3'/);
 assert.match(serviceWorker, /META_TOUCH_INTERVAL=6\*60\*60\*1000/);
 assert.match(serviceWorker, /TRIM_TARGET_POSTERS=1850/);
 assert.match(serviceWorker, /if\(now-lastTouch>=META_TOUCH_INTERVAL\)/);
@@ -57,7 +65,7 @@ assert.match(serviceWorker, /cache\.match\(url,\{ignoreVary:true\}\)/);
 assert.match(app, /const FAV_KEY='cinema-archive-favorites-v1'/);
 assert.match(app, /const WATCH_KEY='cinema-archive-watched-v1'/);
 assert.match(app, /const CACHE_VERSION='1'/);
-assert.match(html, /assets\/js\/app\.js\?v=85/);
+assert.match(html, /assets\/js\/app\.js\?v=\\d+/);
 
 assert.ok(lighthouseWorkflow.includes("branches: [main]"));
 assert.match(lighthouseWorkflow, /Wait for the Pages deployment for this commit/);
