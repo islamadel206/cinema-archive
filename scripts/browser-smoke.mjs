@@ -21,7 +21,7 @@ const mime = {
 const server = createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url || "/", "http://127.0.0.1").pathname);
-    const relative = pathname === "/" ? "index.html" : pathname.replace(/^\\/+/, "");
+    const relative = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
     const file = resolve(root, relative);
     if (file !== root && !file.startsWith(root + sep)) {
       response.writeHead(403).end("Forbidden");
@@ -90,7 +90,7 @@ try {
   });
 
   // Keep the smoke test deterministic and independent from third-party uptime.
-  await page.route(/^https?:\\/\\/(?!127\\.0\\.0\\.1(?::|\\/))/, route => route.abort());
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
   await page.goto(origin, { waitUntil: "domcontentloaded", timeout: 30000 });
   await page.locator("#view .yhead").waitFor({ state: "visible", timeout: 15000 });
   await page.locator("#view .card").first().waitFor({ state: "attached", timeout: 15000 });
@@ -132,7 +132,6 @@ try {
     behavior: "instant"
   }));
   const firstText = (await yearButtons.first().innerText()).trim();
-  const secondText = (await yearButtons.nth(1).innerText()).trim();
   const targetIndex = firstText !== selectedYear ? 0 : 1;
   await yearButtons.nth(targetIndex).click();
   selectedYear = (await page.locator("#rail .yr.on").innerText()).trim();
