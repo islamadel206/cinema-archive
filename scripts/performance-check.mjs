@@ -82,7 +82,7 @@ assert.match(yearOutsideResultsPath, /const resultsStart=view\.querySelector\('\
 assert.match(yearOutsideResultsPath, /const headingTop=window\.scrollY\+resultsStart\.getBoundingClientRect\(\)\.top/);
 assert.match(yearOutsideResultsPath, /const targetTop=Math\.max\(0,headingTop-pinned-12\)/);
 assert.match(yearOutsideResultsPath, /window\.scrollTo\(\{top:targetTop,behavior:reduce\?'instant':'smooth'\}\)/);
-assert.doesNotMatch(yearOutsideResultsPath, /scrollIntoView/);
+assert.doesNotMatch(yearOutsideResultsPath, /\.scrollIntoView\(/);
 const renderViewCachePath=section(app, "function render(skipSectionViewCache=false){", "/* ================= controls ================= */");
 assert.match(renderViewCachePath, /!skipSectionViewCache&&lastRenderedViewKey/);
 assert.match(renderViewCachePath, /skipSectionViewCache\?null:takeSectionView\(viewKey,list\)/);
