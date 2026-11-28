@@ -5116,3 +5116,65 @@ html body .seg button.popularity-tab.on {
     font-size: 12px !important;
   }
 }
+
+/* ---- Active filters bar ---- */
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid #783340;
+  border-radius: 11px;
+  background: rgba(155, 35, 53, 0.14);
+  color: #f2ddda;
+  font-size: 12px;
+}
+.active-filters[hidden] {
+  display: none;
+}
+.active-filters button {
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 1px solid #783340;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.active-filters button:hover {
+  background: rgba(155, 35, 53, 0.35);
+}
+.active-filters .af-clear {
+  margin-inline-start: auto;
+  border-color: #d3a66f;
+  color: #e8c28f;
+}
+/* ---- Tablet widths: let the top bar and the action buttons wrap instead of leaving the screen ---- */
+.filter-actions {
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+@media (min-width: 761px) and (max-width: 1160px) {
+  .bar-row {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .bar-row .seg {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .bar-row .search {
+    flex: 1 1 230px;
+  }
+}
+@media (min-width: 681px) and (max-height: 500px) {
+  .bar {
+    top: calc(-1 * var(--row-h, 0px));
+  }
+}

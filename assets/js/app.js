@@ -48,6 +48,14 @@ function popularitySource(){
 const sourceForMedia=m=>m==='popularity'?popularitySource():m==='netflix-series'?NETFLIX_SERIES:m==='netflix-movie'?NETFLIX_MOVIES:m==='series'?SERIES:MOVIES;
 // Search is intentionally global: it ignores the selected tab, year and
 // popularity sub-category, while keeping one canonical result per title/type/year.
+const favoriteSource=()=>globalSearchSource().filter(r=>favorites.has(KEY(r)));
+let yearBeforeFavorites='all';
+function setFavMode(on){
+  if(on===favMode)return;
+  favMode=on;
+  if(on){yearBeforeFavorites=year;year='all'}else year=yearBeforeFavorites;
+  updateFavoriteUi();
+}
 function globalSearchSource(){
   const ordered=[...ALL,...POPULARITY_RECORDS],seen=new Set(),out=[];
   for(const r of ordered){
@@ -899,27 +907,30 @@ async function loadSupplementalMetadata(r){
   }
 }
 
-/* ---- iTunes (JSONP, movies): reliable artwork for titles the index lacks, e.g. numeric titles ---- */
-function jsonp(url,ms=4500){
-  return new Promise(res=>{
-    const cb='_jp'+Math.random().toString(36).slice(2),s=document.createElement('script');
-    const done=v=>{clearTimeout(tm);delete window[cb];s.remove();res(v)};
-    const tm=setTimeout(()=>done(null),ms);
-    window[cb]=d=>done(d);s.onerror=()=>done(null);
-    s.src=url+(url.includes('?')?'&':'?')+'callback='+cb;document.head.appendChild(s);
-  });
+/* ---- iTunes (movies): reliable artwork for titles the index lacks, e.g. numeric titles ---- */
+// Read as data only (never as a script): directly first, then through the relays.
+let itunesDirectFails=0;
+async function itunesJson(term){
+  const url='https://itunes.apple.com/search?media=movie&entity=movie&limit=50&term='+encodeURIComponent(term);
+  const ok=j=>j&&Array.isArray(j.results)?j:null;
+  if(itunesDirectFails<2){
+    const j=ok(await jget(url,3000));
+    if(j)return j;itunesDirectFails++;
+  }
+  return first(relayUrls(url).map(u=>jget(u,4500).then(ok)));
 }
+const isAppleArt=u=>/^https:\/\/[a-z0-9-]+\.mzstatic\.com\//i.test(String(u||''));
 async function itunesPoster(r){
   if(r.kind!=='movie')return null;
   const nm=names(r);
   for(const n of nm.slice(0,2)){
     const j=await first([
-      jsonp('https://itunes.apple.com/search?media=movie&entity=movie&limit=50&term='+encodeURIComponent(n+' '+r.year)),
-      jsonp('https://itunes.apple.com/search?media=movie&entity=movie&limit=50&term='+encodeURIComponent(n))
+      itunesJson(n+' '+r.year),
+      itunesJson(n)
     ].map(pr=>pr.then(v=>v&&v.results&&v.results.some(it=>{const y=new Date(it.releaseDate).getFullYear();return Math.abs(y-r.year)<=1&&closeAny(it.trackName,nm)})?v:null)));
     for(const it of j?.results||[]){
       const y=new Date(it.releaseDate).getFullYear(),art=it.artworkUrl100;
-      if(!art||!isFinite(y)||Math.abs(y-r.year)>1)continue;
+      if(!isAppleArt(art)||!isFinite(y)||Math.abs(y-r.year)>1)continue;
       const nameOk=closeAny(it.trackName,nm);
       if(!nameOk)continue;
       if(y!==r.year&&!nm.some(x=>norm(x)===norm(it.trackName)))continue;
@@ -1129,13 +1140,15 @@ async function translatePlotToArabic(text){
   if(translated.some(x=>!x)||!joined||!/[\u0600-\u06FF]/.test(joined))return null;
   return joined;
 }
+// Provider HTML is parsed in a detached document: nothing in it can load or run.
+const inertBody=html=>new DOMParser().parseFromString(String(html||''),'text/html').body;
 function cleanSummaryMarkup(html){
-  const box=document.createElement('div');box.innerHTML=String(html||'');
+  const box=inertBody(html);
   box.querySelectorAll('script,style,sup,.reference,.mw-editsection,.navbox,.vertical-navbox,table,.toc,.infobox,.reflist,.references,.hatnote,.shortdescription,figure,.thumb,.sidebar,.metadata').forEach(n=>n.remove());
   return String(box.textContent||box.innerText||'').replace(/\[[0-9]+\]/g,' ').replace(/\s+/g,' ').trim();
 }
 function cleanPlotMarkup(html){
-  const box=document.createElement('div');box.innerHTML=String(html||'');
+  const box=inertBody(html);
   box.querySelectorAll('script,style,sup,.reference,.mw-editsection,.navbox,.vertical-navbox,table,.toc,.infobox,.reflist,.references,.hatnote,.shortdescription,figure,.thumb,.sidebar,.metadata,ul,ol,dl').forEach(n=>n.remove());
   const paragraphs=[...box.querySelectorAll('p')].map(p=>String(p.textContent||'').replace(/\[[0-9]+\]/g,' ').replace(/\s+/g,' ').trim()).filter(Boolean);
   return (paragraphs.length?paragraphs.join(' '):String(box.textContent||box.innerText||'')).replace(/\s+/g,' ').trim();
@@ -1453,7 +1466,7 @@ async function openSynopsis(card,button){
     else textNode.textContent=r.kind==='movie'
       ?'لم نعثر على ملخص قصصي موثوق ومطابق لهذا الفيلم حاليًا. لم نضف تفاصيل من عندنا حتى لا نعرض قصة عمل مختلف.'
       :'لم نعثر على ملخص قصصي موثوق وكافٍ لهذا المسلسل حاليًا. لم نضف أحداثًا غير مؤكدة.';
-    if(result?.sourceUrl){
+    if(/^https:\/\//i.test(result?.sourceUrl||'')){
       source.href=result.sourceUrl;
       const sourceNames={Cinemeta:'Cinemeta',TVmaze:'TVmaze',Wikipedia:'Wikipedia'};
       source.textContent='مصدر قصة مطابق للعمل: '+(sourceNames[result.source]||'المصدر')+' ↗';
@@ -1516,10 +1529,18 @@ const HIDEW_KEY='cinema-archive-hide-watched-v1';
 const ONLYW_KEY='cinema-archive-only-watched-v1';
 let onlyWatched=(()=>{try{return localStorage.getItem(ONLYW_KEY)==='1'}catch(e){return false}})();
 let watched=readWatched(),hideWatched=(()=>{try{return localStorage.getItem(HIDEW_KEY)==='1'}catch(e){return false}})(),nfOnly=false;
+// The same work can be listed in several catalogs; its marks are shared between those copies.
+const workKey=r=>r.kind+'|'+norm(r.title)+'|'+r.year;
+const twinsOf=(()=>{let groups=null;return k=>{
+  if(!groups){groups=new Map();for(const [key,r] of BYKEY){const w=workKey(r);if(!groups.has(w))groups.set(w,[]);groups.get(w).push(key)}}
+  const r=BYKEY.get(k);return r?groups.get(workKey(r)):[];
+}})();
+function setMark(set,k,on){for(const t of twinsOf(k)){if(on)set.add(t);else set.delete(t)}}
+// Marks saved before copies were linked are spread to every copy.
+function linkSavedMarks(){for(const set of [favorites,watched])for(const k of [...set])setMark(set,k,true)}
 function toggleWatched(k,button){
   if(!BYKEY.has(k))return;
-  if(watched.has(k))watched.delete(k);else watched.add(k);
-  const on=watched.has(k);
+  const on=!watched.has(k);setMark(watched,k,on);
   try{localStorage.setItem(WATCH_KEY,JSON.stringify([...watched]))}catch(e){}
   syncExtraFilters();
   [...view.querySelectorAll('[data-watch]')].filter(b=>b.dataset.watch===k).forEach(b=>{
@@ -1533,8 +1554,7 @@ function toggleWatched(k,button){
 const NFT=(()=>{let s=null;return r=>{if(!s)s=new Set([...NETFLIX_SERIES,...NETFLIX_MOVIES].map(x=>x.kind+'|'+norm(x.title)));return s.has(r.kind+'|'+norm(r.title))}})();
 function toggleFavorite(k,button){
   if(!BYKEY.has(k))return;
-  if(favorites.has(k))favorites.delete(k);else favorites.add(k);
-  const saved=favorites.has(k);
+  const saved=!favorites.has(k);setMark(favorites,k,saved);
   try{localStorage.setItem(FAV_KEY,JSON.stringify([...favorites]))}catch(e){}
   // Outside the favorites view, update only the clicked heart; keep the shelf and scroll position untouched.
   if(!favMode){
@@ -1555,11 +1575,18 @@ const secOf=r=>r.collectionKey==='popularity'?'popularity-'+r.kind:r.netflix?'ne
 const curSection=()=>media==='popularity'?'popularity-'+(popularityMedia==='series'?'series':'movie'):(media==='series'||media==='movie'||media==='netflix-series'||media==='netflix-movie'?media:'series');
 const SEC_LABEL={series:'المسلسلات',movie:'الأفلام','netflix-series':'مسلسلات Netflix','netflix-movie':'أفلام Netflix','popularity-series':'مسلسلات الشعبية','popularity-movie':'أفلام الشعبية'};
 const watchedKeys=()=>{const c=curSection();return [...watched].filter(k=>{const r=BYKEY.get(k);return r&&secOf(r)===c})};
+// What an armed "clear watched" button is about to delete; any change disarms it.
+const clearSignature=()=>curSection()+'|'+watchedKeys().join(',');
+function disarmClearWatched(){const b=$('#clearWatched');if(!b)return;clearTimeout(b._t);delete b.dataset.armed;b.classList.remove('on')}
 function syncExtraFilters(){
   if(onlyWatched&&hideWatched)hideWatched=false;
   const n=$('#nfOnly'),h=$('#hideWatched');
-  if(n){n.hidden=!(media==='series'||media==='movie');n.classList.toggle('on',nfOnly);n.setAttribute('aria-pressed',String(nfOnly));}
-  const wn=watchedKeys().length,cw=$('#clearWatched');if(cw&&!cw.dataset.armed){cw.hidden=!wn;cw.textContent='✕ إلغاء مشاهدات '+SEC_LABEL[curSection()];}
+  if(n){n.hidden=favMode||!(media==='series'||media==='movie');n.classList.toggle('on',nfOnly);n.setAttribute('aria-pressed',String(nfOnly));}
+  const sectionWatched=watchedKeys().length,cw=$('#clearWatched');
+  if(cw?.dataset.armed&&(favMode||cw.dataset.armed!==clearSignature()))disarmClearWatched();
+  if(cw&&!cw.dataset.armed){cw.hidden=favMode||!sectionWatched;cw.textContent='✕ إلغاء مشاهدات '+SEC_LABEL[curSection()];}
+  // The counters describe the list on screen: the current section, or "my list".
+  const wn=favMode?favoriteSource().filter(r=>watched.has(KEY(r))).length:sectionWatched;
   const wc=$('#watchedCount');if(wc)wc.textContent=String(wn);
   const wc2=$('#watchedCount2');if(wc2)wc2.textContent=String(wn);
   const ow=$('#onlyWatched');if(ow){ow.classList.toggle('on',onlyWatched);ow.setAttribute('aria-pressed',String(onlyWatched));}
@@ -1568,7 +1595,7 @@ function syncExtraFilters(){
 function updateFavoriteUi(){
   const b=$('#favoritesToggle');if(!b)return;
   const count=b.querySelector('#favCount');
-  if(count)count.textContent=String(favorites.size);
+  if(count)count.textContent=String(new Set([...favorites].filter(k=>BYKEY.has(k)).map(k=>workKey(BYKEY.get(k)))).size);
   b.classList.toggle('on',favMode);
   b.setAttribute('aria-pressed',String(favMode));
 }
@@ -1650,12 +1677,13 @@ function mount(grid,list,from,batchSize=limit){
 }
 function resetPosters(){if(io)io.disconnect();queue.clear()}
 let chunkIO=null;
-function saveHash(){
+function stateHash(){
   const p=new URLSearchParams();
   if(media!=='series')p.set('t',media);
   if(media==='popularity'&&popularityMedia!=='movie')p.set('pm',popularityMedia);
   if(media==='popularity'&&popularityCategory!=='all')p.set('pc',popularityCategory);
-  if(year!=='all')p.set('y',String(year));
+  const linkYear=favMode?yearBeforeFavorites:year;
+  if(linkYear!=='all')p.set('y',String(linkYear));
   if(sortMode!=='votes')p.set('s',sortMode);
   if(viewMode!=='grid')p.set('v',viewMode);
   if(sortDir!=='desc')p.set('d',sortDir);
@@ -1663,7 +1691,10 @@ function saveHash(){
   if(query.trim())p.set('q',query.trim());
   if(minRating)p.set('r',String(minRating));
   if(nfOnly)p.set('n','1');
-  const h=p.toString();
+  return p.toString();
+}
+function saveHash(){
+  const h=stateHash();
   try{history.replaceState(null,'',h?'#'+h:location.pathname+location.search)}catch(e){}
 }
 function readHash(){
@@ -1687,6 +1718,31 @@ function readHash(){
   nfOnly=p.get('n')==='1';
   query=p.get('q')||'';
 }
+const nfOnlyApplies=()=>nfOnly&&!favMode&&(media==='series'||media==='movie');
+// Everything that can hide titles, listed above the results with a way to switch it off.
+function activeFilters(){
+  const list=[...genres].map(g=>({label:g,off:()=>genres.delete(g)}));
+  if(media==='popularity'&&!favMode&&popularityCategory!=='all')list.push({label:COMMUNITY_CATEGORY_LABELS[popularityCategory],off:()=>{popularityCategory='all'}});
+  if(minRating)list.push({label:`IMDb ${minRating}+`,off:()=>{minRating=0}});
+  if(nfOnlyApplies())list.push({label:'المتاح على Netflix فقط',off:()=>{nfOnly=false}});
+  if(hideWatched)list.push({label:'إخفاء ما شاهدته',off:()=>{hideWatched=false;saveWF()}});
+  if(onlyWatched)list.push({label:'المشاهَد فقط',off:()=>{onlyWatched=false;saveWF()}});
+  return list;
+}
+function renderActiveFilters(){
+  const box=$('#activeFilters'),list=query.trim()?[]:activeFilters();
+  box.hidden=!list.length;
+  if(!list.length){box.replaceChildren();return}
+  const button=(text,className,label,run)=>{
+    const b=document.createElement('button');b.type='button';b.className=className;b.textContent=text;b.setAttribute('aria-label',label);
+    b.onclick=()=>{run();syncChips();syncRating();render();(box.querySelector('button')||$('#q')).focus({preventScroll:true})};
+    return b;
+  };
+  const title=document.createElement('b');title.textContent='فلاتر مفعّلة:';
+  box.replaceChildren(title,
+    ...list.map(f=>button(f.label+' ✕','af-chip','إلغاء الفلتر: '+f.label,f.off)),
+    button('مسح الكل','af-clear','مسح كل الفلاتر',()=>activeFilters().forEach(f=>f.off())));
+}
 const hasGenre=(r,g)=>virtualGenres(r).includes(g)||String(r.genres||'').includes(g);
 /* Switch year, then glide up to the start of the results.
    The old height is held while the swap happens so the page never jumps. */
@@ -1707,21 +1763,22 @@ function render(){
   $('#main').classList.remove('popularity-layout');
   $('.year-nav').hidden=globalSearch;$('.filter-sidebar').hidden=false;$('#zip').hidden=false;$('.archive-data-note').hidden=false;$('#pager').hidden=false;
   const searching=globalSearch||genres.size>0||minRating>0;
-  const src=globalSearch?globalSearchSource():sourceForMedia(media);
+  const src=globalSearch?globalSearchSource():favMode?favoriteSource():sourceForMedia(media);
   // Preserve the selected premiere year when switching between films, series and Netflix.
   // Keep a zero-result year visible instead of silently jumping to another year or to All.
-  const years=[...new Set([...yearsOf(media),...(year==='all'?[]:[year])])]
+  const baseYears=favMode&&!globalSearch?src.map(r=>r.year):yearsOf(media);
+  const years=[...new Set([...baseYears,...(year==='all'?[]:[year])])]
     .sort((a,b)=>sortDir==='desc'?b-a:a-b);
   saveHash();
   syncExtraFilters();
+  renderActiveFilters();
 
   // All active filters are combined, not treated as separate search modes:
   // media type + year + every selected genre + text query + (optional) favorites.
   const terms=norm(query).split(' ').filter(Boolean);
   const selectedGenres=[...genres];
   const filteredAcrossYears=src.filter(r=>{
-    if(!globalSearch&&favMode&&!favorites.has(KEY(r)))return false;
-    if(!globalSearch&&nfOnly&&(media==='series'||media==='movie')&&!NFT(r))return false;
+    if(!globalSearch&&nfOnlyApplies()&&!NFT(r))return false;
     if(!globalSearch&&hideWatched&&watched.has(KEY(r)))return false;
     if(!globalSearch&&onlyWatched&&!watched.has(KEY(r)))return false;
     if(!globalSearch&&minRating&&(+r.imdb_rating||0)<minRating)return false;
@@ -1751,13 +1808,14 @@ function render(){
   const ratedList=list.filter(r=>r.imdb_rating!==null&&r.imdb_rating!==undefined&&r.imdb_rating!=='');
   const avg=ratedList.length?ratedList.reduce((sum,r)=>sum+(+r.imdb_rating||0),0)/ratedList.length:null;
 
-  if(favMode){
+  const showingFavorites=favMode&&!globalSearch;
+  if(showingFavorites){
     $('#count').textContent=`${list.length} عمل في المفضلة`;
-    head=`<div class="yhead"><div><h2>قائمة المفضلة</h2><p>${filterSummary} · ${mediaLabel} · ${sortLabel()}</p></div></div>`;
+    head=`<div class="yhead"><div><h2>قائمة المفضلة</h2><p>${esc(filterSummary)} · كل الأقسام · ${sortLabel()}</p></div></div>`;
   }else if(searching||query.trim()){
     const title=globalSearch?'نتائج البحث في كل المكتبة':(year==='all'?'نتائج التصفية':`نتائج ${year}`);
     $('#count').textContent=`${list.length} نتيجة · ${mediaLabel}`;
-    head=`<div class="yhead">${!globalSearch&&year!=='all'?`<span class="big" aria-hidden="true">${year}</span>`:''}<div><h2>${title}</h2><p>${mediaLabel} · ${filterSummary} · ${sortLabel()}</p></div></div>`;
+    head=`<div class="yhead">${!globalSearch&&year!=='all'?`<span class="big" aria-hidden="true">${year}</span>`:''}<div><h2>${title}</h2><p>${mediaLabel} · ${esc(filterSummary)} · ${sortLabel()}</p></div></div>`;
   }else{
     $('#count').textContent=year==='all'?`${list.length} عمل ${media==='popularity'?'في الشعبية العالمية':isNetflixMedia(media)?'في نتفليكس':'في الأرشيف'}`:`${list.length} ${isSeriesMedia(media)?'مسلسلًا':'فيلمًا'} في ${year}`;
     head=year==='all'
@@ -1765,7 +1823,7 @@ function render(){
       : `<div class="yhead"><span class="big" aria-hidden="true">${year}</span><div><h2>${mediaLabel} ${year}</h2><p>${sortLabel()}${year===new Date().getFullYear()?' · العام الجاري — تتحدّث القائمة مع صدور الأعمال':''}</p></div>${avg===null?'':`<div class="avg"><b>★ ${avg.toFixed(1)}</b><span>متوسط التقييم</span></div>`}</div>`;
   }
 
-  if(media==='popularity'&&!globalSearch)head+=popularityToolbarMarkup();
+  if(media==='popularity'&&!globalSearch&&!favMode)head+=popularityToolbarMarkup();
   const allButton=document.createElement('button');
   allButton.type='button';allButton.className='yr yr-all'+(year==='all'?' on':'');
   if(year==='all')allButton.setAttribute('aria-current','true');
@@ -1811,8 +1869,8 @@ function render(){
   }
 
   if(!list.length){
-    const emptyTitle=favMode?'لا توجد أعمال محفوظة تطابق الاختيارات':onlyWatched?'لم تعلّم أي عمل كمشاهَد في هذا القسم بعد':hideWatched?'شاهدت كل الأعمال المطابقة':'لا توجد نتائج مطابقة';
-    view.innerHTML=head+`<div class="empty"><b>${emptyTitle}</b>${favMode?'جرّب تغيير نوع المحتوى أو السنة أو النوع المحدد.':onlyWatched?'اضغط ○ على أي كارت لتعليمه، أو أوقف «المشاهَد فقط».':hideWatched?'أوقف «إخفاء ما شاهدته» لرؤيتها مجددًا.':'جرّب اختيار سنة أخرى أو امسح أحد فلاتر النوع أو البحث.'}</div>`;
+    const emptyTitle=showingFavorites?'لا توجد أعمال محفوظة تطابق الاختيارات':onlyWatched?'لم تعلّم أي عمل كمشاهَد في هذا القسم بعد':hideWatched?'شاهدت كل الأعمال المطابقة':'لا توجد نتائج مطابقة';
+    view.innerHTML=head+`<div class="empty"><b>${emptyTitle}</b>${showingFavorites?'اضغط ♡ على أي كارت لإضافته، أو غيّر السنة وامسح الفلاتر.':onlyWatched?'اضغط ○ على أي كارت لتعليمه، أو أوقف «المشاهَد فقط».':hideWatched?'أوقف «إخفاء ما شاهدته» لرؤيتها مجددًا.':'جرّب اختيار سنة أخرى أو امسح أحد فلاتر النوع أو البحث.'}</div>`;
     updateFavoriteUi();return;
   }
 
@@ -1861,7 +1919,8 @@ function syncMediaTabs(){
   $('#q').placeholder='ابحث عن فيلم أو مسلسل…';
 }
 function setMedia(m){
-  if(m===media)return;
+  const leavingFavorites=favMode;setFavMode(false);
+  if(m===media){if(leavingFavorites)render();return}
   if(m==='popularity'){
     archiveReturnState={year,sortMode,minRating,sortDir,viewMode};
     media='popularity';popularityMedia='movie';popularityCategory='all';
@@ -1879,7 +1938,9 @@ function setMedia(m){
   if(media==='popularity')scheduleAllPopularityMeta();
 }
 function setPopularityKind(kind){
-  if(media!=='popularity'||!['movie','series'].includes(kind)||kind===popularityMedia)return;
+  if(media!=='popularity'||!['movie','series'].includes(kind))return;
+  const leavingFavorites=favMode;setFavMode(false);
+  if(kind===popularityMedia){if(leavingFavorites)render();return}
   popularityMedia=kind;year='all';syncMediaTabs();render();scheduleAllPopularityMeta();
 }
 function syncSortControls(){
@@ -1905,20 +1966,20 @@ $('#pmMovies').onclick=()=>setPopularityKind('movie');$('#pmSeries').onclick=()=
 $('#nfOnly').onclick=()=>{nfOnly=!nfOnly;render();};
 $('#clearWatched').onclick=function(){
   const b=this;
-  if(!b.dataset.armed){
-    b.dataset.armed='1';b.textContent='تأكيد المسح؟ ('+watchedKeys().length+')';b.classList.add('on');
-    b._t=setTimeout(()=>{delete b.dataset.armed;b.classList.remove('on');syncExtraFilters()},3500);
+  if(b.dataset.armed!==clearSignature()){
+    clearTimeout(b._t);b.dataset.armed=clearSignature();b.textContent='تأكيد المسح؟ ('+watchedKeys().length+')';b.classList.add('on');
+    b._t=setTimeout(()=>{disarmClearWatched();syncExtraFilters()},3500);
     return;
   }
-  clearTimeout(b._t);delete b.dataset.armed;b.classList.remove('on');
-  watchedKeys().forEach(k=>watched.delete(k));try{localStorage.setItem(WATCH_KEY,JSON.stringify([...watched]))}catch(e){}
+  disarmClearWatched();
+  watchedKeys().forEach(k=>setMark(watched,k,false));try{localStorage.setItem(WATCH_KEY,JSON.stringify([...watched]))}catch(e){}
   showImdbNotice('تم إلغاء مشاهدات '+SEC_LABEL[curSection()]);
   render();
 };
 const saveWF=()=>{try{localStorage.setItem(HIDEW_KEY,hideWatched?'1':'0');localStorage.setItem(ONLYW_KEY,onlyWatched?'1':'0')}catch(e){}};
 $('#hideWatched').onclick=()=>{hideWatched=!hideWatched;if(hideWatched)onlyWatched=false;saveWF();render();};
 $('#onlyWatched').onclick=()=>{onlyWatched=!onlyWatched;if(onlyWatched)hideWatched=false;saveWF();render();};
-$('#favoritesToggle').onclick=()=>{favMode=!favMode;updateFavoriteUi();render();};
+$('#favoritesToggle').onclick=()=>{setFavMode(!favMode);render();};
 document.querySelectorAll('.view-btn').forEach(b=>b.onclick=()=>{
   viewMode=b.dataset.view;
   document.querySelectorAll('.view-btn').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on))});
@@ -2025,16 +2086,16 @@ $('#reload').onclick=()=>{
     if(io){io.unobserve(el);io.observe(el)}else queue.set(k,el)});
   pump();
   $('#reload').textContent=list.length?`↻ أُعيدت محاولة ${list.length}`:'✓ لا توجد صور فاشلة ظاهرة';
-  setTimeout(()=>$('#reload').textContent='↻ إعادة محاولة البوسترات',2200);
+  setTimeout(()=>$('#reload').textContent='↻ إعادة الصور',2200);
 };
 const topBtn=$('#top');let raf=0;
 addEventListener('scroll',()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;topBtn.classList.toggle('on',scrollY>700)})},{passive:true});
 topBtn.onclick=()=>window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 
 (()=>{const bar=document.querySelector('.bar');if(!bar||!('ResizeObserver' in window))return;
-  const row=bar.querySelector('.bar-row'),mq=matchMedia('(max-width:760px)'),root=document.documentElement.style;
+  const row=bar.querySelector('.bar-row'),mq=matchMedia('(max-width:760px), (max-height:500px)'),root=document.documentElement.style;
   const set=()=>{
-    const h=Math.ceil(bar.getBoundingClientRect().height),mode=document.getElementById('netflixMode'),rh=Math.ceil(row.getBoundingClientRect().height+(mode&&!mode.hidden?mode.getBoundingClientRect().height:0));
+    const h=Math.ceil(bar.getBoundingClientRect().height),rh=Math.ceil(row.getBoundingClientRect().height);
     // On phones the controls row scrolls away; only the year strip stays pinned.
     root.setProperty('--row-h',(mq.matches?rh:0)+'px');
     root.setProperty('--bar-h',(mq.matches?h-rh:h)+'px');
@@ -2052,20 +2113,39 @@ $('#nfMoviesCount').textContent=NETFLIX_MOVIES.length;
 for(const record of POPULARITY_RECORDS)restoreIMDbMetadata(record);
 readHash();
 if(media==='popularity'&&!['votes','rating','date'].includes(sortMode)){sortMode='votes';}
-$('#q').value=query;
-syncMediaTabs();
-syncSortControls();
-document.querySelectorAll('.view-btn').forEach(x=>{const on=x.dataset.view===viewMode;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on))});
-$('#dir').textContent=sortDir==='desc'?'↓ تنازلي':'↑ تصاعدي';
-syncChips();
-setChipsOpen(genres.size>0);
-syncRating();
-updateFavoriteUi();
+linkSavedMarks();
+syncAllControls();
 render();
 if(media==='popularity')scheduleAllPopularityMeta();
 
 function syncRating(){document.querySelectorAll('.rbtn').forEach(x=>{const on=+x.dataset.r===minRating;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on))})}
 document.querySelectorAll('.rbtn').forEach(b=>b.onclick=()=>{minRating=+b.dataset.r;syncRating();if(media==='popularity'&&minRating>0)scheduleAllPopularityMeta();render()});
+function resetViewState(){
+  media='series';popularityMedia='movie';popularityCategory='all';archiveReturnState=null;
+  year='all';query='';genres.clear();sortMode='votes';sortDir='desc';viewMode='grid';
+  favMode=false;minRating=0;nfOnly=false;
+}
+function syncAllControls(){
+  $('#q').value=query;
+  syncMediaTabs();
+  syncSortControls();
+  syncExtraFilters();
+  $('#dir').textContent=sortDir==='desc'?'↓ تنازلي':'↑ تصاعدي';
+  syncChips();
+  setChipsOpen(genres.size>0);
+  syncRating();
+  updateFavoriteUi();
+}
+// A hand-edited or followed link applies without reloading. Plain anchors such as #main are ignored.
+addEventListener('hashchange',()=>{
+  const hash=location.hash.slice(1);
+  // Plain anchors, and going back to the view already on screen, change nothing.
+  if((hash&&!hash.includes('='))||hash===stateHash())return;
+  clearTimeout(st);
+  if(synopsisDialog?.open)closeSynopsis();
+  resetViewState();readHash();syncAllControls();render();
+  if(media==='popularity')scheduleAllPopularityMeta();
+});
 function goHome(){
   // Always perform a complete home reset, even when the Series tab is already active.
   // Do not call setMedia('series') here: setMedia intentionally exits early when
@@ -2073,22 +2153,12 @@ function goHome(){
   clearTimeout(st);
   if(synopsisDialog?.open)closeSynopsis();
 
-  media='series';
-  popularityMedia='movie';
-  popularityCategory='all';
-  archiveReturnState=null;
-  year='all';query='';genres.clear();sortMode='votes';sortDir='desc';viewMode='grid';
-  favMode=false;minRating=0;nfOnly=false;
+  disarmClearWatched();
+  resetViewState();
+  hideWatched=false;onlyWatched=false;saveWF();
 
-  const search=$('#q');if(search)search.value='';
-  const dir=$('#dir');if(dir)dir.textContent='↓ تنازلي';
-  syncChips();
-  if(typeof setChipsOpen==='function')setChipsOpen(false);
-  syncRating();
-  syncMediaTabs();
-  syncSortControls();
+  syncAllControls();
   render();
-  updateFavoriteUi();
 
   // Keep the logo behaving as a home control from every section and filter state.
   window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
@@ -2111,12 +2181,14 @@ if(homeBrand){
   const btn=$('#zipBtn'),panel=$('#zip');
   const safe=v=>String(v||'').normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,60)||'poster';
   const csv=(h,rows)=>'\uFEFF'+[h,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  // The browser refuses the file if it differs from the published jszip@3.10.1 build.
+  const JSZIP_HASH='sha512-XMVd28F1oH/O71fzwBnV7HucLxVwtxf26XV8P4wPk26EDxuGZ91N8bsOttmnomcCD3CS5ZMRL50H0GgOHvegtg==';
   let libP=null;
   const lib=()=>window.JSZip?Promise.resolve():libP||(libP=new Promise((ok,no)=>{
     const srcs=['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'];
     let i=0;(function next(){if(i>=srcs.length)return no(new Error('تعذر تحميل مكتبة ZIP'));
-      const s=document.createElement('script');s.src=srcs[i++];s.onload=()=>window.JSZip?ok():next();s.onerror=next;document.head.appendChild(s)})();
-  }));
+      const s=document.createElement('script');s.integrity=JSZIP_HASH;s.crossOrigin='anonymous';s.src=srcs[i++];s.onload=()=>window.JSZip?ok():next();s.onerror=()=>{s.remove();next()};document.head.appendChild(s)})();
+  }).catch(e=>{libP=null;throw e}));
   async function blobOf(urls){
     const q=[...new Set(urls.filter(Boolean))];
     for(const u of [...q])try{const x=new URL(u);q.push('https://images.weserv.nl/?url='+encodeURIComponent(x.host+x.pathname+x.search))}catch(e){}
