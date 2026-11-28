@@ -887,14 +887,13 @@
 
     {#if !isSearching && !favoritesOnly && year !== 'all'}
       <nav class="results-year-navigation" aria-label="التنقل بين سنوات الأرشيف">
-        <button class="results-year-step older" type="button"
-          disabled={olderYear === null} onclick={() => selectAdjacentYear('older')}>
-          <span>السنة الأقدم</span><b>{olderYear ?? '—'}</b>
-        </button>
-        <span class="results-current-year">السنة الحالية <b>{year}</b></span>
-        <button class="results-year-step newer" type="button"
+        <button class="results-year-step newer" type="button" aria-label="السنة الأحدث {newerYear ?? 'غير متاحة'} بعد {year}"
           disabled={newerYear === null} onclick={() => selectAdjacentYear('newer')}>
           <span>السنة الأحدث</span><b>{newerYear ?? '—'}</b>
+        </button>
+        <button class="results-year-step older" type="button" aria-label="السنة الأقدم {olderYear ?? 'غير متاحة'} قبل {year}"
+          disabled={olderYear === null} onclick={() => selectAdjacentYear('older')}>
+          <span>السنة الأقدم</span><b>{olderYear ?? '—'}</b>
         </button>
       </nav>
     {/if}
