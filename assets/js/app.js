@@ -2948,29 +2948,49 @@ const hasGenre=(r,g)=>virtualGenres(r).includes(g)||String(r.genres||'').split(/
 /* Keep focus away from the year button while render() rebuilds the rail.
    Removing the currently focused button can make the browser jump the document
    to the top; restore focus without scrolling, then perform one results scroll. */
+let yearScrollSequence=0,yearScrollTimer=0,yearScrollFinish=null;
 function selectYear(y){
+  const sequence=++yearScrollSequence;
+  if(yearScrollTimer){clearTimeout(yearScrollTimer);yearScrollTimer=0;}
+  if(yearScrollFinish){window.removeEventListener('scrollend',yearScrollFinish);yearScrollFinish=null;}
+  view.style.minHeight='';
+
   const pinned=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h'))||0;
   const rect=view.getBoundingClientRect();
-  // If the reader has entered or passed the results area, hold its current
-  // height while replacing the cards so the document position stays stable.
-  const past=rect.top<pinned+8;
-  if(past)view.style.minHeight=view.offsetHeight+'px';
+  // Preserve the old results height while replacing cards so the browser cannot
+  // clamp the current document position before the new target is measured.
+  if(rect.top<pinned+8)view.style.minHeight=view.offsetHeight+'px';
+
+  // render() rebuilds the year buttons. Move focus to their stable parent first,
+  // otherwise removing the focused button can make the browser jump the page.
+  if(rail.contains(document.activeElement))rail.focus({preventScroll:true});
 
   year=y;
   render(true);
 
-  // Every year change returns to the first results heading, whether the reader
-  // started above, inside or below the results. Measure after rendering so the
-  // destination reflects the newly selected year's results.
-  const resultsStart=view.querySelector('.yhead')||view;
-  const headingTop=window.scrollY+resultsStart.getBoundingClientRect().top;
-  const targetTop=Math.max(0,headingTop-pinned-12);
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  window.scrollTo({top:targetTop,behavior:reduce?'instant':'smooth'});
-
-  let done=false;
-  const fin=()=>{if(done)return;done=true;removeEventListener('scrollend',fin);view.style.minHeight=''};
-  addEventListener('scrollend',fin);setTimeout(fin,1400);
+  // Wait for the new heading and layout to be committed before measuring it.
+  // Two frames avoid using stale geometry immediately after replacing the cards.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(sequence!==yearScrollSequence)return;
+    const resultsStart=view.querySelector('.yhead')||view;
+    const headerOffset=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h'))||0;
+    const targetTop=Math.max(0,window.scrollY+resultsStart.getBoundingClientRect().top-headerOffset-12);
+    const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let done=false;
+    const finish=()=>{
+      if(done||sequence!==yearScrollSequence)return;
+      done=true;
+      window.removeEventListener('scrollend',finish);
+      if(yearScrollFinish===finish)yearScrollFinish=null;
+      if(yearScrollTimer){clearTimeout(yearScrollTimer);yearScrollTimer=0;}
+      view.style.minHeight='';
+    };
+    yearScrollFinish=finish;
+    window.addEventListener('scrollend',finish);
+    window.scrollTo({top:targetTop,behavior:reduce?'instant':'smooth'});
+    if(Math.abs(window.scrollY-targetTop)<2)requestAnimationFrame(finish);
+    yearScrollTimer=setTimeout(finish,3500);
+  }));
 }
 function render(skipSectionViewCache=false){
   const globalSearch=query.trim().length>0;
