@@ -24,6 +24,19 @@ let favorites=readFavorites(),favMode=false;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
+// Cache actual poster responses on this browser (not only their URLs in localStorage).
+(function registerPosterCache(){
+  if(!('serviceWorker' in navigator)||location.protocol!=='https:')return;
+  const scriptUrl=document.currentScript?.src;
+  if(!scriptUrl)return;
+  const projectRoot=new URL('../../',scriptUrl);
+  const workerUrl=new URL('service-worker.js',projectRoot);
+  navigator.serviceWorker.register(workerUrl.href,{
+    scope:projectRoot.pathname,
+    updateViaCache:'none'
+  }).catch(()=>{});
+})();
+
 /* ================= state ================= */
 let media='series',year='all',query='',genres=new Set(),sortMode='votes',sortDir='desc',viewMode='grid',limit=60;
 let popularityMedia='movie',popularityCategory='all',archiveReturnState=null;
@@ -403,9 +416,20 @@ const IMDB_ID_PREFIX='cinema-imdb-title-id-v2:'; // v2 stores only IDs revalidat
 const imdbIdMemo=new Map(),imdbIdJobs=new Map(),imdbMatchJobs=new Map();
 const directImdbUrl=id=>'https://www.imdb.com/title/'+id+'/';
 const imdbFindUrl=r=>'https://www.imdb.com/find/?q='+encodeURIComponent(String(r.title||'')+' '+String(r.year||''));
-// Keep the original redirector: its destination can change, so do not pin the archive to a rotating mirror domain.
-// Both archive cards and the detail poster use the same title-search URL and let the site's redirect resolve naturally.
+// The poster remains linked to the external title search requested for this archive.
 const egydeadSearchUrl=r=>{const u=new URL('https://egydead.fyi/');u.searchParams.set('s',String(r?.title||'').trim());return u.toString()};
+function trustedIMDbPage(value){
+  try{
+    const u=new URL(value);
+    return u.protocol==='https:'&&u.hostname==='www.imdb.com'&&/^\/title\/tt\d{5,12}\/(?:episodes\/)?$/.test(u.pathname)?u.href:'';
+  }catch(e){return ''}
+}
+const imdbWorkUrl=r=>{
+  const explicit=trustedIMDbPage(r?.imdb_url);
+  if(explicit)return explicit;
+  const id=savedImdbId(KEY(r));
+  return id?directImdbUrl(id):imdbFindUrl(r);
+};
 function savedImdbId(k){
   // Never import V17's v1 ID cache: those IDs were not consistently validated.
   // Fresh v2 values are written only after matching title, media type and year.
@@ -1007,14 +1031,25 @@ async function wikiPoster(r){
   }
   return null;
 }
-async function altPoster(r){return first([itunesPoster(r),wikiPoster(r)])}
-
-const jobs=new Map(),POSTER_OWNER=new Map();
+const jobs=new Map(),POSTER_OWNER=new Map(),posterFailures=new Map();
+function failedPosterSet(k){
+  if(!posterFailures.has(k))posterFailures.set(k,new Set());
+  return posterFailures.get(k);
+}
+function invalidatePosterResource(url){
+  if(!safeImageUrl(url))return;
+  try{navigator.serviceWorker?.controller?.postMessage({type:'INVALIDATE_POSTER',url})}catch(e){}
+}
+function rememberPosterFailure(k,url){
+  if(!safeImageUrl(url))return;
+  failedPosterSet(k).add(url);
+  invalidatePosterResource(url);
+}
 function probePoster(url,timeout=15000){
   return new Promise(resolve=>{
     if(!safeImageUrl(url)||typeof Image==='undefined')return resolve(false);
     const img=new Image();let done=false;
-    const finish=ok=>{if(done)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;if(!ok){try{img.removeAttribute('src')}catch(e){}}resolve(ok)};
+    const finish=ok=>{if(done)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;if(!ok){invalidatePosterResource(url);try{img.removeAttribute('src')}catch(e){}}resolve(ok)};
     const timer=setTimeout(()=>finish(false),timeout);
     img.onload=()=>finish(img.naturalWidth>40&&img.naturalHeight>60);
     img.onerror=()=>finish(false);
@@ -1022,12 +1057,33 @@ function probePoster(url,timeout=15000){
   });
 }
 // A candidate only counts once its image really loads; the first valid one wins.
-const validated=pr=>Promise.resolve(pr).then(async c=>(c&&c.u&&await probePoster(c.u))?c:null,()=>null);
+const validated=(pr,failed=new Set())=>Promise.resolve(pr).then(async c=>{
+  if(!c?.u||failed.has(c.u))return null;
+  const ok=await probePoster(c.u);
+  if(!ok){failed.add(c.u);return null}
+  return c;
+},()=>null);
+async function altPoster(r,failed=failedPosterSet(KEY(r))){
+  if(!r)return null;
+  const run=sources=>first(sources.map(fn=>validated(Promise.resolve().then(fn),failed)));
+  if(r.kind==='movie'){
+    let hit=await run([()=>cinemetaPoster(r),()=>imdbPoster(r)]);
+    if(hit)return hit;
+    hit=await run([
+      ()=>r.year<=2025?(async()=>{const m=await movieYear(r.year);return m.get(KEY(r))})():null,
+      ()=>r.year<=2025?hfSearch(r):null
+    ]);
+    if(hit)return hit;
+    return run([()=>itunesPoster(r),()=>wikiPoster(r)]);
+  }
+  const primary=await run([()=>cinemetaPoster(r),()=>imdbPoster(r)]);
+  return primary||run([()=>tvmaze(r),()=>wikiPoster(r)]);
+}
 function fetchPoster(r){
   const k=KEY(r);
   if(jobs.has(k))return jobs.get(k);
   // Explicitly supplied artwork always wins over a previous negative cache entry.
-  if(safeImageUrl(r.poster_url)){
+  if(safeImageUrl(r.poster_url)&&!failedPosterSet(k).has(r.poster_url)){
     const pinned={u:r.poster_url,f:r.poster_url,id:null,src:'Supplied poster URL'};
     remember(k,pinned);return Promise.resolve(pinned);
   }
@@ -1052,11 +1108,12 @@ function fetchPoster(r){
     ];
     // A tier starts when its delay passes, or sooner if everything before it already came back empty.
     let settled=false;
+    const failed=failedPosterSet(k);
     const started=[];
     tiers.forEach(([d,fn],i)=>{
       const before=started.slice();
       const gate=(!d||!before.length)?Promise.resolve():Promise.race([sleep(d),Promise.all(before).then(()=>0)]);
-      started.push(validated(gate.then(()=>settled?null:fn())));
+      started.push(validated(gate.then(()=>settled?null:fn()),failed));
     });
     let res=await first(started);
     settled=true;
@@ -1068,7 +1125,7 @@ function fetchPoster(r){
 }
 
 /* ================= poster scheduling ================= */
-const MAXPAR=16,queue=new Map();let running=0;
+const MAXPAR=6,queue=new Map();let running=0;
 function dist(el){const t=el.getBoundingClientRect().top;return t<0?Math.abs(t)*1.35:Math.max(0,t-innerHeight*.65)}
 function pump(){
   while(running<MAXPAR&&queue.size){
@@ -1081,7 +1138,7 @@ function pump(){
   }
 }
 // A slow connection or a busy service can fail once: try each missing poster again, twice.
-const RETRY_DELAYS=[10000,45000],posterRetries=new Map();
+const RETRY_DELAYS=[5000,20000,60000],posterRetries=new Map();
 function retryLater(el){
   const k=el.dataset.k,n=posterRetries.get(k)||0;
   if(n>=RETRY_DELAYS.length)return;
@@ -1103,7 +1160,7 @@ function apply(el,res){
     img.onerror=null;
     img.loading='eager';img.decoding='async';
     if(img.getAttribute('src')!==res.u)img.src=res.u;
-    if(img.complete&&img.naturalWidth>40)img.classList.add('on');
+    if(img.complete&&img.naturalWidth>40){img.classList.add('on');posterFailures.delete(el.dataset.k);posterRetries.delete(el.dataset.k)}
     img.alt='بوستر '+(BYKEY.get(el.dataset.k)?.title||'العمل');
     if(/^tt\d{5,12}$/.test(String(res.id||'')))setCardImdbId(el,res.id);
     if(record){
@@ -1123,7 +1180,7 @@ function apply(el,res){
     }
   }else{el.dataset.miss='1';delete el.dataset.q;retryLater(el)}
 }
-const posterRootMargin=matchMedia('(max-width:680px)').matches?'600px 0px':'950px 0px';
+const posterRootMargin=matchMedia('(max-width:680px)').matches?'420px 0px':'680px 0px';
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
   for(const e of es){
     const el=e.target,k=el.dataset.k;
@@ -1443,7 +1500,7 @@ async function openSynopsis(card,button){
   const watchLink=$('#synopsisWatch');
   title.textContent=r.title;
   posterWrap.href=egydeadSearchUrl(r);
-  posterWrap.setAttribute('aria-label','فتح صفحة '+r.title+' في الموقع في تبويب جديد');
+  posterWrap.setAttribute('aria-label','فتح بحث '+r.title+' في الموقع في تبويب جديد');
   meta.innerHTML=synopsisMetaMarkup(r);
   genresNode.innerHTML=(r.genres||'').split(/[،,]/).map(x=>x.trim()).filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('');
   const communitySource=$('#synopsisCommunitySource');
@@ -1481,7 +1538,7 @@ async function openSynopsis(card,button){
   renderSimilar(r);
   const knownId=savedImdbId(KEY(r));
   if(watchLink){
-    watchLink.href=r.imdb_url||(knownId?directImdbUrl(knownId):imdbFindUrl(r));
+    watchLink.href=imdbWorkUrl(r);
     watchLink.textContent=r.imdb_url?'الموسم الأول على IMDb ↗':knownId?'صفحة IMDb ↗':'بحث IMDb ↗';
     watchLink.setAttribute('aria-label',knownId?'فتح صفحة IMDb لـ '+r.title:'البحث عن '+r.title+' في IMDb');
     watchLink.hidden=false;
@@ -1557,7 +1614,7 @@ function card(r,rank,i,prioritize=false){
   // regular Movies / Series archive. Community evidence stays inside the details dialog.
   const metricMarkup='';
   return `<article class="card${popularityRecord?' popularity-card':''}${isW?' is-watched':''}" data-k="${k}" ${u?'data-d="1"':''}>
-<a class="card-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer" aria-label="فتح بحث ${esc(r.title)} في الموقع في تبويب جديد">
+<a class="card-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="فتح بحث ${esc(r.title)} في الموقع في تبويب جديد">
 <div class="poster"><div class="ph" aria-hidden="true"><b>${ini}</b><span>${esc(r.title)}</span></div><img alt="بوستر ${esc(r.title)}" width="342" height="513" loading="${prioritize&&i<6?'eager':'lazy'}" decoding="async" ${prioritize&&i<2?'fetchpriority="high"':''} ${u?`src="${esc(c.u)}"`:''}>
 <span class="rt ${cls}">${ratingKnown?'★&nbsp;'+rt.toFixed(1):'—'}</span>${rankMarkup}</div></a>
 <div class="cap"><h4 dir="auto" translate="no">${esc(r.title)}</h4><div class="meta-row"><span class="meta-kind">${r.kind==='movie'?'فيلم':'مسلسل'} · ${displayYear}</span><span class="meta-votes${votesKnown?'':' na-votes'}" title="عدد أصوات IMDb">${nv}&nbsp;صوت</span></div>${r.genres?`<p class="gn" title="${esc(r.genres)}">${esc(String(r.genres).replace(/\s*،\s*/g,' · '))}</p>`:''}${metricMarkup}</div>
@@ -1720,25 +1777,46 @@ function gridContent(list){
   }else if(shown<activeList.length){while(shown<activeList.length)shown=mount(grid,activeList,shown)}
 }
 
-view.addEventListener('load',e=>{if(e.target.tagName==='IMG'){e.target.classList.add('on');const card=e.target.closest('.card');if(card){delete card.dataset.err;delete card.dataset.miss}}},true);
+view.addEventListener('load',e=>{
+  if(e.target.tagName!=='IMG')return;
+  e.target.classList.add('on');
+  const card=e.target.closest('.card');
+  if(card){
+    const k=card.dataset.k;
+    posterFailures.delete(k);posterRetries.delete(k);
+    delete card.dataset.err;delete card.dataset.miss;
+  }
+},true);
 view.addEventListener('error',async e=>{
   const img=e.target;if(img.tagName!=='IMG')return;
   const el=img.closest('.card');if(!el)return;
-  const k=el.dataset.k,r=BYKEY.get(k),n=+(el.dataset.err||0);el.dataset.err=n+1;
+  const k=el.dataset.k,r=BYKEY.get(k),n=+(el.dataset.err||0);
+  const failedUrl=img.currentSrc||img.getAttribute('src')||'';
+  rememberPosterFailure(k,failedUrl);
+  el.dataset.err=n+1;
+
+  // A record-specific fallback gets first chance, but a broken supplied URL must
+  // never prevent the resolver from trying other trusted poster providers.
   if(r&&safeImageUrl(r.poster_url)){
     const fallbacks=Array.isArray(r.poster_fallbacks)?r.poster_fallbacks.filter(safeImageUrl):[];
-    if(fallbacks[n]){
-      const u=fallbacks[n];remember(k,{u,f:u,id:null,src:'Verified poster fallback'});
-      img.classList.remove('on');img.src=u;return;
+    const next=fallbacks[n];
+    if(next&&!failedPosterSet(k).has(next)){
+      remember(k,{u:next,f:next,id:null,src:'Verified poster fallback'});
+      img.classList.remove('on');img.src=next;return;
     }
-    img.classList.remove('on');img.removeAttribute('src');el.dataset.miss='1';remember(k,null);retryLater(el);return;
   }
+
   const c=cached(k);
-  if(n===0&&c&&c.f&&c.f!==img.getAttribute('src')){img.src=c.f;return}
-  if(n<=1){
-    let alt=null;try{alt=await altPoster(r)}catch(x){}
+  if(n===0&&c?.f&&c.f!==failedUrl&&!failedPosterSet(k).has(c.f)){
+    img.src=c.f;return;
+  }
+  if(n<=2){
+    let alt=null;
+    try{alt=await altPoster(r,failedPosterSet(k))}catch(x){}
     if(!img.isConnected)return;
-    if(alt&&alt.u&&alt.u!==img.getAttribute('src')){remember(k,alt);img.src=alt.u;return}
+    if(alt?.u&&!failedPosterSet(k).has(alt.u)){
+      remember(k,alt);img.classList.remove('on');img.src=alt.u;return;
+    }
   }
   img.classList.remove('on');img.removeAttribute('src');el.dataset.miss='1';remember(k,null);retryLater(el);
 },true);
