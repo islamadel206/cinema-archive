@@ -6,7 +6,7 @@
   } from './lib/types';
   import { loadCatalog, restoreArray, saveArray } from './lib/catalog';
   import { warmPosterCatalog } from './lib/posters';
-  import { createPosterArchive, type ExportProgress } from './lib/export';
+  import type { ExportProgress } from './lib/export';
   import PosterCard from './components/PosterCard.svelte';
   import Shelf from './components/Shelf.svelte';
   import GridResults from './components/GridResults.svelte';
@@ -544,6 +544,7 @@ function resetLegacyDerivedCaches(): void {
     exportMessage = '';
     exportProgress = { completed: 0, total: selectedRecords.length, downloaded: 0, missing: 0, currentTitle: '' };
     try {
+      const { createPosterArchive } = await import('./lib/export');
       const blob = await createPosterArchive(selectedRecords, progress => {
         exportProgress = progress;
       });
