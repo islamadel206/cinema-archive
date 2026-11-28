@@ -83,18 +83,18 @@ async function trimPosterCache(cache,metaCache){
   }));
 }
 
-async function cachedPoster(cache,metaCache,url){
+async function cachedPoster(cache,url){
   const response=await cache.match(url,{ignoreVary:true});
   if(!response)return null;
   const now=Date.now(),lastTouch=metaTouchTimes.get(url)||0;
   let maintenance=Promise.resolve();
-  // Avoid a Cache Storage metadata read/write on every poster hit. One LRU touch
-  // per URL per six hours is sufficient for the 2,000-item bounded cache.
+  // Keep cache hits lean: open metadata storage only for an occasional LRU touch.
   if(now-lastTouch>=META_TOUCH_INTERVAL){
     metaTouchTimes.set(url,now);
-    // LRU uses lastUsed; savedAt is only a fallback for older/missing metadata.
-    // Re-stamp both values directly instead of issuing a second Cache Storage read.
-    maintenance=savePosterMeta(metaCache,url,now,now).catch(()=>{});
+    maintenance=(async()=>{
+      const metaCache=await caches.open(META_CACHE_NAME);
+      await savePosterMeta(metaCache,url,now,now);
+    })().catch(()=>{});
   }
   return{response,maintenance,fresh:true};
 }
@@ -158,8 +158,7 @@ self.addEventListener('fetch',event=>{
   let maintenance=Promise.resolve();
   const task=(async()=>{
     const cache=await caches.open(CACHE_NAME);
-    const metaCache=await caches.open(META_CACHE_NAME);
-    const cached=await cachedPoster(cache,metaCache,request.url);
+    const cached=await cachedPoster(cache,request.url);
     if(cached?.fresh){
       maintenance=cached.maintenance||maintenance;
       return cached.response;
@@ -170,6 +169,7 @@ self.addEventListener('fetch',event=>{
       if(cacheablePosterResponse(response)){
         maintenance=(async()=>{
           try{
+            const metaCache=await caches.open(META_CACHE_NAME);
             await cache.put(request.url,response.clone());
             await savePosterMeta(metaCache,request.url);
             await trimPosterCache(cache,metaCache);

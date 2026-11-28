@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 const app = await readFile("assets/js/app.js", "utf8");
 const serviceWorker = await readFile("service-worker.js", "utf8");
 const html = await readFile("index.html", "utf8");
+const styles = await readFile("assets/css/styles.css", "utf8");
 const lighthouseWorkflow = await readFile(".github/workflows/lighthouse-audit.yml", "utf8");
 
 function section(source, start, end) {
@@ -22,17 +23,25 @@ assert.match(app, /type==='slow-2g'\|\|type==='2g'/);
 assert.match(app, /return\{discoveries:3,backgroundDiscoveries:1,cardImages:6/);
 assert.match(app, /return\{discoveries:6,backgroundDiscoveries:2,cardImages:10/);
 assert.match(app, /return\{discoveries:14,backgroundDiscoveries:4,cardImages:20/);
-assert.match(app, /const POSTER_CACHE_NAME='cinema-poster-cache-v3'/);
-assert.match(app, /function tryCachedPosterImage/);
-assert.match(app, /Cache hits never wait behind other poster downloads/);
-// A Cache Storage hit must reuse the returned body instead of assigning the
-// original Worker URL and triggering another Service Worker fetch event.
-const cachedImagePath = section(app, "function tryCachedPosterImage", "function schedulePosterImage");
-assert.ok(cachedImagePath.includes("const blob=await response.blob()"));
-assert.ok(!cachedImagePath.includes("navigator.serviceWorker?.controller"));
-assert.ok(cachedImagePath.includes("URL.createObjectURL(blob)"));
-assert.ok(app.includes("data-poster-cache-object-url"));
-assert.ok(app.includes("forEach(revokePosterCacheObjectUrl)"));
+assert.match(serviceWorker, /const CACHE_NAME=CACHE_PREFIX\+'v3'/);
+// Native image requests are served by the same cache-first Service Worker path.
+assert.doesNotMatch(app, /tryCachedPosterImage|posterCacheObjectUrl|posterCacheFast/);
+const directImagePath = section(app, "function schedulePosterImage", "function pumpPosterImages");
+assert.doesNotMatch(directImagePath, /URL\.createObjectURL|caches\.open|cache\.match/);
+assert.ok(directImagePath.includes("img.src=requested"));
+assert.ok(directImagePath.includes("posterImageActive.add(el)"));
+assert.ok(directImagePath.includes("img.fetchPriority=distance<=Math.max(80,innerHeight*.3)?'high':distance<=backgroundThreshold?'auto':'low'"));
+const cardPosterPath = section(app, "function card(r,rank,i,prioritize=false)", "const WATCH_KEY");
+assert.ok(cardPosterPath.includes("posterDeliveryUrl(u,'card')"));
+assert.ok(cardPosterPath.includes("data-poster-source-url"));
+const swHitPath = section(serviceWorker, "async function cachedPoster", "async function cacheLoadedPoster");
+assert.ok(swHitPath.indexOf("cache.match(url") < swHitPath.indexOf("caches.open(META_CACHE_NAME)"));
+const swFetchPath = section(serviceWorker, "self.addEventListener('fetch',event=>{", "\n});");
+assert.ok(swFetchPath.includes("cachedPoster(cache,request.url)"));
+const swCacheHitPrelude = swFetchPath.slice(0,swFetchPath.indexOf("if(cached?.fresh)"));
+assert.ok(!swCacheHitPrelude.includes("const metaCache=await caches.open(META_CACHE_NAME)"));
+assert.match(styles, /\.card\.has-poster \.ph\s*\{/);
+assert.match(styles, /poster-skeleton-shimmer/);
 assert.match(app, /posterBackgroundResumeTimer/);
 assert.match(app, /posterConnection\?\.addEventListener\?\.\('change'/);
 
@@ -84,4 +93,5 @@ console.log("- Adaptive discovery, image and metadata budgets");
 console.log("- Scroll work coalesced with requestAnimationFrame");
 console.log("- IMDb hydration separated from wide poster prefetch");
 console.log("- Year shelves rendered in horizontal batches");
+console.log("- Direct native image delivery through the cache-first Service Worker");
 console.log("- Existing poster cache and user-data keys preserved");

@@ -5204,4 +5204,22 @@ html body .seg button.popularity-tab.on {
 }
 .card .poster img.on{opacity:1}
 .card .ph{pointer-events:none}
+.card:not([data-miss]) .ph b{visibility:hidden}
+.card.has-poster .ph{display:none}
+.card:not([data-miss]):not(.has-poster) .ph::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:linear-gradient(105deg,transparent 28%,#ffffff0a 43%,#ffffff18 50%,#ffffff0a 57%,transparent 72%);
+  transform:translateX(-100%);
+  animation:poster-skeleton-shimmer 1.25s ease-in-out infinite;
+}
+.card[data-miss] .ph::after{display:none}
+@keyframes poster-skeleton-shimmer{
+  to{transform:translateX(100%)}
+}
+@media(prefers-reduced-motion:reduce){
+  .card:not([data-miss]):not(.has-poster) .ph::after{animation:none}
+}
 .card:hover .poster img{transform:none !important}

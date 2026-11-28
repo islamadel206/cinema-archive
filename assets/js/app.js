@@ -46,6 +46,14 @@ function cachePosterAfterLoad(url){
     worker?.postMessage({type:'CACHE_POSTER',url});
   }).catch(()=>{});
 }
+// Cover every poster surface (cards, similar titles and the synopsis dialog),
+// including the first page view before the Service Worker controls the tab.
+document.addEventListener('load',event=>{
+  const img=event.target;
+  if(img?.tagName!=='IMG')return;
+  const url=img.currentSrc||img.getAttribute('src')||'';
+  if(isImageWorkerUrl(url))cachePosterAfterLoad(url);
+},true);
 
 // Wait for the service worker to control this page before assigning poster URLs.
 const posterCacheControlReady=(()=>{
@@ -66,7 +74,6 @@ const posterCacheControlReady=(()=>{
     navigator.serviceWorker.ready.then(()=>{if(navigator.serviceWorker.controller)finish(true)}).catch(()=>finish(false));
   });
 })();
-let posterCacheGateResolved=true;
 
 // Ask the browser to keep this site's poster cache across storage pressure when supported.
 (function requestPersistentPosterStorage(){
@@ -1498,18 +1505,14 @@ function releasePosterImage(el,expectedUrl=null){
 function preparePosterImage(el){
   const img=el?.querySelector('.poster img');
   if(!img||!img.getAttribute('src')||!img.complete)return;
-  const reveal=()=>{
-    if(el.isConnected&&img.isConnected&&img.naturalWidth>40&&img.naturalHeight>60){
-      img.classList.add('on');
-      delete el.dataset.miss;
-      posterFailures.delete(el.dataset.k);
-      posterRetries.delete(el.dataset.k);
-    }
-    releasePosterImage(el,img.getAttribute('src'));
-  };
-  if(img.dataset.posterCacheFast==='1'){reveal();return}
-  if(typeof img.decode==='function')img.decode().then(reveal).catch(reveal);
-  else reveal();
+  if(el.isConnected&&img.isConnected&&img.naturalWidth>40&&img.naturalHeight>60){
+    img.classList.add('on');
+    el.classList.add('has-poster');
+    delete el.dataset.miss;
+    posterFailures.delete(el.dataset.k);
+    posterRetries.delete(el.dataset.k);
+  }
+  releasePosterImage(el,img.getAttribute('src'));
 }
 
 // During fast scrolling, stop distant in-flight card downloads from occupying
@@ -1528,7 +1531,6 @@ function rebalancePosterImages(){
   for(let i=keepFar;i<far.length;i++){
     const el=far[i].el,img=el?.querySelector('.poster img');
     const src=img?.dataset.posterActiveUrl||img?.getAttribute('src')||'';
-    revokePosterCacheObjectUrl(img);
     if(!img||!src)continue;
     posterImageActive.delete(el);
     delete img.dataset.posterActiveUrl;
@@ -1547,78 +1549,7 @@ function rebalancePosterImages(){
   }
 }
 
-// Cached and new URLs use one bounded queue. The queue starts images ahead of
-// the viewport, nearest first, and prevents native lazy loading from racing fast scrolls.
-const POSTER_CACHE_NAME='cinema-poster-cache-v3';
-const posterCacheProbeByElement=new WeakMap();
-function revokePosterCacheObjectUrl(img){
-  const objectUrl=img?.dataset.posterCacheObjectUrl;
-  if(!objectUrl)return;
-  delete img.dataset.posterCacheObjectUrl;
-  try{URL.revokeObjectURL(objectUrl)}catch(e){}
-}
-function tryCachedPosterImage(el,img,requested){
-  const previous=posterCacheProbeByElement.get(el);
-  if(previous?.url===requested)return previous.promise;
-  const lookup=(async()=>{
-    let response=null;
-    try{
-      const cache=await caches.open(POSTER_CACHE_NAME);
-      response=await cache.match(requested,{ignoreVary:true});
-    }catch(e){}
-    if(!response||!response.ok||!/^image\//i.test(response.headers.get('Content-Type')||''))return false;
-    if(!el.isConnected||img.dataset.posterRequestedUrl!==requested)return true;
-    const current=img.getAttribute('src')||'';
-    if(current===requested&&img.complete&&img.naturalWidth>40&&img.naturalHeight>60){
-      img.dataset.posterCacheFast='1';
-      preparePosterImage(el);
-      return true;
-    }
-    if(current===requested&&posterImageActive.has(el)&&img.dataset.posterActiveUrl===requested){
-      img.dataset.posterCacheFast='1';
-      return true;
-    }
-    posterImageQueue.delete(el);
-    posterImageActive.delete(el);
-    delete img.dataset.posterActiveUrl;
-    img.decoding='async';img.loading='eager';
-    const distance=dist(el);
-    if('fetchPriority' in img)img.fetchPriority=distance<=Math.max(80,innerHeight*.3)?'high':distance<=Math.max(700,innerHeight*.9)?'auto':'low';
-    img.dataset.posterCacheFast='1';
-    img.dataset.posterCacheKey=requested;
-    // Reuse the Cache Storage response body directly. Assigning the original
-    // URL here would trigger a second Service Worker fetch/cache lookup on
-    // controlled pages, even though this exact image is already in memory.
-    const blob=await response.blob();
-    if(!blob.size||!/^image\//i.test(blob.type||''))return false;
-    if(!el.isConnected||img.dataset.posterRequestedUrl!==requested)return true;
-    revokePosterCacheObjectUrl(img);
-    const objectUrl=URL.createObjectURL(blob);
-    img.dataset.posterCacheObjectUrl=objectUrl;
-    const cleanup=()=>{if(img.dataset.posterCacheObjectUrl===objectUrl)revokePosterCacheObjectUrl(img)};
-    img.addEventListener('load',cleanup,{once:true});
-    img.addEventListener('error',cleanup,{once:true});
-    img.src=objectUrl;
-    return true;
-  })();
-  const tracked=lookup.then(hit=>{
-    if(!hit&&el.isConnected&&img.dataset.posterRequestedUrl===requested){
-      posterImageQueue.set(el,requested);
-      pumpPosterImages();
-    }
-    return hit;
-  }).catch(()=>{
-    if(el.isConnected&&img.dataset.posterRequestedUrl===requested){
-      posterImageQueue.set(el,requested);
-      pumpPosterImages();
-    }
-    return false;
-  }).finally(()=>{
-    if(posterCacheProbeByElement.get(el)?.promise===tracked)posterCacheProbeByElement.delete(el);
-  });
-  posterCacheProbeByElement.set(el,{url:requested,promise:tracked});
-  return tracked;
-}
+// Native image requests let the browser and Service Worker share one cache-first path.
 function schedulePosterImage(el,src=null,bypassCdn=false){
   const img=el?.querySelector('.poster img');
   if(!img)return;
@@ -1626,27 +1557,30 @@ function schedulePosterImage(el,src=null,bypassCdn=false){
   if(!raw)return;
   const requested=bypassCdn?raw:posterDeliveryUrl(raw,'card');
   img.dataset.posterRequestedUrl=requested;
-  if(img.dataset.posterCacheKey!==requested)delete img.dataset.posterCacheKey;
+
   const current=img.getAttribute('src')||'';
   if(current===requested&&img.complete){
     if(img.naturalWidth>40&&img.naturalHeight>60){preparePosterImage(el);return}
+    posterImageActive.delete(el);
+    if(img.dataset.posterActiveUrl===requested)delete img.dataset.posterActiveUrl;
     img.removeAttribute('src');
   }
-  if(posterImageActive.has(el)&&img.dataset.posterActiveUrl===requested){
-    const d=dist(el);
-    if('fetchPriority' in img)img.fetchPriority=d<=Math.max(80,innerHeight*.3)?'high':d<=Math.max(700,innerHeight*.9)?'auto':'low';
-    const warming=posterAssetActive.get(requested);
-    if(warming&&'fetchPriority' in warming)warming.fetchPriority='high';
-    return;
-  }
-  // Cache hits never wait behind other poster downloads. Misses keep the
-  // existing distance-based queue, retries, and provider fallbacks.
-  if(isImageWorkerUrl(requested)&&'caches' in window){
-    void tryCachedPosterImage(el,img,requested);
-    return;
-  }
-  posterImageQueue.set(el,requested);
-  pumpPosterImages();
+  const distance=dist(el),backgroundThreshold=Math.max(700,innerHeight*.9);
+  img.decoding='async';
+  img.loading=distance<=backgroundThreshold?'eager':'lazy';
+  if('fetchPriority' in img)img.fetchPriority=distance<=Math.max(80,innerHeight*.3)?'high':distance<=backgroundThreshold?'auto':'low';
+  if(posterImageActive.has(el)&&img.dataset.posterActiveUrl===requested)return;
+
+  posterImageQueue.delete(el);
+  posterImageActive.add(el);
+  img.dataset.posterActiveUrl=requested;
+  delete img.dataset.posterCanceling;
+  delete img.dataset.posterPausedUrl;
+  if(isImageWorkerUrl(requested))img.crossOrigin='anonymous';
+  else img.removeAttribute('crossorigin');
+  if(current!==requested)img.src=requested;
+  else if(img.complete&&img.naturalWidth<=40){img.removeAttribute('src');img.src=requested}
+  if(img.dataset.posterSrc===requested)delete img.dataset.posterSrc;
 }
 function pumpPosterImages(){
   if(posterImageTimer||!posterImageQueue.size||posterImageActive.size>=posterNetworkBudget().cardImages)return;
@@ -1689,10 +1623,7 @@ function pumpPosterImages(){
         if('fetchPriority' in img)img.fetchPriority=bestDistance<=Math.max(80,innerHeight*.3)?'high':bestDistance<=backgroundThreshold?'auto':'low';
         delete img.dataset.posterCanceling;
         delete img.dataset.posterPausedUrl;
-        delete img.dataset.posterCacheFast;
-        delete img.dataset.posterCacheKey;
-        revokePosterCacheObjectUrl(img);
-        if(isImageWorkerUrl(src))img.crossOrigin='anonymous';
+            if(isImageWorkerUrl(src))img.crossOrigin='anonymous';
         else img.removeAttribute('crossorigin');
         if(img.getAttribute('src')!==src)img.src=src;
         else if(img.complete&&img.naturalWidth<=40){img.removeAttribute('src');img.src=src}
@@ -1728,7 +1659,7 @@ window.addEventListener('scroll',onPosterScroll,{passive:true});
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden){pump();pumpPosterImages();pumpPosterAssets();pumpIMDbMetadata()}
 });
-posterCacheControlReady.then(()=>{posterCacheGateResolved=true;pumpPosterImages();pumpPosterAssets()}).catch(()=>{posterCacheGateResolved=true;pumpPosterImages();pumpPosterAssets()});
+posterCacheControlReady.then(()=>{pumpPosterImages();pumpPosterAssets()}).catch(()=>{pumpPosterImages();pumpPosterAssets()});
 const posterConnection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
 posterConnection?.addEventListener?.('change',()=>{pump();pumpPosterImages();pumpPosterAssets();pumpIMDbMetadata()});
 const posterRootMargin=matchMedia('(max-width:680px)').matches?'1600px 0px':'1900px 0px';
@@ -2210,7 +2141,7 @@ $('#synopsisExtra')?.addEventListener('click',e=>{
 });
 // Synopsis opens only inside the dedicated dialog after the user presses the compact button.
 function card(r,rank,i,prioritize=false){
-  const k=KEY(r),c=cached(k),u=c&&c.u;
+  const k=KEY(r),c=cached(k),u=safeImageUrl(c?.u)?c.u:safeImageUrl(r.poster_url)?r.poster_url:'';
   // Static record IDs are validated against title, type and premiere year before becoming direct links.
   const href=egydeadSearchUrl(r);
   const popularityRecord=r.collectionKey==='popularity';
@@ -2226,7 +2157,7 @@ function card(r,rank,i,prioritize=false){
   const metricMarkup='';
   return `<article class="card${popularityRecord?' popularity-card':''}${isW?' is-watched':''}" data-k="${k}" ${u?'data-d="1"':''}>
 <a class="card-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="فتح بحث ${esc(r.title)} في الموقع في تبويب جديد">
-<div class="poster"><div class="ph" aria-hidden="true"><b>${ini}</b><span>${esc(r.title)}</span></div><img alt="بوستر ${esc(r.title)}" width="342" height="513" loading="${prioritize&&i<2?'eager':'lazy'}" decoding="async" ${prioritize&&i<2?'fetchpriority="high"':''} ${u?`data-poster-src="${esc(c.u)}"`:''}>
+<div class="poster"><div class="ph" aria-hidden="true"><b>${ini}</b><span>${esc(r.title)}</span></div><img alt="بوستر ${esc(r.title)}" width="342" height="513" loading="${prioritize&&i<2?'eager':'lazy'}" decoding="async" ${prioritize&&i<2?'fetchpriority="high"':''} ${u?`src="${esc(posterDeliveryUrl(u,'card'))}" ${isImageWorkerUrl(posterDeliveryUrl(u,'card'))?'crossorigin="anonymous"':''} data-poster-source-url="${esc(u)}" data-poster-src="${esc(u)}"`:''}>
 <span class="rt ${cls}">${ratingKnown?'★&nbsp;'+rt.toFixed(1):'—'}</span>${rankMarkup}</div></a>
 <div class="cap"><h4 dir="auto" translate="no">${esc(r.title)}</h4><div class="meta-row"><span class="meta-kind">${r.kind==='movie'?'فيلم':'مسلسل'} · ${displayYear}</span><span class="meta-votes${votesKnown?'':' na-votes'}" title="عدد أصوات IMDb">${nv}&nbsp;صوت</span></div>${r.genres?`<p class="gn" title="${esc(r.genres)}">${esc(String(r.genres).replace(/\s*،\s*/g,' · '))}</p>`:''}${metricMarkup}</div>
 <div class="acts"><button class="details-toggle" type="button" data-details="${k}" aria-label="${esc('عرض قصة '+r.title)}" aria-expanded="false" aria-controls="synopsisDialog">القصة</button>
@@ -2423,7 +2354,8 @@ view.addEventListener('error',async e=>{
   if(img.dataset.posterCanceling==='1'&&!img.getAttribute('src'))return;
   const el=img.closest('.card');if(!el)return;
   const k=el.dataset.k,r=BYKEY.get(k),n=+(el.dataset.err||0);
-  const failedUrl=img.dataset.posterActiveUrl||img.dataset.posterCacheKey||img.getAttribute('src')||img.currentSrc||'';
+  el.classList.remove('has-poster');img.classList.remove('on');
+  const failedUrl=img.dataset.posterActiveUrl||img.dataset.posterRequestedUrl||img.getAttribute('src')||img.currentSrc||'';
   releasePosterImage(el,failedUrl);
 
   // A Worker failure does not mean the poster itself is broken. Retry the
@@ -2513,9 +2445,7 @@ function mount(grid,list,from,batchSize=limit){
   return end;
 }
 function resetPosters(){
-  // A card can disappear before its Blob URL fires load/error. Release any
-  // remaining cache-hit object URLs before the current grid is replaced.
-  document.querySelectorAll('.poster img[data-poster-cache-object-url]').forEach(revokePosterCacheObjectUrl);
+  // Reset in-flight direct image requests and observer queues before replacing the grid.
   if(io)io.disconnect();
   if(posterNearIO)posterNearIO.disconnect();
   if(posterViewportIO)posterViewportIO.disconnect();
