@@ -1,0 +1,89 @@
+export type CatalogMode =
+  | 'series' | 'movie' | 'netflix-series' | 'netflix-movie'
+  | 'popularity-series' | 'popularity-movie';
+export type SortMode = 'votes' | 'rating' | 'date';
+export type ViewMode = 'grid' | 'shelves';
+export type YearSelection = number | 'all';
+export type PopularityCategory = 'all' | 'talked' | 'rec' | 'cult';
+
+export interface PosterInfo { u?: string; f?: string; src?: string; id?: string }
+export interface CatalogRecord {
+  uid: string;
+  collectionKey?: string;
+  kind: 'movie' | 'series';
+  year: number;
+  rank?: number;
+  title: string;
+  slugTitle?: string;
+  premiere_date?: string;
+  imdb_rating: number | null;
+  imdb_votes: string;
+  imdb_id?: string;
+  genres: string;
+  genreTags: string[];
+  netflix?: boolean;
+  catalog_scope?: string;
+  poster?: PosterInfo | null;
+  poster_url?: string;
+  poster_fallbacks?: string[];
+  popCommunityScore?: number;
+  popMetricNumber?: number;
+  popMetricValue?: string;
+  popMetricContext?: string;
+  popSourceName?: string;
+  popSourceUrl?: string;
+  popEdition?: string;
+  popOrigin?: string;
+  popCategory?: PopularityCategory;
+  popNote?: string;
+  data_checked_on?: string;
+  searchText: string;
+  [key: string]: unknown;
+}
+export interface CatalogPayload {
+  schemaVersion: number;
+  generatedAt: string;
+  counts: Record<string, number>;
+  records: CatalogRecord[];
+}
+export interface FilterRequest {
+  requestId: number;
+  type: 'FILTER';
+  mode: CatalogMode;
+  query: string;
+  year: YearSelection;
+  genres: string[];
+  minRating: number;
+  sort: SortMode;
+  direction: 'asc' | 'desc';
+  favoritesOnly: boolean;
+  favorites: string[];
+  watched: string[];
+  hideWatched: boolean;
+  onlyWatched: boolean;
+  popularityCategory: PopularityCategory;
+}
+export interface FilterResponse {
+  requestId: number;
+  ids: string[];
+  yearCounts: Record<string, number>;
+  totalBeforeYear: number;
+  total: number;
+}
+export interface SynopsisPlot {
+  verified?: boolean;
+  spoilerFree?: boolean;
+  text?: string;
+  sourceUrl?: string;
+  workId?: string;
+  workTitle?: string;
+  workYear?: number;
+  workKind?: string;
+}
+export interface SynopsisEntry {
+  title?: string;
+  year?: number;
+  kind?: string;
+  plot?: SynopsisPlot;
+  details?: { fields?: Array<{ label: string; value: string }>; [key: string]: unknown };
+}
