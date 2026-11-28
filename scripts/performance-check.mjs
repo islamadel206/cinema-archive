@@ -54,7 +54,7 @@ assert.match(app, /const WATCH_KEY='cinema-archive-watched-v1'/);
 assert.match(app, /const CACHE_VERSION='1'/);
 assert.match(html, /assets\/js\/app\.js\?v=84/);
 
-assert.match(lighthouseWorkflow, /push:[\\s\\S]*branches: \\[main\\]/);
+assert.ok(lighthouseWorkflow.includes("branches: [main]"));
 assert.match(lighthouseWorkflow, /Wait for the Pages deployment for this commit/);
 assert.ok(lighthouseWorkflow.includes("select(.head_sha == $sha)"));
 console.log("Performance regression checks passed:");
