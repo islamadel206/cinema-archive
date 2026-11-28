@@ -1,8 +1,8 @@
 /* CINÉMA poster cache — same-origin service worker for GitHub Pages.
    Cache-first posters with stale fallback if the network is temporarily unavailable. */
 const CACHE_PREFIX='cinema-poster-cache-';
-const CACHE_NAME=CACHE_PREFIX+'v2';
-const META_CACHE_NAME='cinema-poster-meta-v2';
+const CACHE_NAME=CACHE_PREFIX+'v3';
+const META_CACHE_NAME='cinema-poster-meta-v3';
 const MAX_POSTERS=2000;
 const TRUSTED_HOSTS=new Set([
   'images.metahub.space',
@@ -40,6 +40,11 @@ function trustedPosterUrl(value){
 
 function metaKey(url){
   return new URL('__poster_cache_meta__?url='+encodeURIComponent(url),self.registration.scope).href;
+}
+
+function cacheablePosterResponse(response){
+  return !!response&&response.ok&&response.type!=='opaque'&&
+    /^image\//i.test(response.headers.get('Content-Type')||'');
 }
 
 async function savePosterMeta(metaCache,url,savedAt=Date.now(),lastUsed=Date.now()){
@@ -95,9 +100,9 @@ async function cacheLoadedPoster(url){
   // the new Service Worker has taken control of the page.
   const workerImage=new URL(url).hostname.toLowerCase().endsWith('.workers.dev');
   const response=await fetch(url,{mode:workerImage?'cors':'no-cors',credentials:'omit',cache:'force-cache'});
-  const cacheable=response.type==='opaque'||
-    (response.ok&&/^image\//i.test(response.headers.get('Content-Type')||''));
-  if(!cacheable)return false;
+  // Opaque no-cors responses have inflated storage estimates and cannot be
+  // inspected for status or MIME type. Only confirmed image bodies are stored.
+  if(!cacheablePosterResponse(response))return false;
   await cache.put(url,response.clone());
   await savePosterMeta(metaCache,url);
   await trimPosterCache(cache,metaCache);
@@ -150,9 +155,7 @@ self.addEventListener('fetch',event=>{
 
     try{
       const response=await fetch(request,{cache:'no-store'});
-      const cacheable=response.type==='opaque'||
-        (response.ok&&/^image\//i.test(response.headers.get('Content-Type')||''));
-      if(cacheable){
+      if(cacheablePosterResponse(response)){
         maintenance=(async()=>{
           try{
             await cache.put(request.url,response.clone());
