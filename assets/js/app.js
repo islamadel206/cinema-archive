@@ -2975,7 +2975,12 @@ function selectYear(y){
   // Scroll to the compact heading at the top of the results, not the tall
   // results container; this gives the browser an unambiguous start target.
   const resultsStart=view.querySelector('.yhead')||view;
-  resultsStart.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+  // Calculate the heading's document position after the new year has rendered,
+  // then move the document scroller directly. This reliably scrolls upward
+  // when the reader is below the results instead of relying on scrollIntoView.
+  const headingTop=window.scrollY+resultsStart.getBoundingClientRect().top;
+  const targetTop=Math.max(0,headingTop-pinned-12);
+  window.scrollTo({top:targetTop,behavior:reduce?'instant':'smooth'});
   let done=false;
   const fin=()=>{if(done)return;done=true;removeEventListener('scrollend',fin);view.style.minHeight=''};
   addEventListener('scrollend',fin);setTimeout(fin,1400);
