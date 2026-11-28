@@ -5,55 +5,24 @@ const ctx = self as unknown as DedicatedWorkerGlobalScope;
 let records: CatalogRecord[] = [];
 const popularityAllowed = new Set<string>();
 
-function titleTokens(value: string): string[] {
-  const tokens = normalize(String(value).replace(/\s*\((?:19|20)\d{2}\)\s*$/, '')).split(' ').filter(Boolean);
-  while (tokens.length > 1 && ['the', 'a', 'an'].includes(tokens[0])) tokens.shift();
-  return tokens;
-}
-
-function closeTitle(left: string, right: string): boolean {
-  const a = titleTokens(left), b = titleTokens(right);
-  if (!a.length || !b.length) return false;
-  if (a.join(' ') === b.join(' ')) return true;
-  const tail = (longer: string[], shorter: string[]) =>
-    longer.length > shorter.length && shorter.some(token => token.length >= 6) &&
-    longer.slice(-shorter.length).join(' ') === shorter.join(' ');
-  if (tail(a, b) || tail(b, a)) return true;
-  const numbersA = a.filter(token => /^\d+$/.test(token)).join('|');
-  const numbersB = b.filter(token => /^\d+$/.test(token)).join('|');
-  if (numbersA !== numbersB) return false;
-  const setA = new Set(a), setB = new Set(b);
-  let common = 0;
-  setA.forEach(token => { if (setB.has(token)) common++; });
-  const minimum = Math.min(setA.size, setB.size);
-  const maximum = Math.max(setA.size, setB.size);
-  return minimum >= 2 && common / minimum >= 1 && common / maximum >= 0.62;
-}
-
 function preparePopularityExclusions(): void {
   popularityAllowed.clear();
-  const archiveByKindYear = new Map<string, CatalogRecord[]>();
+  const archiveWorks = new Set<string>();
   for (const record of records) {
     if (record.collectionKey === 'popularity') continue;
-    const key = `${record.kind}|${record.year}`;
-    const bucket = archiveByKindYear.get(key) || [];
-    bucket.push(record);
-    archiveByKindYear.set(key, bucket);
+    const titles = [record.title, ...(record.searchAliases || [])];
+    for (const title of titles) {
+      archiveWorks.add(`${record.kind}|${normalize(title)}|${record.year}`);
+    }
   }
   for (const record of records) {
     if (record.collectionKey !== 'popularity') continue;
-    let duplicate = false;
-    for (const offset of [-1, 0, 1]) {
-      const candidates = archiveByKindYear.get(`${record.kind}|${record.year + offset}`) || [];
-      for (const candidate of candidates) {
-        const candidateNames = [candidate.title, ...(candidate.searchAliases || [])];
-        if (candidateNames.some(name => closeTitle(record.title, name))) {
-          duplicate = true;
-          break;
-        }
-      }
-      if (duplicate) break;
-    }
+    const titles = [record.title, ...(record.searchAliases || [])];
+    const duplicate = titles.some(title =>
+      [-1, 0, 1].some(offset =>
+        archiveWorks.has(`${record.kind}|${normalize(title)}|${record.year + offset}`)
+      )
+    );
     if (!duplicate) popularityAllowed.add(record.uid);
   }
 }
@@ -80,9 +49,9 @@ function voteValue(value: unknown): number {
   return Number.isFinite(number) && number > 0 ? number * multiplier : 0;
 }
 
-function premiereTimestamp(record: CatalogRecord): number {
+function premiereTimestamp(record: CatalogRecord): number | null {
   const match = String(record.premiere_date || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  if (!match) return Date.UTC(record.year, 0, 1);
+  if (!match) return null;
   return Date.UTC(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
 }
 
@@ -98,7 +67,11 @@ function compareRecords(a: CatalogRecord, b: CatalogRecord, request: FilterReque
   if (request.sort === 'date') {
     const yearDiff = a.year - b.year;
     if (yearDiff) return direction * yearDiff;
-    return direction * (premiereTimestamp(a) - premiereTimestamp(b)) || tie();
+    const dateA = premiereTimestamp(a), dateB = premiereTimestamp(b);
+    if (dateA !== null && dateB !== null && dateA !== dateB) return direction * (dateA - dateB);
+    if (dateA === null && dateB !== null) return 1;
+    if (dateA !== null && dateB === null) return -1;
+    return tie();
   }
   if (request.mode.startsWith('popularity') &&
       a.collectionKey === 'popularity' && b.collectionKey === 'popularity') {
