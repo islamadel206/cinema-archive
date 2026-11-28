@@ -1509,7 +1509,7 @@ function card(r,rank,i,prioritize=false){
   const nv=votesKnown?fmtVotes(votes(r.imdb_votes)):'—',saved=favorites.has(k),isW=watched.has(k);
   const ini=(String(r.title).match(/[A-Za-z0-9]/)||['▶'])[0].toUpperCase();
   const displayYear=monthYear(r);
-  const publicRank=Number(rank);const rankMarkup=!r.popUnranked&&Number.isInteger(publicRank)&&publicRank>0&&publicRank<9000?`<span class="rk">${String(publicRank).padStart(2,'0')}</span>`:'';
+  const rankMarkup=r.popUnranked?'':`<span class="rk">${String(rank).padStart(2,'0')}</span>`;
   // Community cards intentionally use the exact same poster-first card layout as the
   // regular Movies / Series archive. Community evidence stays inside the details dialog.
   const metricMarkup='';
