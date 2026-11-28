@@ -392,6 +392,7 @@
   }
 
   function toggleFavoritesView() {
+    document.getElementById('archive-view')?.style.removeProperty('--year-scroll-spacer');
     if (!favoritesOnly) {
       yearBeforeFavorites = year;
       year = 'all';
