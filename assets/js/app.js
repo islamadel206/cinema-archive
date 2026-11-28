@@ -2952,19 +2952,21 @@ function selectYear(y){
   const pinned=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h'))||0;
   const past=view.getBoundingClientRect().top<pinned+8;
   if(past)view.style.minHeight=view.offsetHeight+'px';
-  year=y;render();
+  year=y;render(true);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   view.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
   let done=false;
   const fin=()=>{if(done)return;done=true;removeEventListener('scrollend',fin);view.style.minHeight=''};
   addEventListener('scrollend',fin);setTimeout(fin,1400);
 }
-function render(){
+function render(skipSectionViewCache=false){
   const globalSearch=query.trim().length>0;
   const selectedGenres=[...genres];
   const resultKey=resultCacheKey(globalSearch);
   const viewKey=sectionViewCacheKey(globalSearch);
-  const cachedCurrentView=lastRenderedViewKey&&lastRenderedViewKey!==viewKey
+  // Year switches use the original direct-render path (pre-v97). Detached view
+  // fragments are reserved for section switches, where they avoid rebuilding.
+  const cachedCurrentView=!skipSectionViewCache&&lastRenderedViewKey&&lastRenderedViewKey!==viewKey
     ?stashSectionView(lastRenderedViewKey,activeList):false;
   if(!cachedCurrentView)capturePosterReuse();
   resetPosters();if(chunkIO){chunkIO.disconnect();chunkIO=null}
@@ -3101,7 +3103,7 @@ function render(){
     updateFavoriteUi();return;
   }
 
-  const cachedSectionView=takeSectionView(viewKey,list);
+  const cachedSectionView=skipSectionViewCache?null:takeSectionView(viewKey,list);
   if(cachedSectionView){
     view.replaceChildren(cachedSectionView.fragment);
     railChunkStates.clear();
