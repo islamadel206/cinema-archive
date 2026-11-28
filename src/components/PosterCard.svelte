@@ -14,15 +14,18 @@
   }
 
   let { record, favorite, watched, index = 0, onFavorite, onWatched, onStory }: Props = $props();
-  const initialPoster = posterSet(record);
-  const initialRawSource = safeImageUrl(record.poster?.u)
+  const initialPoster = $derived(posterSet(record));
+  const initialRawSource = $derived.by(() => safeImageUrl(record.poster?.u)
     ? record.poster!.u!
-    : safeImageUrl(record.poster_url) ? record.poster_url : '';
-  const initialRetinaSource = safeImageUrl(record.poster?.f) ? record.poster!.f! : initialRawSource;
+    : safeImageUrl(record.poster_url) ? record.poster_url : '');
+  const initialRetinaSource = $derived(safeImageUrl(record.poster?.f) ? record.poster!.f! : initialRawSource);
+  const resolvedImageSource = $derived(imageSource || initialPoster?.src || '');
+  const effectiveRawSource = $derived(rawSource || initialRawSource);
+  const effectiveRetinaSource = $derived(retinaSource || initialRetinaSource || effectiveRawSource);
   let shell: HTMLElement;
-  let imageSource = $state(initialPoster?.src || '');
-  let rawSource = $state(initialRawSource);
-  let retinaSource = $state(initialRetinaSource);
+  let imageSource = $state('');
+  let rawSource = $state('');
+  let retinaSource = $state('');
   let imageFailed = $state(false);
   let directFallbackUsed = false;
   let alternateUsed = false;
@@ -39,8 +42,8 @@
     ? Number(record.imdb_rating).toFixed(1) : '');
 
   onMount(() => {
-    if (imageSource || !('IntersectionObserver' in window)) {
-      if (!imageSource) void resolveWhenVisible();
+    if (resolvedImageSource || !('IntersectionObserver' in window)) {
+      if (!resolvedImageSource) void resolveWhenVisible();
       return;
     }
     const observer = new IntersectionObserver(entries => {
@@ -64,9 +67,10 @@
   }
 
   async function onImageError() {
-    if (!directFallbackUsed && rawSource && imageSource !== rawSource) {
+    const directSource = rawSource || initialRawSource;
+    if (!directFallbackUsed && directSource && resolvedImageSource !== directSource) {
       directFallbackUsed = true;
-      imageSource = rawSource;
+      imageSource = directSource;
       return;
     }
     const fallback = record.poster?.f;
@@ -96,10 +100,10 @@
   <a class="poster-link" href={externalSearch} target="_blank" rel="noopener noreferrer"
      referrerpolicy="no-referrer" aria-label="فتح {record.title} على IMDb">
     <div class="poster-frame">
-      {#if imageSource}
+      {#if resolvedImageSource}
         <img
-          src={imageSource}
-          srcset={rawSource ? `${deliveryUrl(rawSource, 'card')} 342w, ${deliveryUrl(retinaSource || rawSource, 'retina')} 684w` : undefined}
+          src={resolvedImageSource}
+          srcset={effectiveRawSource ? `${deliveryUrl(effectiveRawSource, 'card')} 342w, ${deliveryUrl(effectiveRetinaSource, 'retina')} 684w` : undefined}
           sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
           alt="بوستر {record.title}"
           width="342"
