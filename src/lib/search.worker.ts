@@ -1,8 +1,62 @@
 /// <reference lib="webworker" />
 import type { CatalogRecord, FilterRequest, FilterResponse } from './types';
 
-const ctx = self as DedicatedWorkerGlobalScope;
+const ctx = self as unknown as DedicatedWorkerGlobalScope;
 let records: CatalogRecord[] = [];
+const popularityAllowed = new Set<string>();
+
+function titleTokens(value: string): string[] {
+  const tokens = normalize(String(value).replace(/\\s*\\((?:19|20)\\d{2}\\)\\s*$/, '')).split(' ').filter(Boolean);
+  while (tokens.length > 1 && ['the', 'a', 'an'].includes(tokens[0])) tokens.shift();
+  return tokens;
+}
+
+function closeTitle(left: string, right: string): boolean {
+  const a = titleTokens(left), b = titleTokens(right);
+  if (!a.length || !b.length) return false;
+  if (a.join(' ') === b.join(' ')) return true;
+  const tail = (longer: string[], shorter: string[]) =>
+    longer.length > shorter.length && shorter.some(token => token.length >= 6) &&
+    longer.slice(-shorter.length).join(' ') === shorter.join(' ');
+  if (tail(a, b) || tail(b, a)) return true;
+  const numbersA = a.filter(token => /^\\d+$/.test(token)).join('|');
+  const numbersB = b.filter(token => /^\\d+$/.test(token)).join('|');
+  if (numbersA !== numbersB) return false;
+  const setA = new Set(a), setB = new Set(b);
+  let common = 0;
+  setA.forEach(token => { if (setB.has(token)) common++; });
+  const minimum = Math.min(setA.size, setB.size);
+  const maximum = Math.max(setA.size, setB.size);
+  return minimum >= 2 && common / minimum >= 1 && common / maximum >= 0.62;
+}
+
+function preparePopularityExclusions(): void {
+  popularityAllowed.clear();
+  const archiveByKindYear = new Map<string, CatalogRecord[]>();
+  for (const record of records) {
+    if (record.collectionKey === 'popularity') continue;
+    const key = `${record.kind}|${record.year}`;
+    const bucket = archiveByKindYear.get(key) || [];
+    bucket.push(record);
+    archiveByKindYear.set(key, bucket);
+  }
+  for (const record of records) {
+    if (record.collectionKey !== 'popularity') continue;
+    let duplicate = false;
+    for (const offset of [-1, 0, 1]) {
+      const candidates = archiveByKindYear.get(`${record.kind}|${record.year + offset}`) || [];
+      for (const candidate of candidates) {
+        const candidateNames = [candidate.title, ...(candidate.searchAliases || [])];
+        if (candidateNames.some(name => closeTitle(record.title, name))) {
+          duplicate = true;
+          break;
+        }
+      }
+      if (duplicate) break;
+    }
+    if (!duplicate) popularityAllowed.add(record.uid);
+  }
+}
 
 function normalize(value: unknown): string {
   return String(value ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
@@ -53,7 +107,8 @@ function compareRecords(a: CatalogRecord, b: CatalogRecord, request: FilterReque
     if (yearDiff) return direction * yearDiff;
     return direction * (premiereTimestamp(a) - premiereTimestamp(b)) || tie();
   }
-  if (request.mode.startsWith('popularity')) {
+  if (request.mode.startsWith('popularity') &&
+      a.collectionKey === 'popularity' && b.collectionKey === 'popularity') {
     const diff = (Number(a.popCommunityScore) || 0) - (Number(b.popCommunityScore) || 0);
     return diff ? direction * diff : tie();
   }
@@ -84,6 +139,8 @@ function filter(request: FilterRequest): FilterResponse {
       if (!favorites.has(record.uid)) return false;
     } else if (!recordMatchesMode(record, request.mode)) return false;
 
+    if (request.mode.startsWith('popularity') && !request.favoritesOnly &&
+      !popularityAllowed.has(record.uid)) return false;
     if (request.popularityCategory !== 'all' && request.mode.startsWith('popularity')
       && record.popCategory !== request.popularityCategory) return false;
     if (request.minRating > 0 && Number(record.imdb_rating || 0) < request.minRating) return false;
@@ -92,6 +149,16 @@ function filter(request: FilterRequest): FilterResponse {
     if (request.onlyWatched && !watched.has(record.uid)) return false;
     return true;
   });
+
+  if (globalSearch) {
+    const seen = new Set<string>();
+    list = list.filter(record => {
+      const key = `${record.kind}|${normalize(record.title)}|${record.year}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
 
   const yearCounts: Record<string, number> = {};
   for (const record of list) yearCounts[String(record.year)] = (yearCounts[String(record.year)] || 0) + 1;
@@ -112,7 +179,8 @@ ctx.onmessage = (event: MessageEvent) => {
   const message = event.data;
   if (message?.type === 'INIT' && Array.isArray(message.records)) {
     records = message.records as CatalogRecord[];
-    ctx.postMessage({ type: 'READY', count: records.length });
+    preparePopularityExclusions();
+    ctx.postMessage({ type: 'READY', count: records.length, popularityAvailable: popularityAllowed.size });
   } else if (message?.type === 'FILTER') {
     ctx.postMessage(filter(message as FilterRequest));
   }
