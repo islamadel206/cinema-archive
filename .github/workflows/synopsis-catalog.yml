@@ -1,0 +1,60 @@
+name: Build synopsis catalog
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "assets/js/data.js"
+      - "scripts/build-synopsis-catalog.mjs"
+      - ".github/workflows/synopsis-catalog.yml"
+  pull_request:
+    paths:
+      - "assets/js/app.js"
+      - "assets/js/data.js"
+      - "index.html"
+      - "service-worker.js"
+      - "scripts/build-synopsis-catalog.mjs"
+      - "scripts/performance-check.mjs"
+      - ".github/workflows/synopsis-catalog.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "35 3 * * 1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: synopsis-catalog-main
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate source and catalog parser
+        run: |
+          node --check assets/js/app.js
+          node --check scripts/build-synopsis-catalog.mjs
+          node scripts/build-synopsis-catalog.mjs --check
+      - name: Generate complete synopsis catalog
+        if: github.event_name != 'pull_request'
+        run: node scripts/build-synopsis-catalog.mjs
+      - name: Commit catalog when changed
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/data/synopsis-catalog.json
+          if git diff --cached --quiet; then
+            echo "Synopsis catalog is already up to date."
+            exit 0
+          fi
+          git commit -m "chore: refresh prebuilt synopsis catalog"
+          git push origin main

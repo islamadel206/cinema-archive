@@ -6,6 +6,7 @@ const serviceWorker = await readFile("service-worker.js", "utf8");
 const html = await readFile("index.html", "utf8");
 const styles = await readFile("assets/css/styles.css", "utf8");
 const lighthouseWorkflow = await readFile(".github/workflows/lighthouse-audit.yml", "utf8");
+const synopsisBuilder = await readFile("scripts/build-synopsis-catalog.mjs", "utf8");
 
 function section(source, start, end) {
   const a = source.indexOf(start);
@@ -112,6 +113,16 @@ assert.match(app, /const WATCH_KEY='cinema-archive-watched-v1'/);
 assert.match(app, /const CACHE_VERSION='1'/);
 const appAssetVersion = html.split("assets/js/app.js?v=")[1]?.match(/^[0-9]+/)?.[0];
 assert.ok(appAssetVersion, "App script must have a versioned URL.");
+assert.match(app, /SYNOPSIS_CATALOG_CACHE_NAME='cinema-synopsis-catalog-v1'/);
+assert.match(app, /SYNOPSIS_CATALOG_CACHE_TTL=7\*864e5/);
+assert.match(app, /function loadSynopsisCatalog\(\)/);
+assert.match(app, /const synopsisCatalogReady=loadSynopsisCatalog\(\)/);
+assert.match(app, /await synopsisCatalogReady/);
+assert.match(html, /assets\/data\/synopsis-catalog\.json/);
+assert.match(synopsisBuilder, /SCHEMA_VERSION = 1/);
+assert.match(synopsisBuilder, /identity-verified-editorial/);
+assert.match(synopsisBuilder, /AR_SPOILER_CUES/);
+
 
 assert.ok(lighthouseWorkflow.includes("branches: [main]"));
 assert.match(lighthouseWorkflow, /Wait for the Pages deployment for this commit/);

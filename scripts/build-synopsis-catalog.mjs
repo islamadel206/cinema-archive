@@ -1,0 +1,512 @@
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import path from "node:path";
+import vm from "node:vm";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const DATA_PATH = path.join(ROOT, "assets/js/data.js");
+const OUT_PATH = path.join(ROOT, "assets/data/synopsis-catalog.json");
+const SCHEMA_VERSION = 1;
+const WORKERS = 5;
+const REQUEST_TIMEOUT = 9000;
+const SUCCESS_TTL = 30 * 864e5;
+const RETRY_TTL = 7 * 864e5;
+const now = Date.now();
+let tvmazeNextAt = 0;
+let translationNextAt = 0;
+let completed = 0;
+const requestMemo = new Map();
+const tvmazeMemo = new Map();
+
+const NON_PLOT_SENTENCE = /\b(soundtrack|film score|original score|musical score|theme song|track listing|music supervisor|orchestral score|sound design)\b|\b(?:music|score) (?:for|in) the (?:film|movie|series)\b|\b(?:music|score|soundtrack) (?:was|is|has been) (?:composed|written|recorded|produced|released|performed|created|featured)\b|\b(?:composed|written|recorded|performed|produced) by [A-Z]\b|\b(album|soundtrack) (?:was|is|has been) released\b|\b(?:music|score) by [A-Z][\w-]+\b|\b(?:songs?) (?:were|are|was|is) (?:written|performed|recorded|released)\b/i;
+const EN_STORY_SIGNAL = /\b(follows?|cent(?:er|re)s? on|focuses? on|tells? the story|story of|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? to|seeks? to|investigates?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|after|when|while|as soon as|returns? to|escapes?|survives?|journey|mission|mystery|quest|family|alongside|in order to|set in)\b/i;
+const EN_SPOILER_CUES = /\b(eventually|ultimately|in the end|by the end|in the finale|series finale|final battle|final confrontation|it is revealed|is revealed to be|reveals that|turns out to be|it turns out|discovers that|finds out that|learns that|uncovers (?:a|the) secret|the truth about|the killer is|the murderer is|the identity of the|is actually|secretly working|secretly|dies|is killed|gets killed|is murdered|is betrayed|sacrifices himself|sacrifices herself|ends with|ending with|the twist is|plot twist|is responsible for|following the murder of|after killing|his true identity|her true identity)\b/i;
+const AR_SPOILER_CUES = /(في النهاية|في نهاية المطاف|في الختام|في الحلقة الأخيرة|في الموسم الأخير|المعركة الأخيرة|المواجهة الأخيرة|النهاية الصادمة|يكشف في النهاية|تكشف في النهاية|يتضح أن|يتبين أن|تكشف الحقيقة|يُكشف أن|يتم الكشف عن|ثم يكتشف|ثم تكتشف|يكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|تكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|يموت|تَموت|يُقتل|تُقتل|يُغتال|تُغتال|يخون|تخون|ينتهي الأمر|تنتهي القصة|في الحقيقة هو|في الحقيقة هي|يتضح لاحقًا|يتبين لاحقًا|لاحقًا يكتشف|لاحقاً يكتشف)/i;
+
+function normalize(value) {
+  return String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[’‘]/g, "'").toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+    .replace(/&/g, " and ").replace(/[^a-z0-9\u0600-\u06FF]+/g, " ")
+    .replace(/\s+/g, " ").trim();
+}
+function stableSlug(value) {
+  return String(value || "").normalize("NFKD").toLowerCase()
+    .replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "") || "untitled";
+}
+function recordUid(record) {
+  const collection = record.collectionKey || (record.netflix ? "netflix" : "archive");
+  const suffix = record.collectionKey === "popularity" ? "-community" : "";
+  return "ca-" + collection + "-" + record.kind + "-" + record.year + "-" +
+    stableSlug(record.slugTitle || record.title) + suffix;
+}
+function parseRecords(source) {
+  const sandbox = {};
+  const capture = source + "\nglobalThis.__cinemaRecords = [...SERIES, ...MOVIES, ...NETFLIX_SERIES, ...NETFLIX_MOVIES, ...POPULARITY_RECORDS];";
+  vm.runInNewContext(capture, sandbox, { timeout: 15000 });
+  return sandbox.__cinemaRecords || [];
+}
+function firstYear(value) {
+  const match = String(value || "").match(/(?:19|20)\d{2}/);
+  return match ? Number(match[0]) : null;
+}
+function exactTitle(candidate, record) {
+  return normalize(String(candidate || "").replace(/\s*\((?:19|20)\d{2}[^)]*\)\s*$/, "")) ===
+    normalize(String(record.title || "").replace(/\s*\((?:19|20)\d{2}[^)]*\)\s*$/, ""));
+}
+function exactCinemeta(meta, record) {
+  if (!meta || !exactTitle(meta.name || meta.title, record)) return false;
+  if (firstYear(meta.releaseInfo || meta.released || meta.year) !== Number(record.year)) return false;
+  const type = String(meta.type || "").toLowerCase();
+  return !type || (record.kind === "movie" ? type === "movie" : ["series", "tvseries", "tvminiseries"].includes(type));
+}
+function exactTvmaze(show, record) {
+  return !!show && exactTitle(show.name, record) && firstYear(show.premiered) === Number(record.year);
+}
+function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+async function requestJson(url, lane = "general") {
+  if (requestMemo.has(url)) return requestMemo.get(url);
+  const job = (async () => {
+    if (lane === "tvmaze") {
+      const wait = Math.max(0, tvmazeNextAt - Date.now());
+      tvmazeNextAt = Date.now() + wait + 480;
+      if (wait) await sleep(wait);
+    } else if (lane === "translation") {
+      const wait = Math.max(0, translationNextAt - Date.now());
+      translationNextAt = Date.now() + wait + 180;
+      if (wait) await sleep(wait);
+    }
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+      try {
+        const response = await fetch(url, {
+          signal: controller.signal,
+          redirect: "follow",
+          headers: {
+            "User-Agent": "CinemaArchiveSynopsisCatalog/1.0 (+https://github.com/islamadel206/cinema-archive)",
+            "Accept": "application/json,text/plain,*/*"
+          }
+        });
+        if (response.status === 429 || response.status >= 500) {
+          if (attempt === 0) {
+            const retry = Number(response.headers.get("retry-after"));
+            await sleep(Math.min(5000, Math.max(1200, retry * 1000 || 1200)));
+            continue;
+          }
+          return null;
+        }
+        if (!response.ok) return null;
+        return await response.json();
+      } catch {
+        if (attempt === 1) return null;
+        await sleep(350);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    return null;
+  })();
+  requestMemo.set(url, job);
+  const result = await job;
+  if (!result) requestMemo.delete(url);
+  return result;
+}
+function typeMatchesSuggestion(item, record) {
+  const type = String(item?.qid || "").toLowerCase().replace(/[^a-z]/g, "");
+  if (!type) return false;
+  return record.kind === "movie"
+    ? ["movie", "feature", "tvmovie"].includes(type)
+    : ["tvseries", "tvminiseries"].includes(type);
+}
+async function getCinemetaById(id, record) {
+  if (!/^tt\d{5,12}$/.test(String(id || ""))) return null;
+  const type = record.kind === "movie" ? "movie" : "series";
+  const url = "https://v3-cinemeta.strem.io/meta/" + type + "/" + encodeURIComponent(id) + ".json";
+  const result = await requestJson(url);
+  const meta = result?.meta;
+  if (!exactCinemeta(meta, record)) return null;
+  const returnedId = String(meta.id || meta.imdb_id || meta.imdbId || "");
+  if (returnedId && /^tt\d{5,12}$/.test(returnedId) && returnedId !== id) return null;
+  return { id, meta, url };
+}
+async function resolveCinemeta(record) {
+  const known = /^tt\d{5,12}$/.test(String(record.imdb_id || "")) ? record.imdb_id : null;
+  if (known) {
+    const exact = await getCinemetaById(known, record);
+    if (exact) return exact;
+  }
+  const type = record.kind === "movie" ? "movie" : "series";
+  const catalogUrl = "https://v3-cinemeta.strem.io/catalog/" + type + "/top/search=" +
+    encodeURIComponent(record.title + " " + record.year) + ".json";
+  const catalog = await requestJson(catalogUrl);
+  const metas = Array.isArray(catalog?.metas) ? catalog.metas : [];
+  const exactMetas = metas.filter(meta =>
+    exactTitle(meta.name || meta.title, record) &&
+    firstYear(meta.releaseInfo || meta.released || meta.year) === Number(record.year) &&
+    (!meta.type || meta.type === type || (type === "series" && ["tvseries", "tvminiseries"].includes(meta.type))) &&
+    /^tt\d{5,12}$/.test(String(meta.id || ""))
+  );
+  const ids = [...new Set(exactMetas.map(meta => String(meta.id)))];
+  if (ids.length === 1) {
+    const exact = await getCinemetaById(ids[0], record);
+    if (exact) return exact;
+  }
+  const suggestionUrl = "https://v3.sg.media-imdb.com/suggestion/x/" +
+    encodeURIComponent(record.title + " " + record.year) + ".json";
+  const suggestions = await requestJson(suggestionUrl);
+  const strict = (Array.isArray(suggestions?.d) ? suggestions.d : []).filter(item =>
+    /^tt\d{5,12}$/.test(String(item.id || "")) &&
+    exactTitle(item.l, record) && Number(item.y) === Number(record.year) &&
+    typeMatchesSuggestion(item, record)
+  );
+  const unique = [...new Set(strict.map(item => String(item.id)))];
+  if (unique.length === 1) return await getCinemetaById(unique[0], record);
+  return null;
+}
+async function getTvmazeShow(record) {
+  if (record.kind !== "series") return null;
+  const key = normalize(record.title) + "|" + record.year;
+  if (tvmazeMemo.has(key)) return tvmazeMemo.get(key);
+  const job = (async () => {
+    const search = await requestJson("https://api.tvmaze.com/search/shows?q=" + encodeURIComponent(record.title), "tvmaze");
+    const matches = (Array.isArray(search) ? search : []).map(item => item?.show).filter(show => exactTvmaze(show, record));
+    const exact = matches.filter(show => normalize(show.name) === normalize(record.title));
+    const selected = exact.length === 1 ? exact[0] : matches.length === 1 ? matches[0] : null;
+    if (!selected?.id) return null;
+    const detailUrl = "https://api.tvmaze.com/shows/" + selected.id +
+      "?embed[]=cast&embed[]=crew&embed[]=seasons";
+    const detail = await requestJson(detailUrl, "tvmaze");
+    const show = exactTvmaze(detail, record) ? detail : selected;
+    return { show, url: show.url || selected.url || ("https://www.tvmaze.com/shows/" + selected.id) };
+  })();
+  tvmazeMemo.set(key, job);
+  const result = await job;
+  if (!result) tvmazeMemo.delete(key);
+  return result;
+}
+function decodeHtml(value) {
+  return String(value || "")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Math.min(0x10ffff, Number(n))))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(Math.min(0x10ffff, parseInt(n, 16))))
+    .replace(/\[[0-9]+\]/g, " ").replace(/\s+/g, " ").trim();
+}
+function removeNonPlotSentences(text) {
+  const sentences = String(text || "").match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [String(text || "")];
+  return sentences.map(sentence => sentence.trim()).filter(sentence => sentence && !NON_PLOT_SENTENCE.test(sentence))
+    .join(" ").replace(/\s+/g, " ").trim();
+}
+function premiseOnly(text, max = 1900, cue = EN_SPOILER_CUES) {
+  const value = String(text || "").replace(/\s+/g, " ").replace(/\[[0-9]+\]/g, "").trim();
+  if (!value) return "";
+  const sentences = value.match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [value];
+  const safe = [];
+  let used = 0;
+  for (const raw of sentences) {
+    const sentence = raw.trim();
+    if (!sentence) continue;
+    const hit = cue.exec(sentence);
+    cue.lastIndex = 0;
+    if (hit) {
+      const lead = sentence.slice(0, hit.index).replace(/[,:;–—-]+$/, "").trim();
+      if (!safe.length && lead.length >= 75) safe.push(lead);
+      break;
+    }
+    if (safe.length >= 7 || used >= max) break;
+    const remaining = max - used;
+    if (sentence.length > remaining) {
+      const part = sentence.slice(0, Math.max(0, remaining - 1));
+      const cut = part.lastIndexOf(" ");
+      if (cut > Math.min(100, remaining * .58)) safe.push(part.slice(0, cut).replace(/[,:;–—-]+$/, "") + "…");
+      break;
+    }
+    safe.push(sentence);
+    used += sentence.length + 1;
+    if (safe.length >= 7) break;
+  }
+  return safe.join(" ").replace(/\s+/g, " ").trim();
+}
+function looksLikeCastOrBiography(text) {
+  const t = String(text || "").slice(0, 600).toLowerCase();
+  return /\b(created by|developed by|written by|directed by|starring|featuring|cast includes|the cast includes|is an american actor|is a british actor|is an american filmmaker|based on the life of|biographical film about|is a television series created by|was composed by|soundtrack was)\b/.test(t);
+}
+function isNarrativePlot(text) {
+  const t = String(text || "").trim();
+  const words = t.split(/\s+/).filter(Boolean).length;
+  if (t.length < 125 || words < 22 || looksLikeCastOrBiography(t)) return false;
+  if (NON_PLOT_SENTENCE.test(t) && !EN_STORY_SIGNAL.test(t)) return false;
+  return EN_STORY_SIGNAL.test(t);
+}
+function splitTranslationText(text, maxChars = 1200) {
+  const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  const chunks = [];
+  let current = "";
+  for (const word of words) {
+    const next = current ? current + " " + word : word;
+    if (next.length > maxChars && current) { chunks.push(current); current = word; }
+    else current = next;
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+async function translatePlot(text) {
+  const chunks = splitTranslationText(text, 1200).slice(0, 2);
+  if (!chunks.length) return null;
+  const translated = await Promise.all(chunks.map(async chunk => {
+    const params = new URLSearchParams({ client: "gtx", sl: "auto", tl: "ar", dt: "t", q: chunk });
+    const result = await requestJson("https://translate.googleapis.com/translate_a/single?" + params.toString(), "translation");
+    if (!Array.isArray(result?.[0])) return null;
+    const value = result[0].map(part => Array.isArray(part) ? String(part[0] || "") : "").join("").trim();
+    return value && /[\u0600-\u06FF]/.test(value) ? value : null;
+  }));
+  if (translated.some(value => !value)) return null;
+  const joined = translated.join(" ").replace(/\s+/g, " ").trim();
+  return /[\u0600-\u06FF]/.test(joined) ? joined : null;
+}
+function choosePlot(record, identity, tvmaze) {
+  if (!identity?.id) return null;
+  const candidates = [];
+  const cinemetaText = decodeHtml(identity.meta?.description || "");
+  if (cinemetaText) candidates.push({
+    text: cinemetaText,
+    source: "Cinemeta",
+    url: identity.url
+  });
+  if (tvmaze?.show?.summary) candidates.push({
+    text: decodeHtml(tvmaze.show.summary),
+    source: "TVmaze",
+    url: tvmaze.url
+  });
+  for (const candidate of candidates) {
+    const english = premiseOnly(removeNonPlotSentences(candidate.text), 1900, EN_SPOILER_CUES);
+    if (isNarrativePlot(english)) return { ...candidate, english };
+  }
+  return null;
+}
+function toPeople(value) {
+  const pick = item => typeof item === "string" ? item : (item?.name || item?.person?.name || item?.title || "");
+  if (Array.isArray(value)) return [...new Set(value.map(pick).map(item => String(item || "").trim()).filter(Boolean))].slice(0, 8).join("، ");
+  if (value && typeof value === "object") return pick(value);
+  if (typeof value === "string") return [...new Set(value.split(/[,;|،]+/).map(item => item.trim()).filter(Boolean))].slice(0, 8).join("، ");
+  return "";
+}
+function firstValue(...values) {
+  for (const value of values) {
+    if (value === null || value === undefined) continue;
+    if (Array.isArray(value)) { const picked = toPeople(value); if (picked) return picked; continue; }
+    const text = String(value).trim();
+    if (text && text !== "—" && text !== "-") return text;
+  }
+  return "";
+}
+function formatRuntime(value) {
+  if (value === null || value === undefined || value === "") return "";
+  if (typeof value === "number" && Number.isFinite(value)) return Math.round(value) + " دقيقة";
+  const raw = String(value).trim();
+  const iso = raw.match(/^PT(?:(\d+)H)?(?:(\d+)M)?$/i);
+  if (iso) { const minutes = Number(iso[1] || 0) * 60 + Number(iso[2] || 0); return minutes ? minutes + " دقيقة" : ""; }
+  const min = raw.match(/(\d+(?:\.\d+)?)\s*(?:min|mins|minutes|دقيقة|دقائق)/i);
+  if (min) return Math.round(Number(min[1])) + " دقيقة";
+  const hours = raw.match(/(\d+(?:\.\d+)?)\s*(?:hours|hrs|hr|h|ساعة|ساعات)/i);
+  if (hours) return Math.round(Number(hours[1]) * 60) + " دقيقة";
+  const numeric = raw.match(/^\d+(?:\.\d+)?$/);
+  return numeric ? Math.round(Number(raw)) + " دقيقة" : raw;
+}
+function normalizeReleaseDate(value, fallbackYear) {
+  const raw = String(value || "").trim();
+  if (!raw) return fallbackYear ? String(fallbackYear) : "";
+  let match;
+  if ((match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/))) return match[3] + "/" + match[2] + "/" + match[1];
+  if ((match = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) return raw;
+  const year = raw.match(/(?:19|20)\d{2}/);
+  return year ? year[0] : raw;
+}
+function categoryLabel(record) {
+  return ({ all: "كل الاختيارات", talked: "نقاشات جماهيرية", rec: "ترشيحات متكررة", cult: "جمهور وفيّ" })[record.popCategory] || "اختيار جماهيري";
+}
+function makeDetails(record, identity, tvmaze) {
+  const meta = identity?.meta || {};
+  const show = tvmaze?.show || {};
+  const embedded = show._embedded || {};
+  const seasons = Array.isArray(embedded.seasons) ? embedded.seasons : null;
+  const cast = Array.isArray(embedded.cast) ? embedded.cast.map(item => item?.person?.name).filter(Boolean) : [];
+  const crew = Array.isArray(embedded.crew) ? embedded.crew : [];
+  const directors = crew.filter(item => /director/i.test(String(item?.type || ""))).map(item => item?.person?.name).filter(Boolean);
+  const statusMap = { Ended: "منتهٍ", Running: "مستمر", "In Development": "قيد التطوير", "To Be Determined": "لم يُحدد بعد", Canceled: "ملغي" };
+  const kind = record.kind === "movie" ? "فيلم" : "مسلسل";
+  const release = normalizeReleaseDate(firstValue(record.premiere_date, meta.released, meta.releaseInfo, show.premiered), record.year);
+  const runtime = record.kind === "movie"
+    ? formatRuntime(firstValue(meta.runtime, meta.duration, meta.runtimeMinutes))
+    : formatRuntime(firstValue(show.averageRuntime, show.runtime, meta.averageRuntime, meta.runtime, meta.episodeRuntime));
+  const seasonCount = record.kind === "movie" ? "لا ينطبق على الأفلام" :
+    (seasons ? String(seasons.length) : firstValue(meta.numberOfSeasons, meta.seasonsCount, meta.seasonCount));
+  const status = record.kind === "movie" ? "لا ينطبق على الأفلام" : firstValue(statusMap[show.status], show.status, meta.status, meta.statusText);
+  const director = firstValue(toPeople(directors), toPeople(meta.director), toPeople(meta.directors));
+  const actors = firstValue(toPeople(cast), toPeople(meta.cast), toPeople(meta.starring), toPeople(meta.actors));
+  const country = firstValue(toPeople(meta.country), show.network?.country?.name, show.webChannel?.country?.name,
+    show.webChannel?.country?.code, record.collectionKey === "popularity" ? record.popOrigin : null);
+  const language = firstValue(toPeople(meta.language || meta.languages), show.language);
+  const network = firstValue(toPeople(meta.network || meta.networks), show.network?.name, show.webChannel?.name, record.netflix ? "Netflix" : null);
+  const id = identity?.id || record.imdb_id || "";
+  const unavailable = "غير متاح في المصدر حاليًا";
+  const fields = [
+    { label: "تاريخ العرض الأول", value: release || unavailable },
+    { label: "نوع العمل", value: record.kind === "movie" ? "فيلم" : (record.limitedSeries ? "مسلسل قصير / محدود" : "مسلسل") },
+    { label: "المدة / متوسط مدة الحلقة", value: runtime || unavailable },
+    { label: "عدد المواسم", value: record.kind === "movie" ? "لا ينطبق على الأفلام" : (seasonCount || unavailable) },
+    { label: "حالة العرض", value: status || unavailable },
+    { label: "المخرجون", value: director || unavailable },
+    { label: "أبرز الممثلين", value: actors || unavailable },
+    { label: "بلد الإنتاج / المنشأ", value: country || unavailable },
+    { label: "اللغة الأصلية", value: language || unavailable },
+    { label: "الشبكة / منصة العرض", value: network || unavailable },
+    { label: "وضع Netflix", value: record.netflix ? "مدرج ضمن مكتبة Netflix؛ نوع حقوق الإنتاج/التوزيع يختلف حسب العمل" : "ليس ضمن قسم Netflix في هذا الأرشيف" },
+    { label: "معرّف IMDb", value: id || unavailable },
+    { label: "مصدر التقييم والأصوات", value: record.rating_source || "IMDb — لقطة محفوظة في الأرشيف" },
+    { label: "تاريخ تدقيق التقييم", value: record.data_checked_on || "غير محدد في السجل الأصلي" },
+    { label: "تنبيه جودة البيانات", value: record.vote_status === "unusual_activity" ? "نشاط تصويت غير معتاد؛ يُفضّل قراءة التقييم بحذر" : "لا يوجد تنبيه مسجل" },
+    { label: "مصادر التفاصيل", value: [identity ? "Cinemeta / IMDb ID" : "Cinemeta غير متاح", tvmaze ? "TVmaze" : "لا يوجد مصدر تلفزيوني إضافي"].join(" · ") }
+  ];
+  if (record.collectionKey === "popularity") {
+    fields.push(
+      { label: "نوع الحضور الجماهيري", value: categoryLabel(record) },
+      { label: "سياق النقاش والترشيح", value: firstValue(record.popMetricContext, record.popMetricValue, unavailable) },
+      { label: "ملاحظة الترشيح", value: record.popNote || unavailable },
+      { label: "المجتمع المرجعي", value: record.popSourceName || unavailable }
+    );
+  }
+  return fields;
+}
+async function mapLimit(items, limit, fn) {
+  let cursor = 0;
+  const results = new Array(items.length);
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (true) {
+      const index = cursor++;
+      if (index >= items.length) return;
+      results[index] = await fn(items[index], index);
+    }
+  }));
+  return results;
+}
+function signature(record) {
+  return [record.title, record.year, record.kind, record.premiere_date, record.imdb_id,
+    record.netflix ? "netflix" : "", record.collectionKey, record.popCategory, record.popMetricContext,
+    record.popNote, record.popOrigin].map(value => String(value ?? "")).join("|");
+}
+function validReusable(entry, record) {
+  return entry && entry.signature === signature(record) &&
+    entry.details?.fields?.length && Array.isArray(entry.details.fields) &&
+    entry.details.fields.every(field => typeof field?.label === "string" && typeof field?.value === "string");
+}
+async function buildRecord(record, previous) {
+  const id = recordUid(record);
+  const mark = signature(record);
+  const age = now - Number(previous?.lastAttemptAt || 0);
+  if (validReusable(previous, record) && previous.plot?.verified === true &&
+      typeof previous.plot.text === "string" && age >= 0 && age < SUCCESS_TTL) {
+    return { ...previous, details: { ...previous.details, savedAt: now }, lastAttemptAt: previous.lastAttemptAt || now };
+  }
+  if (validReusable(previous, record) && age >= 0 && age < RETRY_TTL) {
+    return { ...previous, signature: mark, details: { ...previous.details, savedAt: now } };
+  }
+
+  const identity = await resolveCinemeta(record).catch(() => null);
+  const tvmaze = await getTvmazeShow(record).catch(() => null);
+  let plot = null;
+  const candidate = choosePlot(record, identity, tvmaze);
+  if (candidate) {
+    const translated = await translatePlot(candidate.english).catch(() => null);
+    if (translated) {
+      const safeArabic = premiseOnly(translated, 2450, AR_SPOILER_CUES);
+      if (safeArabic.length >= 90) {
+        plot = {
+          text: safeArabic,
+          sourceUrl: candidate.url,
+          source: candidate.source,
+          t: now,
+          spoilerFree: true,
+          quality: "identity-verified-editorial",
+          verified: true,
+          workTitle: normalize(record.title),
+          workYear: Number(record.year),
+          workKind: record.kind,
+          workId: identity.id
+        };
+      }
+    }
+  }
+  const details = {
+    title: normalize(record.title),
+    year: Number(record.year),
+    kind: record.kind,
+    savedAt: now,
+    fields: makeDetails(record, identity, tvmaze)
+  };
+  return {
+    signature: mark,
+    title: normalize(record.title),
+    year: Number(record.year),
+    kind: record.kind,
+    lastAttemptAt: now,
+    details,
+    plot
+  };
+}
+
+const source = await readFile(DATA_PATH, "utf8");
+const records = parseRecords(source);
+const uniqueRecords = [...new Map(records.map(record => [recordUid(record), record])).values()];
+if (process.argv.includes("--check")) {
+  if (uniqueRecords.length < 500) throw new Error("Synopsis catalog parser returned too few records: " + uniqueRecords.length);
+  console.log("Synopsis catalog parser OK: " + uniqueRecords.length + " unique records.");
+  process.exit(0);
+}
+let previous = { records: {} };
+try {
+  previous = JSON.parse(await readFile(OUT_PATH, "utf8"));
+  if (!previous || typeof previous.records !== "object") previous = { records: {} };
+} catch {}
+const previousRecords = previous.records || {};
+let plotCount = 0, detailsCount = 0, reusedCount = 0;
+const entries = await mapLimit(uniqueRecords, WORKERS, async record => {
+  const key = recordUid(record);
+  const old = previousRecords[key];
+  let entry;
+  try { entry = await buildRecord(record, old); }
+  catch (error) {
+    entry = validReusable(old, record) ? { ...old, details: { ...old.details, savedAt: now }, lastAttemptAt: now } : {
+      signature: signature(record), title: normalize(record.title), year: Number(record.year), kind: record.kind,
+      lastAttemptAt: now, details: { title: normalize(record.title), year: Number(record.year), kind: record.kind, savedAt: now, fields: makeDetails(record, null, null) },
+      plot: null
+    };
+  }
+  completed++;
+  if (entry.plot?.verified) plotCount++;
+  if (entry.details?.fields?.length) detailsCount++;
+  if (old && entry.lastAttemptAt === old.lastAttemptAt) reusedCount++;
+  if (completed % 25 === 0 || completed === uniqueRecords.length) {
+    console.log("Processed " + completed + "/" + uniqueRecords.length + " · stories " + plotCount + " · details " + detailsCount);
+  }
+  return [key, entry];
+});
+const output = {
+  schemaVersion: SCHEMA_VERSION,
+  generatedAt: new Date(now).toISOString(),
+  recordCount: entries.length,
+  storyCount: plotCount,
+  detailsCount,
+  records: Object.fromEntries(entries)
+};
+await mkdir(path.dirname(OUT_PATH), { recursive: true });
+await writeFile(OUT_PATH, JSON.stringify(output));
+console.log("Wrote " + OUT_PATH);
+console.log("Records: " + entries.length + " · stories: " + plotCount + " · details: " + detailsCount + " · reused: " + reusedCount);
