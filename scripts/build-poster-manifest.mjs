@@ -18,6 +18,7 @@ const IMAGE_HOSTS = new Set([
 ]);
 const CONCURRENCY = 6;
 const REQUEST_TIMEOUT = 9000;
+let tvmazeNextAt = 0;
 
 function normalize(value) {
   return String(value || "")
@@ -177,16 +178,24 @@ async function imdbLookup(record) {
   return makeEntry(record, imageSizeUrl(image, 342), imageSizeUrl(image, 780), "IMDb", match.id);
 }
 
+async function tvmazeJson(url) {
+  const now = Date.now();
+  const wait = Math.max(0, tvmazeNextAt - now);
+  tvmazeNextAt = now + wait + 480;
+  if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+  return jsonRequest(url);
+}
+
 async function tvmazeLookup(record) {
   if (record.kind !== "series") return null;
-  const data = await jsonRequest("https://api.tvmaze.com/search/shows?q=" + encodeURIComponent(record.title));
+  const data = await tvmazeJson("https://api.tvmaze.com/search/shows?q=" + encodeURIComponent(record.title));
   if (!Array.isArray(data)) return null;
   const matches = data.map(item => item?.show).filter(show =>
     show && exactWork(show.name, yearFrom(show.premiered), record)
   );
   if (matches.length !== 1) return null;
   const show = matches[0];
-  const seasons = await jsonRequest("https://api.tvmaze.com/shows/" + show.id + "/seasons");
+  const seasons = await tvmazeJson("https://api.tvmaze.com/shows/" + show.id + "/seasons");
   const seasonOne = Array.isArray(seasons) ? seasons.find(season => Number(season?.number) === 1) : null;
   const seasonImage = seasonOne?.image?.medium || seasonOne?.image?.original;
   const showImage = show.image?.medium || show.image?.original;
@@ -246,6 +255,14 @@ async function mapLimit(items, limit, fn) {
 
 const source = await readFile(DATA_PATH, "utf8");
 const records = parseRecords(source);
+if (process.argv.includes("--check")) {
+  const unique = new Set(records.map(record => recordUid(record)));
+  if (!records.length || unique.size < 500) {
+    throw new Error("Poster manifest parser returned an incomplete record set: " + records.length);
+  }
+  console.log("Manifest parser OK: " + records.length + " records, " + unique.size + " stable IDs.");
+  process.exit(0);
+}
 const uniqueWorks = new Map();
 for (const record of records) {
   if (!record?.title || !record?.year || !["movie", "series"].includes(record.kind)) continue;
