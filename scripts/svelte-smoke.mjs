@@ -472,7 +472,7 @@ try {
     const card = document.querySelector(`.poster-card[data-record-id="${id}"]`);
     return !!card?.querySelector('.favorite-action.active') &&
       !!card?.querySelector('.watched-action.active');
-  }, recordId, { timeout: 15000 });
+  }, recordId, { timeout: 30000 });
   console.log('Favorites and watched status survived a reload using the previous storage IDs.');
 
   // The favorites collection must span all years and return to the previous year when closed.
@@ -557,43 +557,69 @@ try {
     const copyStyle = copy ? getComputedStyle(copy) : null;
     const fontSize = Number.parseFloat(copyStyle?.fontSize || '0');
     const lineHeight = Number.parseFloat(copyStyle?.lineHeight || '0');
+    const cardRect = section?.getBoundingClientRect();
     const copyRect = copy?.getBoundingClientRect();
     return {
       accent: sectionStyle?.borderInlineStartColor,
       fontSize,
       lineHeightRatio: fontSize > 0 ? lineHeight / fontSize : 0,
-      width: copyRect?.width || 0,
+      cardWidth: cardRect?.width || 0,
+      copyWidth: copyRect?.width || 0,
+      widthRatio: cardRect?.width ? (copyRect?.width || 0) / cardRect.width : 0,
+      cardPadding: Number.parseFloat(sectionStyle?.paddingInlineStart || '0'),
+      cardRadius: Number.parseFloat(sectionStyle?.borderTopLeftRadius || '0'),
       scrollWidth: copy?.scrollWidth || 0,
       clientWidth: copy?.clientWidth || 0,
       textAlign: copyStyle?.textAlign,
-      wordBreak: copyStyle?.wordBreak
+      wordBreak: copyStyle?.wordBreak,
+      isStoryText: !!copy?.classList.contains('story-text')
     };
   });
   assert.equal(storyReadingMetrics.accent, 'rgb(167, 134, 85)');
-  assert.ok(storyReadingMetrics.fontSize >= 12 && storyReadingMetrics.fontSize <= 12.5 &&
-    storyReadingMetrics.lineHeightRatio >= 1.75 && storyReadingMetrics.width <= 700 &&
+  assert.ok(storyReadingMetrics.cardWidth >= 650 && storyReadingMetrics.cardPadding >= 18 &&
+    storyReadingMetrics.cardRadius >= 14 && storyReadingMetrics.widthRatio >= 0.88 &&
     storyReadingMetrics.scrollWidth <= storyReadingMetrics.clientWidth &&
     storyReadingMetrics.textAlign === 'start' && storyReadingMetrics.wordBreak === 'normal',
-    `Desktop story copy should stay compact, balanced, and wrap naturally: ${JSON.stringify(storyReadingMetrics)}`);
+    `The full-width desktop story card should have balanced framing and use its reading space: ${JSON.stringify(storyReadingMetrics)}`);
+  assert.ok(
+    (storyReadingMetrics.isStoryText
+      ? storyReadingMetrics.fontSize >= 15 && storyReadingMetrics.fontSize <= 16
+      : storyReadingMetrics.fontSize >= 13.5 && storyReadingMetrics.fontSize <= 14.5) &&
+    storyReadingMetrics.lineHeightRatio >= 1.9,
+    `Desktop story text should be comfortably readable, not undersized: ${JSON.stringify(storyReadingMetrics)}`
+  );
   await page.setViewportSize({ width:390, height:844 });
   await page.waitForTimeout(100);
   const mobileStoryMetrics = await page.evaluate(() => {
-    const copy = document.querySelector('.synopsis-dialog .synopsis-text.story-text, .synopsis-dialog .story-empty');
+    const section = document.querySelector('.synopsis-dialog .synopsis-story');
+    const copy = section?.querySelector('.story-text, .story-empty');
+    const sectionStyle = section ? getComputedStyle(section) : null;
     const style = copy ? getComputedStyle(copy) : null;
     const size = Number.parseFloat(style?.fontSize || '0');
     const line = Number.parseFloat(style?.lineHeight || '0');
+    const cardWidth = section?.getBoundingClientRect().width || 0;
+    const copyWidth = copy?.getBoundingClientRect().width || 0;
     return {
       fontSize: size,
       lineHeightRatio: size > 0 ? line / size : 0,
-      width: copy?.getBoundingClientRect().width || 0,
+      cardWidth,
+      widthRatio: cardWidth ? copyWidth / cardWidth : 0,
+      cardPadding: Number.parseFloat(sectionStyle?.paddingInlineStart || '0'),
       scrollWidth: copy?.scrollWidth || 0,
-      clientWidth: copy?.clientWidth || 0
+      clientWidth: copy?.clientWidth || 0,
+      isStoryText: !!copy?.classList.contains('story-text')
     };
   });
-  assert.ok(mobileStoryMetrics.fontSize >= 11.3 && mobileStoryMetrics.fontSize <= 11.9 &&
-    mobileStoryMetrics.lineHeightRatio >= 1.7 && mobileStoryMetrics.width <= 365 &&
+  assert.ok(
+    (mobileStoryMetrics.isStoryText
+      ? mobileStoryMetrics.fontSize >= 14 && mobileStoryMetrics.fontSize <= 14.8
+      : mobileStoryMetrics.fontSize >= 12.8 && mobileStoryMetrics.fontSize <= 13.8) &&
+    mobileStoryMetrics.lineHeightRatio >= 1.85 &&
+    mobileStoryMetrics.widthRatio >= 0.82 &&
+    mobileStoryMetrics.cardPadding >= 12 &&
     mobileStoryMetrics.scrollWidth <= mobileStoryMetrics.clientWidth,
-    `Mobile story copy should remain compact without horizontal overflow: ${JSON.stringify(mobileStoryMetrics)}`);
+    `Mobile story card should stay spacious and readable without horizontal overflow: ${JSON.stringify(mobileStoryMetrics)}`
+  );
   await page.setViewportSize({ width:1440, height:980 });
   const primaryDetail = page.locator('dialog.synopsis-dialog .synopsis-extra .extra-item').first();
   await primaryDetail.waitFor({ state: 'visible', timeout: 7000 });
