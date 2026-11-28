@@ -1567,7 +1567,8 @@ function schedulePosterImage(el,src=null,bypassCdn=false){
   }
   const distance=dist(el),backgroundThreshold=Math.max(700,innerHeight*.9);
   img.decoding='async';
-  img.loading=distance<=backgroundThreshold?'eager':'lazy';
+  const knownPoster=img.dataset.posterKnown==='1';
+  img.loading=knownPoster||distance<=backgroundThreshold?'eager':'lazy';
   if('fetchPriority' in img)img.fetchPriority=distance<=Math.max(80,innerHeight*.3)?'high':distance<=backgroundThreshold?'auto':'low';
   if(posterImageActive.has(el)&&img.dataset.posterActiveUrl===requested)return;
 
@@ -2141,7 +2142,7 @@ $('#synopsisExtra')?.addEventListener('click',e=>{
 });
 // Synopsis opens only inside the dedicated dialog after the user presses the compact button.
 function card(r,rank,i,prioritize=false){
-  const k=KEY(r),c=cached(k),u=safeImageUrl(c?.u)?c.u:safeImageUrl(r.poster_url)?r.poster_url:'';
+  const k=KEY(r),c=cached(k),knownPoster=!!safeImageUrl(c?.u),u=knownPoster?c.u:safeImageUrl(r.poster_url)?r.poster_url:'';
   // Static record IDs are validated against title, type and premiere year before becoming direct links.
   const href=egydeadSearchUrl(r);
   const popularityRecord=r.collectionKey==='popularity';
@@ -2157,7 +2158,7 @@ function card(r,rank,i,prioritize=false){
   const metricMarkup='';
   return `<article class="card${popularityRecord?' popularity-card':''}${isW?' is-watched':''}" data-k="${k}" ${u?'data-d="1"':''}>
 <a class="card-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="فتح بحث ${esc(r.title)} في الموقع في تبويب جديد">
-<div class="poster"><div class="ph" aria-hidden="true"><b>${ini}</b><span>${esc(r.title)}</span></div><img alt="بوستر ${esc(r.title)}" width="342" height="513" loading="${prioritize&&i<2?'eager':'lazy'}" decoding="async" ${prioritize&&i<2?'fetchpriority="high"':''} ${u?`src="${esc(posterDeliveryUrl(u,'card'))}" ${isImageWorkerUrl(posterDeliveryUrl(u,'card'))?'crossorigin="anonymous"':''} data-poster-source-url="${esc(u)}" data-poster-src="${esc(u)}"`:''}>
+<div class="poster"><div class="ph" aria-hidden="true"><b>${ini}</b><span>${esc(r.title)}</span></div><img alt="بوستر ${esc(r.title)}" width="342" height="513" loading="${prioritize&&i<2?'eager':'lazy'}" decoding="async" ${knownPoster?'data-poster-known="1"':''} ${prioritize&&i<2?'fetchpriority="high"':''} ${u?`src="${esc(posterDeliveryUrl(u,'card'))}" ${isImageWorkerUrl(posterDeliveryUrl(u,'card'))?'crossorigin="anonymous"':''} data-poster-source-url="${esc(u)}" data-poster-src="${esc(u)}"`:''}>
 <span class="rt ${cls}">${ratingKnown?'★&nbsp;'+rt.toFixed(1):'—'}</span>${rankMarkup}</div></a>
 <div class="cap"><h4 dir="auto" translate="no">${esc(r.title)}</h4><div class="meta-row"><span class="meta-kind">${r.kind==='movie'?'فيلم':'مسلسل'} · ${displayYear}</span><span class="meta-votes${votesKnown?'':' na-votes'}" title="عدد أصوات IMDb">${nv}&nbsp;صوت</span></div>${r.genres?`<p class="gn" title="${esc(r.genres)}">${esc(String(r.genres).replace(/\s*،\s*/g,' · '))}</p>`:''}${metricMarkup}</div>
 <div class="acts"><button class="details-toggle" type="button" data-details="${k}" aria-label="${esc('عرض قصة '+r.title)}" aria-expanded="false" aria-controls="synopsisDialog">القصة</button>
