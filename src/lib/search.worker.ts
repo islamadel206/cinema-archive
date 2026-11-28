@@ -120,10 +120,10 @@ function filter(request: FilterRequest): FilterResponse {
     return true;
   });
 
-  if (globalSearch) {
+  if (globalSearch || request.favoritesOnly) {
     const seen = new Set<string>();
     list = list.filter(record => {
-      const key = `${record.kind}|${normalize(record.title)}|${record.year}`;
+      const key = record.workIdentity || `${record.kind}|${normalize(record.title)}|${record.year}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
