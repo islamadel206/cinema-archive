@@ -5230,7 +5230,7 @@ html body .seg button.popularity-tab.on {
   transform: none !important;
 }
 
-/* Keep the page viewport fixed when the selected year replaces the results. */
+/* Disable browser scroll anchoring while results are replaced; year navigation sets the final scroll target. */
 #view {
   overflow-anchor: none !important;
 }
