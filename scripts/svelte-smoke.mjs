@@ -230,7 +230,7 @@ try {
   console.log('Synopsis dialog, IMDb link, and close passed.');
 
   // Clearing watched marks must require a deliberate second click.
-  const clearWatched = page.locator('.watch-filters button.clear-armed');
+  const clearWatched = page.locator('.watch-filters button[aria-label="حذف علامات المشاهدة للقسم الحالي"]');
   await clearWatched.waitFor({ state: 'visible', timeout: 5000 });
   await clearWatched.click();
   assert.equal((await clearWatched.innerText()).trim(), 'اضغط للتأكيد');
