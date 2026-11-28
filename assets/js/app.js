@@ -416,6 +416,8 @@ const IMDB_ID_PREFIX='cinema-imdb-title-id-v2:'; // v2 stores only IDs revalidat
 const imdbIdMemo=new Map(),imdbIdJobs=new Map(),imdbMatchJobs=new Map();
 const directImdbUrl=id=>'https://www.imdb.com/title/'+id+'/';
 const imdbFindUrl=r=>'https://www.imdb.com/find/?q='+encodeURIComponent(String(r.title||'')+' '+String(r.year||''));
+// The poster remains linked to the external title search requested for this archive.
+const egydeadSearchUrl=r=>{const u=new URL('https://egydead.fyi/');u.searchParams.set('s',String(r?.title||'').trim());return u.toString()};
 function trustedIMDbPage(value){
   try{
     const u=new URL(value);
@@ -1497,8 +1499,8 @@ async function openSynopsis(card,button){
   const source=$('#synopsisSource');
   const watchLink=$('#synopsisWatch');
   title.textContent=r.title;
-  posterWrap.href=imdbWorkUrl(r);
-  posterWrap.setAttribute('aria-label','فتح صفحة IMDb لـ '+r.title+' في تبويب جديد');
+  posterWrap.href=egydeadSearchUrl(r);
+  posterWrap.setAttribute('aria-label','فتح بحث '+r.title+' في الموقع في تبويب جديد');
   meta.innerHTML=synopsisMetaMarkup(r);
   genresNode.innerHTML=(r.genres||'').split(/[،,]/).map(x=>x.trim()).filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('');
   const communitySource=$('#synopsisCommunitySource');
@@ -1599,7 +1601,7 @@ $('#synopsisExtra')?.addEventListener('click',e=>{
 function card(r,rank,i,prioritize=false){
   const k=KEY(r),c=cached(k),u=c&&c.u;
   // Static record IDs are validated against title, type and premiere year before becoming direct links.
-  const href=imdbWorkUrl(r);
+  const href=egydeadSearchUrl(r);
   const popularityRecord=r.collectionKey==='popularity';
   const ratingKnown=r.imdb_rating!==null&&r.imdb_rating!==undefined&&r.imdb_rating!==''&&Number.isFinite(Number(r.imdb_rating));
   const rt=ratingKnown?Number(r.imdb_rating):null,cls=ratingKnown?(rt>=8?'g':rt>=6.5?'m':'l'):'na';
@@ -1612,7 +1614,7 @@ function card(r,rank,i,prioritize=false){
   // regular Movies / Series archive. Community evidence stays inside the details dialog.
   const metricMarkup='';
   return `<article class="card${popularityRecord?' popularity-card':''}${isW?' is-watched':''}" data-k="${k}" ${u?'data-d="1"':''}>
-<a class="card-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="فتح صفحة IMDb لـ ${esc(r.title)} في تبويب جديد">
+<a class="card-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="فتح بحث ${esc(r.title)} في الموقع في تبويب جديد">
 <div class="poster"><div class="ph" aria-hidden="true"><b>${ini}</b><span>${esc(r.title)}</span></div><img alt="بوستر ${esc(r.title)}" width="342" height="513" loading="${prioritize&&i<6?'eager':'lazy'}" decoding="async" ${prioritize&&i<2?'fetchpriority="high"':''} ${u?`src="${esc(c.u)}"`:''}>
 <span class="rt ${cls}">${ratingKnown?'★&nbsp;'+rt.toFixed(1):'—'}</span>${rankMarkup}</div></a>
 <div class="cap"><h4 dir="auto" translate="no">${esc(r.title)}</h4><div class="meta-row"><span class="meta-kind">${r.kind==='movie'?'فيلم':'مسلسل'} · ${displayYear}</span><span class="meta-votes${votesKnown?'':' na-votes'}" title="عدد أصوات IMDb">${nv}&nbsp;صوت</span></div>${r.genres?`<p class="gn" title="${esc(r.genres)}">${esc(String(r.genres).replace(/\s*،\s*/g,' · '))}</p>`:''}${metricMarkup}</div>
@@ -2163,7 +2165,7 @@ view.addEventListener('click',e=>{
   const link=e.target.closest('.card-link');
   if(link){
     const card=link.closest('.card'),r=card&&BYKEY.get(card.dataset.k);
-    if(r)link.href=imdbWorkUrl(r);
+    if(r)link.href=egydeadSearchUrl(r);
     return;
   }
   const b=e.target.closest('[data-scroll]');if(!b)return;
