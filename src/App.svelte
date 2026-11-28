@@ -374,6 +374,7 @@
 
   function scheduleSearch() {
     window.clearTimeout(searchTimer);
+    if (query.trim()) document.getElementById('archive-view')?.style.removeProperty('--year-scroll-spacer');
     searchTimer = window.setTimeout(runFilter, 120);
   }
 
