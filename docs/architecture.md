@@ -63,7 +63,7 @@ The generated data lives under `public/data/` and is disposable build output. Ed
 | `src/components/GridResults.svelte` | Incremental grid rendering |
 | `src/components/Shelf.svelte` | Horizontal year collection and near-viewport activation |
 | `src/components/SynopsisDialog.svelte` | Story, metadata, IMDb/source links, related works |
-| `src/lib/catalog.ts` | Fetch and validate the built catalog, read/write preference arrays |
+| `src/lib/catalog.ts` | Fetch and validate the built catalog, migrate valid legacy poster URLs, read/write preference arrays |
 | `src/lib/search.worker.ts` | Search, filtering, sorting, year counts, de-duplication |
 | `src/lib/posters.ts` | Trusted image URL validation, Cloudflare image variants, request sharing, background warming |
 | `src/lib/export.ts` | On-demand poster downloads and streamed ZIP generation |
@@ -110,10 +110,11 @@ Svelte 5 state arrays are proxies. Values crossing the Worker structured-clone b
 ### Service Worker
 `public/sw.js` manages:
 - `cinema-archive-shell-v5` for application assets and data;
-- `cinema-poster-cache-v4` for validated poster responses;
-- a bounded poster cache (1,600 entries) with oldest-key trimming.
+- `cinema-poster-cache-v3` for validated poster responses (the existing generation is intentionally reused);
+- `cinema-poster-meta-v3` for the existing LRU timestamps;
+- a bounded poster cache (2,000 entries, trimmed to 1,850 by last use).
 
-Data requests return a cached response immediately when present and refresh it in the background. Poster requests use cache-first behavior, then fetch and store a validated successful image response. Old cache generations are explicitly retired during activation; user preference keys are not part of Service Worker cache cleanup.
+Data requests return a cached response immediately when present and refresh it in the background. Poster requests use cache-first behavior, then fetch and store a validated successful image response. Activation does not delete prior poster, metadata, synopsis, or shell cache generations. The legacy `cat-s1-p22:` poster URL entries are read into the catalog as fallbacks, and old synopsis/IMDb localStorage keys remain untouched.
 
 ## 8. Synopsis and story details
 
@@ -139,7 +140,7 @@ The following localStorage keys are persistent user data and must not be renamed
 | `cinema-archive-hide-watched-v1` | Hide watched preference |
 | `cinema-archive-only-watched-v1` | Watched-only preference |
 
-Old `kind-year-rank` identifiers are migrated to stable IDs after the catalog is available. The rebuild intentionally retires old derived poster/synopsis/IMDb caches and old Service Worker caches; those values can be regenerated. Favorites and watched marks are never part of that cleanup.
+Old `kind-year-rank` identifiers are migrated to stable IDs after the catalog is available. Legacy poster URL entries (`cat-s1-p22:`), poster Cache Storage (`cinema-poster-cache-v3`), poster LRU metadata (`cinema-poster-meta-v3`), synopsis cache (`cinema-synopsis-catalog-v1`), and legacy synopsis/IMDb localStorage caches are preserved. The new application reuses compatible poster URLs but does not delete or rewrite legacy detail entries.
 
 ## 10. Quality gates and deployment
 
