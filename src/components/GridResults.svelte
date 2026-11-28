@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, tick } from 'svelte';
+  
   import type { CatalogRecord } from '../lib/types';
   import PosterCard from './PosterCard.svelte';
 
