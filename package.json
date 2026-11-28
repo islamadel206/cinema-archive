@@ -4,14 +4,15 @@
   "version": "2.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "vite --host 0.0.0.0 --open /cinema-archive/vite-entry.html",
     "build:data": "node scripts/build-catalog.mjs",
     "prebuild": "npm run build:data",
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "npm run check && npm run build",
     "test:browser": "node scripts/svelte-smoke.mjs",
-    "preview": "vite preview --host 0.0.0.0"
+    "preview": "vite preview --host 0.0.0.0",
+    "postbuild": "node scripts/finalize-build.mjs"
   },
   "engines": {
     "node": ">=22.12.0"

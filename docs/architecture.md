@@ -13,7 +13,7 @@ The architecture intentionally separates:
 - user-owned persistence;
 - offline/cache behavior.
 
-The production UI uses Svelte 5 with TypeScript and Vite. It does not use React: the current application benefits more from small, explicit components and direct DOM ownership than from a second runtime abstraction.
+The Vite source entry is `vite-entry.html`; the repository-root `index.html` is generated static output for GitHub Pages' existing `main:/` publishing source. The production UI uses Svelte 5 with TypeScript and Vite. It does not use React: the current application benefits more from small, explicit components and direct DOM ownership than from a second runtime abstraction.
 
 ## 2. Runtime flow
 
@@ -148,7 +148,7 @@ Old `kind-year-rank` identifiers are migrated to stable IDs after the catalog is
 - `npm run build`: catalog generation and Vite production build.
 - `npm run test:browser`: Chromium tests on the actual production build.
 - `scripts/svelte-smoke.mjs` covers first render, deep year navigation, fast year changes, tabs, global search, favorites/watched persistence, and the story dialog.
-- `deploy-svelte.yml` is the single GitHub Pages deployment workflow. It builds `dist/`, checks required artifacts, and publishes through the GitHub Pages deployment API.
+- `deploy-svelte.yml` is the single site build/publish workflow. It builds and validates `dist/`, then copies the generated files to the repository root because GitHub Pages is configured to publish `main:/`. The existing automatic Pages branch publisher deploys that root commit; no repository-administration permission is required.
 - `lighthouse-audit.yml` waits for the deployment of the same commit before auditing the live site.
 
 Do not report numerical performance gains unless the old and new Lighthouse reports are compared using the same category, viewport, and conditions.
