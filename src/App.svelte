@@ -164,7 +164,10 @@
       if (scrollUpdateFrame) return;
       scrollUpdateFrame = requestAnimationFrame(() => {
         scrollUpdateFrame = 0;
-        showBottomNavigation = window.scrollY > Math.max(420, window.innerHeight * 0.42);
+        const showThreshold = Math.min(220, Math.max(80, window.innerHeight * 0.15));
+        const hideThreshold = Math.min(90, showThreshold * 0.5);
+        // Hysteresis keeps the fixed bar mounted while a year change scrolls to its heading.
+        showBottomNavigation = window.scrollY > (showBottomNavigation ? hideThreshold : showThreshold);
       });
     };
     window.addEventListener('scroll', updateBottomNavigation, { passive: true });
