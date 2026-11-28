@@ -28,11 +28,11 @@ assert.match(app, /Cache hits never wait behind other poster downloads/);
 // A Cache Storage hit must reuse the returned body instead of assigning the
 // original Worker URL and triggering another Service Worker fetch event.
 const cachedImagePath = section(app, "function tryCachedPosterImage", "function schedulePosterImage");
-assert.match(cachedImagePath, /const blob=await response\\.blob\\(\\)/);
-assert.doesNotMatch(cachedImagePath, /navigator\\.serviceWorker\\?\\.controller/);
-assert.match(cachedImagePath, /URL\\.createObjectURL\\(blob\\)/);
-assert.match(app, /data-poster-cache-object-url/);
-assert.match(app, /forEach\\(revokePosterCacheObjectUrl\\)/);
+assert.ok(cachedImagePath.includes("const blob=await response.blob()"));
+assert.ok(!cachedImagePath.includes("navigator.serviceWorker?.controller"));
+assert.ok(cachedImagePath.includes("URL.createObjectURL(blob)"));
+assert.ok(app.includes("data-poster-cache-object-url"));
+assert.ok(app.includes("forEach(revokePosterCacheObjectUrl)"));
 assert.match(app, /posterBackgroundResumeTimer/);
 assert.match(app, /posterConnection\?\.addEventListener\?\.\('change'/);
 
