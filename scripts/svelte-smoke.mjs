@@ -69,8 +69,12 @@ try {
   const page = await context.newPage();
   const pageErrors = [];
   const failedRequests = [];
+  const badResponses = [];
   const clsSamples = [];
   page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('response', response => {
+    if (response.status() >= 400) badResponses.push({ status: response.status(), url: response.url() });
+  });
   page.on('console', message => {
     if (message.type() === 'error') console.log(`[browser console] ${message.text()}`);
   });
@@ -132,7 +136,18 @@ try {
     return route.abort();
   });
   await page.goto(origin + '?debug=1&testExport=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
-  await page.locator('.results-heading h1').waitFor({ state: 'visible', timeout: 20000 });
+  try {
+    await page.locator('.results-heading h1').waitFor({ state: 'visible', timeout: 20000 });
+  } catch (error) {
+    const initialFailure = await page.evaluate(() => ({
+      title: document.title,
+      text: document.body.innerText.slice(0, 1600),
+      scripts: [...document.scripts].map(script => script.src || 'inline'),
+      links: [...document.querySelectorAll('link[rel="stylesheet"]')].map(link => link.href)
+    }));
+    console.log('Initial page failure diagnostics: ' + JSON.stringify({ ...initialFailure, badResponses }));
+    throw error;
+  }
   await page.waitForTimeout(600);
   const startupDiagnostics = await page.evaluate(() => ({
     cards: document.querySelectorAll('.poster-card').length,
