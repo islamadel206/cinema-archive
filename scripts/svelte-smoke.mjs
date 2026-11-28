@@ -269,6 +269,31 @@ try {
   const yearNavBox = await yearNav.boundingBox();
   assert.ok(yearNavBox && yearNavBox.height <= 38 && yearNavBox.width <= 450,
     `Year navigation must stay compact: ${JSON.stringify(yearNavBox)}`);
+  const endingDiagnostics = await page.evaluate(() => {
+    const nav = document.querySelector('.results-year-navigation');
+    const sentinel = document.querySelector('.grid-sentinel[hidden]');
+    const root = document.querySelector('.archive-shell');
+    return {
+      navBottom: nav?.getBoundingClientRect().bottom,
+      documentBottom: document.documentElement.scrollHeight,
+      archivePaddingBottom: Number.parseFloat(root ? getComputedStyle(root).paddingBottom : '0'),
+      hiddenSentinelDisplay: sentinel ? getComputedStyle(sentinel).display : 'missing',
+      resultsFooter: !!document.querySelector('.results-footer'),
+      siteFooter: !!document.querySelector('.site-footer'),
+      logoStroke: getComputedStyle(document.querySelector('.brand-mark svg')).stroke,
+      logoHoleFill: getComputedStyle(document.querySelector('.brand-mark .holes')).fill,
+      taglineColor: getComputedStyle(document.querySelector('.brand-copy small')).color
+    };
+  });
+  assert.equal(endingDiagnostics.resultsFooter, false);
+  assert.equal(endingDiagnostics.siteFooter, false);
+  assert.equal(endingDiagnostics.hiddenSentinelDisplay, 'none');
+  assert.ok(endingDiagnostics.archivePaddingBottom <= 6,
+    `Only a small page-end margin should remain: ${JSON.stringify(endingDiagnostics)}`);
+  assert.match(endingDiagnostics.logoStroke, /rgb\(224, 68, 97\)/,
+    `The whole logo should use the red brand palette: ${JSON.stringify(endingDiagnostics)}`);
+  assert.match(endingDiagnostics.logoHoleFill, /rgb\(240, 74, 100\)/);
+  assert.match(endingDiagnostics.taglineColor, /rgb\(240, 74, 100\)/);
   const initialYearNav = await yearNav.innerText();
   assert.match(initialYearNav, /السنة الأقدم/);
   assert.match(initialYearNav, /السنة الأحدث/);
