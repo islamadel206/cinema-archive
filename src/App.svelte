@@ -99,12 +99,14 @@
   });
   const olderYear = $derived.by(() => {
     if (typeof year !== 'number') return null;
-    const candidates = yearOptions.filter(item => item.year < year);
+    const selectedYear = year;
+    const candidates = yearOptions.filter(item => item.year < selectedYear);
     return candidates.length ? Math.max(...candidates.map(item => item.year)) : null;
   });
   const newerYear = $derived.by(() => {
     if (typeof year !== 'number') return null;
-    const candidates = yearOptions.filter(item => item.year > year);
+    const selectedYear = year;
+    const candidates = yearOptions.filter(item => item.year > selectedYear);
     return candidates.length ? Math.min(...candidates.map(item => item.year)) : null;
   });
   const shelves = $derived.by(() => {
