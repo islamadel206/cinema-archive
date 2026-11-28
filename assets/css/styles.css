@@ -5212,3 +5212,20 @@ html body .seg button.popularity-tab.on {
   display:none !important;
 }
 .card:hover .poster img{transform:none !important}
+
+
+/* CINÉMA v71 — stable rendering across every archive section.
+   Keep card shells and artwork transitions disabled so swapping section,
+   year, filters, sorting, or grid/rail views never causes a fade/flash. */
+#view .card,
+#view .card .poster img,
+#view .rail-section,
+#view .rail-track,
+#synopsisDialog .sim-poster,
+#synopsisDialog .sim-poster img {
+  transition: none !important;
+  animation: none !important;
+}
+#view .card:hover {
+  transform: none !important;
+}
