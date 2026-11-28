@@ -34,15 +34,15 @@ const isNetflixMedia=m=>m==='netflix-series'||m==='netflix-movie';
 const isSeriesMedia=m=>m==='series'||m==='netflix-series'||(m==='popularity'&&popularityMedia==='series');
 function popularitySource(){
   const items=POPULARITY_RECORDS.filter(r=>r.kind===popularityMedia&&(popularityCategory==='all'||r.popCategory===popularityCategory));
-  const archiveNames=new Set(ALL.filter(r=>r.kind===popularityMedia).map(r=>norm(r.title)));
-  for(const r of ALL.filter(r=>r.kind===popularityMedia))for(const alias of (typeof ALIAS!=='undefined'?(ALIAS[r.title]||[]):[]))archiveNames.add(norm(alias));
+  // Archive titles by name and year, so a remake does not hide the original.
+  const archiveWorks=new Set(ALL.filter(r=>r.kind===popularityMedia).flatMap(r=>names(r).map(n=>norm(n)+'|'+r.year)));
   const seen=new Set();
   return items.filter(r=>{
     const key=norm(r.title);
     if(!key||seen.has(key))return false;
     seen.add(key);
-    const equivalent=[key,...(typeof ALIAS!=='undefined'?(ALIAS[r.title]||[]).map(norm):[])];
-    return !equivalent.some(name=>archiveNames.has(name));
+    // One year of slack: sources disagree between festival and release years.
+    return !names(r).some(n=>[-1,0,1].some(d=>archiveWorks.has(norm(n)+'|'+(r.year+d))));
   });
 }
 const sourceForMedia=m=>m==='popularity'?popularitySource():m==='netflix-series'?NETFLIX_SERIES:m==='netflix-movie'?NETFLIX_MOVIES:m==='series'?SERIES:MOVIES;
@@ -654,7 +654,7 @@ function restoreIMDbMetadata(r){
     const saved=JSON.parse(raw);
     // Keep verified snapshots across reloads and temporary outages. Only an identity mismatch
     // (different title/year/type) invalidates a stored snapshot; age alone never blanks a card.
-    if(!saved||norm(saved.title)!==norm(r.title)||Number(saved.year)!==Number(r.year)||saved.kind!==r.kind){localStorage.removeItem(META_CACHE_PREFIX+key);return false}
+    if(!saved||norm(saved.title)!==norm(r.title)||Number(saved.year)!==Number(r.year)||saved.kind!==r.kind||(r.imdb_id&&saved.imdb_id&&saved.imdb_id!==r.imdb_id)){localStorage.removeItem(META_CACHE_PREFIX+key);return false}
     const rating=validIMDbRating(saved.imdb_rating),voteText=validIMDbVoteText(saved.imdb_votes);
     let changed=false;
     if(rating!==null&&Number(r.imdb_rating)!==rating){r.imdb_rating=rating;changed=true}
@@ -1569,10 +1569,39 @@ const twinsOf=(()=>{let groups=null;return k=>{
 function setMark(set,k,on){for(const t of twinsOf(k)){if(on)set.add(t);else set.delete(t)}}
 // Marks saved before copies were linked are spread to every copy.
 function linkSavedMarks(){for(const set of [favorites,watched])for(const k of [...set])setMark(set,k,true)}
+// Marks are the only data that cannot be fetched again: when storage is full, drop caches to make room.
+function saveMarks(key,set){
+  const value=JSON.stringify([...set]);
+  try{localStorage.setItem(key,value);return}catch(e){}
+  try{
+    const caches=[LS,META_CACHE_PREFIX,AGREGARR_CACHE_PREFIX,PLOT_CACHE_PREFIX,IMDB_ID_PREFIX];
+    for(const k of Object.keys(localStorage))if(caches.some(p=>k.startsWith(p)))localStorage.removeItem(k);
+    localStorage.setItem(key,value);
+  }catch(e){showImdbNotice('تعذر الحفظ: تخزين المتصفح ممتلئ أو محظور')}
+}
+// Another open tab changed the marks: adopt them, so this tab does not overwrite them with its older copy.
+addEventListener('storage',e=>{
+  if(e.key!==null&&e.key!==FAV_KEY&&e.key!==WATCH_KEY)return;
+  favorites=readFavorites();watched=readWatched();linkSavedMarks();
+  if(favMode||hideWatched||onlyWatched){render();return}
+  view.querySelectorAll('.card[data-k]').forEach(c=>{
+    const k=c.dataset.k;
+    paintMark(c.querySelector('[data-fav]'),favorites.has(k),'♥','♡','المفضلة',k);
+    paintMark(c.querySelector('[data-watch]'),watched.has(k),'✓','○','المشاهَد',k);
+    c.classList.toggle('is-watched',watched.has(k));
+  });
+  updateFavoriteUi();syncExtraFilters();
+});
+function paintMark(b,on,yes,no,list,k){
+  if(!b)return;
+  b.classList.toggle('saved',on);b.textContent=on?yes:no;b.setAttribute('aria-pressed',String(on));
+  const add=list==='المشاهَد'?'تمييز كـ':'إضافة إلى';
+  b.setAttribute('aria-label',`${on?'إزالة من':add} ${list}: ${BYKEY.get(k)?.title||'العمل'}`);
+}
 function toggleWatched(k,button){
   if(!BYKEY.has(k))return;
   const on=!watched.has(k);setMark(watched,k,on);
-  try{localStorage.setItem(WATCH_KEY,JSON.stringify([...watched]))}catch(e){}
+  saveMarks(WATCH_KEY,watched);
   syncExtraFilters();
   [...view.querySelectorAll('[data-watch]')].filter(b=>b.dataset.watch===k).forEach(b=>{
     b.classList.toggle('saved',on);b.textContent=on?'✓':'○';b.setAttribute('aria-pressed',String(on));
@@ -1580,13 +1609,16 @@ function toggleWatched(k,button){
     b.closest('.card')?.classList.toggle('is-watched',on);
   });
   // Instant, render-free: just drop the card in the same frame (no re-layout, no poster reload).
-  if((hideWatched&&on)||(onlyWatched&&!on))view.querySelectorAll('.card[data-k]').forEach(c=>{if(c.dataset.k===k)c.remove()});
+  if(!query.trim()&&((hideWatched&&on)||(onlyWatched&&!on))){
+    view.querySelectorAll('.card[data-k]').forEach(c=>{if(c.dataset.k===k)c.remove()});
+    if(!view.querySelector('.card'))render();
+  }
 }
 const NFT=(()=>{let s=null;return r=>{if(!s)s=new Set([...NETFLIX_SERIES,...NETFLIX_MOVIES].map(x=>x.kind+'|'+norm(x.title)));return s.has(r.kind+'|'+norm(r.title))}})();
 function toggleFavorite(k,button){
   if(!BYKEY.has(k))return;
   const saved=!favorites.has(k);setMark(favorites,k,saved);
-  try{localStorage.setItem(FAV_KEY,JSON.stringify([...favorites]))}catch(e){}
+  saveMarks(FAV_KEY,favorites);
   // Outside the favorites view, update only the clicked heart; keep the shelf and scroll position untouched.
   if(!favMode){
     const buttons=[...view.querySelectorAll('[data-fav]')].filter(b=>b.dataset.fav===k);
@@ -2005,7 +2037,7 @@ $('#clearWatched').onclick=function(){
     return;
   }
   disarmClearWatched();
-  watchedKeys().forEach(k=>setMark(watched,k,false));try{localStorage.setItem(WATCH_KEY,JSON.stringify([...watched]))}catch(e){}
+  watchedKeys().forEach(k=>setMark(watched,k,false));saveMarks(WATCH_KEY,watched);
   showImdbNotice('تم إلغاء مشاهدات '+SEC_LABEL[curSection()]);
   render();
 };
@@ -2042,8 +2074,6 @@ view.addEventListener('click',e=>{
     if(r)link.href=egydeadSearchUrl(r);
     return;
   }
-  const source=e.target.closest('[data-source-url]');
-  if(source){e.preventDefault();e.stopPropagation();window.open(source.dataset.sourceUrl,'_blank','noopener,noreferrer');return}
   const b=e.target.closest('[data-scroll]');if(!b)return;
   const track=document.getElementById(b.dataset.track);if(!track)return;
   track.scrollBy({left:Number(b.dataset.scroll)*Math.max(260,track.clientWidth*.72),behavior:'smooth'});
