@@ -521,9 +521,19 @@ try {
   assert.ok(await page.locator('dialog.synopsis-dialog h2').innerText());
   assert.ok(await page.locator('dialog.synopsis-dialog a[href*="imdb.com"]').count(),
     'The story dialog should contain a direct IMDb or exact-title search link.');
+  const storyPoster = page.locator('dialog.synopsis-dialog .synopsis-poster-wrap');
+  await storyPoster.waitFor({ state: 'visible', timeout: 5000 });
+  assert.ok(await storyPoster.locator('.synopsis-poster, .synopsis-poster-fallback').count(),
+    'The story dialog should restore the main work poster or its deliberate fallback.');
+  const primaryDetail = page.locator('dialog.synopsis-dialog .synopsis-extra .extra-item').first();
+  await primaryDetail.waitFor({ state: 'visible', timeout: 7000 });
+  assert.ok(await page.locator('dialog.synopsis-dialog .synopsis-extra .extra-item').count() >= 2,
+    'The story dialog should show the ordered primary work details.');
   const related = page.locator('dialog.synopsis-dialog .related-item-button').first();
   if (await related.count()) {
-    const relatedTitle = (await related.locator('b').innerText()).trim();
+    assert.ok(await related.locator('.related-item-poster').count(),
+      'Related work cards should include a poster frame.');
+    const relatedTitle = (await related.locator('.related-item-title').innerText()).trim();
     await related.click();
     await page.waitForFunction(title =>
       document.querySelector('dialog.synopsis-dialog h2')?.textContent?.trim() === title,
