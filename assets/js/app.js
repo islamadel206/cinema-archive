@@ -230,17 +230,14 @@ function close(a,b){
 const closeAny=(c,list)=>list.some(n=>close(c,n));
 
 const LS='cat-s1-p22:',TTL=30*864e5,NEG=3*60e3;
-// Older caches were written by looser matchers (title-similar, not identity-verified). Never migrate them: purge once so every poster is re-verified.
-(function purgeLegacyPosterCache(){try{
-  const keep=[];
-  for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(!key)continue;
-    if(/^cat-s1-p(?:19|20):/.test(key)){localStorage.removeItem(key);continue}
-    if(key.startsWith('cat-s1-p21:')){
-      // v21 entries came from the strict, verified matchers: keep them unless they were themselves migrated from older loose caches.
-      try{const o=JSON.parse(localStorage.getItem(key));if(o&&o.u&&!/migrated/.test(o.src||''))keep.push([LS+key.slice(11),localStorage.getItem(key)])}catch(e){}
-      localStorage.removeItem(key);
-    }}
-  keep.forEach(([k,v])=>{try{localStorage.setItem(k,v)}catch(e){}});
+// Change CACHE_VERSION to make every browser fetch posters, stories and IMDb data again, once.
+// Favourites, watched marks and view options are not caches and are never touched.
+const CACHE_VERSION='1',CACHE_VERSION_KEY='cinema-archive-cache-version';
+(function resetOldCaches(){try{
+  if(localStorage.getItem(CACHE_VERSION_KEY)===CACHE_VERSION)return;
+  const cacheKey=/^(?:cat-s\d+-|cinema-verified-imdb-meta|cinema-imdb-title-id|cinema-agregarr|cinema-plot)/;
+  for(const key of Object.keys(localStorage))if(cacheKey.test(key))localStorage.removeItem(key);
+  localStorage.setItem(CACHE_VERSION_KEY,CACHE_VERSION);
 }catch(e){}})();
 const mem=new Map();
 function isValidPosterEntry(value){
@@ -274,7 +271,7 @@ function first(ps){return new Promise(res=>{let n=ps.length;if(!n)return res(nul
   ps.forEach(p=>Promise.resolve(p).then(v=>{if(v)res(v);else if(--n===0)res(null)},()=>{if(--n===0)res(null)}))})}
 async function jget(url,ms=4000){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
-  try{const r=await fetch(url,{credentials:'omit',cache:'force-cache',signal:c.signal,headers:{Accept:'application/json'}});
+  try{const r=await fetch(url,{credentials:'omit',cache:'default',signal:c.signal,headers:{Accept:'application/json'}});
     return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}
 }
 const tmdb=(u,w)=>String(u).replace(/\/t\/p\/(?:w\d+|original)\//,'/t/p/'+w+'/');
