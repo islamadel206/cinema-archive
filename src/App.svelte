@@ -115,6 +115,24 @@
         if (disposed) return;
         records = loaded;
         recordMap = Object.fromEntries(loaded.map(record => [record.uid, record]));
+        // Migrate legacy kind-year-rank values to the same stable IDs used by the previous live archive.
+        const legacyIds = new Map(loaded
+          .filter(record => !record.collectionKey && record.rank != null)
+          .map(record => [`${record.kind}-${record.year}-${record.rank}`, record.uid]));
+        const validIds = new Set(loaded.map(record => record.uid));
+        const migrateIds = (values: string[]) => [...new Set(values
+          .map(value => legacyIds.get(value) || value)
+          .filter(value => validIds.has(value)))];
+        const nextFavorites = migrateIds(favorites);
+        const nextWatched = migrateIds(watched);
+        if (JSON.stringify(nextFavorites) !== JSON.stringify(favorites)) {
+          favorites = nextFavorites;
+          saveArray(FAVORITES_KEY, favorites);
+        }
+        if (JSON.stringify(nextWatched) !== JSON.stringify(watched)) {
+          watched = nextWatched;
+          saveArray(WATCHED_KEY, watched);
+        }
         status = 'ready';
         worker = new Worker(new URL('./lib/search.worker.ts', import.meta.url), { type: 'module' });
         worker.onmessage = (event: MessageEvent) => {
@@ -160,10 +178,27 @@
       restoreRoute();
       runFilter();
     };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === FAVORITES_KEY) favorites = restoreArray(FAVORITES_KEY);
+      if (event.key === null || event.key === WATCHED_KEY) watched = restoreArray(WATCHED_KEY);
+      if (event.key === null || event.key === HIDE_WATCHED_KEY || event.key === ONLY_WATCHED_KEY) {
+        try {
+          hideWatched = localStorage.getItem(HIDE_WATCHED_KEY) === '1';
+          onlyWatched = localStorage.getItem(ONLY_WATCHED_KEY) === '1';
+        } catch {
+          hideWatched = false;
+          onlyWatched = false;
+        }
+        if (hideWatched && onlyWatched) onlyWatched = false;
+      }
+      runFilter();
+    };
     window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('storage', onStorage);
     return () => {
       disposed = true;
       window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('storage', onStorage);
       worker?.terminate();
       window.clearTimeout(searchTimer);
       finishYearScroll();
@@ -391,7 +426,7 @@
       type="search"
       value={query}
       oninput={(event) => { query = event.currentTarget.value; scheduleSearch(); }}
-      placeholder="ابحث عن فيلم أو مسلسل أو ممثل…"
+      placeholder="ابحث عن فيلم أو مسلسل…"
       aria-label="بحث شامل في كل المكتبة"
       autocomplete="off"
       spellcheck="false"
