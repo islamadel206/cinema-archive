@@ -1161,13 +1161,14 @@ function fetchPoster(r){
 
 /* ================= poster scheduling ================= */
 // Discover posters for the full active result list, not only cards near the viewport.
-const MAXPAR=2,POSTER_START_GAP=220,queue=new Map();let running=0,nextPosterStartAt=0;
+const MAXPAR=10,MAX_BACKGROUND_DISCOVERIES=6,POSTER_BACKGROUND_START_GAP=25,queue=new Map();let running=0,nextPosterStartAt=0;
 let posterWarmGeneration=0,posterDiscoverySeq=0;
 const posterDiscoveryActive=new Map(),posterDiscoveryDone=new Set();
 function dist(el){const t=el.getBoundingClientRect().top;return t<0?Math.abs(t)*1.35:Math.max(0,t-innerHeight*.65)}
-async function fetchPosterGradually(record){
+async function fetchPosterGradually(record,priority=2){
+  if(priority===0)return fetchPoster(record);
   const now=Date.now(),wait=Math.max(0,nextPosterStartAt-now);
-  nextPosterStartAt=now+wait+POSTER_START_GAP;
+  nextPosterStartAt=now+wait+POSTER_BACKGROUND_START_GAP;
   if(wait)await sleep(wait);
   return fetchPoster(record);
 }
@@ -1196,13 +1197,18 @@ function enqueuePosterDiscovery(record,el=null,priority=2,order=null){
 }
 function pump(){
   while(running<MAXPAR&&queue.size){
+    let backgroundRunning=0;
+    for(const active of posterDiscoveryActive.values()){
+      if(active.generation===posterWarmGeneration&&active.priority>=2)backgroundRunning++;
+    }
     let bestKey=null,best=null,bestPriority=Infinity,bestScore=Infinity;
     for(const [k,item] of queue){
       if(item.generation!==posterWarmGeneration){queue.delete(k);continue}
       const active=posterDiscoveryActive.get(k);
       if(active?.generation===item.generation){queue.delete(k);continue}
       const priority=item.priority;
-      const score=priority===1&&item.el?.isConnected?dist(item.el):item.order;
+      if(priority>=2&&backgroundRunning>=MAX_BACKGROUND_DISCOVERIES)continue;
+      const score=priority===0&&item.el?.isConnected?dist(item.el):item.order;
       if(priority<bestPriority||(priority===bestPriority&&score<bestScore)){
         bestKey=k;best=item;bestPriority=priority;bestScore=score;
       }
@@ -1210,7 +1216,7 @@ function pump(){
     if(!best)break;
     queue.delete(bestKey);
     running++;posterDiscoveryActive.set(bestKey,best);
-    fetchPosterGradually(best.record).then(res=>{
+    fetchPosterGradually(best.record,best.priority).then(res=>{
       if(best.generation!==posterWarmGeneration)return;
       posterDiscoveryDone.add(bestKey);
       const el=best.el?.isConnected?best.el:findPosterCard(bestKey);
@@ -1232,12 +1238,12 @@ function pump(){
 }
 function startPosterCatalogWarmup(list){
   posterDiscoverySeq=0;posterDiscoveryDone.clear();posterAssetReady.clear();posterAssetNextOrder=60;
-  list.forEach((record,index)=>enqueuePosterDiscovery(record,null,index<16?0:2,index));
+  list.forEach((record,index)=>enqueuePosterDiscovery(record,null,index<16?2:3,index));
   pump();
 }
 // Download posters outside the rendered 60-card window, preserving their list order.
 const posterAssetReady=new Map(),posterAssetActive=new Map();
-const MAX_BACKGROUND_POSTER_IMAGES=4,BACKGROUND_POSTER_START_GAP=100;
+const MAX_BACKGROUND_POSTER_IMAGES=14,BACKGROUND_POSTER_START_GAP=20;
 let posterAssetTimer=0,posterAssetNextAt=0,posterAssetNextOrder=60;
 function queuePosterAsset(url,generation=posterWarmGeneration,order=60){
   if(generation!==posterWarmGeneration||order<posterAssetNextOrder)return;
@@ -1256,17 +1262,16 @@ function pumpPosterAssets(){
     posterAssetReady.delete(order);posterAssetNextOrder++;
     const url=item.url;
     if(!url||posterAssetActive.has(url)){pumpPosterAssets();return}
-    const img=new Image();img.decoding='async';
+    const img=new Image();img.decoding='async';if('fetchPriority' in img)img.fetchPriority='low';
     posterAssetActive.set(url,img);
     const finish=()=>{
       img.onload=img.onerror=null;
       posterAssetActive.delete(url);
       pumpPosterAssets();
     };
-    img.onload=()=>{
-      if(typeof img.decode==='function')img.decode().then(finish,finish);
-      else finish();
-    };
+    // Background assets only need to reach Cache Storage; decoding them now
+    // would waste CPU and memory before their cards are actually displayed.
+    img.onload=finish;
     img.onerror=finish;
     img.src=url;
     posterAssetNextAt=Date.now()+BACKGROUND_POSTER_START_GAP;
@@ -1283,7 +1288,7 @@ function retryLater(el){
     if(!el.isConnected||!el.dataset.miss)return;
     mem.delete(k);try{localStorage.removeItem(LS+k)}catch(e){}
     delete el.dataset.miss;delete el.dataset.d;delete el.dataset.q;delete el.dataset.err;
-    if(io){io.unobserve(el);io.observe(el)}else{const record=BYKEY.get(k);if(record)enqueuePosterDiscovery(record,el,1)}
+    if(io){io.unobserve(el);io.observe(el)}else{const record=BYKEY.get(k);if(record)enqueuePosterDiscovery(record,el,0)}
   },RETRY_DELAYS[n]);
 }
 function apply(el,res){
@@ -1350,7 +1355,7 @@ function apply(el,res){
 // Decode an image before revealing it, and free its scheduler slot only afterwards.
 const posterImageQueue=new Map();
 const posterImageActive=new Set();
-const MAX_ACTIVE_POSTER_IMAGES=8,POSTER_IMAGE_START_GAP=70;
+const MAX_ACTIVE_POSTER_IMAGES=16,MAX_BACKGROUND_ACTIVE_POSTER_IMAGES=10,POSTER_IMAGE_START_GAP=15;
 let posterImageTimer=0,posterImageNextAt=0;
 function releasePosterImage(el,expectedUrl=null){
   const img=el?.querySelector('.poster img');
@@ -1414,6 +1419,13 @@ function pumpPosterImages(){
       const d=dist(el);
       if(d<bestDistance){best=el;bestDistance=d}
     }
+    let backgroundImages=0;
+    const backgroundThreshold=Math.max(550,innerHeight*.8);
+    for(const activeEl of posterImageActive){
+      if(dist(activeEl)>backgroundThreshold)backgroundImages++;
+    }
+    const bestIsBackground=bestDistance>backgroundThreshold;
+    if(bestIsBackground&&backgroundImages>=MAX_BACKGROUND_ACTIVE_POSTER_IMAGES)return;
     if(best&&posterImageActive.size<MAX_ACTIVE_POSTER_IMAGES){
       const src=posterImageQueue.get(best);
       posterImageQueue.delete(best);
@@ -1423,6 +1435,7 @@ function pumpPosterImages(){
         img.dataset.posterActiveUrl=src;
         img.decoding='async';
         img.loading='eager';
+        if('fetchPriority' in img)img.fetchPriority=bestDistance<=innerHeight?'high':'low';
         if(img.getAttribute('src')!==src)img.src=src;
         else if(img.complete&&img.naturalWidth<=40){img.removeAttribute('src');img.src=src}
         if(img.dataset.posterSrc===src)delete img.dataset.posterSrc;
@@ -1434,6 +1447,9 @@ function pumpPosterImages(){
 }
 posterCacheControlReady.then(()=>{posterCacheGateResolved=true;pumpPosterImages();pumpPosterAssets()}).catch(()=>{posterCacheGateResolved=true;pumpPosterImages();pumpPosterAssets()});
 const posterRootMargin=matchMedia('(max-width:680px)').matches?'1600px 0px':'1900px 0px';
+// The wide observer warms posters ahead of the user in the background.
+// A separate viewport observer promotes the exact cards being viewed to the
+// reserved foreground discovery slots, even when the wide observer already fired.
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
   for(const e of es){
     const el=e.target,k=el.dataset.k;
@@ -1441,15 +1457,31 @@ const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
       if(el.dataset.d==='1'&&posterDiscoveryDone.has(k))schedulePosterImage(el);
       const record=BYKEY.get(k);
       if(record)scheduleIMDbMetadata(record,true);
-      if(el.dataset.d!=='1'&&!el.dataset.q){el.dataset.q='1';if(record)enqueuePosterDiscovery(record,el,1)}
+      if(el.dataset.d!=='1'&&!el.dataset.q){el.dataset.q='1';if(record)enqueuePosterDiscovery(record,el,2)}
     }else{
-      const pending=queue.get(k);if(pending?.priority===1)pending.priority=2;
-      const active=posterDiscoveryActive.get(k);if(active?.priority===1)active.priority=2;
+      const pending=queue.get(k);if(pending?.priority===2)pending.priority=3;
+      const active=posterDiscoveryActive.get(k);if(active?.priority===2)active.priority=3;
       delete el.dataset.q
     }
   }
   pump();
 },{rootMargin:posterRootMargin}):null;
+const posterViewportIO='IntersectionObserver' in window?new IntersectionObserver(es=>{
+  for(const e of es){
+    const el=e.target,k=el.dataset.k;
+    if(e.isIntersecting){
+      if(el.dataset.d==='1'&&posterDiscoveryDone.has(k))schedulePosterImage(el);
+      else{
+        const record=BYKEY.get(k);
+        if(record)enqueuePosterDiscovery(record,el,0);
+      }
+    }else{
+      const pending=queue.get(k);if(pending?.priority===0)pending.priority=2;
+      const active=posterDiscoveryActive.get(k);if(active?.priority===0)active.priority=2;
+    }
+  }
+  pump();
+},{rootMargin:'0px'}):null;
 
 /* ================= rendering ================= */
 const view=$('#view'),rail=$('#rail');
@@ -2083,11 +2115,14 @@ function mount(grid,list,from,batchSize=limit){
   const end=Math.min(list.length,from+batchSize);
   let html='';for(let i=from;i<end;i++)html+=card(list[i],i+1,i,true);
   grid.insertAdjacentHTML('beforeend',html);
-  if(io)grid.querySelectorAll('.card:not([data-o])').forEach(c=>{c.dataset.o='1';io.observe(c)});
+  if(io||posterViewportIO)grid.querySelectorAll('.card:not([data-o])').forEach(c=>{
+    c.dataset.o='1';io?.observe(c);posterViewportIO?.observe(c);
+  });
   return end;
 }
 function resetPosters(){
   if(io)io.disconnect();
+  if(posterViewportIO)posterViewportIO.disconnect();
   posterWarmGeneration++;
   posterDiscoveryDone.clear();
   queue.clear();
@@ -2314,12 +2349,14 @@ function render(){
   }
 
   startPosterCatalogWarmup(list);
-  if(io){
-    view.querySelectorAll('.card:not([data-o])').forEach(c=>{c.dataset.o='1';io.observe(c)});
+  if(io||posterViewportIO){
+    view.querySelectorAll('.card:not([data-o])').forEach(c=>{
+      c.dataset.o='1';io?.observe(c);posterViewportIO?.observe(c);
+    });
   }else{
     view.querySelectorAll('.card').forEach(c=>{
       const record=BYKEY.get(c.dataset.k);if(record)scheduleIMDbMetadata(record);
-      if(!c.dataset.d)enqueuePosterDiscovery(record,c,1);else if(posterDiscoveryDone.has(c.dataset.k))schedulePosterImage(c);
+      if(!c.dataset.d)enqueuePosterDiscovery(record,c,0);else if(posterDiscoveryDone.has(c.dataset.k))schedulePosterImage(c);
     });pump();
   }
   syncRailControls(view);
