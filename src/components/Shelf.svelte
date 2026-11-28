@@ -15,8 +15,8 @@
   }
 
   let { year, records, favorites, watched, onFavorite, onWatched, onStory, onSelectYear }: Props = $props();
-  let root: HTMLDivElement;
-  let track: HTMLDivElement;
+  let root: HTMLElement;
+  let track = $state<HTMLElement | null>(null);
   let ready = $state(false);
 
   onMount(() => {
