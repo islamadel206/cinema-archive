@@ -2945,13 +2945,18 @@ function renderActiveFilters(){
 const hasGenre=(r,g)=>virtualGenres(r).includes(g)||String(r.genres||'').split(/[،,]/).some(part=>{
   const name=part.trim();return name===g||(g!=='خيال'&&name.startsWith(g+' '));
 });
-/* Changing year targets the results start with one document-level scroll.
-   Avoid scrollIntoView: it may scroll multiple ancestors and cause a bottom-edge
-   bounce before settling on the results when the page is already far down. */
+/* Keep focus away from the year button while render() rebuilds the rail.
+   Removing the currently focused button can make the browser jump the document
+   to the top; restore focus without scrolling, then perform one results scroll. */
 function selectYear(y){
   if(year===y)return;
+  const restoreYearFocus=rail.contains(document.activeElement);
+  if(restoreYearFocus)document.activeElement.blur();
+  const previousScrollY=window.scrollY;
   year=y;
   render();
+  if(restoreYearFocus)rail.querySelector('.yr.on')?.focus({preventScroll:true});
+  if(window.scrollY!==previousScrollY)window.scrollTo({top:previousScrollY,behavior:'instant'});
   const stickyBar=document.querySelector('.bar');
   const stickyBottom=Math.max(0,Math.min(innerHeight,stickyBar?.getBoundingClientRect().bottom||0));
   const targetTop=Math.max(0,window.scrollY+view.getBoundingClientRect().top-stickyBottom-12);
