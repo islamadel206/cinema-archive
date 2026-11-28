@@ -178,7 +178,6 @@ async function posterResponse(request) {
     }
     return { response, maintenance };
   } catch (error) {
-    if (cached?.response) return { response: cached.response, maintenance: Promise.resolve() };
     throw error;
   }
 }
