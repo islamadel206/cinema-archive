@@ -20,20 +20,6 @@
   const DEBUG = new URLSearchParams(location.search).has('debug');
   const TEST_EXPORT = DEBUG && new URLSearchParams(location.search).has('testExport');
 
-function resetLegacyDerivedCaches(): void {
-  const key = 'cinema-archive-engine-cache-version';
-  const version = 'svelte-2';
-  try {
-    if (localStorage.getItem(key) === version) return;
-    const derivedCache = /^(?:cat-s\d+-|cinema-synopsis-details-|cinema-verified-imdb-meta|cinema-imdb-title-id|cinema-agregarr|cinema-plot)/;
-    for (const storageKey of Object.keys(localStorage)) {
-      if (derivedCache.test(storageKey)) localStorage.removeItem(storageKey);
-    }
-    localStorage.setItem(key, version);
-  } catch {
-    // Storage quota and private-mode restrictions must not block the archive.
-  }
-}
 
   const GENRES = [
     'أكشن','مغامرة','دراما','كوميديا','كوميديا سوداء','جريمة','إثارة','رعب','رعب نفسي',
@@ -148,7 +134,6 @@ function resetLegacyDerivedCaches(): void {
   }
 
   onMount(() => {
-    resetLegacyDerivedCaches();
     favorites = restoreArray(FAVORITES_KEY);
     watched = restoreArray(WATCHED_KEY);
     try {
