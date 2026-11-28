@@ -406,6 +406,8 @@
   function selectYear(next: YearSelection) {
     const sequence = ++yearScrollSequence;
     const view = document.getElementById('archive-view');
+    // Remove the previous short-list spacer before measuring the new result set.
+    view?.style.removeProperty('--year-scroll-spacer');
     const sticky = document.getElementById('sticky-dock');
     const pinned = sticky?.getBoundingClientRect().height || 0;
     if (!yearScrollReservation && view && view.getBoundingClientRect().top < pinned + 8) {
@@ -429,10 +431,17 @@
     const sticky = document.getElementById('sticky-dock');
     const offset = sticky?.getBoundingClientRect().height || 0;
     const top = Math.max(0, window.scrollY + heading.getBoundingClientRect().top - offset - 12);
+    const view = document.getElementById('archive-view');
+    // A short selected year may leave too little document height to align its heading
+    // beneath the sticky dock. Add only the scroll range that is actually missing.
+    if (view) {
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const extraScroll = Math.max(0, top - maxScroll + 24);
+      view.style.setProperty('--year-scroll-spacer', `${extraScroll}px`);
+    }
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     finishYearScroll();
     yearScrollReservation = true;
-    const view = document.getElementById('archive-view');
     let done = false;
     const finish = () => {
       if (done || sequence !== yearScrollSequence) return;
