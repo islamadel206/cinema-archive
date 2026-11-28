@@ -62,6 +62,7 @@ function resetLegacyDerivedCaches(): void {
   let sortDirection = $state<'asc' | 'desc'>('desc');
   let viewMode = $state<ViewMode>('grid');
   let favoritesOnly = $state(false);
+  let yearBeforeFavorites: YearSelection = 'all';
   let hideWatched = $state(false);
   let onlyWatched = $state(false);
   let popularityCategory = $state<PopularityCategory>('all');
@@ -393,7 +394,22 @@ function resetLegacyDerivedCaches(): void {
 
   function setMode(next: CatalogMode) {
     mode = next;
-    favoritesOnly = false;
+    if (favoritesOnly) {
+      favoritesOnly = false;
+      year = yearBeforeFavorites;
+    }
+    runFilter();
+  }
+
+  function toggleFavoritesView() {
+    if (!favoritesOnly) {
+      yearBeforeFavorites = year;
+      year = 'all';
+      favoritesOnly = true;
+    } else {
+      favoritesOnly = false;
+      year = yearBeforeFavorites;
+    }
     runFilter();
   }
 
@@ -516,7 +532,10 @@ function resetLegacyDerivedCaches(): void {
     popularityCategory = 'all';
     hideWatched = false;
     onlyWatched = false;
-    favoritesOnly = false;
+    if (favoritesOnly) {
+      favoritesOnly = false;
+      year = yearBeforeFavorites;
+    }
     try {
       localStorage.setItem(HIDE_WATCHED_KEY, '0');
       localStorage.setItem(ONLY_WATCHED_KEY, '0');
@@ -611,7 +630,7 @@ function resetLegacyDerivedCaches(): void {
   </label>
 
   <button class:active={favoritesOnly} class="my-list-button" type="button" aria-pressed={favoritesOnly}
-    onclick={() => { favoritesOnly = !favoritesOnly; runFilter(); }}>
+    onclick={toggleFavoritesView}>
     <span>{favoritesOnly ? '♥' : '♡'}</span>
     <b>قائمتي</b>
     <small>{favoriteCount}</small>
@@ -735,7 +754,7 @@ function resetLegacyDerivedCaches(): void {
     </div>
     {#if exportProgress}
       <div class="archive-export-progress" aria-live="polite">
-        <div class="archive-progress-track"><span style={`width:${exportProgress.total ? exportProgress.completed / exportProgress.total * 100 : 0}%`}></span></div>
+        <progress class="archive-native-progress" max={exportProgress.total} value={exportProgress.completed}></progress>
         <span>{exportProgress.completed} / {exportProgress.total} · {exportProgress.downloaded} ناجحة · {exportProgress.missing} غير متاحة</span>
         {#if exportProgress.currentTitle}<small>{exportProgress.currentTitle}</small>{/if}
       </div>
