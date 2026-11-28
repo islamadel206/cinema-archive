@@ -1055,8 +1055,12 @@ function probePoster(url,timeout=15000){
   });
 }
 // A candidate only counts once its image really loads; the first valid one wins.
-const validated=(pr,failed=new Set())=>Promise.resolve(pr).then(async c=>
-  c&&c.u&&!failed.has(c.u)&&await probePoster(c.u)?c:null,()=>null);
+const validated=(pr,failed=new Set())=>Promise.resolve(pr).then(async c=>{
+  if(!c?.u||failed.has(c.u))return null;
+  const ok=await probePoster(c.u);
+  if(!ok){failed.add(c.u);return null}
+  return c;
+},()=>null);
 async function altPoster(r,failed=failedPosterSet(KEY(r))){
   if(!r)return null;
   const run=sources=>first(sources.map(fn=>validated(Promise.resolve().then(fn),failed)));
