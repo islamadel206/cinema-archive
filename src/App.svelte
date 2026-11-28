@@ -1,0 +1,583 @@
+<script lang="ts">
+  import { onMount, tick } from 'svelte';
+  import type {
+    CatalogMode, CatalogRecord, FilterRequest, FilterResponse,
+    PopularityCategory, SortMode, ViewMode, YearSelection
+  } from './lib/types';
+  import { loadCatalog, restoreArray, saveArray } from './lib/catalog';
+  import { warmPosterCatalog } from './lib/posters';
+  import PosterCard from './components/PosterCard.svelte';
+  import Shelf from './components/Shelf.svelte';
+  import GridResults from './components/GridResults.svelte';
+  import SynopsisDialog from './components/SynopsisDialog.svelte';
+
+  const FAVORITES_KEY = 'cinema-archive-favorites-v1';
+  const WATCHED_KEY = 'cinema-archive-watched-v1';
+  const HIDE_WATCHED_KEY = 'cinema-archive-hide-watched-v1';
+  const ONLY_WATCHED_KEY = 'cinema-archive-only-watched-v1';
+  const BASE = import.meta.env.BASE_URL;
+
+  const GENRES = [
+    'أكشن','مغامرة','دراما','كوميديا','جريمة','إثارة','رعب','رعب نفسي','غموض',
+    'خيال علمي','فانتازيا','رسوم متحركة','أنمي','مسلسلات قصيرة','وثائقي','تاريخي',
+    'سيرة ذاتية','رومانسية','موسيقى','حرب','عائلي','رياضة','غربي','أخبار',
+    'حواري','طبي','طبيعة','علمي','قانوني','واقعي','خيال','تجسس','سخرية','سياسي'
+  ];
+
+  let records = $state<CatalogRecord[]>([]);
+  let recordMap = $state<Record<string, CatalogRecord>>({});
+  let filteredIds = $state<string[]>([]);
+  let yearCounts = $state<Record<string, number>>({});
+  let totalBeforeYear = $state(0);
+  let totalResults = $state(0);
+  let favorites = $state<string[]>([]);
+  let watched = $state<string[]>([]);
+  let mode = $state<CatalogMode>('series');
+  let year = $state<YearSelection>('all');
+  let query = $state('');
+  let genres = $state<string[]>([]);
+  let ratingFloor = $state(0);
+  let sortMode = $state<SortMode>('votes');
+  let sortDirection = $state<'asc' | 'desc'>('desc');
+  let viewMode = $state<ViewMode>('shelves');
+  let favoritesOnly = $state(false);
+  let hideWatched = $state(false);
+  let onlyWatched = $state(false);
+  let popularityCategory = $state<PopularityCategory>('all');
+  let showAllGenres = $state(false);
+  let activeRecord = $state<CatalogRecord | null>(null);
+  let status = $state<'loading' | 'ready' | 'error'>('loading');
+  let errorMessage = $state('');
+  let workerReady = false;
+  let worker: Worker | null = null;
+  let requestSequence = 0;
+  let pendingScrollSequence = 0;
+  let yearScrollSequence = 0;
+  let yearScrollTimer = 0;
+  let yearScrollFinish: (() => void) | null = null;
+  let yearScrollReservation = false;
+  let searchTimer = 0;
+  let warmScheduled = false;
+  let filterBusy = $state(false);
+
+  const filteredRecords = $derived(filteredIds.map(id => recordMap[id]).filter((record): record is CatalogRecord => !!record));
+  const isSearching = $derived(query.trim().length > 0);
+  const isNetflix = $derived(mode.startsWith('netflix-'));
+  const isPopularity = $derived(mode.startsWith('popularity-'));
+  const modeIsMovie = $derived(mode.endsWith('movie'));
+  const resultTitle = $derived(
+    isSearching ? 'نتائج البحث في كل المكتبة' :
+    favoritesOnly ? 'قائمتك المحفوظة' :
+    isPopularity ? (modeIsMovie ? 'الأفلام ذات الشعبية العالمية' : 'المسلسلات ذات الشعبية العالمية') :
+    isNetflix ? (modeIsMovie ? 'أفلام Netflix' : 'مسلسلات Netflix') :
+    mode === 'movie' ? 'أرشيف الأفلام' : 'أرشيف المسلسلات'
+  );
+  const yearOptions = $derived.by(() => {
+    const values = Object.entries(yearCounts).map(([value, count]) => ({ year: Number(value), count }));
+    if (typeof year === 'number' && !values.some(item => item.year === year)) values.push({ year, count: 0 });
+    values.sort((a, b) => sortDirection === 'desc' ? b.year - a.year : a.year - b.year);
+    return values;
+  });
+  const shelves = $derived.by(() => {
+    const groups = new Map<number, CatalogRecord[]>();
+    for (const record of filteredRecords) {
+      const bucket = groups.get(record.year) || [];
+      bucket.push(record);
+      groups.set(record.year, bucket);
+    }
+    return [...groups.entries()].sort((a, b) =>
+      sortDirection === 'desc' ? b[0] - a[0] : a[0] - b[0]
+    );
+  });
+  const visibleGenres = $derived(showAllGenres ? GENRES : GENRES.slice(0, 14));
+  const hasFilters = $derived(genres.length > 0 || ratingFloor > 0 || hideWatched || onlyWatched || favoritesOnly);
+
+  onMount(() => {
+    favorites = restoreArray(FAVORITES_KEY);
+    watched = restoreArray(WATCHED_KEY);
+    hideWatched = localStorage.getItem(HIDE_WATCHED_KEY) === '1';
+    onlyWatched = localStorage.getItem(ONLY_WATCHED_KEY) === '1';
+    if (hideWatched && onlyWatched) onlyWatched = false;
+    restoreRoute();
+
+    let disposed = false;
+    void (async () => {
+      try {
+        const loaded = await loadCatalog();
+        if (disposed) return;
+        records = loaded;
+        recordMap = Object.fromEntries(loaded.map(record => [record.uid, record]));
+        status = 'ready';
+        worker = new Worker(new URL('./lib/search.worker.ts', import.meta.url), { type: 'module' });
+        worker.onmessage = (event: MessageEvent) => {
+          const message = event.data;
+          if (message?.type === 'READY') {
+            workerReady = true;
+            runFilter();
+            return;
+          }
+          if (message?.requestId !== requestSequence) return;
+          const response = message as FilterResponse;
+          filteredIds = response.ids;
+          yearCounts = response.yearCounts;
+          totalBeforeYear = response.totalBeforeYear;
+          totalResults = response.total;
+          filterBusy = false;
+          if (pendingScrollSequence) {
+            const sequence = pendingScrollSequence;
+            pendingScrollSequence = 0;
+            void scrollToResults(sequence);
+          }
+          if (!warmScheduled) {
+            warmScheduled = true;
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+              window.setTimeout(() => warmPosterCatalog(records), 2800);
+            }));
+          }
+        };
+        worker.onerror = () => {
+          workerReady = false;
+          filterBusy = false;
+          errorMessage = 'تعذر تشغيل محرك البحث الخلفي في هذا المتصفح.';
+        };
+        worker.postMessage({ type: 'INIT', records: loaded });
+        void navigator.serviceWorker?.register(`${BASE}sw.js`, { scope: BASE }).catch(() => {});
+      } catch (error) {
+        status = 'error';
+        errorMessage = error instanceof Error ? error.message : 'تعذر فتح المكتبة.';
+      }
+    })();
+
+    const onHashChange = () => {
+      restoreRoute();
+      runFilter();
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => {
+      disposed = true;
+      window.removeEventListener('hashchange', onHashChange);
+      worker?.terminate();
+      window.clearTimeout(searchTimer);
+      finishYearScroll();
+    };
+  });
+
+  function restoreRoute() {
+    const raw = location.hash.slice(1);
+    if (!raw.includes('=')) return;
+    const params = new URLSearchParams(raw);
+    const requestedMode = params.get('mode') as CatalogMode | null;
+    if (requestedMode && ['series','movie','netflix-series','netflix-movie','popularity-series','popularity-movie'].includes(requestedMode)) mode = requestedMode;
+    const requestedYear = params.get('year') || 'all';
+    year = requestedYear === 'all' ? 'all' : Number.isInteger(Number(requestedYear)) ? Number(requestedYear) : 'all';
+    query = params.get('q') || '';
+    const requestedSort = params.get('sort');
+    if (requestedSort === 'votes' || requestedSort === 'rating' || requestedSort === 'date') sortMode = requestedSort;
+    sortDirection = params.get('dir') === 'asc' ? 'asc' : 'desc';
+    viewMode = params.get('view') === 'grid' ? 'grid' : 'shelves';
+    ratingFloor = Math.max(0, Math.min(10, Number(params.get('rating')) || 0));
+  }
+
+  function syncRoute() {
+    const params = new URLSearchParams();
+    params.set('mode', mode);
+    params.set('year', String(year));
+    if (query.trim()) params.set('q', query.trim());
+    params.set('sort', sortMode);
+    params.set('dir', sortDirection);
+    params.set('view', viewMode);
+    if (ratingFloor) params.set('rating', String(ratingFloor));
+    const next = `#${params.toString()}`;
+    if (location.hash !== next) history.replaceState(null, '', next);
+  }
+
+  function runFilter() {
+    if (!workerReady || !worker || status !== 'ready') return;
+    requestSequence++;
+    filterBusy = true;
+    const request: FilterRequest = {
+      requestId: requestSequence,
+      type: 'FILTER',
+      mode,
+      query,
+      year,
+      genres,
+      minRating: ratingFloor,
+      sort: sortMode,
+      direction: sortDirection,
+      favoritesOnly,
+      favorites,
+      watched,
+      hideWatched,
+      onlyWatched,
+      popularityCategory
+    };
+    worker.postMessage(request);
+    syncRoute();
+  }
+
+  function scheduleSearch() {
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(runFilter, 120);
+  }
+
+  function setMode(next: CatalogMode) {
+    mode = next;
+    favoritesOnly = false;
+    runFilter();
+  }
+
+  function selectYear(next: YearSelection) {
+    const sequence = ++yearScrollSequence;
+    const view = document.getElementById('archive-view');
+    const sticky = document.getElementById('sticky-dock');
+    const pinned = sticky?.getBoundingClientRect().height || 0;
+    if (!yearScrollReservation && view && view.getBoundingClientRect().top < pinned + 8) {
+      view.style.minHeight = `${view.offsetHeight}px`;
+      yearScrollReservation = true;
+    }
+    pendingScrollSequence = sequence;
+    year = next;
+    runFilter();
+  }
+
+  async function scrollToResults(sequence: number) {
+    await tick();
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    if (sequence !== yearScrollSequence) return;
+    const heading = document.getElementById('results-heading');
+    if (!heading) {
+      finishYearScroll();
+      return;
+    }
+    const sticky = document.getElementById('sticky-dock');
+    const offset = sticky?.getBoundingClientRect().height || 0;
+    const top = Math.max(0, window.scrollY + heading.getBoundingClientRect().top - offset - 12);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    finishYearScroll();
+    yearScrollReservation = true;
+    const view = document.getElementById('archive-view');
+    let done = false;
+    const finish = () => {
+      if (done || sequence !== yearScrollSequence) return;
+      done = true;
+      window.removeEventListener('scrollend', finish);
+      if (yearScrollFinish === finish) yearScrollFinish = null;
+      if (yearScrollTimer) window.clearTimeout(yearScrollTimer);
+      yearScrollTimer = 0;
+      if (view) view.style.minHeight = '';
+      yearScrollReservation = false;
+    };
+    yearScrollFinish = finish;
+    window.addEventListener('scrollend', finish, { once: true });
+    yearScrollTimer = window.setTimeout(finish, 1600);
+    window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
+    if (Math.abs(window.scrollY - top) < 2) requestAnimationFrame(finish);
+  }
+
+  function finishYearScroll() {
+    if (yearScrollFinish) {
+      window.removeEventListener('scrollend', yearScrollFinish);
+      yearScrollFinish = null;
+    }
+    if (yearScrollTimer) window.clearTimeout(yearScrollTimer);
+    yearScrollTimer = 0;
+  }
+
+  function toggleGenre(genre: string) {
+    genres = genres.includes(genre) ? genres.filter(item => item !== genre) : [...genres, genre];
+    runFilter();
+  }
+
+  function toggleFavorite(record: CatalogRecord) {
+    favorites = favorites.includes(record.uid)
+      ? favorites.filter(id => id !== record.uid)
+      : [...favorites, record.uid];
+    saveArray(FAVORITES_KEY, favorites);
+    runFilter();
+  }
+
+  function toggleWatched(record: CatalogRecord) {
+    watched = watched.includes(record.uid)
+      ? watched.filter(id => id !== record.uid)
+      : [...watched, record.uid];
+    saveArray(WATCHED_KEY, watched);
+    runFilter();
+  }
+
+  function setHideWatched(enabled: boolean) {
+    hideWatched = enabled;
+    if (enabled) onlyWatched = false;
+    try {
+      localStorage.setItem(HIDE_WATCHED_KEY, enabled ? '1' : '0');
+      localStorage.setItem(ONLY_WATCHED_KEY, onlyWatched ? '1' : '0');
+    } catch {}
+    runFilter();
+  }
+
+  function setOnlyWatched(enabled: boolean) {
+    onlyWatched = enabled;
+    if (enabled) hideWatched = false;
+    try {
+      localStorage.setItem(ONLY_WATCHED_KEY, enabled ? '1' : '0');
+      localStorage.setItem(HIDE_WATCHED_KEY, hideWatched ? '1' : '0');
+    } catch {}
+    runFilter();
+  }
+
+  function clearFilters() {
+    genres = [];
+    ratingFloor = 0;
+    hideWatched = false;
+    onlyWatched = false;
+    favoritesOnly = false;
+    try {
+      localStorage.setItem(HIDE_WATCHED_KEY, '0');
+      localStorage.setItem(ONLY_WATCHED_KEY, '0');
+    } catch {}
+    runFilter();
+  }
+
+  function toggleSort(next: SortMode) {
+    if (sortMode === next) sortDirection = sortDirection === 'desc' ? 'asc' : 'desc';
+    else {
+      sortMode = next;
+      sortDirection = 'desc';
+    }
+    runFilter();
+  }
+
+  function toggleView(next: ViewMode) {
+    viewMode = next;
+    runFilter();
+  }
+
+  function formatCount(value: number): string {
+    return new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+  }
+
+  function headingMeta(): string {
+    if (isSearching) return `${totalResults} نتيجة · البحث في كل الأقسام وكل السنوات`;
+    if (favoritesOnly) return `${totalResults} عمل محفوظ`;
+    const kind = modeIsMovie ? 'فيلم' : 'مسلسل';
+    return `${totalResults} ${kind} · ${year === 'all' ? 'كل السنوات' : year}`;
+  }
+</script>
+
+<svelte:head>
+  <title>{resultTitle} — CINÉMA ARCHIVE</title>
+  <meta name="description" content="أرشيف الأفلام والمسلسلات مع البحث العالمي والبوسترات الكبيرة وبيانات IMDb والقصص العربية." />
+</svelte:head>
+
+<header class="site-header">
+  <a class="brand" href={BASE} aria-label="CINÉMA ARCHIVE — الرئيسية" onclick={(event) => { event.preventDefault(); mode = 'series'; year = 'all'; query = ''; favoritesOnly = false; genres = []; ratingFloor = 0; runFilter(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="11"/><rect class="inner" x="9" y="8.5" width="30" height="31" rx="3.5"/><path class="holes" d="M12 12h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4zm20-20h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4z"/><path class="play" d="M20 16.5 32 24 20 31.5z"/></svg>
+    </span>
+    <span class="brand-copy"><b>CINÉMA</b><small>THE CINEMA ARCHIVE</small></span>
+  </a>
+
+  <label class="global-search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+    <input
+      type="search"
+      value={query}
+      oninput={(event) => { query = event.currentTarget.value; scheduleSearch(); }}
+      placeholder="ابحث عن فيلم أو مسلسل أو ممثل…"
+      aria-label="بحث شامل في كل المكتبة"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    {#if query}
+      <button type="button" aria-label="مسح البحث" onclick={() => { query = ''; runFilter(); }}>×</button>
+    {/if}
+  </label>
+
+  <button class:active={favoritesOnly} class="my-list-button" type="button" aria-pressed={favoritesOnly}
+    onclick={() => { favoritesOnly = !favoritesOnly; runFilter(); }}>
+    <span>{favoritesOnly ? '♥' : '♡'}</span>
+    <b>قائمتي</b>
+    <small>{favorites.length}</small>
+  </button>
+</header>
+
+<nav class="sticky-dock" id="sticky-dock" aria-label="التنقل في الأرشيف">
+  <div class="mode-row">
+    <div class="mode-tabs" role="group" aria-label="اختيار نوع المكتبة">
+      <button class:active={mode === 'series'} type="button" aria-pressed={mode === 'series'} onclick={() => setMode('series')}>المسلسلات</button>
+      <button class:active={mode === 'movie'} type="button" aria-pressed={mode === 'movie'} onclick={() => setMode('movie')}>الأفلام</button>
+      <button class:active={isNetflix} class="netflix-tab" type="button" aria-pressed={isNetflix} onclick={() => setMode('netflix-series')}><b>N</b> Netflix</button>
+      <button class:active={isPopularity} type="button" aria-pressed={isPopularity} onclick={() => setMode('popularity-movie')}>الشعبية العالمية</button>
+    </div>
+
+    {#if isNetflix}
+      <div class="sub-tabs" role="group" aria-label="أفلام أو مسلسلات Netflix">
+        <button class:active={mode === 'netflix-series'} type="button" onclick={() => setMode('netflix-series')}>مسلسلات</button>
+        <button class:active={mode === 'netflix-movie'} type="button" onclick={() => setMode('netflix-movie')}>أفلام</button>
+      </div>
+    {:else if isPopularity}
+      <div class="sub-tabs" role="group" aria-label="نوع أعمال الشعبية العالمية">
+        <button class:active={mode === 'popularity-movie'} type="button" onclick={() => setMode('popularity-movie')}>أفلام</button>
+        <button class:active={mode === 'popularity-series'} type="button" onclick={() => setMode('popularity-series')}>مسلسلات</button>
+      </div>
+    {/if}
+  </div>
+
+  <div class="year-row">
+    <div class="year-label"><span>◷</span><b>سنة الإصدار</b></div>
+    <div class="year-rail" role="group" aria-label="تصفية حسب سنة الإصدار">
+      <button class:active={year === 'all'} class="year-pill all-years" type="button" aria-pressed={year === 'all'}
+        onclick={() => selectYear('all')}><b>الكل</b><small>{formatCount(totalBeforeYear)}</small></button>
+      {#each yearOptions as item (item.year)}
+        <button class:active={year === item.year} class="year-pill" type="button" aria-pressed={year === item.year}
+          onclick={() => selectYear(item.year)}><b>{item.year}</b><small>{item.count}</small></button>
+      {/each}
+    </div>
+    <button class="year-direction" type="button" aria-label="عكس ترتيب السنوات"
+      onclick={() => { sortDirection = sortDirection === 'desc' ? 'asc' : 'desc'; runFilter(); }}>
+      {sortDirection === 'desc' ? 'الأحدث ↓' : 'الأقدم ↑'}
+    </button>
+  </div>
+</nav>
+
+<main class="archive-shell" id="archive-view" aria-busy={filterBusy}>
+  <section class="filter-panel" aria-label="فلاتر وتصنيف الأعمال">
+    <div class="filter-topline">
+      <div class="filter-label"><span class="filter-mark">✦</span><b>تصفية واكتشاف</b></div>
+      {#if hasFilters}
+        <button class="clear-filters" type="button" onclick={clearFilters}>مسح الفلاتر ×</button>
+      {/if}
+    </div>
+
+    <div class="genre-controls">
+      <span class="filter-caption">التصنيفات</span>
+      <div class="genre-chips">
+        {#each visibleGenres as genre (genre)}
+          <button class:active={genres.includes(genre)} class="genre-chip" type="button"
+            aria-pressed={genres.includes(genre)} onclick={() => toggleGenre(genre)}>{genre}</button>
+        {/each}
+        <button class="more-genres" type="button" aria-expanded={showAllGenres}
+          onclick={() => showAllGenres = !showAllGenres}>{showAllGenres ? 'أقل −' : 'المزيد +'}</button>
+      </div>
+    </div>
+
+    <div class="filter-bottomline">
+      <div class="filter-group">
+        <span class="filter-caption">الترتيب</span>
+        <div class="segmented">
+          <button class:active={sortMode === 'votes'} type="button" onclick={() => toggleSort('votes')}>الأصوات</button>
+          <button class:active={sortMode === 'rating'} type="button" onclick={() => toggleSort('rating')}>التقييم</button>
+          <button class:active={sortMode === 'date'} type="button" onclick={() => toggleSort('date')}>الأحدث</button>
+        </div>
+      </div>
+
+      <div class="filter-group">
+        <span class="filter-caption">IMDb · الحد الأدنى</span>
+        <div class="rating-filters">
+          {#each [0, 6, 7, 8, 9] as number}
+            <button class:active={ratingFloor === number} type="button" aria-pressed={ratingFloor === number}
+              onclick={() => { ratingFloor = number; runFilter(); }}>{number === 0 ? 'الكل' : `${number}+`}</button>
+          {/each}
+        </div>
+      </div>
+
+      <div class="filter-group view-group">
+        <span class="filter-caption">العرض</span>
+        <div class="segmented">
+          <button class:active={viewMode === 'shelves'} type="button" onclick={() => toggleView('shelves')}>رفوف</button>
+          <button class:active={viewMode === 'grid'} type="button" onclick={() => toggleView('grid')}>شبكة</button>
+        </div>
+      </div>
+
+      <div class="watch-filters">
+        <button class:active={hideWatched} type="button" aria-pressed={hideWatched}
+          onclick={() => setHideWatched(!hideWatched)}>إخفاء المشاهَد</button>
+        <button class:active={onlyWatched} type="button" aria-pressed={onlyWatched}
+          onclick={() => setOnlyWatched(!onlyWatched)}>المشاهَد فقط</button>
+      </div>
+    </div>
+
+    {#if isPopularity}
+      <div class="popularity-categories" role="group" aria-label="تصنيف إشارات الشعبية">
+        <button class:active={popularityCategory === 'all'} type="button" onclick={() => { popularityCategory = 'all'; runFilter(); }}>الكل</button>
+        <button class:active={popularityCategory === 'talked'} type="button" onclick={() => { popularityCategory = 'talked'; runFilter(); }}>نقاشات جماهيرية</button>
+        <button class:active={popularityCategory === 'rec'} type="button" onclick={() => { popularityCategory = 'rec'; runFilter(); }}>ترشيحات متكررة</button>
+        <button class:active={popularityCategory === 'cult'} type="button" onclick={() => { popularityCategory = 'cult'; runFilter(); }}>جمهور وفيّ</button>
+      </div>
+    {/if}
+  </section>
+
+  <section class="results-section" aria-labelledby="results-heading">
+    <div class="results-heading" id="results-heading">
+      <div>
+        <span class="eyebrow">CURATED COLLECTION · 2013—2026</span>
+        <h1>{resultTitle}</h1>
+        <p>{headingMeta()}</p>
+      </div>
+      <div class="result-count">
+        <b>{formatCount(totalResults)}</b>
+        <span>عمل</span>
+      </div>
+    </div>
+
+    {#if status === 'loading'}
+      <div class="loading-state">
+        <div class="loading-spinner"></div>
+        <b>جاري تجهيز الأرشيف</b>
+        <span>تحميل البيانات الأساسية فقط، ثم إظهار الأعمال مباشرة</span>
+      </div>
+    {:else if status === 'error'}
+      <div class="empty-state">
+        <b>تعذر فتح المكتبة</b>
+        <p>{errorMessage}</p>
+        <button type="button" onclick={() => location.reload()}>إعادة المحاولة</button>
+      </div>
+    {:else if filterBusy && !filteredRecords.length}
+      <div class="loading-state"><div class="loading-spinner"></div><span>جاري تجهيز النتائج…</span></div>
+    {:else if !filteredRecords.length}
+      <div class="empty-state">
+        <b>لا توجد نتائج مطابقة</b>
+        <p>جرّب سنة أخرى أو غيّر التصنيفات أو امسح أحد الفلاتر.</p>
+        <button type="button" onclick={clearFilters}>مسح الفلاتر</button>
+      </div>
+    {:else if viewMode === 'shelves' && year === 'all' && !isSearching}
+      <div class="shelves-list">
+        {#each shelves as [shelfYear, shelfRecords] (shelfYear)}
+          <Shelf
+            year={shelfYear}
+            records={shelfRecords}
+            {favorites}
+            {watched}
+            onFavorite={toggleFavorite}
+            onWatched={toggleWatched}
+            onStory={(record) => activeRecord = record}
+            onSelectYear={selectYear}
+          />
+        {/each}
+      </div>
+    {:else}
+      <GridResults
+        records={filteredRecords}
+        {favorites}
+        {watched}
+        onFavorite={toggleFavorite}
+        onWatched={toggleWatched}
+        onStory={(record) => activeRecord = record}
+      />
+    {/if}
+
+    <div class="results-footer">
+      <span>{filteredRecords.length ? `عرض ${filteredRecords.length} من ${totalResults} عمل` : ''}</span>
+      <span>بيانات الأرشيف محفوظة حسب سنة العرض الأولى</span>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-brand"><b>CINÉMA</b><span>THE CINEMA ARCHIVE</span></div>
+  <p>أرشيف سينمائي مستقل · بيانات التقييم والأصوات لقطة مرجعية وليست تحديثًا لحظيًا.</p>
+</footer>
+
+{#if activeRecord}
+  <SynopsisDialog record={activeRecord} {records} onClose={() => activeRecord = null} />
+{/if}
