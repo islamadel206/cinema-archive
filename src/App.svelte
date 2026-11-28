@@ -6,6 +6,7 @@
   } from './lib/types';
   import { loadCatalog, restoreArray, saveArray } from './lib/catalog';
   import { warmPosterCatalog } from './lib/posters';
+  import { createPosterArchive, type ExportProgress } from './lib/export';
   import PosterCard from './components/PosterCard.svelte';
   import Shelf from './components/Shelf.svelte';
   import GridResults from './components/GridResults.svelte';
@@ -77,6 +78,11 @@ function resetLegacyDerivedCaches(): void {
   let searchTimer = 0;
   let warmScheduled = false;
   let filterBusy = $state(false);
+  let exporting = $state(false);
+  let exportProgress = $state<ExportProgress | null>(null);
+  let exportMessage = $state('');
+  let clearWatchedArmed = $state(false);
+  let clearWatchedTimer = 0;
 
   const filteredRecords = $derived(filteredIds.map(id => recordMap[id]).filter((record): record is CatalogRecord => !!record));
   const isSearching = $derived(query.trim().length > 0);
@@ -112,6 +118,8 @@ function resetLegacyDerivedCaches(): void {
   });
   const visibleGenres = $derived(showAllGenres ? GENRES : GENRES.slice(0, 14));
   const hasFilters = $derived(genres.length > 0 || ratingFloor > 0 || hideWatched || onlyWatched || favoritesOnly || netflixOnly || (isPopularity && popularityCategory !== 'all'));
+  const currentSectionWatched = $derived(watched.filter(id => recordMap[id]?.catalogSection === mode).length);
+  const exportRecords = $derived(records.filter(record => !record.catalogSection?.startsWith('popularity-')));
 
   onMount(() => {
     resetLegacyDerivedCaches();
@@ -233,6 +241,7 @@ function resetLegacyDerivedCaches(): void {
       worker?.terminate();
       window.clearTimeout(searchTimer);
       finishYearScroll();
+      window.clearTimeout(clearWatchedTimer);
     };
   });
 
@@ -440,6 +449,21 @@ function resetLegacyDerivedCaches(): void {
     runFilter();
   }
 
+  function clearWatchedForSection() {
+    if (!clearWatchedArmed) {
+      clearWatchedArmed = true;
+      window.clearTimeout(clearWatchedTimer);
+      clearWatchedTimer = window.setTimeout(() => { clearWatchedArmed = false; }, 3500);
+      return;
+    }
+    window.clearTimeout(clearWatchedTimer);
+    clearWatchedTimer = 0;
+    clearWatchedArmed = false;
+    watched = watched.filter(id => recordMap[id]?.catalogSection !== mode);
+    saveArray(WATCHED_KEY, watched);
+    runFilter();
+  }
+
   function setOnlyWatched(enabled: boolean) {
     onlyWatched = enabled;
     if (enabled) hideWatched = false;
@@ -472,6 +496,31 @@ function resetLegacyDerivedCaches(): void {
       sortDirection = 'desc';
     }
     runFilter();
+  }
+
+  async function downloadPosterArchive() {
+    if (exporting || !exportRecords.length || status !== 'ready') return;
+    exporting = true;
+    exportMessage = '';
+    exportProgress = { completed: 0, total: exportRecords.length, downloaded: 0, missing: 0, currentTitle: '' };
+    try {
+      const blob = await createPosterArchive(exportRecords, progress => {
+        exportProgress = progress;
+      });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = 'Cinema_Archive_Posters_2013_2026.zip';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 120000);
+      exportMessage = `اكتمل الأرشيف: ${exportProgress?.downloaded || 0} صورة · الناقص موضح في MISSING.csv`;
+    } catch (error) {
+      exportMessage = error instanceof Error ? error.message : 'تعذر إنشاء ملف الأرشيف.';
+    } finally {
+      exporting = false;
+    }
   }
 
   function toggleView(next: ViewMode) {
@@ -625,8 +674,34 @@ function resetLegacyDerivedCaches(): void {
           onclick={() => setHideWatched(!hideWatched)}>إخفاء المشاهَد</button>
         <button class:active={onlyWatched} type="button" aria-pressed={onlyWatched}
           onclick={() => setOnlyWatched(!onlyWatched)}>المشاهَد فقط</button>
+        {#if currentSectionWatched > 0}
+          <button class:clear-armed={clearWatchedArmed} type="button"
+            aria-label="حذف علامات المشاهدة للقسم الحالي"
+            onclick={clearWatchedForSection}>{clearWatchedArmed ? 'اضغط للتأكيد' : `إلغاء المشاهدات · ${currentSectionWatched}`}</button>
+        {/if}
       </div>
     </div>
+
+    <div class="archive-export-row">
+      <div class="archive-export-copy">
+        <b>تصدير أرشيف البوسترات</b>
+        <span>تحميل صور الأفلام والمسلسلات وNetflix مع ملفات MANIFEST وMISSING</span>
+      </div>
+      <button class="archive-export-button" type="button" disabled={exporting || status !== 'ready'}
+        onclick={downloadPosterArchive}>
+        {exporting ? 'جارٍ تجهيز ZIP…' : '↓ تحميل ZIP'}
+      </button>
+    </div>
+    {#if exportProgress}
+      <div class="archive-export-progress" aria-live="polite">
+        <div class="archive-progress-track"><span style={`width:${exportProgress.total ? exportProgress.completed / exportProgress.total * 100 : 0}%`}></span></div>
+        <span>{exportProgress.completed} / {exportProgress.total} · {exportProgress.downloaded} ناجحة · {exportProgress.missing} غير متاحة</span>
+        {#if exportProgress.currentTitle}<small>{exportProgress.currentTitle}</small>{/if}
+      </div>
+    {/if}
+    {#if exportMessage}
+      <p class="archive-export-message" role="status">{exportMessage}</p>
+    {/if}
 
     {#if isPopularity}
       <p class="popularity-method">
