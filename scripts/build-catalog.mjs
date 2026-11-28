@@ -101,6 +101,7 @@ for (const [groupIndex, group] of sourceGroups.entries()) {
   for (const raw of group) {
     const record = structuredClone(raw);
     record.uid = uidFor(record);
+    record.workIdentity = `${record.kind}|${normalizeSearch(record.title)}|${record.year}`;
     record.catalogSection = ['series', 'movie', 'netflix-series', 'netflix-movie', `popularity-${record.kind}`][groupIndex];
     record.netflixAvailable = netflixAvailability.has(`${record.kind}|${normalizeSearch(record.title)}`);
     if (seen.has(record.uid)) throw new Error(`Duplicate stable archive ID: ${record.uid}`);
