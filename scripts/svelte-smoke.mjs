@@ -248,6 +248,22 @@ try {
   assert.ok(!linkedMarks.favorites.includes('ca-netflix-series-2013-peaky-blinders'));
   console.log('Duplicate archive / Netflix cards share one favorite and watched identity.');
 
+  // Clearing watched marks from Netflix must remove the matching archive duplicate too.
+  const clearNetflixWatched = page.locator('.watch-filters button[aria-label="حذف علامات المشاهدة للقسم الحالي"]');
+  await clearNetflixWatched.waitFor({ state: 'visible', timeout: 5000 });
+  await clearNetflixWatched.click();
+  assert.equal((await clearNetflixWatched.innerText()).trim(), 'اضغط للتأكيد');
+  await clearNetflixWatched.click();
+  await page.waitForFunction(() => {
+    const watchedIds = JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]');
+    return !watchedIds.includes('ca-archive-series-2013-peaky-blinders') &&
+      !watchedIds.includes('ca-netflix-series-2013-peaky-blinders');
+  }, null, { timeout: 5000 });
+
+  await page.getByRole('button', { name: 'المسلسلات', exact: true }).click();
+  await page.locator('.year-pill.all-years').click();
+  await restored.waitFor({ state: 'attached', timeout: 7000 });
+
   // Story dialog must open independently from poster delivery and close cleanly.
   await restored.locator('.story-action').click();
   await page.locator('dialog.synopsis-dialog[open]').waitFor({ state: 'visible', timeout: 7000 });
