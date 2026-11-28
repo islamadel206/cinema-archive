@@ -2945,15 +2945,17 @@ function renderActiveFilters(){
 const hasGenre=(r,g)=>virtualGenres(r).includes(g)||String(r.genres||'').split(/[،,]/).some(part=>{
   const name=part.trim();return name===g||(g!=='خيال'&&name.startsWith(g+' '));
 });
-/* Change the selected year without moving the document viewport.
-   Restore the exact scroll offset after rendering and opt the results area out
-   of browser scroll anchoring while its card list is replaced. */
+/* Changing year returns the reader to the beginning of the results,
+   not to the top of the whole page. The document scroll-padding keeps the
+   sticky navigation clear while preserving a smooth, predictable transition. */
 function selectYear(y){
   if(year===y)return;
-  const pageScrollTop=window.scrollY;
   year=y;
   render();
-  if(window.scrollY!==pageScrollTop)window.scrollTo({top:pageScrollTop,behavior:'instant'});
+  view.scrollIntoView({
+    block:'start',
+    behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'
+  });
 }
 function render(){
   const globalSearch=query.trim().length>0;
