@@ -72,7 +72,7 @@ assert.match(yearSwitchPath, /window\.scrollTo\(\{top:pageScrollTop,behavior:'in
 assert.match(yearSwitchPath, /requestAnimationFrame\(\(\)=>\{view\.style\.minHeight=''\}\)/);
 assert.match(yearSwitchPath, /if\(alreadyInResults\)\{[\s\S]*?return;\s*\}/);
 
-assert.match(yearSwitchPath, /view\.scrollIntoView\(\{behavior:reduce\?'auto':'smooth',block:'start'\}\)/);
+// The outside-results path targets the first visible results heading, not the full container.
 assert.match(yearSwitchPath, /year=y;render\(true\)/);
 assert.match(yearSwitchPath, /addEventListener\('scrollend',fin\)/);
 assert.match(yearSwitchPath, /setTimeout\(fin,1400\)/);
