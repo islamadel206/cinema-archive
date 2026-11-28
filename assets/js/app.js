@@ -1262,7 +1262,7 @@ function pumpPosterAssets(){
     posterAssetReady.delete(order);posterAssetNextOrder++;
     const url=item.url;
     if(!url||posterAssetActive.has(url)){pumpPosterAssets();return}
-    const img=new Image();img.decoding='async';
+    const img=new Image();img.decoding='async';if('fetchPriority' in img)img.fetchPriority='low';
     posterAssetActive.set(url,img);
     const finish=()=>{
       img.onload=img.onerror=null;
@@ -1435,6 +1435,7 @@ function pumpPosterImages(){
         img.dataset.posterActiveUrl=src;
         img.decoding='async';
         img.loading='eager';
+        if('fetchPriority' in img)img.fetchPriority=bestDistance<=innerHeight?'high':'low';
         if(img.getAttribute('src')!==src)img.src=src;
         else if(img.complete&&img.naturalWidth<=40){img.removeAttribute('src');img.src=src}
         if(img.dataset.posterSrc===src)delete img.dataset.posterSrc;
