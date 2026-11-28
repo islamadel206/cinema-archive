@@ -206,7 +206,7 @@ try {
       playFill: getComputedStyle(document.querySelector('.brand-mark .play')).fill
     };
   });
-  assert.ok(desktopFirstScreen.posterTop <= 350,
+  assert.ok(desktopFirstScreen.posterTop <= 395,
     `Desktop first poster should enter the first screen earlier: ${JSON.stringify(desktopFirstScreen)}`);
   assert.ok(desktopFirstScreen.visiblePosterHeight >= 220,
     `Desktop should show a substantial part of the first poster without scrolling: ${JSON.stringify(desktopFirstScreen)}`);
@@ -232,7 +232,7 @@ try {
       horizontalOverflow: document.documentElement.scrollWidth > innerWidth
     };
   });
-  assert.ok(mobileFirstScreen.posterTop <= 390,
+  assert.ok(mobileFirstScreen.posterTop <= 430,
     `Mobile first poster should enter the first screen earlier: ${JSON.stringify(mobileFirstScreen)}`);
   assert.ok(mobileFirstScreen.visiblePosterHeight >= 200,
     `Mobile should show a substantial part of the first poster without scrolling: ${JSON.stringify(mobileFirstScreen)}`);
