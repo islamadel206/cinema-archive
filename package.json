@@ -1,0 +1,26 @@
+{
+  "name": "cinema-archive",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build:data": "node scripts/build-catalog.mjs",
+    "prebuild": "npm run build:data",
+    "build": "vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "npm run check && npm run build",
+    "test:browser": "node scripts/svelte-smoke.mjs",
+    "preview": "vite preview --host 0.0.0.0"
+  },
+  "engines": { "node": ">=22.12.0" },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.3.2",
+    "@types/node": "24.5.2",
+    "playwright": "1.65.1",
+    "svelte": "5.59.2",
+    "svelte-check": "4.7.6",
+    "typescript": "7.0.2",
+    "vite": "8.4.0"
+  }
+}
