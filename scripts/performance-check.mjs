@@ -77,8 +77,12 @@ assert.match(app, /const RAIL_BATCH_SIZE=18/);
 assert.match(app, /function mountRailChunk\(track\)/);
 assert.match(app, /railChunkStates\.has\(track\.id\)/);
 assert.match(app, /limit=180/);
-assert.match(app, /const batchSize=limit/);
-assert.match(app, /rootMargin:Math.max\(2800,Math.round\(innerHeight\*3\)\)\+'px 0px'/);
+assert.match(app, /GRID_WARM_BATCH_SIZE=90/);
+assert.match(app, /function scheduleGridWarmFill\(/);
+assert.match(app, /requestIdleCallback\(run,\{timeout:260\}\)/);
+assert.match(app, /rootMargin:Math.max\(9000,Math.round\(innerHeight\*10\)\)\+'px 0px'/);
+assert.match(app, /cancelGridWarmFill\(\)/);
+assert.match(app, /const added=\[\]/);
 
 // Cache changes must preserve warmed v3 posters and must not wipe user marks.
 assert.match(serviceWorker, /META_CACHE_NAME='cinema-poster-meta-v3'/);
