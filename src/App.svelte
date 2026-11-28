@@ -60,6 +60,7 @@ function resetLegacyDerivedCaches(): void {
   let hideWatched = $state(false);
   let onlyWatched = $state(false);
   let popularityCategory = $state<PopularityCategory>('all');
+  let netflixOnly = $state(false);
   let showAllGenres = $state(false);
   let activeRecord = $state<CatalogRecord | null>(null);
   let status = $state<'loading' | 'ready' | 'error'>('loading');
@@ -109,7 +110,7 @@ function resetLegacyDerivedCaches(): void {
     );
   });
   const visibleGenres = $derived(showAllGenres ? GENRES : GENRES.slice(0, 14));
-  const hasFilters = $derived(genres.length > 0 || ratingFloor > 0 || hideWatched || onlyWatched || favoritesOnly);
+  const hasFilters = $derived(genres.length > 0 || ratingFloor > 0 || hideWatched || onlyWatched || favoritesOnly || netflixOnly);
 
   onMount(() => {
     resetLegacyDerivedCaches();
@@ -266,6 +267,7 @@ function resetLegacyDerivedCaches(): void {
       sort: sortMode,
       direction: sortDirection,
       favoritesOnly,
+      netflixOnly,
       favorites,
       watched,
       hideWatched,
@@ -388,6 +390,7 @@ function resetLegacyDerivedCaches(): void {
   function clearFilters() {
     genres = [];
     ratingFloor = 0;
+    netflixOnly = false;
     hideWatched = false;
     onlyWatched = false;
     favoritesOnly = false;
