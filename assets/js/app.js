@@ -423,8 +423,10 @@ function trustedIMDbPage(value){
   }catch(e){return ''}
 }
 const imdbWorkUrl=r=>{
+  const explicit=trustedIMDbPage(r?.imdb_url);
+  if(explicit)return explicit;
   const id=savedImdbId(KEY(r));
-  return id?directImdbUrl(id):trustedIMDbPage(r?.imdb_url)||imdbFindUrl(r);
+  return id?directImdbUrl(id):imdbFindUrl(r);
 };
 function savedImdbId(k){
   // Never import V17's v1 ID cache: those IDs were not consistently validated.
