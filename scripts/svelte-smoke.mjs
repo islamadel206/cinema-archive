@@ -89,7 +89,16 @@ try {
   });
 
   // The archive must remain fully testable even when all third-party services are unavailable.
-  await page.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => {
+    if (route.request().resourceType() === 'image') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 3"><rect width="2" height="3" fill="#171a22"/></svg>'
+      });
+    }
+    return route.abort();
+  });
   await page.goto(origin + '?debug=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('.results-heading h1').waitFor({ state: 'visible', timeout: 20000 });
   await page.waitForTimeout(600);
@@ -142,7 +151,7 @@ try {
   // Section switches and sub-catalogs.
   await page.getByRole('button', { name: 'الأفلام', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.mode-tabs button.active')?.textContent?.trim() === 'الأفلام');
-  await page.getByRole('button', { name: /Netflix/ }).click();
+  await page.getByRole('button', { name: 'N Netflix', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.mode-tabs button.active')?.textContent?.includes('Netflix'));
   await page.getByRole('button', { name: 'الشعبية العالمية' }).click();
   await page.waitForFunction(() => document.querySelector('.mode-tabs button.active')?.textContent?.includes('الشعبية'));
