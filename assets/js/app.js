@@ -1034,7 +1034,7 @@ function getSynopsisDetails(r,forceRefresh=false){
   const key=KEY(r);
   if(synopsisDetailJobs.has(key))return synopsisDetailJobs.get(key);
   const job=(async()=>{
-    await synopsisCatalogReady;
+    await ensureSynopsisCatalogReady();
     const saved=readSynopsisDetailCache(r);
     if(saved&&!forceRefresh)return saved.fields;
     const kind=r.kind==='movie'?'فيلم':virtualGenres(r).includes('مسلسلات قصيرة')?'مسلسل قصير / محدود':'مسلسل';
@@ -1101,7 +1101,7 @@ function getSynopsisDetails(r,forceRefresh=false){
 function loadSupplementalMetadata(r){
   const panel=$('#synopsisExtra');if(!panel)return Promise.resolve(null);
   const key=KEY(r);
-  return synopsisCatalogReady.then(()=>{
+  return ensureSynopsisCatalogReady().then(()=>{
     const saved=readSynopsisDetailCache(r);
     panel.hidden=false;
     if(saved){
@@ -1789,6 +1789,7 @@ const posterMetaIO='IntersectionObserver' in window?new IntersectionObserver(es=
 const synopsisWarmQueue=new Map(),synopsisWarmActive=new Set(),synopsisWarmDone=new Set();
 let synopsisWarmTimer=0,synopsisWarmNextAt=0;
 const SYNOPSIS_WARM_LIMIT=2,SYNOPSIS_WARM_BACKGROUND_GAP=1200;
+let synopsisWarmupEnabled=false;
 function enqueueSynopsisWarm(record,el=null,priority=1,order=Number.MAX_SAFE_INTEGER){
   if(!record)return;
   const key=KEY(record);
@@ -1801,11 +1802,12 @@ function enqueueSynopsisWarm(record,el=null,priority=1,order=Number.MAX_SAFE_INT
     return;
   }
   synopsisWarmQueue.set(key,{record,distance,priority,order});
-  pumpSynopsisWarm();
+  if(synopsisWarmupEnabled)pumpSynopsisWarm();
 }
 // Seed every record in the active archive list, not only cards near the viewport.
 // The queue advances from top to bottom; cards entering the near zone are promoted.
 function startSynopsisCatalogWarmup(list){
+  synopsisWarmupEnabled=true;
   // Keep already queued and active synopsis work when changing archive sections.
   // Only seed unseen records, so switching back does not restart the same stories.
   for(let index=0;index<list.length;index++){
@@ -1821,7 +1823,7 @@ function scheduleSynopsisWarmResume(delay){
   synopsisWarmTimer=setTimeout(()=>{synopsisWarmTimer=0;pumpSynopsisWarm()},Math.max(80,delay));
 }
 function pumpSynopsisWarm(){
-  if(document.hidden||!synopsisWarmQueue.size)return;
+  if(!synopsisWarmupEnabled||document.hidden||!synopsisWarmQueue.size)return;
   const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
   const type=String(connection?.effectiveType||'').toLowerCase(),downlink=Number(connection?.downlink)||0;
   const constrained=!!connection?.saveData||['slow-2g','2g'].includes(type)||
@@ -2024,6 +2026,17 @@ const plotIdentityMemo=new Map(),wikidataIdentityMemo=new Map();
 // it is checked for freshness weekly instead of rebuilding stories from remote providers on every visit.
 const SYNOPSIS_CATALOG_CACHE_NAME='cinema-synopsis-catalog-v1';
 const SYNOPSIS_CATALOG_CACHE_TTL=7*864e5;
+function yieldToMainThread(){
+  return new Promise(resolve=>{
+    if(typeof window.scheduler?.yield==='function'){
+      try{
+        window.scheduler.yield().then(resolve,resolve);
+        return;
+      }catch(e){}
+    }
+    setTimeout(resolve,0);
+  });
+}
 async function loadSynopsisCatalog(){
   const url=new URL('assets/data/synopsis-catalog.json',document.baseURI).href;
   let cache=null,cachedPayload=null,payload=null;
@@ -2054,34 +2067,44 @@ async function loadSynopsisCatalog(){
   }
   if(!payload)return{loaded:0,stories:0,details:0};
   let loaded=0,stories=0,details=0;
-  for(const [key,entry] of Object.entries(payload.records)){
-    const record=BYKEY.get(key);
-    if(!record||!entry||entry.title!==norm(record.title)||Number(entry.year)!==Number(record.year)||entry.kind!==record.kind)continue;
-    const saved=entry.details;
-    if(saved&&saved.title===norm(record.title)&&Number(saved.year)===Number(record.year)&&saved.kind===record.kind&&
-      Array.isArray(saved.fields)&&saved.fields.length>0&&
-      saved.fields.every(field=>field&&typeof field.label==='string'&&typeof field.value==='string')){
-      synopsisDetailMemo.set(key,{title:saved.title,year:saved.year,kind:saved.kind,
-        savedAt:Number(saved.savedAt)||Date.parse(payload.generatedAt)||Date.now(),fields:saved.fields});
-      details++;
+  const entries=Object.entries(payload.records);
+  for(let offset=0;offset<entries.length;offset+=120){
+    const end=Math.min(entries.length,offset+120);
+    for(let index=offset;index<end;index++){
+      const [key,entry]=entries[index];
+      const record=BYKEY.get(key);
+      if(!record||!entry||entry.title!==norm(record.title)||Number(entry.year)!==Number(record.year)||entry.kind!==record.kind)continue;
+      const saved=entry.details;
+      if(saved&&saved.title===norm(record.title)&&Number(saved.year)===Number(record.year)&&saved.kind===record.kind&&
+        Array.isArray(saved.fields)&&saved.fields.length>0&&
+        saved.fields.every(field=>field&&typeof field.label==='string'&&typeof field.value==='string')){
+        synopsisDetailMemo.set(key,{title:saved.title,year:saved.year,kind:saved.kind,
+          savedAt:Number(saved.savedAt)||Date.parse(payload.generatedAt)||Date.now(),fields:saved.fields});
+        details++;
+      }
+      const plot=entry.plot;
+      if(plot?.verified===true&&plot.spoilerFree===true&&typeof plot.text==='string'&&plot.text.length>=90&&
+        plot.workTitle===norm(record.title)&&Number(plot.workYear)===Number(record.year)&&plot.workKind===record.kind&&
+        /^tt\d{5,12}$/.test(String(plot.workId||''))&&/^https:\/\//i.test(String(plot.sourceUrl||''))){
+        plotMemo.set(key,plot);
+        stories++;
+      }
+      if(plotMemo.has(key)&&synopsisDetailMemo.has(key)){
+        synopsisWarmDone.add(key);
+        synopsisWarmQueue.delete(key);
+      }
+      loaded++;
     }
-    const plot=entry.plot;
-    if(plot?.verified===true&&plot.spoilerFree===true&&typeof plot.text==='string'&&plot.text.length>=90&&
-      plot.workTitle===norm(record.title)&&Number(plot.workYear)===Number(record.year)&&plot.workKind===record.kind&&
-      /^tt\d{5,12}$/.test(String(plot.workId||''))&&/^https:\/\//i.test(String(plot.sourceUrl||''))){
-      plotMemo.set(key,plot);
-      stories++;
-    }
-    if(plotMemo.has(key)&&synopsisDetailMemo.has(key)){
-      synopsisWarmDone.add(key);
-      synopsisWarmQueue.delete(key);
-    }
-    loaded++;
+    if(end<entries.length)await yieldToMainThread();
   }
   if(typeof pumpSynopsisWarm==='function')pumpSynopsisWarm();
   return{loaded,stories,details,generatedAt:payload.generatedAt||null};
 }
-const synopsisCatalogReady=loadSynopsisCatalog().catch(()=>({loaded:0,stories:0,details:0}));
+let synopsisCatalogReady=null;
+function ensureSynopsisCatalogReady(){
+  if(!synopsisCatalogReady)synopsisCatalogReady=loadSynopsisCatalog().catch(()=>({loaded:0,stories:0,details:0}));
+  return synopsisCatalogReady;
+}
 function exactSynopsisTitle(candidate,list){
   const clean=value=>norm(String(value||'').replace(/\s*\((?:19|20)\d{2}[^)]*\)\s*$/,'').replace(/[’‘]/g,"'"));
   const title=clean(candidate);
@@ -2272,7 +2295,7 @@ function plotCandidateScore(text,source){
 function fetchPlot(r){
   const k=KEY(r);if(plotMemo.has(k))return Promise.resolve(plotMemo.get(k));if(plotJobs.has(k))return plotJobs.get(k);
   const job=(async()=>{
-    await synopsisCatalogReady;
+    await ensureSynopsisCatalogReady();
     if(plotMemo.has(k))return plotMemo.get(k);
     try{
       const raw=localStorage.getItem(PLOT_CACHE_PREFIX+k);
@@ -3165,13 +3188,17 @@ function render(skipSectionViewCache=false){
     resultData.warmupsQueued=true;
     // Let the browser paint the newly selected section before seeding the
     // session-wide background queues across the entire catalog.
-    const queueCatalogWarmups=()=>{
-      startPosterCatalogWarmup(list);
-      startSynopsisCatalogWarmup(list);
-    };
+    const queuePosterWarmup=()=>startPosterCatalogWarmup(list);
+    const queueSynopsisWarmup=()=>startSynopsisCatalogWarmup(list);
     requestAnimationFrame(()=>{
-      if('requestIdleCallback' in window)requestIdleCallback(queueCatalogWarmups,{timeout:1200});
-      else setTimeout(queueCatalogWarmups,0);
+      if('requestIdleCallback' in window){
+        requestIdleCallback(queuePosterWarmup,{timeout:1200});
+        // Story hydration is intentionally lower priority than poster discovery and first interaction.
+        setTimeout(()=>requestIdleCallback(queueSynopsisWarmup,{timeout:3000}),1200);
+      }else{
+        setTimeout(queuePosterWarmup,0);
+        setTimeout(queueSynopsisWarmup,1800);
+      }
     });
   }
   observePosterCards(view.querySelectorAll('.card:not([data-o])'));
