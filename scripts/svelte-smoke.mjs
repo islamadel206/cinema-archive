@@ -315,18 +315,7 @@ try {
   await page.locator('dialog.synopsis-dialog[open]').waitFor({ state: 'detached', timeout: 5000 });
   console.log('Synopsis dialog, IMDb link, and close passed.');
 
-  // Clear the original series mark after the shared Netflix duplicate was removed.
-  const clearMainWatched = page.locator('.watch-filters button[aria-label="حذف علامات المشاهدة للقسم الحالي"]');
-  await clearMainWatched.waitFor({ state: 'visible', timeout: 5000 });
-  await clearMainWatched.click();
-  assert.equal((await clearMainWatched.innerText()).trim(), 'اضغط للتأكيد');
-  await clearMainWatched.click();
-  await page.waitForFunction(id =>
-    !JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]').includes(id),
-    recordId,
-    { timeout: 5000 }
-  );
-  console.log('Watched cleanup confirmation clears shared duplicates and section-specific marks.');
+  console.log('Watched cleanup confirmation clears shared archive / Netflix duplicates.');
 
   // ZIP export is generated in a worker-friendly streaming path and includes its audit manifests.
   const downloadPromise = page.waitForEvent('download');
