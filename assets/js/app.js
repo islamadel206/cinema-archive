@@ -1223,11 +1223,32 @@ function apply(el,res){
     el.dataset.miss='1';delete el.dataset.q;retryLater(el);
   }
 }
-const posterRootMargin=matchMedia('(max-width:680px)').matches?'420px 0px':'680px 0px';
+// Start decoding a poster before its card reaches the viewport. Cached poster URLs
+// are already present in the HTML, so they need an eager image request too; they
+// must not be skipped just because their lookup (data-d) is complete.
+function preparePosterImage(el){
+  const img=el?.querySelector('.poster img');
+  if(!img||!img.getAttribute('src'))return;
+  img.loading='eager';
+  img.decoding='async';
+  const reveal=()=>{
+    if(!el.isConnected||!img.isConnected)return;
+    if(img.naturalWidth>40&&img.naturalHeight>60){
+      img.classList.add('on');
+      delete el.dataset.miss;
+      posterFailures.delete(el.dataset.k);
+      posterRetries.delete(el.dataset.k);
+    }
+  };
+  if(img.complete){reveal();return}
+  if(typeof img.decode==='function')img.decode().then(reveal).catch(()=>{});
+}
+const posterRootMargin=matchMedia('(max-width:680px)').matches?'1100px 0px':'1450px 0px';
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
   for(const e of es){
     const el=e.target,k=el.dataset.k;
     if(e.isIntersecting){
+      preparePosterImage(el);
       const record=BYKEY.get(k);
       if(record)scheduleIMDbMetadata(record,true);
       if(el.dataset.d!=='1'&&!el.dataset.q){el.dataset.q='1';queue.set(k,el)}
@@ -1871,7 +1892,7 @@ function mount(grid,list,from,batchSize=limit){
   if(io)grid.querySelectorAll('.card:not([data-o])').forEach(c=>{c.dataset.o='1';io.observe(c)});
   return end;
 }
-function resetPosters(){if(io)io.disconnect();queue.clear()}
+function resetPosters(){if(io)io.disconnect();queue.clear();}
 let chunkIO=null;
 function stateHash(){
   const p=new URLSearchParams();
