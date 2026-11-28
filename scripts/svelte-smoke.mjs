@@ -69,6 +69,9 @@ try {
   const failedRequests = [];
   const clsSamples = [];
   page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') console.log(`[browser console] ${message.text()}`);
+  });
   page.on('requestfailed', request => {
     if (request.url().startsWith('http://')) failedRequests.push(request.url());
   });
@@ -89,6 +92,15 @@ try {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
   await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('.results-heading h1').waitFor({ state: 'visible', timeout: 20000 });
+  await page.waitForTimeout(600);
+  const startupDiagnostics = await page.evaluate(() => ({
+    cards: document.querySelectorAll('.poster-card').length,
+    body: document.body.innerText.slice(0, 1800),
+    heading: document.querySelector('.results-heading h1')?.textContent?.trim(),
+    yearPills: document.querySelectorAll('.year-pill:not(.all-years)').length,
+    busy: document.querySelector('#archive-view')?.getAttribute('aria-busy')
+  }));
+  console.log('Startup diagnostics: ' + JSON.stringify(startupDiagnostics));
   await page.locator('.poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
   await page.waitForFunction(() => document.querySelectorAll('.year-pill:not(.all-years)').length >= 8);
   const initial = await page.evaluate(() => ({
