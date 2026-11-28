@@ -347,6 +347,15 @@ function safeImageUrl(value){
       (TRUSTED_IMAGE_HOSTS.has(sourceHost)||sourceHost.endsWith('.mzstatic.com'));
   }catch(e){return false}
 }
+function isImageWorkerUrl(value){
+  try{
+    const url=new URL(value),configured=String(window.CINEMA_IMAGE_CDN||'').trim();
+    if(!configured)return false;
+    const worker=new URL(configured);
+    return worker.protocol==='https:'&&worker.hostname.endsWith('.workers.dev')&&
+      url.protocol==='https:'&&url.origin===worker.origin&&url.pathname==='/image';
+  }catch(e){return false}
+}
 function posterDeliveryUrl(value,size='card'){
   if(!safeImageUrl(value))return value;
   try{
@@ -369,9 +378,11 @@ const validTmdb=u=>{try{const x=new URL(u);return safeImageUrl(u)&&x.hostname===
 let POSTER_MANIFEST=Object.create(null);
 const posterManifestReady=(()=>{
   const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),1200);
-  return fetch(new URL('assets/data/posters.json?v=1',document.baseURI),{
-    cache:'no-cache',credentials:'omit',signal:controller.signal
+  const timer=setTimeout(()=>controller.abort(),8000);
+  // Match index.html's preload URL and credentials so the browser can reuse
+  // the same transfer instead of downloading the manifest a second time.
+  return fetch(new URL('assets/data/posters.json?v=2',document.baseURI),{
+    cache:'default',credentials:'same-origin',signal:controller.signal
   }).then(response=>response.ok?response.json():null).then(data=>{
     if(data&&data.version===1&&data.posters&&typeof data.posters==='object')POSTER_MANIFEST=data.posters;
     return true;
@@ -1124,26 +1135,46 @@ function invalidatePosterResource(url){
 }
 function rememberPosterFailure(k,url){
   if(!safeImageUrl(url))return;
-  failedPosterSet(k).add(url);
-  invalidatePosterResource(url);
+  const failed=failedPosterSet(k);
+  failed.add(url);
+  // Temporary outages must not blacklist a poster for the rest of the session.
+  setTimeout(()=>{
+    failed.delete(url);
+    if(!failed.size)posterFailures.delete(k);
+  },60000);
+  if(isImageWorkerUrl(url))invalidatePosterResource(url);
 }
 async function probePoster(url,timeout=15000){
-  return new Promise(resolve=>{
-    if(!safeImageUrl(url)||typeof Image==='undefined')return resolve(false);
-    const delivered=posterDeliveryUrl(url,'card');
+  if(!safeImageUrl(url)||typeof Image==='undefined')return false;
+  const delivered=posterDeliveryUrl(url,'card');
+  const load=(target,cors,limit)=>new Promise(resolve=>{
     const img=new Image();let done=false;
-    const finish=ok=>{if(done)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;if(!ok){invalidatePosterResource(delivered);try{img.removeAttribute('src')}catch(e){}}resolve(ok)};
-    const timer=setTimeout(()=>finish(false),timeout);
+    const finish=ok=>{if(done)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;img.removeAttribute('src');resolve(ok)};
+    const timer=setTimeout(()=>finish(false),limit);
     img.onload=()=>finish(img.naturalWidth>40&&img.naturalHeight>60);
     img.onerror=()=>finish(false);
-    img.src=delivered;
+    if(cors)img.crossOrigin='anonymous';
+    img.src=target;
   });
+  const ok=await load(delivered,isImageWorkerUrl(delivered),timeout);
+  if(ok)return true;
+  if(isImageWorkerUrl(delivered)){
+    invalidatePosterResource(delivered);
+    // A valid original can still be used while Cloudflare is unavailable.
+    return load(url,false,timeout);
+  }
+  invalidatePosterResource(delivered);
+  return false;
 }
-// A candidate only counts once its image really loads; the first valid one wins.
+// A failed probe is temporary; it will be considered again after the cooldown.
 const validated=(pr,failed=new Set())=>Promise.resolve(pr).then(async c=>{
   if(!c?.u||failed.has(c.u))return null;
   const ok=await probePoster(c.u);
-  if(!ok){failed.add(c.u);return null}
+  if(!ok){
+    failed.add(c.u);
+    setTimeout(()=>failed.delete(c.u),60000);
+    return null;
+  }
   return c;
 },()=>null);
 async function altPoster(r,failed=failedPosterSet(KEY(r))){
@@ -1351,7 +1382,7 @@ function pumpPosterAssets(){
     const sourceUrl=item.url;
     const url=sourceUrl?posterDeliveryUrl(sourceUrl,'card'):null;
     if(!url||posterAssetActive.has(url)){pumpPosterAssets();return}
-    const img=new Image();img.decoding='async';if('fetchPriority' in img)img.fetchPriority='low';
+    const img=new Image();img.decoding='async';if(isImageWorkerUrl(url))img.crossOrigin='anonymous';if('fetchPriority' in img)img.fetchPriority='low';
     posterAssetActive.set(url,img);
     const finish=()=>{
       if(img.naturalWidth>40&&img.naturalHeight>60)cachePosterAfterLoad(url);
@@ -1369,13 +1400,14 @@ function pumpPosterAssets(){
   },wait);
 }
 // A slow connection or a busy service can fail once: try each missing poster again, twice.
-const RETRY_DELAYS=[5000,20000,60000],posterRetries=new Map();
+const RETRY_DELAYS=[5000,15000,30000,60000,120000,300000],posterRetries=new Map();
 function retryLater(el){
+  if(!navigator.onLine)return; // Resume immediately on the online event.
   const k=el.dataset.k,n=posterRetries.get(k)||0;
   if(n>=RETRY_DELAYS.length)return;
   posterRetries.set(k,n+1);
   setTimeout(()=>{
-    if(!el.isConnected||!el.dataset.miss)return;
+    if(!el.isConnected||!el.dataset.miss||!navigator.onLine)return;
     mem.delete(k);try{localStorage.removeItem(LS+k)}catch(e){}
     delete el.dataset.miss;delete el.dataset.d;delete el.dataset.q;delete el.dataset.err;
     if(io){io.unobserve(el);io.observe(el)}else{const record=BYKEY.get(k);if(record)enqueuePosterDiscovery(record,el,0)}
@@ -1388,30 +1420,18 @@ function apply(el,res){
   const record=BYKEY.get(el.dataset.k);
   if(res&&res.u&&img){
     const key=el.dataset.k,sourcePosterUrl=res.u,posterUrl=posterDeliveryUrl(sourcePosterUrl,'card');
+    img.dataset.posterSourceUrl=sourcePosterUrl;
     img.onload=()=>{
-      if(!el.isConnected||img.getAttribute('src')!==posterUrl)return;
-      cachePosterAfterLoad(posterUrl);
+      const loadedUrl=img.getAttribute('src')||'';
+      if(!el.isConnected||!loadedUrl||(img.dataset.posterActiveUrl&&img.dataset.posterActiveUrl!==loadedUrl))return;
+      cachePosterAfterLoad(loadedUrl);
       preparePosterImage(el);
       delete el.dataset.miss;
       posterFailures.delete(key);
       posterRetries.delete(key);
     };
-    // A saved URL is only a pointer: the CDN image can expire or fail later.
-    // Handle that failure explicitly, evict both caches, and resolve a new source.
-    img.onerror=()=>{
-      if(!el.isConnected||img.getAttribute('src')!==posterUrl)return;
-      releasePosterImage(el,posterUrl);
-      img.onload=null;img.onerror=null;
-      rememberPosterFailure(key,sourcePosterUrl);
-      invalidatePosterResource(posterUrl);
-      mem.delete(key);
-      try{localStorage.removeItem(LS+key)}catch(e){}
-      img.classList.remove('on');
-      el.dataset.miss='1';
-      delete el.dataset.d;delete el.dataset.q;
-      try{img.removeAttribute('src')}catch(e){}
-      retryLater(el);
-    };
+    // The delegated error listener first tries the original URL if the Worker fails.
+    img.onerror=null;
     img.decoding='async';
     // Route newly discovered images through the same preloading queue as cached posters.
     schedulePosterImage(el,posterUrl);
@@ -1509,12 +1529,12 @@ function rebalancePosterImages(){
 
 // Cached and new URLs use one bounded queue. The queue starts images ahead of
 // the viewport, nearest first, and prevents native lazy loading from racing fast scrolls.
-function schedulePosterImage(el,src=null){
+function schedulePosterImage(el,src=null,bypassCdn=false){
   const img=el?.querySelector('.poster img');
   if(!img)return;
   const raw=typeof src==='string'&&src?src:(img.getAttribute('src')||img.dataset.posterSrc||'');
   if(!raw)return;
-  const requested=posterDeliveryUrl(raw,'card');
+  const requested=bypassCdn?raw:posterDeliveryUrl(raw,'card');
   const current=img.getAttribute('src')||'';
   if(current===requested&&img.complete){
     if(img.naturalWidth>40&&img.naturalHeight>60){preparePosterImage(el);return}
@@ -1571,6 +1591,8 @@ function pumpPosterImages(){
         if('fetchPriority' in img)img.fetchPriority=bestDistance<=Math.max(80,innerHeight*.3)?'high':bestDistance<=backgroundThreshold?'auto':'low';
         delete img.dataset.posterCanceling;
         delete img.dataset.posterPausedUrl;
+        if(isImageWorkerUrl(src))img.crossOrigin='anonymous';
+        else img.removeAttribute('crossorigin');
         if(img.getAttribute('src')!==src)img.src=src;
         else if(img.complete&&img.naturalWidth<=40){img.removeAttribute('src');img.src=src}
         if(img.dataset.posterSrc===src)delete img.dataset.posterSrc;
@@ -2243,8 +2265,27 @@ view.addEventListener('error',async e=>{
   if(img.dataset.posterCanceling==='1'&&!img.getAttribute('src'))return;
   const el=img.closest('.card');if(!el)return;
   const k=el.dataset.k,r=BYKEY.get(k),n=+(el.dataset.err||0);
-  const failedUrl=img.getAttribute('src')||img.currentSrc||'';
+  const failedUrl=img.dataset.posterActiveUrl||img.getAttribute('src')||img.currentSrc||'';
   releasePosterImage(el,failedUrl);
+
+  // A Worker failure does not mean the poster itself is broken. Retry the
+  // original allowlisted source directly before trying other poster providers.
+  if(isImageWorkerUrl(failedUrl)){
+    const original=img.dataset.posterSourceUrl||'';
+    if(safeImageUrl(original)){
+      invalidatePosterResource(failedUrl);
+      img.classList.remove('on');
+      schedulePosterImage(el,original,true);
+      return;
+    }
+  }
+
+  // Do not poison a URL or burn retry attempts while the browser is offline.
+  if(!navigator.onLine){
+    el.dataset.miss='1';delete el.dataset.d;delete el.dataset.q;
+    retryLater(el);
+    return;
+  }
   rememberPosterFailure(k,failedUrl);
   el.dataset.err=n+1;
 
@@ -2255,12 +2296,14 @@ view.addEventListener('error',async e=>{
     const next=fallbacks[n];
     if(next&&!failedPosterSet(k).has(next)){
       remember(k,{u:next,f:next,id:null,src:'Verified poster fallback'});
+      img.dataset.posterSourceUrl=next;
       img.classList.remove('on');schedulePosterImage(el,next);return;
     }
   }
 
   const c=cached(k);
   if(n===0&&c?.f&&c.f!==failedUrl&&!failedPosterSet(k).has(c.f)){
+    img.dataset.posterSourceUrl=c.f;
     schedulePosterImage(el,c.f);return;
   }
   if(n<=2){
@@ -2268,11 +2311,27 @@ view.addEventListener('error',async e=>{
     try{alt=await altPoster(r,failedPosterSet(k))}catch(x){}
     if(!img.isConnected)return;
     if(alt?.u&&!failedPosterSet(k).has(alt.u)){
-      remember(k,alt);img.classList.remove('on');schedulePosterImage(el,alt.u);return;
+      remember(k,alt);img.dataset.posterSourceUrl=alt.u;
+      img.classList.remove('on');schedulePosterImage(el,alt.u);return;
     }
   }
   img.classList.remove('on');img.removeAttribute('src');el.dataset.miss='1';remember(k,null);retryLater(el);
 },true);
+
+function retryMissingPosters(){
+  posterFailures.clear();
+  for(const el of view.querySelectorAll('.card[data-miss="1"]')){
+    if(!el.isConnected)continue;
+    const key=el.dataset.k,record=BYKEY.get(key);
+    if(!record)continue;
+    posterRetries.delete(key);
+    delete el.dataset.miss;delete el.dataset.d;delete el.dataset.q;delete el.dataset.err;
+    if(io){io.unobserve(el);io.observe(el)}
+    else enqueuePosterDiscovery(record,el,0);
+  }
+  pump();
+}
+window.addEventListener('online',()=>setTimeout(retryMissingPosters,250));
 
 function mount(grid,list,from,batchSize=limit){
   const end=Math.min(list.length,from+batchSize);

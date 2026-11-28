@@ -96,47 +96,64 @@ function imageOptions(size) {
     : { width: 342, height: 513, quality: 78 };
 }
 
-async function imageResponse(sourceUrl, size, headers, accept) {
-  const options = imageOptions(size);
-  try {
-    const transformed = await fetch(sourceUrl.toString(), {
-      headers: { "Accept": accept || "image/avif,image/webp,image/*,*/*;q=0.8" },
-      cf: {
-        image: {
-          width: options.width,
-          height: options.height,
-          fit: "scale-down",
-          format: "auto",
-          quality: options.quality
+function imageErrorResponse(message,status,headers){
+  const responseHeaders=new Headers(headers);
+  responseHeaders.set("Content-Type","text/plain; charset=utf-8");
+  responseHeaders.set("Cache-Control","no-store, max-age=0");
+  responseHeaders.set("CDN-Cache-Control","no-store");
+  responseHeaders.set("Cloudflare-CDN-Cache-Control","no-store");
+  return new Response(message,{status,headers:responseHeaders});
+}
+
+async function imageResponse(sourceUrl,size,headers,accept){
+  const options=imageOptions(size);
+  const accepted=accept||"image/avif,image/webp,image/*,*/*;q=0.8";
+  try{
+    const transformed=await fetch(sourceUrl.toString(),{
+      headers:{"Accept":accepted},
+      cf:{
+        image:{
+          width:options.width,
+          height:options.height,
+          fit:"scale-down",
+          format:"auto",
+          quality:options.quality
         }
       }
     });
-    const type = transformed.headers.get("Content-Type") || "";
-    if (transformed.ok && /^image\//i.test(type)) {
-      const responseHeaders = new Headers(transformed.headers);
-      for (const [key, value] of Object.entries(headers)) responseHeaders.set(key, value);
-      responseHeaders.set("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
-      responseHeaders.set("Vary", "Origin, Accept");
-      return new Response(transformed.body, {
-        status: transformed.status,
-        headers: responseHeaders
-      });
+    const type=transformed.headers.get("Content-Type")||"";
+    if(transformed.ok&&/^image\//i.test(type)){
+      const responseHeaders=new Headers(transformed.headers);
+      for(const [key,value] of Object.entries(headers))responseHeaders.set(key,value);
+      responseHeaders.set("Cache-Control","public, max-age=86400, stale-while-revalidate=604800");
+      responseHeaders.set("Vary","Origin, Accept");
+      responseHeaders.set("X-Content-Type-Options","nosniff");
+      return new Response(transformed.body,{status:transformed.status,headers:responseHeaders});
     }
-    try { await transformed.body?.cancel(); } catch {}
-  } catch {
-    // Fall through to the original image if a transformation is unavailable.
+    try{await transformed.body?.cancel()}catch{}
+  }catch{
+    // Retry the trusted source directly if Cloudflare image transformation fails.
   }
 
-  // Keep every poster usable when a transform is temporarily unavailable or the
-  // free monthly transformation allowance has been reached.
-  const original = await fetch(sourceUrl.toString(), {
-    headers: { "Accept": "image/avif,image/webp,image/*,*/*;q=0.8" },
-    redirect: "follow"
+  // Keep a poster available when transformations are unavailable or capped,
+  // but never return an HTML/error body with an image cache lifetime.
+  const original=await fetch(sourceUrl.toString(),{
+    headers:{"Accept":accepted},
+    redirect:"follow"
   });
-  const responseHeaders = new Headers(original.headers);
-  for (const [key, value] of Object.entries(headers)) responseHeaders.set(key, value);
-  responseHeaders.set("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
-  return new Response(original.body, { status: original.status, headers: responseHeaders });
+  const originalType=original.headers.get("Content-Type")||"";
+  if(!original.ok||!/^image\//i.test(originalType)){
+    const status=original.status===404?404:502;
+    try{await original.body?.cancel()}catch{}
+    return imageErrorResponse("image source unavailable",status,headers);
+  }
+
+  const responseHeaders=new Headers(original.headers);
+  for(const [key,value] of Object.entries(headers))responseHeaders.set(key,value);
+  responseHeaders.set("Cache-Control","public, max-age=86400, stale-while-revalidate=604800");
+  responseHeaders.set("Vary","Origin, Accept");
+  responseHeaders.set("X-Content-Type-Options","nosniff");
+  return new Response(original.body,{status:original.status,headers:responseHeaders});
 }
 
 export default {
@@ -146,32 +163,31 @@ export default {
     const headers = corsHeaders(request);
 
     if (request.method === "OPTIONS") {
-      if (!allowedPageRequest(request)) return new Response("forbidden origin", { status: 403 });
+      if (!allowedPageRequest(request)) return imageErrorResponse("forbidden origin",403,headers);
       return new Response(null, { status: 204, headers });
     }
     if (request.method !== "GET") {
-      return new Response("method not allowed", { status: 405, headers });
+      return isImage
+        ? imageErrorResponse("method not allowed",405,headers)
+        : new Response("method not allowed", { status: 405, headers });
     }
 
     if (isImage) {
-      if (!allowedPageRequest(request)) return new Response("forbidden origin", { status: 403 });
+      if (!allowedPageRequest(request)) return imageErrorResponse("forbidden origin",403,headers);
       const rawTarget = requestUrl.searchParams.get("url");
       const size = requestUrl.searchParams.get("size") || "card";
       if (!rawTarget || rawTarget.length > 4096 || !["card", "retina"].includes(size)) {
-        return new Response("bad image request", { status: 400, headers });
+        return imageErrorResponse("bad image request",400,headers);
       }
       let target;
       try { target = new URL(rawTarget); } catch {
-        return new Response("bad image URL", { status: 400, headers });
+        return imageErrorResponse("bad image URL",400,headers);
       }
-      if (!allowedImageTarget(target)) return new Response("forbidden image source", { status: 403, headers });
+      if (!allowedImageTarget(target)) return imageErrorResponse("forbidden image source",403,headers);
       try {
         return await imageResponse(target, size, headers, request.headers.get("Accept"));
       } catch {
-        return new Response("image source unavailable", {
-          status: 502,
-          headers: { ...headers, "Cache-Control": "no-store" }
-        });
+        return imageErrorResponse("image source unavailable",502,headers);
       }
     }
 
