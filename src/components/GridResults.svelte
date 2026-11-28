@@ -14,28 +14,30 @@
 
   let { records, favorites, watched, onFavorite, onWatched, onStory }: Props = $props();
   let shown = $state(48);
-  let sentinel: HTMLDivElement;
+  let sentinel = $state<HTMLDivElement | null>(null);
   let observer: IntersectionObserver | null = null;
   let loadingMore = $state(false);
   let visibleRecords = $derived(records.slice(0, shown));
 
   $effect(() => {
-    records.length;
-    shown = Math.min(48, records.length);
-  });
+    const currentRecords = records;
+    const initialBatch = Math.min(48, currentRecords.length);
+    shown = initialBatch;
+    loadingMore = false;
+    observer?.disconnect();
+    observer = null;
 
-  onMount(() => {
-    let alive = true;
-    void tick().then(() => {
-      if (!alive || !sentinel || !('IntersectionObserver' in window)) return;
-      observer = new IntersectionObserver(entries => {
-        if (entries.some(entry => entry.isIntersecting)) loadMore();
-      }, { rootMargin: '1100px 0px' });
-      observer.observe(sentinel);
-    });
+    if (!sentinel || currentRecords.length <= initialBatch || !('IntersectionObserver' in window)) return;
+
+    const currentObserver = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) loadMore();
+    }, { rootMargin: '1100px 0px' });
+    observer = currentObserver;
+    currentObserver.observe(sentinel);
+
     return () => {
-      alive = false;
-      observer?.disconnect();
+      currentObserver.disconnect();
+      if (observer === currentObserver) observer = null;
     };
   });
 
@@ -45,7 +47,6 @@
     window.setTimeout(() => {
       shown = Math.min(records.length, shown + 48);
       loadingMore = false;
-      if (shown >= records.length) observer?.disconnect();
     }, 24);
   }
 </script>
