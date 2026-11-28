@@ -31,9 +31,13 @@ assert.doesNotMatch(directImagePath, /URL\.createObjectURL|caches\.open|cache\.m
 assert.ok(directImagePath.includes("img.src=requested"));
 assert.ok(directImagePath.includes("posterImageActive.add(el)"));
 assert.ok(directImagePath.includes("img.fetchPriority=distance<=Math.max(80,innerHeight*.3)?'high':distance<=backgroundThreshold?'auto':'low'"));
+assert.ok(directImagePath.includes("const knownPoster=img.dataset.posterKnown==='1'"));
+assert.ok(directImagePath.includes("img.loading=knownPoster||distance<=backgroundThreshold?'eager':'lazy'"));
 const cardPosterPath = section(app, "function card(r,rank,i,prioritize=false)", "const WATCH_KEY");
 assert.ok(cardPosterPath.includes("posterDeliveryUrl(u,'card')"));
 assert.ok(cardPosterPath.includes("data-poster-source-url"));
+assert.ok(cardPosterPath.includes("knownPoster=!!safeImageUrl(c?.u)"));
+assert.ok(cardPosterPath.includes("data-poster-known="));
 const swHitPath = section(serviceWorker, "async function cachedPoster", "async function cacheLoadedPoster");
 assert.ok(swHitPath.indexOf("cache.match(url") < swHitPath.indexOf("caches.open(META_CACHE_NAME)"));
 const swFetchPath = section(serviceWorker, "self.addEventListener('fetch',event=>{", "\n});");
