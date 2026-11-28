@@ -64,11 +64,20 @@ const yearSwitchPath=section(app, "function selectYear(y){", "function render(sk
 assert.match(yearSwitchPath, /getComputedStyle\(document\.documentElement\)\.getPropertyValue\('--bar-h'\)/);
 assert.match(yearSwitchPath, /view\.style\.minHeight=view\.offsetHeight\+'px'/);
 assert.match(yearSwitchPath, /year=y;render\(true\)/);
+assert.match(yearSwitchPath, /const alreadyInResults=rect\.top<innerHeight&&rect\.bottom>pinned\+8/);
+assert.match(yearSwitchPath, /if\(alreadyInResults\)\{/);
+assert.match(yearSwitchPath, /const pageScrollTop=window\.scrollY/);
+assert.match(yearSwitchPath, /window\.scrollTo\(\{top:pageScrollTop,behavior:'instant'\}\)/);
+assert.match(yearSwitchPath, /requestAnimationFrame\(\(\)=>\{view\.style\.minHeight=''\}\)/);
+assert.match(yearSwitchPath, /if\(alreadyInResults\)\{[\s\S]*?return;\s*\}/);
+
 assert.match(yearSwitchPath, /view\.scrollIntoView\(\{behavior:reduce\?'auto':'smooth',block:'start'\}\)/);
 assert.match(yearSwitchPath, /year=y;render\(true\)/);
 assert.match(yearSwitchPath, /addEventListener\('scrollend',fin\)/);
 assert.match(yearSwitchPath, /setTimeout\(fin,1400\)/);
-assert.doesNotMatch(yearSwitchPath, /window\.scrollTo|targetTop|previousScrollY|document\.activeElement\.blur/);
+const yearOutsideResultsPath=yearSwitchPath.slice(yearSwitchPath.indexOf("const past="));
+assert.match(yearOutsideResultsPath, /view\.scrollIntoView\(\{behavior:reduce\?'auto':'smooth',block:'start'\}\)/);
+assert.doesNotMatch(yearOutsideResultsPath, /window\.scrollTo|targetTop|previousScrollY|document\.activeElement\.blur/);
 const renderViewCachePath=section(app, "function render(skipSectionViewCache=false){", "/* ================= controls ================= */");
 assert.match(renderViewCachePath, /!skipSectionViewCache&&lastRenderedViewKey/);
 assert.match(renderViewCachePath, /skipSectionViewCache\?null:takeSectionView\(viewKey,list\)/);
@@ -188,7 +197,7 @@ console.log("- First-screen DOM is mounted in a small batch and recent grid view
 console.log("- Section view reuse validates by result-array identity, without scanning the full catalog");
 console.log("- Full-catalog poster and synopsis warmups start after the section has painted");
 console.log("- Grid and compact shelf views are reused across all archive sections");
-console.log("- Year changes use the pre-v97 direct-render path (bypassing detached DOM view cache) while section switching retains cached views");
+console.log("- Year changes bypass detached DOM view cache; when results are already visible, update in place without initiating any page scroll");
 console.log("- Poster and card transitions are disabled to prevent visual flashes");
 console.log("- Direct native image delivery through the cache-first Service Worker");
 console.log("- Existing poster cache and user-data keys preserved");
