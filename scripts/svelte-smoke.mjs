@@ -264,8 +264,12 @@ try {
   const yearNav = page.locator('.results-year-navigation');
   await yearNav.waitFor({ state: 'visible', timeout: 5000 });
   assert.equal(await yearNav.locator('.results-year-step').count(), 2);
+  assert.equal(await yearNav.locator('.results-year-step').nth(0).getAttribute('class'), 'results-year-step newer');
+  assert.equal(await yearNav.locator('.results-year-step').nth(1).getAttribute('class'), 'results-year-step older');
+  const yearNavBox = await yearNav.boundingBox();
+  assert.ok(yearNavBox && yearNavBox.height <= 38 && yearNavBox.width <= 450,
+    `Year navigation must stay compact: ${JSON.stringify(yearNavBox)}`);
   const initialYearNav = await yearNav.innerText();
-  assert.match(initialYearNav, /السنة الحالية/);
   assert.match(initialYearNav, /السنة الأقدم/);
   assert.match(initialYearNav, /السنة الأحدث/);
   await yearNav.locator('.results-year-step.older').click();
