@@ -1,9 +1,11 @@
 /* CINÉMA poster cache — same-origin service worker for GitHub Pages.
-   Caches poster requests from the project's known image CDNs.
+   Caches poster responses from known image CDNs, with an age and size limit.
    Cache Storage is browser-managed and may be evicted when device storage is low. */
 const CACHE_PREFIX='cinema-poster-cache-';
-const CACHE_NAME=CACHE_PREFIX+'v1';
-const MAX_POSTERS=1400;
+const CACHE_NAME=CACHE_PREFIX+'v2';
+const META_CACHE_NAME='cinema-poster-meta-v2';
+const MAX_POSTERS=1200;
+const CACHE_TTL=180*24*60*60*1000;
 const TRUSTED_HOSTS=new Set([
   'images.metahub.space',
   'm.media-amazon.com',
@@ -24,10 +26,34 @@ function trustedPosterUrl(value){
   }catch(e){return false}
 }
 
-async function trimPosterCache(cache){
+function metaKey(url){
+  return new URL('__poster_cache_meta__?url='+encodeURIComponent(url),self.registration.scope).href;
+}
+
+async function trimPosterCache(cache,metaCache){
   const keys=await cache.keys();
   const excess=keys.length-MAX_POSTERS;
-  if(excess>0)await Promise.all(keys.slice(0,excess).map(key=>cache.delete(key)));
+  if(excess>0){
+    await Promise.all(keys.slice(0,excess).map(async key=>{
+      await cache.delete(key);
+      await metaCache.delete(metaKey(key.url));
+    }));
+  }
+}
+
+async function cachedPoster(cache,metaCache,url){
+  const response=await cache.match(url);
+  if(!response)return null;
+  let savedAt=0;
+  try{
+    const meta=await metaCache.match(metaKey(url));
+    savedAt=Number((await meta?.json())?.savedAt)||0;
+  }catch(e){}
+  const age=Date.now()-savedAt;
+  if(savedAt>0&&age>=0&&age<CACHE_TTL)return response;
+  await cache.delete(url);
+  await metaCache.delete(metaKey(url));
+  return null;
 }
 
 self.addEventListener('install',event=>{
@@ -38,6 +64,7 @@ self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
     const names=await caches.keys();
     await Promise.all(names.filter(name=>name.startsWith(CACHE_PREFIX)&&name!==CACHE_NAME).map(name=>caches.delete(name)));
+    await Promise.all(names.filter(name=>name.startsWith('cinema-poster-meta-')&&name!==META_CACHE_NAME).map(name=>caches.delete(name)));
     await self.clients.claim();
   })());
 });
@@ -45,7 +72,12 @@ self.addEventListener('activate',event=>{
 self.addEventListener('message',event=>{
   const data=event.data;
   if(!data||data.type!=='INVALIDATE_POSTER'||!trustedPosterUrl(data.url))return;
-  event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.delete(data.url)).catch(()=>false));
+  event.waitUntil((async()=>{
+    const cache=await caches.open(CACHE_NAME);
+    const metaCache=await caches.open(META_CACHE_NAME);
+    await cache.delete(data.url);
+    await metaCache.delete(metaKey(data.url));
+  })().catch(()=>false));
 });
 
 self.addEventListener('fetch',event=>{
@@ -54,7 +86,8 @@ self.addEventListener('fetch',event=>{
 
   const task=(async()=>{
     const cache=await caches.open(CACHE_NAME);
-    const cached=await cache.match(request.url);
+    const metaCache=await caches.open(META_CACHE_NAME);
+    const cached=await cachedPoster(cache,metaCache,request.url);
     if(cached)return cached;
 
     const response=await fetch(request);
@@ -65,7 +98,10 @@ self.addEventListener('fetch',event=>{
     if(cacheable){
       try{
         await cache.put(request.url,response.clone());
-        await trimPosterCache(cache);
+        await metaCache.put(metaKey(request.url),new Response(JSON.stringify({savedAt:Date.now()}),{
+          headers:{'Content-Type':'application/json'}
+        }));
+        await trimPosterCache(cache,metaCache);
       }catch(e){}
     }
     return response;
@@ -74,7 +110,8 @@ self.addEventListener('fetch',event=>{
   event.respondWith(task.catch(async()=>{
     try{
       const cache=await caches.open(CACHE_NAME);
-      return await cache.match(request.url)||Response.error();
+      const metaCache=await caches.open(META_CACHE_NAME);
+      return await cachedPoster(cache,metaCache,request.url)||Response.error();
     }catch(e){return Response.error()}
   }));
 });
