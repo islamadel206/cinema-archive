@@ -387,7 +387,7 @@ const posterManifestReady=(()=>{
     if(data&&data.version===1&&data.posters&&typeof data.posters==='object')POSTER_MANIFEST=data.posters;
     return true;
   }).catch(()=>false).finally(()=>clearTimeout(timer));
-})();})();
+})();
 
 /* ---- movies: one batched query per year from a TMDb-derived index ---- */
 const DS='ROSCOSMOS/Movie-Poster-WebURL-Dataset-1874-2025';
