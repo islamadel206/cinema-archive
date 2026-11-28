@@ -45,6 +45,8 @@ function resetLegacyDerivedCaches(): void {
 
   let records = $state<CatalogRecord[]>([]);
   let recordMap = $state<Record<string, CatalogRecord>>({});
+  let workTwins = $state<Record<string, string[]>>({});
+  let workIdentityById = $state<Record<string, string>>({});
   let filteredIds = $state<string[]>([]);
   let yearCounts = $state<Record<string, number>>({});
   let totalBeforeYear = $state(0);
@@ -119,8 +121,30 @@ function resetLegacyDerivedCaches(): void {
   });
   const visibleGenres = $derived(showAllGenres ? GENRES : GENRES.slice(0, 14));
   const hasFilters = $derived(genres.length > 0 || ratingFloor > 0 || hideWatched || onlyWatched || favoritesOnly || netflixOnly || (isPopularity && popularityCategory !== 'all'));
-  const currentSectionWatched = $derived(watched.filter(id => recordMap[id]?.catalogSection === mode).length);
+  const currentSectionWatched = $derived(new Set(watched
+    .filter(id => recordMap[id]?.catalogSection === mode)
+    .map(id => workIdentityById[id] || id)).size);
+  const favoriteCount = $derived(new Set(favorites.map(id => workIdentityById[id] || id)).size);
   const exportRecords = $derived(records.filter(record => !record.catalogSection?.startsWith('popularity-')));
+
+  function expandWorkMarks(values: string[]): string[] {
+    const expanded = new Set(values);
+    for (const id of values) {
+      const identity = workIdentityById[id];
+      if (!identity) continue;
+      for (const twin of workTwins[identity] || []) expanded.add(twin);
+    }
+    return [...expanded];
+  }
+
+  function toggleWorkMark(values: string[], record: CatalogRecord): string[] {
+    const identity = record.workIdentity || `${record.kind}|${record.title.toLowerCase()}|${record.year}`;
+    const twins = workTwins[identity] || [record.uid];
+    const next = new Set(values);
+    if (twins.some(id => next.has(id))) twins.forEach(id => next.delete(id));
+    else twins.forEach(id => next.add(id));
+    return [...next];
+  }
 
   onMount(() => {
     resetLegacyDerivedCaches();
@@ -143,7 +167,18 @@ function resetLegacyDerivedCaches(): void {
         if (disposed) return;
         records = loaded;
         recordMap = Object.fromEntries(loaded.map(record => [record.uid, record]));
-        // Migrate legacy kind-year-rank values to the same stable IDs used by the previous live archive.
+        const identityGroups = new Map<string, string[]>();
+        const identityById: Record<string, string> = {};
+        for (const record of loaded) {
+          const identity = record.workIdentity || `${record.kind}|${record.title.toLowerCase()}|${record.year}`;
+          identityById[record.uid] = identity;
+          const group = identityGroups.get(identity) || [];
+          group.push(record.uid);
+          identityGroups.set(identity, group);
+        }
+        workTwins = Object.fromEntries(identityGroups);
+        workIdentityById = identityById;
+        // Migrate legacy kind-year-rank values and link every duplicate catalog appearance.
         const legacyIds = new Map(loaded
           .filter(record => !record.collectionKey && record.rank != null)
           .map(record => [`${record.kind}-${record.year}-${record.rank}`, record.uid]));
@@ -151,8 +186,8 @@ function resetLegacyDerivedCaches(): void {
         const migrateIds = (values: string[]) => [...new Set(values
           .map(value => legacyIds.get(value) || value)
           .filter(value => validIds.has(value)))];
-        const nextFavorites = migrateIds(favorites);
-        const nextWatched = migrateIds(watched);
+        const nextFavorites = expandWorkMarks(migrateIds(favorites));
+        const nextWatched = expandWorkMarks(migrateIds(watched));
         if (JSON.stringify(nextFavorites) !== JSON.stringify(favorites)) {
           favorites = nextFavorites;
           saveArray(FAVORITES_KEY, favorites);
@@ -219,8 +254,8 @@ function resetLegacyDerivedCaches(): void {
       runFilter();
     };
     const onStorage = (event: StorageEvent) => {
-      if (event.key === null || event.key === FAVORITES_KEY) favorites = restoreArray(FAVORITES_KEY);
-      if (event.key === null || event.key === WATCHED_KEY) watched = restoreArray(WATCHED_KEY);
+      if (event.key === null || event.key === FAVORITES_KEY) favorites = expandWorkMarks(restoreArray(FAVORITES_KEY));
+      if (event.key === null || event.key === WATCHED_KEY) watched = expandWorkMarks(restoreArray(WATCHED_KEY));
       if (event.key === null || event.key === HIDE_WATCHED_KEY || event.key === ONLY_WATCHED_KEY) {
         try {
           hideWatched = localStorage.getItem(HIDE_WATCHED_KEY) === '1';
@@ -425,17 +460,13 @@ function resetLegacyDerivedCaches(): void {
   }
 
   function toggleFavorite(record: CatalogRecord) {
-    favorites = favorites.includes(record.uid)
-      ? favorites.filter(id => id !== record.uid)
-      : [...favorites, record.uid];
+    favorites = toggleWorkMark(favorites, record);
     saveArray(FAVORITES_KEY, favorites);
     runFilter();
   }
 
   function toggleWatched(record: CatalogRecord) {
-    watched = watched.includes(record.uid)
-      ? watched.filter(id => id !== record.uid)
-      : [...watched, record.uid];
+    watched = toggleWorkMark(watched, record);
     saveArray(WATCHED_KEY, watched);
     runFilter();
   }
@@ -460,7 +491,10 @@ function resetLegacyDerivedCaches(): void {
     window.clearTimeout(clearWatchedTimer);
     clearWatchedTimer = 0;
     clearWatchedArmed = false;
-    watched = watched.filter(id => recordMap[id]?.catalogSection !== mode);
+    const clearedWorks = new Set(watched
+      .filter(id => recordMap[id]?.catalogSection === mode)
+      .map(id => workIdentityById[id] || id));
+    watched = watched.filter(id => !clearedWorks.has(workIdentityById[id] || id));
     saveArray(WATCHED_KEY, watched);
     runFilter();
   }
@@ -579,7 +613,7 @@ function resetLegacyDerivedCaches(): void {
     onclick={() => { favoritesOnly = !favoritesOnly; runFilter(); }}>
     <span>{favoritesOnly ? '♥' : '♡'}</span>
     <b>قائمتي</b>
-    <small>{favorites.length}</small>
+    <small>{favoriteCount}</small>
   </button>
 </header>
 
