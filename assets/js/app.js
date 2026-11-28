@@ -1231,14 +1231,10 @@ function apply(el,res){
     el.dataset.miss='1';delete el.dataset.q;retryLater(el);
   }
 }
-// Start decoding a poster before its card reaches the viewport. Cached poster URLs
-// are already present in the HTML, so they need an eager image request too; they
-// must not be skipped just because their lookup (data-d) is complete.
+// Decode saved posters as soon as their cards enter the preloading buffer.
 function preparePosterImage(el){
   const img=el?.querySelector('.poster img');
   if(!img||!img.getAttribute('src')||!img.complete)return;
-  // Do not flip every cached image to eager in one observer callback.
-  // Native lazy loading now reveals cached posters progressively as they approach.
   const reveal=()=>{
     if(!el.isConnected||!img.isConnected)return;
     if(img.naturalWidth>40&&img.naturalHeight>60){
@@ -1251,17 +1247,61 @@ function preparePosterImage(el){
   if(typeof img.decode==='function')img.decode().then(reveal).catch(reveal);
   else reveal();
 }
+
+// Cached URLs bypass poster discovery, so give their image requests a separate,
+// distance-prioritized queue. Each request starts ahead of the viewport, in steps.
+const cachedPosterQueue=new Set();
+let cachedPosterTimer=0,cachedPosterNextAt=0;
+function scheduleCachedPoster(el){
+  const img=el?.querySelector('.poster img');
+  if(!img||!img.getAttribute('src'))return;
+  if(img.complete){preparePosterImage(el);return}
+  if(img.loading==='eager')return;
+  cachedPosterQueue.add(el);
+  pumpCachedPosters();
+}
+function pumpCachedPosters(){
+  if(cachedPosterTimer||!cachedPosterQueue.size)return;
+  const wait=Math.max(0,cachedPosterNextAt-Date.now());
+  cachedPosterTimer=setTimeout(()=>{
+    cachedPosterTimer=0;
+    let best=null,bestDistance=Infinity;
+    for(const el of cachedPosterQueue){
+      const img=el?.querySelector('.poster img');
+      if(!el?.isConnected||!img||!img.getAttribute('src')){
+        cachedPosterQueue.delete(el);
+        continue;
+      }
+      if(img.complete||img.loading==='eager'){
+        cachedPosterQueue.delete(el);
+        if(img.complete)preparePosterImage(el);
+        continue;
+      }
+      const d=dist(el);
+      if(d<bestDistance){best=el;bestDistance=d}
+    }
+    if(best){
+      cachedPosterQueue.delete(best);
+      const img=best.querySelector('.poster img');
+      if(img&&!img.complete)img.loading='eager';
+      cachedPosterNextAt=Date.now()+POSTER_START_GAP;
+    }
+    pumpCachedPosters();
+  },wait);
+}
 const posterRootMargin=matchMedia('(max-width:680px)').matches?'1100px 0px':'1450px 0px';
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
   for(const e of es){
     const el=e.target,k=el.dataset.k;
     if(e.isIntersecting){
-      preparePosterImage(el);
+      if(el.dataset.d==='1')scheduleCachedPoster(el);
       const record=BYKEY.get(k);
       if(record)scheduleIMDbMetadata(record,true);
       if(el.dataset.d!=='1'&&!el.dataset.q){el.dataset.q='1';queue.set(k,el)}
+    }else{
+      if(queue.has(k)){queue.delete(k);delete el.dataset.q}
+      cachedPosterQueue.delete(el);
     }
-    else if(queue.has(k)){queue.delete(k);delete el.dataset.q}
   }
   pump();
 },{rootMargin:posterRootMargin}):null;
@@ -1900,7 +1940,13 @@ function mount(grid,list,from,batchSize=limit){
   if(io)grid.querySelectorAll('.card:not([data-o])').forEach(c=>{c.dataset.o='1';io.observe(c)});
   return end;
 }
-function resetPosters(){if(io)io.disconnect();queue.clear();}
+function resetPosters(){
+  if(io)io.disconnect();
+  queue.clear();
+  cachedPosterQueue.clear();
+  if(cachedPosterTimer){clearTimeout(cachedPosterTimer);cachedPosterTimer=0}
+  cachedPosterNextAt=0;
+}
 let chunkIO=null;
 function stateHash(){
   const p=new URLSearchParams();
@@ -2121,7 +2167,7 @@ function render(){
   }else{
     view.querySelectorAll('.card').forEach(c=>{
       const record=BYKEY.get(c.dataset.k);if(record)scheduleIMDbMetadata(record);
-      if(!c.dataset.d)queue.set(c.dataset.k,c);
+      if(!c.dataset.d)queue.set(c.dataset.k,c);else scheduleCachedPoster(c);
     });pump();
   }
   syncRailControls(view);
