@@ -982,7 +982,7 @@ async function fullCinemetaDetails(r,seed){
   DETAIL_META_JOBS.set(k,job);return job;
 }
 const SYNOPSIS_DETAIL_CACHE_PREFIX='cinema-synopsis-details-v1:';
-const SYNOPSIS_DETAIL_CACHE_TTL=30*864e5,SYNOPSIS_DETAIL_REFRESH_TTL=10*864e5;
+const SYNOPSIS_DETAIL_CACHE_TTL=30*864e5,SYNOPSIS_DETAIL_REFRESH_TTL=30*864e5;
 const synopsisDetailMemo=new Map(),synopsisDetailJobs=new Map();
 function readSynopsisDetailCache(r){
   const key=KEY(r);
@@ -1017,10 +1017,12 @@ function renderSynopsisDetails(r,fields){
   }
 }
 function getSynopsisDetails(r,forceRefresh=false){
-  const key=KEY(r),saved=readSynopsisDetailCache(r);
-  if(saved&&!forceRefresh)return Promise.resolve(saved.fields);
+  const key=KEY(r);
   if(synopsisDetailJobs.has(key))return synopsisDetailJobs.get(key);
   const job=(async()=>{
+    await synopsisCatalogReady;
+    const saved=readSynopsisDetailCache(r);
+    if(saved&&!forceRefresh)return saved.fields;
     const kind=r.kind==='movie'?'فيلم':virtualGenres(r).includes('مسلسلات قصيرة')?'مسلسل قصير / محدود':'مسلسل';
     const [cmResult,show]=await Promise.all([
       fullCinemetaDetails(r).catch(()=>({meta:{},id:savedImdbId(key),source:'غير متاح'})),
@@ -1082,20 +1084,23 @@ function getSynopsisDetails(r,forceRefresh=false){
 }
 function loadSupplementalMetadata(r){
   const panel=$('#synopsisExtra');if(!panel)return Promise.resolve(null);
-  const key=KEY(r),saved=readSynopsisDetailCache(r);
-  panel.hidden=false;
-  if(saved){
-    renderSynopsisDetails(r,saved.fields);
-  }else{
-    const labels=['تاريخ العرض الأول','نوع العمل','المدة / متوسط مدة الحلقة','عدد المواسم','حالة العرض','المخرجون','أبرز الممثلين','بلد الإنتاج / المنشأ','اللغة الأصلية','الشبكة / منصة العرض','وضع Netflix','معرّف IMDb','مصدر التقييم والأصوات','تاريخ تدقيق التقييم','تنبيه جودة البيانات','مصادر التفاصيل'];
-    panel.innerHTML=extraMarkup(labels.map(label=>({label,value:'جارٍ التحميل…'})),r);
-  }
-  hydrateIMDbMetadata(r).catch(()=>{});
-  if(saved&&Date.now()-saved.savedAt<SYNOPSIS_DETAIL_REFRESH_TTL)return Promise.resolve(saved.fields);
-  return getSynopsisDetails(r,!!saved).then(fields=>{
-    if(synopsisDialog.open&&activeSynopsisKey===key)renderSynopsisDetails(r,fields);
-    return fields;
-  }).catch(()=>saved?.fields||null);
+  const key=KEY(r);
+  return synopsisCatalogReady.then(()=>{
+    const saved=readSynopsisDetailCache(r);
+    panel.hidden=false;
+    if(saved){
+      renderSynopsisDetails(r,saved.fields);
+    }else{
+      const labels=['تاريخ العرض الأول','نوع العمل','المدة / متوسط مدة الحلقة','عدد المواسم','حالة العرض','المخرجون','أبرز الممثلين','بلد الإنتاج / المنشأ','اللغة الأصلية','الشبكة / منصة العرض','وضع Netflix','معرّف IMDb','مصدر التقييم والأصوات','تاريخ تدقيق التقييم','تنبيه جودة البيانات','مصادر التفاصيل'];
+      panel.innerHTML=extraMarkup(labels.map(label=>({label,value:'جارٍ التحميل…'})),r);
+    }
+    hydrateIMDbMetadata(r).catch(()=>{});
+    if(saved&&Date.now()-saved.savedAt<SYNOPSIS_DETAIL_REFRESH_TTL)return saved.fields;
+    return getSynopsisDetails(r,!!saved).then(fields=>{
+      if(synopsisDialog.open&&activeSynopsisKey===key)renderSynopsisDetails(r,fields);
+      return fields;
+    }).catch(()=>saved?.fields||null);
+  });
 }
 
 /* ---- iTunes (movies): reliable artwork for titles the index lacks, e.g. numeric titles ---- */
@@ -1860,6 +1865,68 @@ const plotMemo=new Map();
 const PLOT_CACHE_PREFIX='cinema-plot-ar-v36-identity-verified:';
 const plotJobs=new Map();
 const plotIdentityMemo=new Map(),wikidataIdentityMemo=new Map();
+// One published JSON pack serves every archive tab. Cache Storage keeps the pack on this device;
+// it is checked for freshness weekly instead of rebuilding stories from remote providers on every visit.
+const SYNOPSIS_CATALOG_CACHE_NAME='cinema-synopsis-catalog-v1';
+const SYNOPSIS_CATALOG_CACHE_TTL=7*864e5;
+async function loadSynopsisCatalog(){
+  const url=new URL('assets/data/synopsis-catalog.json',document.baseURI).href;
+  let cache=null,cachedPayload=null,payload=null;
+  try{
+    if('caches' in window){
+      cache=await caches.open(SYNOPSIS_CATALOG_CACHE_NAME);
+      const response=await cache.match(url);
+      if(response)cachedPayload=await response.json().catch(()=>null);
+    }
+  }catch(e){}
+  const generatedAt=Date.parse(cachedPayload?.generatedAt||'');
+  const cachedAge=Date.now()-generatedAt;
+  const cachedFresh=!!cachedPayload&&cachedPayload.schemaVersion===1&&cachedPayload.records&&
+    Number.isFinite(generatedAt)&&cachedAge>=0&&cachedAge<SYNOPSIS_CATALOG_CACHE_TTL;
+  if(cachedFresh)payload=cachedPayload;
+  else{
+    try{
+      const response=await fetch(url,{cache:'no-cache'});
+      if(response.ok){
+        const next=await response.clone().json();
+        if(next?.schemaVersion===1&&next.records&&typeof next.records==='object'){
+          payload=next;
+          if(cache)cache.put(url,response.clone()).catch(()=>{});
+        }
+      }
+    }catch(e){}
+    if(!payload&&cachedPayload?.schemaVersion===1&&cachedPayload.records)payload=cachedPayload;
+  }
+  if(!payload)return{loaded:0,stories:0,details:0};
+  let loaded=0,stories=0,details=0;
+  for(const [key,entry] of Object.entries(payload.records)){
+    const record=BYKEY.get(key);
+    if(!record||!entry||entry.title!==norm(record.title)||Number(entry.year)!==Number(record.year)||entry.kind!==record.kind)continue;
+    const saved=entry.details;
+    if(saved&&saved.title===norm(record.title)&&Number(saved.year)===Number(record.year)&&saved.kind===record.kind&&
+      Array.isArray(saved.fields)&&saved.fields.length>0&&
+      saved.fields.every(field=>field&&typeof field.label==='string'&&typeof field.value==='string')){
+      synopsisDetailMemo.set(key,{title:saved.title,year:saved.year,kind:saved.kind,
+        savedAt:Number(saved.savedAt)||Date.parse(payload.generatedAt)||Date.now(),fields:saved.fields});
+      details++;
+    }
+    const plot=entry.plot;
+    if(plot?.verified===true&&plot.spoilerFree===true&&typeof plot.text==='string'&&plot.text.length>=90&&
+      plot.workTitle===norm(record.title)&&Number(plot.workYear)===Number(record.year)&&plot.workKind===record.kind&&
+      /^tt\d{5,12}$/.test(String(plot.workId||''))&&/^https:\/\//i.test(String(plot.sourceUrl||''))){
+      plotMemo.set(key,plot);
+      stories++;
+    }
+    if(plotMemo.has(key)&&synopsisDetailMemo.has(key)){
+      synopsisWarmDone.add(key);
+      synopsisWarmQueue.delete(key);
+    }
+    loaded++;
+  }
+  if(typeof pumpSynopsisWarm==='function')pumpSynopsisWarm();
+  return{loaded,stories,details,generatedAt:payload.generatedAt||null};
+}
+const synopsisCatalogReady=loadSynopsisCatalog().catch(()=>({loaded:0,stories:0,details:0}));
 function exactSynopsisTitle(candidate,list){
   const clean=value=>norm(String(value||'').replace(/\s*\((?:19|20)\d{2}[^)]*\)\s*$/,'').replace(/[’‘]/g,"'"));
   const title=clean(candidate);
@@ -2050,6 +2117,8 @@ function plotCandidateScore(text,source){
 function fetchPlot(r){
   const k=KEY(r);if(plotMemo.has(k))return Promise.resolve(plotMemo.get(k));if(plotJobs.has(k))return plotJobs.get(k);
   const job=(async()=>{
+    await synopsisCatalogReady;
+    if(plotMemo.has(k))return plotMemo.get(k);
     try{
       const raw=localStorage.getItem(PLOT_CACHE_PREFIX+k);
       if(raw){
