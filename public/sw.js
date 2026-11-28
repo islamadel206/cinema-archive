@@ -54,18 +54,29 @@ async function appAssetResponse(request) {
   return response;
 }
 
+async function storeCurrentData(cache, request, response) {
+  const currentUrl = new URL(request.url);
+  const keys = await cache.keys();
+  const obsolete = keys.filter(key => {
+    const oldUrl = new URL(key.url);
+    return oldUrl.pathname === currentUrl.pathname && oldUrl.search !== currentUrl.search;
+  });
+  if (obsolete.length) await Promise.all(obsolete.map(key => cache.delete(key)));
+  await cache.put(request, response.clone());
+}
+
 function dataResponse(request, event) {
   const cachePromise = caches.open(APP_CACHE);
   const cachedPromise = cachePromise.then(cache => cache.match(request));
   const networkPromise = cachePromise.then(cache =>
     fetch(request, { cache: 'no-cache' }).then(async response => {
-      if (response.ok) await cache.put(request, response.clone());
+      if (response.ok) await storeCurrentData(cache, request, response);
       return response;
     })
   );
 
   // Return a saved catalogue/story chunk immediately, while refreshing it
-  // in the background. The initial visit waits for the network response.
+  // in the background. Versioned URLs prevent stale build data from matching.
   event.waitUntil(networkPromise.catch(() => undefined));
   return cachedPromise.then(cached => cached || networkPromise);
 }
