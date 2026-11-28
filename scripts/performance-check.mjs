@@ -61,25 +61,30 @@ const renderFlickerPath=section(app, "function render(skipSectionViewCache=false
 assert.ok(renderFlickerPath.indexOf("capturePosterReuse()") < renderFlickerPath.indexOf("resetPosters()"));
 assert.ok(renderFlickerPath.includes("posterReusePool=null"));
 const yearSwitchPath=section(app, "function selectYear(y){", "function render(skipSectionViewCache=false){");
+assert.equal((app.match(/let yearScrollSequence=0,yearScrollTimer=0,yearScrollFinish=null;/g)||[]).length,1);
 assert.match(yearSwitchPath, /getComputedStyle\(document\.documentElement\)\.getPropertyValue\('--bar-h'\)/);
-assert.match(yearSwitchPath, /if\(rect\.top<pinned\+8\)view\.style\.minHeight=view\.offsetHeight\+'px'/);
-assert.match(yearSwitchPath, /rail\.contains\(document\.activeElement\)\)rail\.focus\(\{preventScroll:true\}\)/);
+assert.match(yearSwitchPath, /const keepHeightReservation=Boolean\(yearScrollFinish\|\|yearScrollTimer\)/);
+assert.match(yearSwitchPath, /if\(!keepHeightReservation\)view\.style\.minHeight=''/);
+assert.match(yearSwitchPath, /if\(rect\.top<pinned\+8&&!view\.style\.minHeight\)view\.style\.minHeight=view\.offsetHeight\+'px'/);
+assert.match(yearSwitchPath, /const restoreYearFocus=rail\.contains\(document\.activeElement\)/);
+assert.match(yearSwitchPath, /if\(restoreYearFocus\)rail\.focus\(\{preventScroll:true\}\)/);
+assert.match(yearSwitchPath, /if\(restoreYearFocus\)rail\.querySelector\('\.yr\.on'\)\?\.focus\(\{preventScroll:true\}\)/);
+assert.ok(yearSwitchPath.indexOf("render(true);") < yearSwitchPath.indexOf("if(restoreYearFocus)rail.querySelector"));
 assert.match(yearSwitchPath, /year=y;[\s\S]*?render\(true\)/);
 assert.doesNotMatch(yearSwitchPath, /alreadyInResults|pageScrollTop/);
 
-// Focus remains on the stable year rail while its buttons are rebuilt.
-// The new heading is measured only after two animation frames, then every
-// year change scrolls smoothly to that heading regardless of prior position.
+// Preserve keyboard focus and an in-flight height reservation across rapid
+// changes, then measure the new results heading and scroll the document once.
 assert.match(html, /id="rail" aria-label="سنوات الإصدار" tabindex="-1"/);
 assert.match(yearSwitchPath, /requestAnimationFrame\(\(\)=>requestAnimationFrame\(\(\)=>\{/);
 assert.match(yearSwitchPath, /const resultsStart=view\.querySelector\('\.yhead'\)\|\|view/);
 assert.ok(yearSwitchPath.indexOf("year=y;") < yearSwitchPath.indexOf("const resultsStart="));
 assert.match(yearSwitchPath, /const targetTop=Math\.max\(0,window\.scrollY\+resultsStart\.getBoundingClientRect\(\)\.top-headerOffset-12\)/);
-assert.match(yearSwitchPath, /window\.scrollTo\(\{top:targetTop,behavior:reduce\?'instant':'smooth'\}\)/);
+assert.match(yearSwitchPath, /yearScrollTimer=setTimeout\(finish,3500\);\s*window\.scrollTo\(\{top:targetTop,behavior:reduce\?'instant':'smooth'\}\)/);
 assert.equal((yearSwitchPath.match(/window\.scrollTo\(/g)||[]).length,1);
 assert.doesNotMatch(yearSwitchPath, /\.scrollIntoView\(/);
 assert.match(yearSwitchPath, /addEventListener\('scrollend',finish\)/);
-assert.match(yearSwitchPath, /setTimeout\(finish,3500\)/);
+assert.match(yearSwitchPath, /removeEventListener\('scrollend',yearScrollFinish\)/);
 const renderViewCachePath=section(app, "function render(skipSectionViewCache=false){", "/* ================= controls ================= */");
 assert.match(renderViewCachePath, /!skipSectionViewCache&&lastRenderedViewKey/);
 assert.match(renderViewCachePath, /skipSectionViewCache\?null:takeSectionView\(viewKey,list\)/);
