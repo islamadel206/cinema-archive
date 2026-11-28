@@ -884,6 +884,20 @@
       <span>{filteredRecords.length ? `عرض ${filteredRecords.length} من ${totalResults} عمل` : ''}</span>
       <span>بيانات الأرشيف محفوظة حسب سنة العرض الأولى</span>
     </div>
+
+    {#if !isSearching && !favoritesOnly && year !== 'all'}
+      <nav class="results-year-navigation" aria-label="التنقل بين سنوات الأرشيف">
+        <button class="results-year-step older" type="button"
+          disabled={olderYear === null} onclick={() => selectAdjacentYear('older')}>
+          <span>السنة الأقدم</span><b>{olderYear ?? '—'}</b>
+        </button>
+        <span class="results-current-year">السنة الحالية <b>{year}</b></span>
+        <button class="results-year-step newer" type="button"
+          disabled={newerYear === null} onclick={() => selectAdjacentYear('newer')}>
+          <span>السنة الأحدث</span><b>{newerYear ?? '—'}</b>
+        </button>
+      </nav>
+    {/if}
   </section>
 </main>
 
@@ -893,29 +907,9 @@
 </footer>
 
 {#if showBottomNavigation}
-  <nav class="bottom-navigation" aria-label="التنقل السريع بين السنوات">
-    <button class="bottom-to-top" type="button" aria-label="العودة إلى أعلى الصفحة" onclick={scrollToTop}>
-      <span>↑</span><small>للأعلى</small>
-    </button>
-    {#if !isSearching}
-      <button class="bottom-year-step" type="button" aria-label="السنة السابقة (الأقدم)"
-        disabled={year === 'all' || olderYear === null} onclick={() => selectAdjacentYear('older')}>
-        <span>‹</span> السابق
-      </button>
-      <div class="bottom-year-rail" role="group" aria-label="اختيار سنة الإصدار من أسفل الصفحة">
-        <button class:active={year === 'all'} class="bottom-year-pill" type="button"
-          aria-pressed={year === 'all'} onclick={() => selectYear('all')}>الكل</button>
-        {#each yearOptions as item (item.year)}
-          <button class:active={year === item.year} class="bottom-year-pill" type="button"
-            aria-pressed={year === item.year} onclick={() => selectYear(item.year)}>{item.year}</button>
-        {/each}
-      </div>
-      <button class="bottom-year-step" type="button" aria-label="السنة التالية (الأحدث)"
-        disabled={year === 'all' || newerYear === null} onclick={() => selectAdjacentYear('newer')}>
-        التالي <span>›</span>
-      </button>
-    {/if}
-  </nav>
+  <button class="floating-to-top" type="button" aria-label="العودة إلى أعلى الصفحة" onclick={scrollToTop}>
+    <span>↑</span><small>للأعلى</small>
+  </button>
 {/if}
 
 {#if activeRecord}
