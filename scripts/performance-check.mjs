@@ -72,11 +72,13 @@ assert.match(app, /metaRunning<posterNetworkBudget\(\)\.metadata/);
 const allPopularityMeta = section(app, "function scheduleAllPopularityMeta()", "async function fullCinemetaDetails");
 assert.match(allPopularityMeta, /if\(minRating<=0\)return/);
 
-// Horizontal shelves are progressively mounted; grid rendering remains progressive too.
+// Both horizontal shelves and the vertical archive grid are progressively mounted with scroll-ahead buffers.
 assert.match(app, /const RAIL_BATCH_SIZE=18/);
 assert.match(app, /function mountRailChunk\(track\)/);
 assert.match(app, /railChunkStates\.has\(track\.id\)/);
+assert.match(app, /limit=180/);
 assert.match(app, /const batchSize=limit/);
+assert.match(app, /rootMargin:Math.max\(2800,Math.round\(innerHeight\*3\)\)\+'px 0px'/);
 
 // Cache changes must preserve warmed v3 posters and must not wipe user marks.
 assert.match(serviceWorker, /META_CACHE_NAME='cinema-poster-meta-v3'/);
