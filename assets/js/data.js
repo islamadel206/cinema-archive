@@ -1,3 +1,4 @@
+/* Poster manifest is generated from these records by GitHub Actions; keep catalog values authoritative. */
 /* CINÉMA — بيانات الأرشيف.
    التقييمات والأصوات لقطة ثابتة وليست تحديثًا لحظيًا؛ راجعها من IMDb قبل التعديل.
    كل سجل في سطر واحد: عدّل السطر نفسه، أو أضف سطرًا جديدًا في القائمة المناسبة. */
