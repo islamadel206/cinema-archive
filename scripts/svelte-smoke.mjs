@@ -280,6 +280,8 @@ try {
   // Section switches and adjacent Netflix movie / series shortcuts.
   await page.getByRole('button', { name: 'الأفلام', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.mode-tabs button.active')?.textContent?.trim() === 'الأفلام');
+  assert.equal(await page.getByRole('button', { name: /Netflix.*مسلسلات/ }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: /Netflix.*أفلام/ }).count(), 1);
   await page.getByRole('button', { name: /Netflix.*مسلسلات/ }).click();
   await page.waitForFunction(() => document.querySelector('.mode-tabs button.active')?.textContent?.includes('مسلسلات'));
   await page.getByRole('button', { name: /Netflix.*أفلام/ }).click();
