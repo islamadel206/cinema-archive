@@ -75,7 +75,9 @@ assert.match(yearSwitchPath, /view\.scrollIntoView\(\{behavior:reduce\?'auto':'s
 assert.match(yearSwitchPath, /year=y;render\(true\)/);
 assert.match(yearSwitchPath, /addEventListener\('scrollend',fin\)/);
 assert.match(yearSwitchPath, /setTimeout\(fin,1400\)/);
-assert.doesNotMatch(yearSwitchPath, /window\.scrollTo|targetTop|previousScrollY|document\.activeElement\.blur/);
+const yearOutsideResultsPath=yearSwitchPath.slice(yearSwitchPath.indexOf("const past="));
+assert.match(yearOutsideResultsPath, /view\.scrollIntoView\(\{behavior:reduce\?'auto':'smooth',block:'start'\}\)/);
+assert.doesNotMatch(yearOutsideResultsPath, /window\.scrollTo|targetTop|previousScrollY|document\.activeElement\.blur/);
 const renderViewCachePath=section(app, "function render(skipSectionViewCache=false){", "/* ================= controls ================= */");
 assert.match(renderViewCachePath, /!skipSectionViewCache&&lastRenderedViewKey/);
 assert.match(renderViewCachePath, /skipSectionViewCache\?null:takeSectionView\(viewKey,list\)/);
