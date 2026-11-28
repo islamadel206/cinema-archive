@@ -262,6 +262,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .watch-filters { margin-inline-start: auto; }
 .watch-filters button { border: 1px solid #303640; background: #141821; }
 .watch-filters button.active { border-color: #7e3548; background: #351a24; color: #f5c5cb; }
+.popularity-method { margin-top: 12px; padding: 9px 11px; border-inline-start: 2px solid #92704b; border-radius: 0 7px 7px 0; background: rgba(53,42,32,.28); color: #a8a5ac; font-size: 9px; line-height: 1.8; }
 .popularity-categories { margin-top: 12px; padding-top: 12px; border-top: 1px solid #292e39; display: flex; flex-wrap: wrap; gap: 6px; }
 .popularity-categories button { min-height: 28px; padding: 3px 11px; border: 1px solid #39333e; border-radius: 7px; background: #191821; color: #b8aabd; font-size: 10px; }
 .popularity-categories button.active { border-color: #92704b; background: #352a20; color: #f2d5a6; }
