@@ -492,7 +492,15 @@
       if (extraScroll > 0) view.style.setProperty('--year-scroll-spacer', `${extraScroll}px`);
     }
     // Force the pseudo-element spacer into layout before requesting the scroll.
-    const expandedMaxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    let expandedMaxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    // Re-check the actual scroll range after layout. Very short pages can clamp
+    // scrollHeight to the viewport before the pseudo-element has expanded fully.
+    if (view && expandedMaxScroll < targetTop) {
+      const currentSpacer = Number.parseFloat(getComputedStyle(view, '::after').height) || 0;
+      const additionalSpacer = targetTop - expandedMaxScroll + 24;
+      view.style.setProperty('--year-scroll-spacer', `${currentSpacer + additionalSpacer}px`);
+      expandedMaxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    }
     const top = Math.min(targetTop, expandedMaxScroll);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     finishYearScroll();
