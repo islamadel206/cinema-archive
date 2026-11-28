@@ -28,7 +28,13 @@
   let alternateUsed = false;
 
   const initials = $derived((record.title.match(/[A-Za-z0-9\u0600-\u06ff]/)?.[0] || 'C').toUpperCase());
-  const externalSearch = $derived(`https://egydead.fyi/?s=${encodeURIComponent(record.title)}`);
+  const imdbId = $derived(
+    /^tt\d{5,12}$/.test(record.imdb_id || '') ? record.imdb_id! :
+    /^tt\d{5,12}$/.test(record.poster?.id || '') ? record.poster!.id! : ''
+  );
+  const externalSearch = $derived(imdbId
+    ? `https://www.imdb.com/title/${imdbId}/`
+    : `https://www.imdb.com/find/?q=${encodeURIComponent(record.title + ' ' + record.year)}`);
   const rating = $derived(record.imdb_rating != null && Number(record.imdb_rating) > 0
     ? Number(record.imdb_rating).toFixed(1) : '');
 
@@ -88,7 +94,7 @@
 
 <article class="poster-card" data-record-id={record.uid} bind:this={shell}>
   <a class="poster-link" href={externalSearch} target="_blank" rel="noopener noreferrer"
-     referrerpolicy="no-referrer" aria-label="فتح بحث عن {record.title} في موقع خارجي">
+     referrerpolicy="no-referrer" aria-label="فتح {record.title} على IMDb">
     <div class="poster-frame">
       {#if imageSource}
         <img
