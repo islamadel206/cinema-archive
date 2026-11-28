@@ -90,7 +90,7 @@ try {
 
   // The archive must remain fully testable even when all third-party services are unavailable.
   await page.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => route.abort());
-  await page.goto(origin, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.goto(origin + '?debug=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.locator('.results-heading h1').waitFor({ state: 'visible', timeout: 20000 });
   await page.waitForTimeout(600);
   const startupDiagnostics = await page.evaluate(() => ({
