@@ -638,11 +638,11 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .bottom-navigation {
   position: fixed;
   z-index: 60;
-  inset-inline-start: 50%;
+  left: 50%;
   bottom: max(12px, env(safe-area-inset-bottom));
   width: min(1080px, calc(100vw - 32px));
   min-width: 0;
-  transform: translateX(50%);
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -656,8 +656,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   animation: bottom-nav-in .22s ease-out both;
 }
 @keyframes bottom-nav-in {
-  from { opacity: 0; transform: translate(50%, 10px); }
-  to { opacity: 1; transform: translate(50%, 0); }
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
 }
 .bottom-to-top {
   min-width: 58px;
