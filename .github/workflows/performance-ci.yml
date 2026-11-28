@@ -17,6 +17,8 @@ on:
       - "service-worker.js"
       - "index.html"
       - "scripts/performance-check.mjs"
+      - "scripts/summarize-lighthouse.mjs"
+      - ".github/workflows/lighthouse-audit.yml"
       - ".github/workflows/performance-ci.yml"
   workflow_dispatch:
 
