@@ -3,7 +3,7 @@ name: Svelte archive quality gates
 on:
   pull_request:
     paths:
-      - "index.html"
+      - "vite-entry.html"
       - "src/**"
       - "public/**"
       - "assets/js/data.js"
@@ -21,7 +21,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "index.html"
+      - "vite-entry.html"
       - "src/**"
       - "public/**"
       - "assets/js/data.js"
