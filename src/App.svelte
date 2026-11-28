@@ -22,7 +22,7 @@ function resetLegacyDerivedCaches(): void {
   const version = 'svelte-2';
   try {
     if (localStorage.getItem(key) === version) return;
-    const derivedCache = /^(?:cat-s\\d+-|cinema-synopsis-details-|cinema-verified-imdb-meta|cinema-imdb-title-id|cinema-agregarr|cinema-plot)/;
+    const derivedCache = /^(?:cat-s\d+-|cinema-synopsis-details-|cinema-verified-imdb-meta|cinema-imdb-title-id|cinema-agregarr|cinema-plot)/;
     for (const storageKey of Object.keys(localStorage)) {
       if (derivedCache.test(storageKey)) localStorage.removeItem(storageKey);
     }
