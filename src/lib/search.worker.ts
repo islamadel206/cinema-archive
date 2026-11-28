@@ -109,6 +109,7 @@ function filter(request: FilterRequest): FilterResponse {
       !popularityAllowed.has(record.uid)) return false;
     if (request.popularityCategory !== 'all' && request.mode.startsWith('popularity')
       && record.popCategory !== request.popularityCategory) return false;
+    if (request.netflixOnly && ['series', 'movie'].includes(request.mode) && !record.netflixAvailable) return false;
     if (request.minRating > 0 && Number(record.imdb_rating || 0) < request.minRating) return false;
     if (request.genres.length && !request.genres.every(genre =>
       record.genreTags.includes(genre) ||
