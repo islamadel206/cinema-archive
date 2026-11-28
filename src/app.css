@@ -1884,7 +1884,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   line-height: 1.95;
 }
 .floating-to-top {
-  right: max(8px, env(safe-area-inset-right)) !important;
+  right: 5px !important;
   bottom: max(14px, env(safe-area-inset-bottom)) !important;
   width: 37px !important;
   height: 37px !important;
@@ -1938,7 +1938,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     line-height: 1.9;
   }
   .floating-to-top {
-    right: max(5px, env(safe-area-inset-right)) !important;
+    right: 4px !important;
     bottom: max(10px, env(safe-area-inset-bottom)) !important;
     width: 34px !important;
     height: 34px !important;
