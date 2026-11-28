@@ -205,6 +205,10 @@ try {
   await years.first().click();
   let selectedYear = Number((await page.locator('.year-pill.active').innerText()).trim().split(/\s/)[0]);
   await waitForHeading(selectedYear);
+  const reservedSpace = Number.parseFloat(await page.locator('#archive-view').evaluate(
+    element => getComputedStyle(element, '::after').height
+  ));
+  assert.ok(reservedSpace > 0, 'Short-year navigation should reserve only the scroll range needed to align the results heading.');
   assert.match(await page.locator('.results-heading h1').innerText(), new RegExp(String(selectedYear)));
 
   await page.evaluate(() => window.scrollTo({
