@@ -213,8 +213,8 @@ try {
   assert.ok(desktopFirstScreen.visibleCards >= 7,
     `Several posters should be visible at once on desktop: ${JSON.stringify(desktopFirstScreen)}`);
   assert.equal(desktopFirstScreen.goldToken, '#c8a66d');
-  assert.match(desktopFirstScreen.logoStroke, /rgb\\(200, 166, 109\\)/);
-  assert.match(desktopFirstScreen.logoHoles, /rgb\\(200, 166, 109\\)/);
+  assert.equal(desktopFirstScreen.logoStroke, 'rgb(200, 166, 109)');
+  assert.equal(desktopFirstScreen.logoHoles, 'rgb(200, 166, 109)');
   console.log('Desktop first-screen poster visibility and gold identity passed: ' + JSON.stringify(desktopFirstScreen));
 
   await page.setViewportSize({ width:390, height:844 });
