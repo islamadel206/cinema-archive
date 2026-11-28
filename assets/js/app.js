@@ -1876,6 +1876,19 @@ function resultCacheKey(globalSearch){
     derivedResultRevision
   ]);
 }
+// A tiny detached-DOM cache makes repeated Series / Movies switches reuse the
+// already-built cards instead of parsing and creating hundreds of nodes again.
+const gridViewCache=new Map();
+const GRID_VIEW_CACHE_LIMIT=2;
+const GRID_VIEW_CACHE_CARD_LIMIT=120;
+const INITIAL_GRID_BATCH_SIZE=48;
+let lastRenderedViewKey=null;
+function gridViewCacheKey(globalSearch){
+  return JSON.stringify([
+    media,popularityMedia,popularityCategory,globalSearch?query.trim():'',favMode,year,
+    sortMode,sortDir,viewMode,[...genres].sort(),minRating,nfOnly,hideWatched,onlyWatched
+  ]);
+}
 
 let posterReusePool=null;
 function capturePosterReuse(){
@@ -1924,6 +1937,60 @@ function insertCardsMarkup(target,html,position='beforeend'){
   restorePosterReuse(template.content);
   if(position==='beforebegin')target.parentNode?.insertBefore(template.content,target);
   else target.append(template.content);
+}
+function stashGridView(key,list){
+  if(!key||viewMode!=='grid'||year!=='all')return false;
+  const grid=view.querySelector('#grid.grid');
+  if(!grid)return false;
+  const fragment=document.createDocumentFragment();
+  while(view.firstChild)fragment.appendChild(view.firstChild);
+  const cachedGrid=fragment.querySelector('#grid');
+  while(cachedGrid?.children.length>GRID_VIEW_CACHE_CARD_LIMIT)cachedGrid.lastElementChild.remove();
+  const shown=cachedGrid?.children.length||0;
+  gridViewCache.delete(key);
+  gridViewCache.set(key,{fragment,listKeys:list.map(KEY),shown});
+  while(gridViewCache.size>GRID_VIEW_CACHE_LIMIT)gridViewCache.delete(gridViewCache.keys().next().value);
+  return true;
+}
+function takeGridView(key,list){
+  const entry=gridViewCache.get(key);
+  if(!entry)return null;
+  const sameList=entry.listKeys.length===list.length&&entry.listKeys.every((value,index)=>value===KEY(list[index]));
+  gridViewCache.delete(key);
+  return sameList?entry:null;
+}
+function syncCachedGridCards(){
+  for(const cardEl of view.querySelectorAll('.card[data-k]')){
+    const key=cardEl.dataset.k,record=BYKEY.get(key);
+    if(!record)continue;
+    const rating=Number(record.imdb_rating),known=Number.isFinite(rating)&&rating>0&&rating<=10;
+    const ratingClass=known?(rating>=8?'g':rating>=6.5?'m':'l'):'na';
+    const badge=cardEl.querySelector('.poster .rt');
+    if(badge){badge.className='rt '+ratingClass;badge.textContent=known?'★ '+rating.toFixed(1):'—';}
+    const voteCount=votes(record.imdb_votes),voteText=voteCount>0?fmtVotes(voteCount):'—';
+    const votesNode=cardEl.querySelector('.meta-votes');
+    if(votesNode){votesNode.textContent=voteText+' صوت';votesNode.classList.toggle('na-votes',voteText==='—');}
+    const favorite=favorites.has(key),watchedMark=watched.has(key);
+    const favoriteButton=cardEl.querySelector('[data-fav]');
+    if(favoriteButton){
+      favoriteButton.classList.toggle('saved',favorite);
+      favoriteButton.textContent=favorite?'♥':'♡';
+      favoriteButton.setAttribute('aria-pressed',String(favorite));
+      favoriteButton.setAttribute('aria-label',`${favorite?'إزالة من':'إضافة إلى'} المفضلة: ${record.title}`);
+    }
+    const watchedButton=cardEl.querySelector('[data-watch]');
+    if(watchedButton){
+      watchedButton.classList.toggle('saved',watchedMark);
+      watchedButton.textContent=watchedMark?'✓':'○';
+      watchedButton.setAttribute('aria-pressed',String(watchedMark));
+      watchedButton.setAttribute('aria-label',`${watchedMark?'إزالة من':'تمييز كـ'} المشاهَد: ${record.title}`);
+    }
+    cardEl.classList.toggle('is-watched',watchedMark);
+    const img=cardEl.querySelector('.poster img');
+    if(img?.complete&&img.naturalWidth>40&&img.naturalHeight>60){
+      img.classList.add('on');cardEl.classList.add('has-poster');
+    }
+  }
 }
 
 function setCardImdbId(cardOrLink,id){
@@ -2598,14 +2665,11 @@ function popularityToolbarMarkup(){
     </div>
   </div>`;
 }
-function gridContent(list){
-  view.insertAdjacentHTML('beforeend','<div class="grid" id="grid"></div><div class="sentinel" id="sent"></div>');
-  const grid=$('#grid');
-  // Paint the first screen immediately, then keep filling upcoming cards during idle time.
-  // The large observer margin remains a safety net for very fast scrolling.
-  const state={grid,list,shown:mount(grid,list,0,limit),scheduled:false};
+function activateGridContent(grid,list,shown){
+  const state={grid,list,shown,scheduled:false};
   gridWarmState=state;
-  if(state.shown<list.length&&'IntersectionObserver' in window){
+  const sentinel=grid.parentElement?.querySelector('#sent');
+  if(state.shown<list.length&&'IntersectionObserver' in window&&sentinel){
     chunkIO=new IntersectionObserver(es=>{
       if(es.some(e=>e.isIntersecting)&&state.shown<state.list.length){
         state.shown=mount(grid,state.list,state.shown,limit);
@@ -2613,9 +2677,35 @@ function gridContent(list){
       }
       if(state.shown>=state.list.length)chunkIO.disconnect();
     },{rootMargin:Math.max(9000,Math.round(innerHeight*10))+'px 0px'});
-    chunkIO.observe($('#sent'));
+    chunkIO.observe(sentinel);
   }
   if(state.shown<list.length)scheduleGridWarmFill(state);
+  return state;
+}
+function observeExistingPosterCards(cards){
+  for(const cardEl of cards){
+    const img=cardEl.querySelector('.poster img');
+    if(img?.complete&&img.naturalWidth>40&&img.naturalHeight>60)preparePosterImage(cardEl);
+    if(io||posterNearIO||posterViewportIO||posterMetaIO||synopsisWarmIO){
+      io?.observe(cardEl);posterNearIO?.observe(cardEl);posterViewportIO?.observe(cardEl);
+      posterMetaIO?.observe(cardEl);synopsisWarmIO?.observe(cardEl);
+    }else{
+      const record=BYKEY.get(cardEl.dataset.k);
+      if(record){
+        scheduleIMDbMetadata(record,true);
+        if(!cardEl.dataset.d)enqueuePosterDiscovery(record,cardEl,0);
+        else if(posterDiscoveryDone.has(cardEl.dataset.k))schedulePosterImage(cardEl);
+      }
+    }
+  }
+}
+function gridContent(list){
+  view.insertAdjacentHTML('beforeend','<div class="grid" id="grid"></div><div class="sentinel" id="sent"></div>');
+  const grid=$('#grid');
+  // Mount only the first screen synchronously. The shared poster/synopsis warmers
+  // still process the full list; the remaining card DOM is appended during idle time.
+  const shown=mount(grid,list,0,INITIAL_GRID_BATCH_SIZE);
+  activateGridContent(grid,list,shown);
 }
 
 view.addEventListener('load',e=>{
@@ -2860,13 +2950,16 @@ function selectYear(y){
 }
 function render(){
   const globalSearch=query.trim().length>0;
-  capturePosterReuse();
+  const selectedGenres=[...genres];
+  const resultKey=resultCacheKey(globalSearch);
+  const viewKey=gridViewCacheKey(globalSearch);
+  const cachedCurrentView=lastRenderedViewKey&&lastRenderedViewKey!==viewKey
+    ?stashGridView(lastRenderedViewKey,activeList):false;
+  if(!cachedCurrentView)capturePosterReuse();
   resetPosters();if(chunkIO){chunkIO.disconnect();chunkIO=null}
   $('#main').classList.remove('popularity-layout');
   $('.year-nav').hidden=globalSearch;$('.filter-sidebar').hidden=false;$('#zip').hidden=false;$('.archive-data-note').hidden=false;$('#pager').hidden=false;
   const searching=globalSearch||genres.size>0||minRating>0;
-  const selectedGenres=[...genres];
-  const resultKey=resultCacheKey(globalSearch);
   let resultData=derivedResultCache.get(resultKey);
   if(resultData){
     derivedResultCache.delete(resultKey);
@@ -2984,20 +3077,29 @@ function render(){
     const emptyTitle=showingFavorites?'لا توجد أعمال محفوظة تطابق الاختيارات':onlyWatched?'لم تعلّم أي عمل كمشاهَد في هذا القسم بعد':hideWatched?'شاهدت كل الأعمال المطابقة':'لا توجد نتائج مطابقة';
     view.innerHTML=head+`<div class="empty"><b>${emptyTitle}</b>${showingFavorites?'اضغط ♡ على أي كارت لإضافته، أو غيّر السنة وامسح الفلاتر.':onlyWatched?'اضغط ○ على أي كارت لتعليمه، أو أوقف «المشاهَد فقط».':hideWatched?'أوقف «إخفاء ما شاهدته» لرؤيتها مجددًا.':'جرّب اختيار سنة أخرى أو امسح أحد فلاتر النوع أو البحث.'}</div>`;
     posterReusePool=null;
+    lastRenderedViewKey=viewKey;
     updateFavoriteUi();return;
   }
 
-  view.innerHTML=head;
-  if(viewMode==='grid'){
-    gridContent(list);
-  }else if(year==='all'&&!favMode){
-    // In all-years mode, the filtered results are regrouped into their
-    // original premiere-year shelves. Each title still appears only once.
-    insertCardsMarkup(view,yearShelves(list,years));
-  }else if(favMode){
-    insertCardsMarkup(view,rowMarkup('أعمالك المحفوظة',list,`${list.length} عمل · ${filterSummary} · ${sortLabel()}`));
+  const cachedGridView=viewMode==='grid'?takeGridView(viewKey,list):null;
+  if(cachedGridView){
+    view.replaceChildren(cachedGridView.fragment);
+    syncCachedGridCards();
+    observeExistingPosterCards(view.querySelectorAll('.card[data-k]'));
+    activateGridContent($('#grid'),list,cachedGridView.shown);
   }else{
-    insertCardsMarkup(view,rowMarkup(`${mediaLabel} ${year}`,list,`${list.length} عمل · ${filterSummary} · ${sortLabel()}`));
+    view.innerHTML=head;
+    if(viewMode==='grid'){
+      gridContent(list);
+    }else if(year==='all'&&!favMode){
+      // In all-years mode, the filtered results are regrouped into their
+      // original premiere-year shelves. Each title still appears only once.
+      insertCardsMarkup(view,yearShelves(list,years));
+    }else if(favMode){
+      insertCardsMarkup(view,rowMarkup('أعمالك المحفوظة',list,`${list.length} عمل · ${filterSummary} · ${sortLabel()}`));
+    }else{
+      insertCardsMarkup(view,rowMarkup(`${mediaLabel} ${year}`,list,`${list.length} عمل · ${filterSummary} · ${sortLabel()}`));
+    }
   }
 
   if(!resultData.warmupsQueued){
@@ -3007,6 +3109,7 @@ function render(){
   }
   observePosterCards(view.querySelectorAll('.card:not([data-o])'));
   posterReusePool=null;
+  lastRenderedViewKey=viewKey;
   syncRailControls(view);
   updateFavoriteUi();
 }
