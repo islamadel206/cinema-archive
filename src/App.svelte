@@ -95,8 +95,13 @@
   onMount(() => {
     favorites = restoreArray(FAVORITES_KEY);
     watched = restoreArray(WATCHED_KEY);
-    hideWatched = localStorage.getItem(HIDE_WATCHED_KEY) === '1';
-    onlyWatched = localStorage.getItem(ONLY_WATCHED_KEY) === '1';
+    try {
+      hideWatched = localStorage.getItem(HIDE_WATCHED_KEY) === '1';
+      onlyWatched = localStorage.getItem(ONLY_WATCHED_KEY) === '1';
+    } catch {
+      hideWatched = false;
+      onlyWatched = false;
+    }
     if (hideWatched && onlyWatched) onlyWatched = false;
     restoreRoute();
 
@@ -423,7 +428,7 @@
     {/if}
   </div>
 
-  <div class="year-row">
+  <div class="year-row" hidden={isSearching}>
     <div class="year-label"><span>◷</span><b>سنة الإصدار</b></div>
     <div class="year-rail" role="group" aria-label="تصفية حسب سنة الإصدار">
       <button class:active={year === 'all'} class="year-pill all-years" type="button" aria-pressed={year === 'all'}
