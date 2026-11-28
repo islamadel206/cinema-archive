@@ -126,8 +126,8 @@ const counts = {
   movies: records.filter(r => !r.collectionKey && !r.netflix && r.kind === 'movie').length,
   netflixSeries: records.filter(r => r.netflix && r.kind === 'series').length,
   netflixMovies: records.filter(r => r.netflix && r.kind === 'movie').length,
-  popularitySeries: records.filter(r => r.collectionKey === 'popularity' && r.kind === 'series').length,
-  popularityMovies: records.filter(r => r.collectionKey === 'popularity' && r.kind === 'movie').length,
+  popularitySeries: records.filter(r => r.catalogSection === 'popularity-series').length,
+  popularityMovies: records.filter(r => r.catalogSection === 'popularity-movie').length,
   withPoster: records.filter(r => r.poster?.u).length
 };
 
