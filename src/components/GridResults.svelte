@@ -16,7 +16,7 @@
   let shown = $state(48);
   let sentinel: HTMLDivElement;
   let observer: IntersectionObserver | null = null;
-  let loadingMore = false;
+  let loadingMore = $state(false);
   let visibleRecords = $derived(records.slice(0, shown));
 
   $effect(() => {
