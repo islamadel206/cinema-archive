@@ -84,7 +84,7 @@ async function trimPosterCache(cache,metaCache){
 }
 
 async function cachedPoster(cache,metaCache,url){
-  const response=await cache.match(url);
+  const response=await cache.match(url,{ignoreVary:true});
   if(!response)return null;
   const now=Date.now(),lastTouch=metaTouchTimes.get(url)||0;
   let maintenance=Promise.resolve();
@@ -103,7 +103,7 @@ async function cacheLoadedPoster(url){
   if(!trustedPosterUrl(url))return false;
   const cache=await caches.open(CACHE_NAME);
   const metaCache=await caches.open(META_CACHE_NAME);
-  const existing=await cache.match(url);
+  const existing=await cache.match(url,{ignoreVary:true});
   if(existing){
     await savePosterMeta(metaCache,url);
     return true;
