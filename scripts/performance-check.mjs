@@ -50,14 +50,14 @@ assert.ok(!swCacheHitPrelude.includes("const metaCache=await caches.open(META_CA
 assert.match(styles, /\.card\.has-poster \.ph\s*\{/);
 assert.doesNotMatch(styles, /poster-skeleton-shimmer/);
 const posterPlaceholderPath=section(styles, ".card:not([data-miss]):not(.has-poster) .ph::after,", ".card:hover .poster img");
-assert.doesNotMatch(posterPlaceholderPath, /animation\\s*:/);
-assert.match(app, /function capturePosterReuse\\(\\)/);
-assert.match(app, /function restorePosterReuse\\(root\\)/);
-assert.match(app, /function insertCardsMarkup\\(target,html,position='beforeend'\\)/);
-assert.match(app, /restorePosterReuse\\(template\\.content\\)/);
+assert.doesNotMatch(posterPlaceholderPath, /animation\s*:/);
+assert.ok(app.includes("function capturePosterReuse()"));
+assert.ok(app.includes("function restorePosterReuse(root)"));
+assert.ok(app.includes("function insertCardsMarkup(target,html,position='beforeend')"));
+assert.ok(app.includes("restorePosterReuse(template.content)"));
 const renderFlickerPath=section(app, "function render(){", "/* ================= controls ================= */");
 assert.ok(renderFlickerPath.indexOf("capturePosterReuse()") < renderFlickerPath.indexOf("resetPosters()"));
-assert.match(renderFlickerPath, /posterReusePool=null/);
+assert.ok(renderFlickerPath.includes("posterReusePool=null"));
 assert.match(app, /posterBackgroundResumeTimer/);
 assert.match(app, /posterConnection\?\.addEventListener\?\.\('change'/);
 
