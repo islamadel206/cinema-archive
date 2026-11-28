@@ -73,7 +73,7 @@ function compareRecords(a: CatalogRecord, b: CatalogRecord, request: FilterReque
     if (dateA !== null && dateB === null) return -1;
     return tie();
   }
-  if (request.mode.startsWith('popularity') &&
+  if (request.sort === 'votes' && request.mode.startsWith('popularity') &&
       a.catalogSection?.startsWith('popularity-') && b.catalogSection?.startsWith('popularity-')) {
     const diff = (Number(a.popCommunityScore) || 0) - (Number(b.popCommunityScore) || 0);
     return diff ? direction * diff : tie();
