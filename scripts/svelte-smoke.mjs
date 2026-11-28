@@ -238,6 +238,7 @@ try {
       maxScroll: document.documentElement.scrollHeight - window.innerHeight
     };
   });
+  console.log('Short-year final alignment: ' + JSON.stringify(shortYearAlignment));
   assert.ok(
     Math.abs(shortYearAlignment.headingTop - shortYearAlignment.dockHeight - 12) < 40 &&
     shortYearAlignment.scrollY <= shortYearAlignment.maxScroll + 1,
@@ -271,8 +272,9 @@ try {
     bottomText: document.querySelector('.bottom-navigation')?.innerText
   }));
   console.log('Bottom navigation diagnostics: ' + JSON.stringify(bottomNavigationDiagnostics));
-  assert.ok(await bottomNav.locator('.bottom-year-pill').count() >= 8,
-    'The bottom navigator must expose the available years.');
+  assert.ok(bottomNavigationDiagnostics.topYearCount > 0 &&
+    bottomNavigationDiagnostics.bottomYearCount === bottomNavigationDiagnostics.topYearCount + 1,
+    'The bottom navigator must expose the same years as the sticky year rail, plus All.');
   assert.ok(await bottomNav.locator('[aria-label="السنة السابقة (الأقدم)"]').count());
   assert.ok(await bottomNav.locator('[aria-label="السنة التالية (الأحدث)"]').count());
   await bottomNav.locator('.bottom-year-pill').filter({ hasText: '2025' }).click();
