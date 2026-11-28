@@ -1,0 +1,141 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import type { CatalogRecord } from '../lib/types';
+  import { deliveryUrl, posterSet, resolvePoster, safeImageUrl } from '../lib/posters';
+
+  interface Props {
+    record: CatalogRecord;
+    favorite: boolean;
+    watched: boolean;
+    index?: number;
+    onFavorite: () => void;
+    onWatched: () => void;
+    onStory: () => void;
+  }
+
+  let { record, favorite, watched, index = 0, onFavorite, onWatched, onStory }: Props = $props();
+  let shell: HTMLDivElement;
+  let imageSource = $state(posterSet(record)?.src || '');
+  let rawSource = $state(safeImageUrl(record.poster?.u) ? record.poster!.u! : '');
+  let imageLoaded = $state(false);
+  let imageFailed = $state(false);
+  let directFallbackUsed = false;
+  let alternateUsed = false;
+
+  const initials = $derived((record.title.match(/[A-Za-z0-9\u0600-\u06ff]/)?.[0] || 'C').toUpperCase());
+  const externalSearch = $derived(`https://egydead.fyi/?s=${encodeURIComponent(record.title)}`);
+  const rating = $derived(record.imdb_rating != null && Number(record.imdb_rating) > 0
+    ? Number(record.imdb_rating).toFixed(1) : '');
+
+  onMount(() => {
+    if (imageSource || !('IntersectionObserver' in window)) {
+      if (!imageSource) void resolveWhenVisible();
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        observer.disconnect();
+        void resolveWhenVisible();
+      }
+    }, { rootMargin: '900px 0px' });
+    observer.observe(shell);
+    return () => observer.disconnect();
+  });
+
+  async function resolveWhenVisible() {
+    const found = await resolvePoster(record);
+    if (found && safeImageUrl(found)) {
+      rawSource = found;
+      imageSource = deliveryUrl(found, 'card');
+      imageFailed = false;
+    }
+  }
+
+  async function onImageError() {
+    imageLoaded = false;
+    if (!directFallbackUsed && rawSource && imageSource !== rawSource) {
+      directFallbackUsed = true;
+      imageSource = rawSource;
+      return;
+    }
+    const fallback = record.poster?.f;
+    if (!alternateUsed && safeImageUrl(fallback) && fallback !== rawSource) {
+      alternateUsed = true;
+      rawSource = fallback;
+      imageSource = deliveryUrl(fallback, 'card') || fallback;
+      return;
+    }
+    if (!alternateUsed) {
+      alternateUsed = true;
+      const found = await resolvePoster(record);
+      if (found && found !== rawSource) {
+        rawSource = found;
+        imageSource = deliveryUrl(found, 'card') || found;
+        return;
+      }
+    }
+    imageFailed = true;
+    imageSource = '';
+  }
+</script>
+
+<article class="poster-card" data-record-id={record.uid} bind:this={shell}>
+  <a class="poster-link" href={externalSearch} target="_blank" rel="noopener noreferrer"
+     referrerpolicy="no-referrer" aria-label="فتح بحث عن {record.title} في موقع خارجي">
+    <div class="poster-frame">
+      {#if imageSource}
+        <img
+          src={imageSource}
+          srcset={rawSource ? `${deliveryUrl(rawSource, 'card')} 342w, ${deliveryUrl(rawSource, 'retina')} 684w` : undefined}
+          sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
+          alt="بوستر {record.title}"
+          width="342"
+          height="513"
+          loading={index < 4 ? 'eager' : 'lazy'}
+          fetchpriority={index < 4 ? 'high' : 'auto'}
+          decoding="async"
+          onload={() => { imageLoaded = true; imageFailed = false; }}
+          onerror={onImageError}
+        />
+      {:else}
+        <div class="poster-placeholder" aria-hidden="true">
+          <b>{initials}</b>
+          <span>{record.title}</span>
+          {#if imageFailed}<small>الصورة غير متاحة</small>{/if}
+        </div>
+      {/if}
+      {#if rating}
+        <span class="poster-rating">★ {rating}</span>
+      {/if}
+      {#if record.rank && record.rank < 10000}
+        <span class="poster-rank">#{record.rank}</span>
+      {/if}
+      {#if watched}
+        <span class="poster-watched" title="تمت المشاهدة" aria-label="تمت المشاهدة">✓</span>
+      {/if}
+    </div>
+  </a>
+
+  <div class="poster-caption">
+    <h3 dir="auto" translate="no" title={record.title}>{record.title}</h3>
+    <div class="poster-meta">
+      <span>{record.kind === 'movie' ? 'فيلم' : 'مسلسل'} · {record.year}</span>
+      <span class="poster-votes">{record.imdb_votes && record.imdb_votes !== '—' ? record.imdb_votes : '—'} صوت</span>
+    </div>
+    {#if record.genres}
+      <p class="poster-genres" title={record.genres}>{record.genres.replaceAll('،', ' · ')}</p>
+    {:else}
+      <p class="poster-genres poster-genres-empty">—</p>
+    {/if}
+  </div>
+
+  <div class="poster-actions">
+    <button class="story-action" type="button" onclick={onStory}>القصة</button>
+    <button class:active={favorite} class="icon-action favorite-action" type="button"
+      aria-label={favorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
+      aria-pressed={favorite} onclick={onFavorite}>{favorite ? '♥' : '♡'}</button>
+    <button class:active={watched} class="icon-action watched-action" type="button"
+      aria-label={watched ? 'إلغاء المشاهدة' : 'تمييز كمشاهَد'}
+      aria-pressed={watched} onclick={onWatched}>{watched ? '✓' : '○'}</button>
+  </div>
+</article>
