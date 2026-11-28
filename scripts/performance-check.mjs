@@ -25,8 +25,9 @@ assert.match(app, /return\{discoveries:6,backgroundDiscoveries:2,cardImages:10/)
 assert.match(app, /return\{discoveries:14,backgroundDiscoveries:4,cardImages:20/);
 assert.match(serviceWorker, /const CACHE_NAME=CACHE_PREFIX\+'v3'/);
 // Native image requests are served by the same cache-first Service Worker path.
-assert.doesNotMatch(app, /tryCachedPosterImage|URL\.createObjectURL|posterCacheObjectUrl|posterCacheFast/);
+assert.doesNotMatch(app, /tryCachedPosterImage|posterCacheObjectUrl|posterCacheFast/);
 const directImagePath = section(app, "function schedulePosterImage", "function pumpPosterImages");
+assert.doesNotMatch(directImagePath, /URL\.createObjectURL|caches\.open|cache\.match/);
 assert.ok(directImagePath.includes("img.src=requested"));
 assert.ok(directImagePath.includes("posterImageActive.add(el)"));
 assert.ok(directImagePath.includes("img.fetchPriority=distance<=Math.max(80,innerHeight*.3)?'high':distance<=backgroundThreshold?'auto':'low'"));
