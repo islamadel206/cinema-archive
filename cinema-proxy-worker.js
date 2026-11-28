@@ -96,10 +96,11 @@ function imageOptions(size) {
     : { width: 342, height: 513, quality: 78 };
 }
 
-async function imageResponse(sourceUrl, size, headers) {
+async function imageResponse(sourceUrl, size, headers, accept) {
   const options = imageOptions(size);
   try {
     const transformed = await fetch(sourceUrl.toString(), {
+      headers: { "Accept": accept || "image/avif,image/webp,image/*,*/*;q=0.8" },
       cf: {
         image: {
           width: options.width,
@@ -165,7 +166,7 @@ export default {
       }
       if (!allowedImageTarget(target)) return new Response("forbidden image source", { status: 403, headers });
       try {
-        return await imageResponse(target, size, headers);
+        return await imageResponse(target, size, headers, request.headers.get("Accept"));
       } catch {
         return new Response("image source unavailable", {
           status: 502,
