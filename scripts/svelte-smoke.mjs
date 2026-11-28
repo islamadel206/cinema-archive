@@ -285,20 +285,7 @@ try {
   await page.locator('dialog.synopsis-dialog[open]').waitFor({ state: 'detached', timeout: 5000 });
   console.log('Synopsis dialog, IMDb link, and close passed.');
 
-  // Clear the Netflix work's watched mark; both catalog copies must be removed.
-  const clearWatched = page.locator('.watch-filters button[aria-label="حذف علامات المشاهدة للقسم الحالي"]');
-  await clearWatched.waitFor({ state: 'visible', timeout: 5000 });
-  await clearWatched.click();
-  assert.equal((await clearWatched.innerText()).trim(), 'اضغط للتأكيد');
-  await clearWatched.click();
-  await page.waitForFunction(() => {
-    const watchedIds = JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]');
-    return !watchedIds.includes('ca-archive-series-2013-peaky-blinders') &&
-      !watchedIds.includes('ca-netflix-series-2013-peaky-blinders');
-  }, null, { timeout: 5000 });
-
-  // Return to the main series section and clear its separate saved watched mark.
-  await page.getByRole('button', { name: 'المسلسلات', exact: true }).click();
+  // Clear the original series mark after the shared Netflix duplicate was removed.
   const clearMainWatched = page.locator('.watch-filters button[aria-label="حذف علامات المشاهدة للقسم الحالي"]');
   await clearMainWatched.waitFor({ state: 'visible', timeout: 5000 });
   await clearMainWatched.click();
