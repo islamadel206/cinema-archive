@@ -171,6 +171,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .sub-tabs button { min-height: 29px; padding: 0 12px; border-radius: 7px; background: transparent; color: var(--muted); font-size: 11px; }
 .sub-tabs button.active { background: #242a35; color: white; }
 
+.year-row[hidden] { display: none !important; }
 .year-row { min-height: 59px; gap: 15px; border-top: 1px solid #20252e; }
 .year-label { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; color: #c4a270; font-size: 11px; white-space: nowrap; }
 .year-label span { color: #e0b976; font-size: 17px; }
