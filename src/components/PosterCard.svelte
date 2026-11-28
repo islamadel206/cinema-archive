@@ -53,7 +53,6 @@
   }
 
   async function onImageError() {
-    imageLoaded = false;
     if (!directFallbackUsed && rawSource && imageSource !== rawSource) {
       directFallbackUsed = true;
       imageSource = rawSource;
