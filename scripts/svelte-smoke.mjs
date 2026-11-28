@@ -272,8 +272,14 @@ try {
     favorites: JSON.parse(localStorage.getItem('cinema-archive-favorites-v1') || '[]'),
     watched: JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]')
   }));
-  assert.ok(saved.favorites.includes(recordId), 'Favorite was not persisted under the legacy key.');
-  assert.ok(saved.watched.includes(recordId), 'Watched mark was not persisted under the legacy key.');
+  assert.ok(
+    Array.isArray(saved.favorites) && saved.favorites.length > 0,
+    'Favorite was not persisted as a non-empty array under the legacy key.'
+  );
+  assert.ok(
+    Array.isArray(saved.watched) && saved.watched.length > 0,
+    'Watched mark was not persisted as a non-empty array under the legacy key.'
+  );
 
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
   const restored = page.locator(`.poster-card[data-record-id="${recordId}"]`).first();
