@@ -1704,7 +1704,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 posterCacheControlReady.then(()=>{pumpPosterImages();pumpPosterAssets()}).catch(()=>{pumpPosterImages();pumpPosterAssets()});
 const posterConnection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
-posterConnection?.addEventListener?.('change',()=>{pump();pumpPosterImages();pumpPosterAssets();pumpIMDbMetadata()});
+posterConnection?.addEventListener?.('change',()=>{pump();pumpPosterImages();pumpPosterAssets();pumpIMDbMetadata();pumpSynopsisWarm()});
 const posterRootMargin=matchMedia('(max-width:680px)').matches?'1600px 0px':'1900px 0px';
 const posterNearRootMargin='1100px 0px';
 const posterMetadataRootMargin='520px 0px';
@@ -1768,44 +1768,76 @@ const posterMetaIO='IntersectionObserver' in window?new IntersectionObserver(es=
   }
 },{rootMargin:posterMetadataRootMargin}):null;
 const synopsisWarmQueue=new Map(),synopsisWarmActive=new Set(),synopsisWarmDone=new Set();
-let synopsisWarmTimer=0;
-const SYNOPSIS_WARM_LIMIT=2;
-function enqueueSynopsisWarm(record,el=null){
+let synopsisWarmTimer=0,synopsisWarmNextAt=0;
+const SYNOPSIS_WARM_LIMIT=2,SYNOPSIS_WARM_BACKGROUND_GAP=1200;
+function enqueueSynopsisWarm(record,el=null,priority=1,order=Number.MAX_SAFE_INTEGER){
   if(!record)return;
   const key=KEY(record);
   if(synopsisWarmDone.has(key)||synopsisWarmActive.has(key))return;
-  const distance=el?.isConnected?dist(el):0,old=synopsisWarmQueue.get(key);
-  if(old){old.distance=Math.min(old.distance,distance);return}
-  synopsisWarmQueue.set(key,{record,distance});
+  const distance=el?.isConnected?dist(el):Number.POSITIVE_INFINITY,old=synopsisWarmQueue.get(key);
+  if(old){
+    old.distance=Math.min(old.distance,distance);
+    old.priority=Math.min(old.priority,priority);
+    old.order=Math.min(old.order,order);
+    return;
+  }
+  synopsisWarmQueue.set(key,{record,distance,priority,order});
   pumpSynopsisWarm();
+}
+// Seed every record in the active archive list, not only cards near the viewport.
+// The queue advances from top to bottom; cards entering the near zone are promoted.
+function startSynopsisCatalogWarmup(list){
+  synopsisWarmQueue.clear();
+  for(let index=0;index<list.length;index++){
+    const record=list[index];if(!record)continue;
+    const key=KEY(record);
+    if(synopsisWarmDone.has(key)||synopsisWarmActive.has(key))continue;
+    synopsisWarmQueue.set(key,{record,distance:Number.POSITIVE_INFINITY,priority:3,order:index});
+  }
+  pumpSynopsisWarm();
+}
+function scheduleSynopsisWarmResume(delay){
+  if(synopsisWarmTimer)return;
+  synopsisWarmTimer=setTimeout(()=>{synopsisWarmTimer=0;pumpSynopsisWarm()},Math.max(80,delay));
 }
 function pumpSynopsisWarm(){
   if(document.hidden||!synopsisWarmQueue.size)return;
-  if(Date.now()<posterScrollUntil){
-    if(!synopsisWarmTimer)synopsisWarmTimer=setTimeout(()=>{synopsisWarmTimer=0;pumpSynopsisWarm()},Math.max(80,posterScrollUntil-Date.now()+20));
-    return;
-  }
   const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
-  const constrained=!!connection?.saveData||['slow-2g','2g'].includes(String(connection?.effectiveType||''))||
-    (Number(navigator.deviceMemory)>0&&Number(navigator.deviceMemory)<=2);
+  const type=String(connection?.effectiveType||'').toLowerCase(),downlink=Number(connection?.downlink)||0;
+  const constrained=!!connection?.saveData||['slow-2g','2g'].includes(type)||
+    (downlink>0&&downlink<1.5)||(Number(navigator.deviceMemory)>0&&Number(navigator.deviceMemory)<=2);
   const budget=constrained?1:SYNOPSIS_WARM_LIMIT;
   while(synopsisWarmActive.size<budget&&synopsisWarmQueue.size){
-    let bestKey=null,best=null,bestDistance=Infinity;
-    for(const [key,item] of synopsisWarmQueue){if(item.distance<bestDistance){bestKey=key;best=item;bestDistance=item.distance}}
+    let bestKey=null,best=null,bestPriority=Infinity,bestScore=Infinity;
+    for(const [key,item] of synopsisWarmQueue){
+      const score=item.priority<=1?item.distance:item.order;
+      if(item.priority<bestPriority||(item.priority===bestPriority&&score<bestScore)){
+        bestKey=key;best=item;bestPriority=item.priority;bestScore=score;
+      }
+    }
     if(!best)break;
+    const now=Date.now();
+    // Background story/detail requests yield to active scrolling and poster work.
+    if(best.priority>=3&&now<posterScrollUntil){
+      scheduleSynopsisWarmResume(posterScrollUntil-now+25);return;
+    }
+    const wait=synopsisWarmNextAt-now;
+    if(best.priority>=3&&wait>0){scheduleSynopsisWarmResume(wait);return}
     synopsisWarmQueue.delete(bestKey);synopsisWarmActive.add(bestKey);
+    synopsisWarmNextAt=Date.now()+(best.priority>=3?SYNOPSIS_WARM_BACKGROUND_GAP:250);
     const saved=readSynopsisDetailCache(best.record);
     const detailJob=saved&&Date.now()-saved.savedAt<SYNOPSIS_DETAIL_REFRESH_TTL
       ?Promise.resolve(saved.fields):getSynopsisDetails(best.record,!!saved);
     Promise.all([fetchPlot(best.record).catch(()=>null),detailJob.catch(()=>null)])
       .finally(()=>{synopsisWarmActive.delete(bestKey);synopsisWarmDone.add(bestKey);pumpSynopsisWarm()});
+    if(best.priority>=3)return;
   }
 }
 const synopsisWarmIO='IntersectionObserver' in window?new IntersectionObserver(entries=>{
   for(const entry of entries){
     if(!entry.isIntersecting)continue;
     const record=BYKEY.get(entry.target.dataset.k);
-    if(record)enqueueSynopsisWarm(record,entry.target);
+    if(record)enqueueSynopsisWarm(record,entry.target,1);
   }
 },{rootMargin:'1800px 0px'}):null;
 
@@ -2809,6 +2841,7 @@ function render(){
   }
 
   startPosterCatalogWarmup(list);
+  startSynopsisCatalogWarmup(list);
   observePosterCards(view.querySelectorAll('.card:not([data-o])'));
   syncRailControls(view);
   updateFavoriteUi();
