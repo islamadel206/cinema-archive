@@ -482,8 +482,13 @@
     // A short selected year may leave too little document height to align its heading
     // beneath the sticky dock. Calculate the missing range using the final page height.
     if (view) {
-      const currentMaxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      const extraScroll = Math.max(0, targetTop - currentMaxScroll + 24);
+      const documentHeight = document.documentElement.scrollHeight;
+      const currentMaxScroll = Math.max(0, documentHeight - window.innerHeight);
+      // When a short year makes the whole document shorter than the viewport,
+      // added spacer pixels first fill the unused viewport before they create
+      // scroll range. Include that deficit or the selected heading gets clamped.
+      const viewportDeficit = Math.max(0, window.innerHeight - documentHeight);
+      const extraScroll = Math.max(0, targetTop - currentMaxScroll + viewportDeficit + 24);
       if (extraScroll > 0) view.style.setProperty('--year-scroll-spacer', `${extraScroll}px`);
     }
     // Force the pseudo-element spacer into layout before requesting the scroll.
