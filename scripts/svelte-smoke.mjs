@@ -399,7 +399,7 @@ try {
   assert.ok(linkedMarks.favorites.includes('ca-netflix-series-2013-peaky-blinders'));
   assert.ok(linkedMarks.watched.includes('ca-netflix-series-2013-peaky-blinders'));
   await search.fill('');
-  await page.getByRole('button', { name: 'N Netflix', exact: true }).click();
+  await page.getByRole('button', { name: /Netflix.*مسلسلات/ }).click();
   const netflixPeaky = page.locator('.poster-card[data-record-id="ca-netflix-series-2013-peaky-blinders"]').first();
   await netflixPeaky.waitFor({ state: 'attached', timeout: 10000 });
   assert.ok(await netflixPeaky.locator('.favorite-action.active').count());
