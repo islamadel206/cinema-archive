@@ -1160,9 +1160,10 @@ function fetchPoster(r){
 }
 
 /* ================= poster scheduling ================= */
-// Limit poster discovery to two works at a time and slightly stagger their start.
-// This keeps the visible grid filling steadily instead of starting a burst of lookups.
+// Discover posters for the full active result list, not only cards near the viewport.
 const MAXPAR=2,POSTER_START_GAP=220,queue=new Map();let running=0,nextPosterStartAt=0;
+let posterWarmGeneration=0,posterDiscoverySeq=0;
+const posterDiscoveryActive=new Map();
 function dist(el){const t=el.getBoundingClientRect().top;return t<0?Math.abs(t)*1.35:Math.max(0,t-innerHeight*.65)}
 async function fetchPosterGradually(record){
   const now=Date.now(),wait=Math.max(0,nextPosterStartAt-now);
@@ -1170,15 +1171,106 @@ async function fetchPosterGradually(record){
   if(wait)await sleep(wait);
   return fetchPoster(record);
 }
+function findPosterCard(k){
+  for(const el of view.querySelectorAll('.card'))if(el.dataset.k===k)return el;
+  return null;
+}
+function enqueuePosterDiscovery(record,el=null,priority=2,order=null){
+  if(!record)return;
+  const k=KEY(record),generation=posterWarmGeneration;
+  const active=posterDiscoveryActive.get(k);
+  if(active?.generation===generation){
+    if(el?.isConnected)active.el=el;
+    active.priority=Math.min(active.priority,priority);
+    return;
+  }
+  const old=queue.get(k);
+  if(old?.generation===generation){
+    if(el?.isConnected)old.el=el;
+    old.priority=Math.min(old.priority,priority);
+    if(order!==null)old.order=Math.min(old.order,order);
+  }else{
+    queue.set(k,{key:k,record,el:el?.isConnected?el:null,priority,order:order??posterDiscoverySeq++,generation});
+  }
+  pump();
+}
 function pump(){
   while(running<MAXPAR&&queue.size){
-    let bk=null,bd=Infinity;
-    for(const [k,el] of queue){const d=el.isConnected?dist(el):-1;if(d<bd){bd=d;bk=k}}
-    const el=queue.get(bk);queue.delete(bk);
-    if(!el||!el.isConnected)continue;
-    const r=BYKEY.get(bk);running++;
-    fetchPosterGradually(r).then(res=>apply(el,res)).catch(()=>apply(el,null)).finally(()=>{running--;pump()});
+    let bestKey=null,best=null,bestPriority=Infinity,bestScore=Infinity;
+    for(const [k,item] of queue){
+      if(item.generation!==posterWarmGeneration){queue.delete(k);continue}
+      const active=posterDiscoveryActive.get(k);
+      if(active?.generation===item.generation){queue.delete(k);continue}
+      const priority=item.priority;
+      const score=priority===1&&item.el?.isConnected?dist(item.el):item.order;
+      if(priority<bestPriority||(priority===bestPriority&&score<bestScore)){
+        bestKey=k;best=item;bestPriority=priority;bestScore=score;
+      }
+    }
+    if(!best)break;
+    queue.delete(bestKey);
+    running++;posterDiscoveryActive.set(bestKey,best);
+    fetchPosterGradually(best.record).then(res=>{
+      if(best.generation!==posterWarmGeneration)return;
+      const el=best.el?.isConnected?best.el:findPosterCard(bestKey);
+      if(el)apply(el,res);
+      else if(res?.u)queuePosterAsset(res.u,best.generation,best.order);
+    }).catch(()=>{
+      if(best.generation!==posterWarmGeneration)return;
+      const el=best.el?.isConnected?best.el:findPosterCard(bestKey);
+      if(el)apply(el,null);
+    }).finally(()=>{
+      if(posterDiscoveryActive.get(bestKey)===best)posterDiscoveryActive.delete(bestKey);
+      running--;pump();
+    });
   }
+}
+function startPosterCatalogWarmup(list){
+  posterDiscoverySeq=0;
+  list.forEach((record,index)=>enqueuePosterDiscovery(record,null,index<16?0:2,index));
+  pump();
+}
+// Download posters outside the rendered 60-card window without creating extra DOM cards.
+const posterAssetQueue=new Map(),posterAssetQueued=new Set(),posterAssetActive=new Map();
+const MAX_BACKGROUND_POSTER_IMAGES=4,BACKGROUND_POSTER_START_GAP=100;
+let posterAssetTimer=0,posterAssetNextAt=0;
+function queuePosterAsset(url,generation=posterWarmGeneration,order=0){
+  if(generation!==posterWarmGeneration||!safeImageUrl(url)||posterAssetActive.has(url))return;
+  const old=posterAssetQueue.get(url);
+  if(old){old.order=Math.min(old.order,order);return}
+  posterAssetQueue.set(url,{url,generation,order});
+  posterAssetQueued.add(url);
+  pumpPosterAssets();
+}
+function pumpPosterAssets(){
+  if(!posterCacheGateResolved||posterAssetTimer||!posterAssetQueue.size||posterAssetActive.size>=MAX_BACKGROUND_POSTER_IMAGES)return;
+  const wait=Math.max(0,posterAssetNextAt-Date.now());
+  posterAssetTimer=setTimeout(()=>{
+    posterAssetTimer=0;
+    if(posterAssetActive.size>=MAX_BACKGROUND_POSTER_IMAGES)return;
+    let bestUrl=null,best=null;
+    for(const [url,item] of posterAssetQueue){
+      if(item.generation!==posterWarmGeneration){posterAssetQueue.delete(url);posterAssetQueued.delete(url);continue}
+      if(!best||item.order<best.order){best=item;bestUrl=url}
+    }
+    if(!best)return;
+    posterAssetQueue.delete(bestUrl);
+    const img=new Image();img.decoding='async';
+    posterAssetActive.set(bestUrl,img);
+    const finish=()=>{
+      img.onload=img.onerror=null;
+      posterAssetActive.delete(bestUrl);posterAssetQueued.delete(bestUrl);
+      pumpPosterAssets();
+    };
+    img.onload=()=>{
+      if(typeof img.decode==='function')img.decode().then(finish,finish);
+      else finish();
+    };
+    img.onerror=finish;
+    img.src=bestUrl;
+    posterAssetNextAt=Date.now()+BACKGROUND_POSTER_START_GAP;
+    pumpPosterAssets();
+  },wait);
 }
 // A slow connection or a busy service can fail once: try each missing poster again, twice.
 const RETRY_DELAYS=[5000,20000,60000],posterRetries=new Map();
@@ -1190,7 +1282,7 @@ function retryLater(el){
     if(!el.isConnected||!el.dataset.miss)return;
     mem.delete(k);try{localStorage.removeItem(LS+k)}catch(e){}
     delete el.dataset.miss;delete el.dataset.d;delete el.dataset.q;delete el.dataset.err;
-    if(io){io.unobserve(el);io.observe(el)}else{queue.set(k,el);pump()}
+    if(io){io.unobserve(el);io.observe(el)}else{const record=BYKEY.get(k);if(record)enqueuePosterDiscovery(record,el,1)}
   },RETRY_DELAYS[n]);
 }
 function apply(el,res){
@@ -1257,7 +1349,7 @@ function apply(el,res){
 // Decode an image before revealing it, and free its scheduler slot only afterwards.
 const posterImageQueue=new Map();
 const posterImageActive=new Set();
-const MAX_ACTIVE_POSTER_IMAGES=5,POSTER_IMAGE_START_GAP=100;
+const MAX_ACTIVE_POSTER_IMAGES=8,POSTER_IMAGE_START_GAP=70;
 let posterImageTimer=0,posterImageNextAt=0;
 function releasePosterImage(el,expectedUrl=null){
   const img=el?.querySelector('.poster img');
@@ -1339,7 +1431,7 @@ function pumpPosterImages(){
     pumpPosterImages();
   },wait);
 }
-posterCacheControlReady.then(()=>{posterCacheGateResolved=true;pumpPosterImages()}).catch(()=>{posterCacheGateResolved=true;pumpPosterImages()});
+posterCacheControlReady.then(()=>{posterCacheGateResolved=true;pumpPosterImages();pumpPosterAssets()}).catch(()=>{posterCacheGateResolved=true;pumpPosterImages();pumpPosterAssets()});
 const posterRootMargin=matchMedia('(max-width:680px)').matches?'1600px 0px':'1900px 0px';
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
   for(const e of es){
@@ -1348,9 +1440,9 @@ const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
       if(el.dataset.d==='1')schedulePosterImage(el);
       const record=BYKEY.get(k);
       if(record)scheduleIMDbMetadata(record,true);
-      if(el.dataset.d!=='1'&&!el.dataset.q){el.dataset.q='1';queue.set(k,el)}
+      if(el.dataset.d!=='1'&&!el.dataset.q){el.dataset.q='1';if(record)enqueuePosterDiscovery(record,el,1)}
     }else{
-      if(queue.has(k)){queue.delete(k);delete el.dataset.q}
+      if(queue.has(k))delete el.dataset.q
     }
   }
   pump();
@@ -1993,7 +2085,10 @@ function mount(grid,list,from,batchSize=limit){
 }
 function resetPosters(){
   if(io)io.disconnect();
+  posterWarmGeneration++;
   queue.clear();
+  posterAssetQueue.clear();posterAssetQueued.clear();
+  if(posterAssetTimer){clearTimeout(posterAssetTimer);posterAssetTimer=0}
   posterImageQueue.clear();
   posterImageActive.clear();
   if(posterImageTimer){clearTimeout(posterImageTimer);posterImageTimer=0}
@@ -2214,12 +2309,13 @@ function render(){
     view.insertAdjacentHTML('beforeend',rowMarkup(`${mediaLabel} ${year}`,list,`${list.length} عمل · ${filterSummary} · ${sortLabel()}`));
   }
 
+  startPosterCatalogWarmup(list);
   if(io){
     view.querySelectorAll('.card:not([data-o])').forEach(c=>{c.dataset.o='1';io.observe(c)});
   }else{
     view.querySelectorAll('.card').forEach(c=>{
       const record=BYKEY.get(c.dataset.k);if(record)scheduleIMDbMetadata(record);
-      if(!c.dataset.d)queue.set(c.dataset.k,c);else schedulePosterImage(c);
+      if(!c.dataset.d)enqueuePosterDiscovery(record,c,1);else schedulePosterImage(c);
     });pump();
   }
   syncRailControls(view);
