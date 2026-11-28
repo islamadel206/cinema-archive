@@ -36,6 +36,13 @@ assert.ok(app.includes("forEach(revokePosterCacheObjectUrl)"));
 assert.match(app, /posterBackgroundResumeTimer/);
 assert.match(app, /posterConnection\?\.addEventListener\?\.\('change'/);
 
+// The synopsis dialog must not reuse revoked Blob URLs from cache-fast card images.
+const synopsisPosterPath = section(app, "const cardImage=card.querySelector('.poster img');", "textNode.classList.add('loading')");
+assert.match(synopsisPosterPath, /dataset\\.posterSourceUrl/);
+assert.match(synopsisPosterPath, /dataset\\.posterRequestedUrl/);
+assert.match(synopsisPosterPath, /posterCandidates\\.find\\(safeImageUrl\\)/);
+assert.doesNotMatch(synopsisPosterPath, /cardImage\\?\\.currentSrc/);
+
 // Scroll scheduling must be coalesced to one scheduler pass per animation frame.
 const scrollBlock = section(app, "function onPosterScroll()", "window.addEventListener('scroll',onPosterScroll");
 assert.match(scrollBlock, /requestAnimationFrame/);
