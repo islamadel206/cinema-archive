@@ -3,8 +3,7 @@
 const CACHE_PREFIX='cinema-poster-cache-';
 const CACHE_NAME=CACHE_PREFIX+'v2';
 const META_CACHE_NAME='cinema-poster-meta-v2';
-const MAX_POSTERS=1200;
-const CACHE_TTL=180*24*60*60*1000;
+const MAX_POSTERS=2000;
 const TRUSTED_HOSTS=new Set([
   'images.metahub.space',
   'm.media-amazon.com',
@@ -29,9 +28,9 @@ function metaKey(url){
   return new URL('__poster_cache_meta__?url='+encodeURIComponent(url),self.registration.scope).href;
 }
 
-async function savePosterMeta(metaCache,url,savedAt=Date.now()){
+async function savePosterMeta(metaCache,url,savedAt=Date.now(),lastUsed=Date.now()){
   try{
-    await metaCache.put(metaKey(url),new Response(JSON.stringify({savedAt}),{
+    await metaCache.put(metaKey(url),new Response(JSON.stringify({savedAt,lastUsed}),{
       headers:{'Content-Type':'application/json'}
     }));
     return true;
@@ -41,12 +40,18 @@ async function savePosterMeta(metaCache,url,savedAt=Date.now()){
 async function trimPosterCache(cache,metaCache){
   const keys=await cache.keys();
   const excess=keys.length-MAX_POSTERS;
-  if(excess>0){
-    await Promise.all(keys.slice(0,excess).map(async key=>{
-      await cache.delete(key);
-      await metaCache.delete(metaKey(key.url));
-    }));
-  }
+  if(excess<=0)return;
+  // Evict least-recently-used images, not simply the oldest images ever added.
+  const entries=await Promise.all(keys.map(async key=>{
+    let meta=null;
+    try{meta=await metaCache.match(metaKey(key.url)).then(r=>r?.json())}catch(e){}
+    return{key,lastUsed:Number(meta?.lastUsed)||Number(meta?.savedAt)||0};
+  }));
+  entries.sort((a,b)=>a.lastUsed-b.lastUsed);
+  await Promise.all(entries.slice(0,excess).map(async entry=>{
+    await cache.delete(entry.key);
+    await metaCache.delete(metaKey(entry.key.url));
+  }));
 }
 
 async function cachedPoster(cache,metaCache,url){
@@ -57,21 +62,11 @@ async function cachedPoster(cache,metaCache,url){
     const meta=await metaCache.match(metaKey(url));
     savedAt=Number((await meta?.json())?.savedAt)||0;
   }catch(e){}
-  // Older/partially written cache entries are still useful. Backfill their
-  // timestamp instead of deleting a perfectly good image and downloading it again.
-  if(!savedAt){
-    await savePosterMeta(metaCache,url);
-    return{response,fresh:true};
-  }
-  const age=Date.now()-savedAt;
-  if(age<0){
-    await savePosterMeta(metaCache,url);
-    return{response,fresh:true};
-  }
-  if(age<CACHE_TTL)return{response,fresh:true};
-  // Keep an expired copy until a fresh network response arrives. It is a
-  // valuable offline/poor-connection fallback and is replaced on success.
-  return{response,fresh:false};
+  // Keep a verified image indefinitely. Backfill old metadata and record each
+  // access so the cache can evict only the least recently used items if needed.
+  if(!savedAt)savedAt=Date.now();
+  await savePosterMeta(metaCache,url,savedAt,Date.now());
+  return{response,fresh:true};
 }
 
 self.addEventListener('install',event=>{
