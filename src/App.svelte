@@ -65,6 +65,8 @@
   let yearScrollTimer = 0;
   let yearScrollFinish: (() => void) | null = null;
   let yearScrollReservation = false;
+  let scrollUpdateFrame = 0;
+  let showBottomNavigation = $state(false);
   let searchTimer = 0;
   let warmScheduled = false;
   let filterBusy = $state(false);
@@ -94,6 +96,18 @@
     if (typeof year === 'number' && !values.some(item => item.year === year)) values.push({ year, count: 0 });
     values.sort((a, b) => sortDirection === 'desc' ? b.year - a.year : a.year - b.year);
     return values;
+  });
+  const olderYear = $derived.by(() => {
+    if (typeof year !== 'number') return null;
+    const selectedYear = year;
+    const candidates = yearOptions.filter(item => item.year < selectedYear);
+    return candidates.length ? Math.max(...candidates.map(item => item.year)) : null;
+  });
+  const newerYear = $derived.by(() => {
+    if (typeof year !== 'number') return null;
+    const selectedYear = year;
+    const candidates = yearOptions.filter(item => item.year > selectedYear);
+    return candidates.length ? Math.min(...candidates.map(item => item.year)) : null;
   });
   const shelves = $derived.by(() => {
     const groups = new Map<number, CatalogRecord[]>();
@@ -145,6 +159,20 @@
     }
     if (hideWatched && onlyWatched) onlyWatched = false;
     restoreRoute();
+
+    const updateBottomNavigation = () => {
+      if (scrollUpdateFrame) return;
+      scrollUpdateFrame = requestAnimationFrame(() => {
+        scrollUpdateFrame = 0;
+        const showThreshold = Math.min(220, Math.max(80, window.innerHeight * 0.15));
+        const hideThreshold = Math.min(90, showThreshold * 0.5);
+        // Hysteresis keeps the fixed bar mounted while a year change scrolls to its heading.
+        showBottomNavigation = window.scrollY > (showBottomNavigation ? hideThreshold : showThreshold);
+      });
+    };
+    window.addEventListener('scroll', updateBottomNavigation, { passive: true });
+    window.addEventListener('resize', updateBottomNavigation);
+    updateBottomNavigation();
 
     let disposed = false;
     void (async () => {
@@ -260,6 +288,9 @@
       disposed = true;
       window.removeEventListener('hashchange', onHashChange);
       window.removeEventListener('storage', onStorage);
+      window.removeEventListener('scroll', updateBottomNavigation);
+      window.removeEventListener('resize', updateBottomNavigation);
+      if (scrollUpdateFrame) cancelAnimationFrame(scrollUpdateFrame);
       worker?.terminate();
       window.clearTimeout(searchTimer);
       finishYearScroll();
@@ -421,6 +452,16 @@
     runFilter();
   }
 
+  function scrollToTop() {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  }
+
+  function selectAdjacentYear(direction: 'older' | 'newer') {
+    const target = direction === 'older' ? olderYear : newerYear;
+    if (target !== null) selectYear(target);
+  }
+
   async function scrollToResults(sequence: number) {
     await tick();
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
@@ -434,16 +475,18 @@
     const offset = sticky?.getBoundingClientRect().height || 0;
     const targetTop = Math.max(0, window.scrollY + heading.getBoundingClientRect().top - offset - 12);
     const view = document.getElementById('archive-view');
+    // Release the old full-list height reservation before measuring the short result.
+    // Otherwise the spacer is calculated against the previous long page, then the
+    // reservation disappears at scrollend and clamps the final position again.
+    if (view) view.style.minHeight = '';
     // A short selected year may leave too little document height to align its heading
-    // beneath the sticky dock. Add only the scroll range that is actually missing.
+    // beneath the sticky dock. Calculate the missing range using the final page height.
     if (view) {
       const currentMaxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       const extraScroll = Math.max(0, targetTop - currentMaxScroll + 24);
       if (extraScroll > 0) view.style.setProperty('--year-scroll-spacer', `${extraScroll}px`);
     }
     // Force the pseudo-element spacer into layout before requesting the scroll.
-    // Without this read, browsers can clamp the target to the old scroll range and
-    // immediately emit scrollend, which previously left short-year headings obscured.
     const expandedMaxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     const top = Math.min(targetTop, expandedMaxScroll);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -648,16 +691,12 @@
     <div class="mode-tabs" role="group" aria-label="اختيار نوع المكتبة">
       <button class:active={mode === 'series'} type="button" aria-pressed={mode === 'series'} onclick={() => setMode('series')}>المسلسلات</button>
       <button class:active={mode === 'movie'} type="button" aria-pressed={mode === 'movie'} onclick={() => setMode('movie')}>الأفلام</button>
-      <button class:active={isNetflix} class="netflix-tab" type="button" aria-pressed={isNetflix} onclick={() => setMode('netflix-series')}><b>N</b> Netflix</button>
+      <button class:active={mode === 'netflix-series'} class="netflix-tab" type="button" aria-pressed={mode === 'netflix-series'} onclick={() => setMode('netflix-series')}><b>N</b> Netflix · مسلسلات</button>
+      <button class:active={mode === 'netflix-movie'} class="netflix-tab" type="button" aria-pressed={mode === 'netflix-movie'} onclick={() => setMode('netflix-movie')}><b>N</b> Netflix · أفلام</button>
       <button class:active={isPopularity} type="button" aria-pressed={isPopularity} onclick={() => setMode('popularity-movie')}>الشعبية العالمية</button>
     </div>
 
-    {#if isNetflix}
-      <div class="sub-tabs" role="group" aria-label="أفلام أو مسلسلات Netflix">
-        <button class:active={mode === 'netflix-series'} type="button" onclick={() => setMode('netflix-series')}>مسلسلات</button>
-        <button class:active={mode === 'netflix-movie'} type="button" onclick={() => setMode('netflix-movie')}>أفلام</button>
-      </div>
-    {:else if isPopularity}
+    {#if isPopularity}
       <div class="sub-tabs" role="group" aria-label="نوع أعمال الشعبية العالمية">
         <button class:active={mode === 'popularity-movie'} type="button" onclick={() => setMode('popularity-movie')}>أفلام</button>
         <button class:active={mode === 'popularity-series'} type="button" onclick={() => setMode('popularity-series')}>مسلسلات</button>
@@ -852,6 +891,32 @@
   <div class="footer-brand"><b>CINÉMA</b><span>THE CINEMA ARCHIVE</span></div>
   <p>أرشيف سينمائي مستقل · بيانات التقييم والأصوات لقطة مرجعية وليست تحديثًا لحظيًا.</p>
 </footer>
+
+{#if showBottomNavigation}
+  <nav class="bottom-navigation" aria-label="التنقل السريع بين السنوات">
+    <button class="bottom-to-top" type="button" aria-label="العودة إلى أعلى الصفحة" onclick={scrollToTop}>
+      <span>↑</span><small>للأعلى</small>
+    </button>
+    {#if !isSearching}
+      <button class="bottom-year-step" type="button" aria-label="السنة السابقة (الأقدم)"
+        disabled={year === 'all' || olderYear === null} onclick={() => selectAdjacentYear('older')}>
+        <span>‹</span> السابق
+      </button>
+      <div class="bottom-year-rail" role="group" aria-label="اختيار سنة الإصدار من أسفل الصفحة">
+        <button class:active={year === 'all'} class="bottom-year-pill" type="button"
+          aria-pressed={year === 'all'} onclick={() => selectYear('all')}>الكل</button>
+        {#each yearOptions as item (item.year)}
+          <button class:active={year === item.year} class="bottom-year-pill" type="button"
+            aria-pressed={year === item.year} onclick={() => selectYear(item.year)}>{item.year}</button>
+        {/each}
+      </div>
+      <button class="bottom-year-step" type="button" aria-label="السنة التالية (الأحدث)"
+        disabled={year === 'all' || newerYear === null} onclick={() => selectAdjacentYear('newer')}>
+        التالي <span>›</span>
+      </button>
+    {/if}
+  </nav>
+{/if}
 
 {#if activeRecord}
   {#key activeRecord.uid}

@@ -70,11 +70,25 @@ export function deliveryUrl(source: string, size: 'card' | 'retina' = 'card'): s
   } catch { return source; }
 }
 
+export function originalSourceUrl(value: unknown): string {
+  if (!safeImageUrl(value)) return '';
+  try {
+    const url = new URL(value);
+    if (url.origin === workerBase && url.pathname === '/image') {
+      const source = url.searchParams.get('url') || '';
+      return trustedSourceUrl(source) ? source : '';
+    }
+    return value;
+  } catch {
+    return '';
+  }
+}
+
 export function posterSet(record: CatalogRecord): { src: string; srcset: string } | null {
   const poster = record.poster;
-  const source = safeImageUrl(poster?.u) ? poster.u : safeImageUrl(record.poster_url) ? record.poster_url : '';
+  const source = originalSourceUrl(poster?.u) || originalSourceUrl(record.poster_url);
   if (!source) return null;
-  const fallback = safeImageUrl(poster?.f) ? poster.f : source;
+  const fallback = originalSourceUrl(poster?.f) || source;
   const small = deliveryUrl(source, 'card');
   const large = deliveryUrl(fallback, 'retina');
   return { src: small || source, srcset: small && large && small !== large ? `${small} 342w, ${large} 684w` : '' };

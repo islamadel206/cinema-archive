@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { CatalogRecord } from '../lib/types';
-  import { cachePosterIfUncontrolled, deliveryUrl, posterSet, resolvePoster, safeImageUrl } from '../lib/posters';
+  import { cachePosterIfUncontrolled, deliveryUrl, originalSourceUrl, posterSet, resolvePoster, safeImageUrl } from '../lib/posters';
 
   interface Props {
     record: CatalogRecord;
@@ -18,18 +18,28 @@
   let imageSource = $state('');
   let rawSource = $state('');
   let retinaSource = $state('');
-  const initialPoster = $derived(posterSet(record));
-  const initialRawSource = $derived.by(() => safeImageUrl(record.poster?.u)
-    ? record.poster!.u!
-    : safeImageUrl(record.poster_url) ? record.poster_url : '');
-  const initialRetinaSource = $derived(safeImageUrl(record.poster?.f) ? record.poster!.f! : initialRawSource);
-  const resolvedImageSource = $derived(imageSource || initialPoster?.src || '');
-  const effectiveRawSource = $derived(rawSource || initialRawSource);
-  const effectiveRetinaSource = $derived(retinaSource || initialRetinaSource || effectiveRawSource);
   let imageFailed = $state(false);
+  let bypassDelivery = $state(false);
   let directFallbackUsed = false;
   let alternateUsed = false;
-
+  let recoveryUsed = false;
+  const initialPoster = $derived(posterSet(record));
+  const initialRawSource = $derived(originalSourceUrl(record.poster?.u) || originalSourceUrl(record.poster_url));
+  const initialRetinaSource = $derived(originalSourceUrl(record.poster?.f) || initialRawSource);
+  const effectiveRawSource = $derived(rawSource || initialRawSource);
+  const effectiveRetinaSource = $derived(retinaSource || initialRetinaSource || effectiveRawSource);
+  const resolvedImageSource = $derived(
+    bypassDelivery ? effectiveRawSource : imageSource || initialPoster?.src || ''
+  );
+  const resolvedImageSrcSet = $derived(
+    !bypassDelivery && effectiveRawSource
+      ? `${deliveryUrl(effectiveRawSource, 'card')} 342w, ${deliveryUrl(effectiveRetinaSource, 'retina')} 684w`
+      : undefined
+  );
+  const alternateSources = $derived.by(() => [...new Set([
+    originalSourceUrl(record.poster?.f),
+    ...(Array.isArray(record.poster_fallbacks) ? record.poster_fallbacks.map(originalSourceUrl) : [])
+  ].filter(Boolean))]);
   const initials = $derived((record.title.match(/[A-Za-z0-9\u0600-\u06ff]/)?.[0] || 'C').toUpperCase());
   const imdbId = $derived(
     /^tt\d{5,12}$/.test(record.imdb_id || '') ? record.imdb_id! :
@@ -61,7 +71,8 @@
     if (found && safeImageUrl(found)) {
       rawSource = found;
       retinaSource = found;
-      imageSource = deliveryUrl(found, 'card');
+      bypassDelivery = false;
+      imageSource = deliveryUrl(found, 'card') || found;
       imageFailed = false;
     }
   }
@@ -69,31 +80,42 @@
   function onImageLoad(event: Event) {
     imageFailed = false;
     const image = event.currentTarget as HTMLImageElement;
-    cachePosterIfUncontrolled(image.currentSrc || image.src);
+    cachePosterIfUncontrolled(effectiveRawSource || image.currentSrc || image.src);
   }
 
   async function onImageError() {
     const directSource = rawSource || initialRawSource;
+    // A failed proxy URL must switch both src and srcset to the original CDN URL.
+    // Keeping a proxy-based srcset here makes Chromium select the failed proxy again.
     if (!directFallbackUsed && directSource && resolvedImageSource !== directSource) {
       directFallbackUsed = true;
+      bypassDelivery = true;
       imageSource = directSource;
-      return;
-    }
-    const fallback = record.poster?.f;
-    if (!alternateUsed && safeImageUrl(fallback) && fallback !== rawSource) {
-      alternateUsed = true;
-      rawSource = fallback;
-      retinaSource = fallback;
-      imageSource = deliveryUrl(fallback, 'card') || fallback;
+      imageFailed = false;
       return;
     }
     if (!alternateUsed) {
       alternateUsed = true;
+      const fallback = alternateSources.find(source => source !== rawSource);
+      if (fallback) {
+        rawSource = fallback;
+        retinaSource = fallback;
+        bypassDelivery = true;
+        imageSource = fallback;
+        imageFailed = false;
+        return;
+      }
+    }
+    if (!recoveryUsed) {
+      recoveryUsed = true;
       const found = await resolvePoster(record);
-      if (found && found !== rawSource) {
-        rawSource = found;
-        retinaSource = found;
-        imageSource = deliveryUrl(found, 'card') || found;
+      const directFound = originalSourceUrl(found);
+      if (directFound && directFound !== rawSource) {
+        rawSource = directFound;
+        retinaSource = directFound;
+        bypassDelivery = true;
+        imageSource = directFound;
+        imageFailed = false;
         return;
       }
     }
@@ -109,7 +131,7 @@
       {#if resolvedImageSource}
         <img
           src={resolvedImageSource}
-          srcset={effectiveRawSource ? `${deliveryUrl(effectiveRawSource, 'card')} 342w, ${deliveryUrl(effectiveRetinaSource, 'retina')} 684w` : undefined}
+          srcset={resolvedImageSrcSet}
           sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
           alt="بوستر {record.title}"
           width="342"
@@ -117,6 +139,7 @@
           loading={index < 4 ? 'eager' : 'lazy'}
           fetchpriority={index < 4 ? 'high' : 'auto'}
           decoding="async"
+          referrerpolicy="strict-origin-when-cross-origin"
           onload={onImageLoad}
           onerror={onImageError}
         />

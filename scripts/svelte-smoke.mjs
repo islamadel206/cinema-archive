@@ -127,6 +127,12 @@ try {
       });
     }
     if (request.resourceType() === 'image') {
+      // Force the legacy poster's Worker URL to fail once so the component must
+      // disable its proxy-based srcset and fall back to the original CDN URL.
+      if (url.hostname.endsWith('.workers.dev') && url.pathname === '/image' &&
+          (url.searchParams.get('url') || '').includes('legacy-cache.jpg')) {
+        return route.fulfill({ status: 503, contentType: 'text/plain', body: 'simulated proxy failure' });
+      }
       return route.fulfill({
         status: 200,
         contentType: 'image/svg+xml',
@@ -166,6 +172,16 @@ try {
   }));
   assert.ok(initial.cards > 0, 'The first archive shelf should mount without third-party services.');
   assert.equal(initial.title, 'أرشيف المسلسلات');
+  const readableSizes = await page.evaluate(() => ({
+    genre: Number.parseFloat(getComputedStyle(document.querySelector('.genre-chip')).fontSize),
+    year: Number.parseFloat(getComputedStyle(document.querySelector('.year-pill b')).fontSize),
+    posterTitle: Number.parseFloat(getComputedStyle(document.querySelector('.poster-caption h3')).fontSize),
+    posterMeta: Number.parseFloat(getComputedStyle(document.querySelector('.poster-meta')).fontSize)
+  }));
+  assert.ok(readableSizes.genre >= 12 && readableSizes.year >= 13 &&
+    readableSizes.posterTitle >= 13 && readableSizes.posterMeta >= 10,
+    `Archive typography must remain comfortably readable: ${JSON.stringify(readableSizes)}`);
+  console.log('Readable archive typography passed: ' + JSON.stringify(readableSizes));
   console.log(`Initial render passed: ${initial.cards} cards mounted, count ${initial.records}.`);
 
   const years = page.locator('.year-pill:not(.all-years)');
@@ -192,7 +208,14 @@ try {
           maxScroll: document.documentElement.scrollHeight - window.innerHeight,
           documentHeight: document.documentElement.scrollHeight,
           resultText: document.querySelector('.results-heading h1')?.textContent,
-          cardCount: document.querySelectorAll('.poster-card').length
+          cardCount: document.querySelectorAll('.poster-card').length,
+          spacerVariable: document.getElementById('archive-view')?.style.getPropertyValue('--year-scroll-spacer'),
+          pseudoSpacerHeight: document.getElementById('archive-view')
+            ? getComputedStyle(document.getElementById('archive-view'), '::after').height : null,
+          inlineMinHeight: document.getElementById('archive-view')?.style.minHeight,
+          inlinePaddingBottom: document.getElementById('archive-view')?.style.paddingBottom,
+          computedPaddingBottom: document.getElementById('archive-view')
+            ? getComputedStyle(document.getElementById('archive-view')).paddingBottom : null
         };
       });
       console.log('Year navigation diagnostics: ' + JSON.stringify(diagnostics));
@@ -215,6 +238,7 @@ try {
       maxScroll: document.documentElement.scrollHeight - window.innerHeight
     };
   });
+  console.log('Short-year final alignment: ' + JSON.stringify(shortYearAlignment));
   assert.ok(
     Math.abs(shortYearAlignment.headingTop - shortYearAlignment.dockHeight - 12) < 40 &&
     shortYearAlignment.scrollY <= shortYearAlignment.maxScroll + 1,
@@ -232,11 +256,54 @@ try {
   await waitForHeading(selectedYear);
   console.log('Year navigation passed from page bottom/middle and rapid repeated changes.');
 
-  // Section switches and sub-catalogs.
+  // The fixed lower navigation must expose year choices and one-tap return-to-top.
+  await page.evaluate(() => window.scrollTo({
+    top: document.documentElement.scrollHeight,
+    behavior: 'instant'
+  }));
+  const bottomNav = page.locator('.bottom-navigation');
+  await bottomNav.waitFor({ state: 'visible', timeout: 5000 });
+  const bottomNavigationDiagnostics = await page.evaluate(() => ({
+    visible: !!document.querySelector('.bottom-navigation'),
+    bottomYearCount: document.querySelectorAll('.bottom-navigation .bottom-year-pill').length,
+    topYearCount: document.querySelectorAll('.year-pill:not(.all-years)').length,
+    activeYear: document.querySelector('.year-pill.active')?.textContent?.trim(),
+    searchValue: document.querySelector('.global-search input')?.value,
+    bottomText: document.querySelector('.bottom-navigation')?.innerText
+  }));
+  console.log('Bottom navigation diagnostics: ' + JSON.stringify(bottomNavigationDiagnostics));
+  assert.ok(bottomNavigationDiagnostics.topYearCount > 0 &&
+    bottomNavigationDiagnostics.bottomYearCount === bottomNavigationDiagnostics.topYearCount + 1,
+    'The bottom navigator must expose the same years as the sticky year rail, plus All.');
+  assert.equal(await bottomNav.locator('.bottom-year-step').count(), 2,
+    'The bottom navigator must expose both previous and next year controls.');
+  await bottomNav.locator('.bottom-year-pill').filter({ hasText: '2025' }).click();
+  await waitForHeading(2025);
+  await page.evaluate(() => window.scrollTo({
+    top: document.documentElement.scrollHeight,
+    behavior: 'instant'
+  }));
+  await bottomNav.waitFor({ state: 'visible', timeout: 5000 });
+  await bottomNav.locator('.bottom-year-step').first().click();
+  await waitForHeading(2024);
+  await page.evaluate(() => window.scrollTo({
+    top: document.documentElement.scrollHeight,
+    behavior: 'instant'
+  }));
+  await bottomNav.waitFor({ state: 'visible', timeout: 5000 });
+  await bottomNav.locator('[aria-label="العودة إلى أعلى الصفحة"]').click();
+  await page.waitForFunction(() => window.scrollY < 4, null, { timeout: 5000 });
+  console.log('Bottom year rail, previous/next navigation, and smooth return-to-top passed.');
+
+  // Section switches and adjacent Netflix movie / series shortcuts.
   await page.getByRole('button', { name: 'الأفلام', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.mode-tabs button.active')?.textContent?.trim() === 'الأفلام');
-  await page.getByRole('button', { name: 'N Netflix', exact: true }).click();
-  await page.waitForFunction(() => document.querySelector('.mode-tabs button.active')?.textContent?.includes('Netflix'));
+  assert.equal(await page.getByRole('button', { name: /Netflix.*مسلسلات/ }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: /Netflix.*أفلام/ }).count(), 1);
+  await page.getByRole('button', { name: /Netflix.*مسلسلات/ }).click();
+  await page.waitForFunction(() => document.querySelector('.mode-tabs button.active')?.textContent?.includes('مسلسلات'));
+  await page.getByRole('button', { name: /Netflix.*أفلام/ }).click();
+  await page.waitForFunction(() => document.querySelector('.results-heading h1')?.textContent?.includes('أفلام Netflix'));
   await page.getByRole('button', { name: 'الشعبية العالمية' }).click();
   await page.waitForFunction(() => document.querySelector('.mode-tabs button.active')?.textContent?.includes('الشعبية'));
   await page.getByRole('button', { name: 'المسلسلات', exact: true }).click();
@@ -252,10 +319,19 @@ try {
   }, null, { timeout: 10000 });
   const legacyPoster = page.locator('.poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"] .poster-link img').first();
   await legacyPoster.waitFor({ state: 'attached', timeout: 5000 });
+  await page.waitForFunction(id => {
+    const image = document.querySelector(`.poster-card[data-record-id="${id}"] .poster-link img`);
+    return !!image && image.complete && image.naturalWidth > 0 &&
+      new URL(image.currentSrc).hostname === 'images.metahub.space';
+  }, 'ca-archive-series-2013-peaky-blinders', { timeout: 8000 });
   const legacyPosterSrc = decodeURIComponent(await legacyPoster.getAttribute('src') || '');
+  const legacyPosterCurrentSrc = decodeURIComponent(await legacyPoster.evaluate(image => image.currentSrc));
   assert.ok(legacyPosterSrc.includes('legacy-cache.jpg'),
     'The new catalog must reuse the old cat-s1-p22 poster URL instead of resolving it again.');
-  console.log('Legacy cached poster URL restored without re-discovery.');
+  assert.ok(legacyPosterCurrentSrc.includes('images.metahub.space') &&
+    !legacyPosterCurrentSrc.includes('.workers.dev/image'),
+    'A failed Worker poster URL must recover using the original CDN source, not retry the proxy srcset.');
+  console.log('Legacy cached poster URL restored, proxy failure recovered to original CDN image.');
   assert.equal(await page.locator('.year-row').evaluate(element => getComputedStyle(element).display), 'none');
   await search.fill('');
   await page.locator('.year-pill.all-years').click();
@@ -323,7 +399,7 @@ try {
   assert.ok(linkedMarks.favorites.includes('ca-netflix-series-2013-peaky-blinders'));
   assert.ok(linkedMarks.watched.includes('ca-netflix-series-2013-peaky-blinders'));
   await search.fill('');
-  await page.getByRole('button', { name: 'N Netflix', exact: true }).click();
+  await page.getByRole('button', { name: /Netflix.*مسلسلات/ }).click();
   const netflixPeaky = page.locator('.poster-card[data-record-id="ca-netflix-series-2013-peaky-blinders"]').first();
   await netflixPeaky.waitFor({ state: 'attached', timeout: 10000 });
   assert.ok(await netflixPeaky.locator('.favorite-action.active').count());
