@@ -16,8 +16,8 @@
   let { record, favorite, watched, index = 0, onFavorite, onWatched, onStory }: Props = $props();
   let shell: HTMLDivElement;
   let imageSource = $state(posterSet(record)?.src || '');
-  let rawSource = $state(safeImageUrl(record.poster?.u) ? record.poster!.u! : '');
-  let imageLoaded = $state(false);
+  let rawSource = $state(safeImageUrl(record.poster?.u) ? record.poster!.u! : safeImageUrl(record.poster_url) ? record.poster_url : '');
+  let retinaSource = $state(safeImageUrl(record.poster?.f) ? record.poster!.f! : rawSource);
   let imageFailed = $state(false);
   let directFallbackUsed = false;
   let alternateUsed = false;
@@ -46,6 +46,7 @@
     const found = await resolvePoster(record);
     if (found && safeImageUrl(found)) {
       rawSource = found;
+      retinaSource = found;
       imageSource = deliveryUrl(found, 'card');
       imageFailed = false;
     }
@@ -62,6 +63,7 @@
     if (!alternateUsed && safeImageUrl(fallback) && fallback !== rawSource) {
       alternateUsed = true;
       rawSource = fallback;
+      retinaSource = fallback;
       imageSource = deliveryUrl(fallback, 'card') || fallback;
       return;
     }
@@ -70,6 +72,7 @@
       const found = await resolvePoster(record);
       if (found && found !== rawSource) {
         rawSource = found;
+        retinaSource = found;
         imageSource = deliveryUrl(found, 'card') || found;
         return;
       }
@@ -86,7 +89,7 @@
       {#if imageSource}
         <img
           src={imageSource}
-          srcset={rawSource ? `${deliveryUrl(rawSource, 'card')} 342w, ${deliveryUrl(rawSource, 'retina')} 684w` : undefined}
+          srcset={rawSource ? `${deliveryUrl(rawSource, 'card')} 342w, ${deliveryUrl(retinaSource || rawSource, 'retina')} 684w` : undefined}
           sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
           alt="بوستر {record.title}"
           width="342"
@@ -94,7 +97,7 @@
           loading={index < 4 ? 'eager' : 'lazy'}
           fetchpriority={index < 4 ? 'high' : 'auto'}
           decoding="async"
-          onload={() => { imageLoaded = true; imageFailed = false; }}
+          onload={() => { imageFailed = false; }}
           onerror={onImageError}
         />
       {:else}
