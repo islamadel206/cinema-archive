@@ -208,6 +208,46 @@ try {
   }, recordId, { timeout: 7000 });
   console.log('Favorites and watched status survived a reload using the previous storage IDs.');
 
+  // The favorites collection must span all years and return to the previous year when closed.
+  await years.first().click();
+  const previousYear = (await page.locator('.year-pill.active').innerText()).trim().split(/\\s/)[0];
+  await page.locator('.my-list-button').click();
+  await page.waitForFunction(() => document.querySelector('.year-pill.all-years')?.classList.contains('active'));
+  assert.ok(await restored.count(), 'Favorites must show saved works regardless of the previously selected year.');
+  await page.locator('.my-list-button').click();
+  await page.waitForFunction(value => {
+    const active = document.querySelector('.year-pill.active');
+    return !!active && active.innerText.trim().startsWith(value);
+  }, previousYear);
+  await page.locator('.year-pill.all-years').click();
+  console.log('Favorites spans all years and restores the previous year on exit.');
+
+  // Duplicate appearances share favorite and watched marks across the archive and Netflix.
+  await search.fill('Peaky Blinders');
+  const archivePeaky = page.locator('.poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"]').first();
+  await archivePeaky.waitFor({ state: 'attached', timeout: 8000 });
+  await archivePeaky.locator('.favorite-action').click();
+  await archivePeaky.locator('.watched-action').click();
+  let linkedMarks = await page.evaluate(() => ({
+    favorites: JSON.parse(localStorage.getItem('cinema-archive-favorites-v1') || '[]'),
+    watched: JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]')
+  }));
+  assert.ok(linkedMarks.favorites.includes('ca-netflix-series-2013-peaky-blinders'));
+  assert.ok(linkedMarks.watched.includes('ca-netflix-series-2013-peaky-blinders'));
+  await search.fill('');
+  await page.getByRole('button', { name: 'N Netflix', exact: true }).click();
+  const netflixPeaky = page.locator('.poster-card[data-record-id="ca-netflix-series-2013-peaky-blinders"]').first();
+  await netflixPeaky.waitFor({ state: 'attached', timeout: 10000 });
+  assert.ok(await netflixPeaky.locator('.favorite-action.active').count());
+  assert.ok(await netflixPeaky.locator('.watched-action.active').count());
+  await netflixPeaky.locator('.favorite-action').click();
+  linkedMarks = await page.evaluate(() => ({
+    favorites: JSON.parse(localStorage.getItem('cinema-archive-favorites-v1') || '[]')
+  }));
+  assert.ok(!linkedMarks.favorites.includes('ca-archive-series-2013-peaky-blinders'));
+  assert.ok(!linkedMarks.favorites.includes('ca-netflix-series-2013-peaky-blinders'));
+  console.log('Duplicate archive / Netflix cards share one favorite and watched identity.');
+
   // Story dialog must open independently from poster delivery and close cleanly.
   await restored.locator('.story-action').click();
   await page.locator('dialog.synopsis-dialog[open]').waitFor({ state: 'visible', timeout: 7000 });
@@ -229,18 +269,31 @@ try {
   await page.locator('dialog.synopsis-dialog[open]').waitFor({ state: 'detached', timeout: 5000 });
   console.log('Synopsis dialog, IMDb link, and close passed.');
 
-  // Clearing watched marks must require a deliberate second click.
+  // Clear the Netflix work's watched mark; both catalog copies must be removed.
   const clearWatched = page.locator('.watch-filters button[aria-label="حذف علامات المشاهدة للقسم الحالي"]');
   await clearWatched.waitFor({ state: 'visible', timeout: 5000 });
   await clearWatched.click();
   assert.equal((await clearWatched.innerText()).trim(), 'اضغط للتأكيد');
   await clearWatched.click();
+  await page.waitForFunction(() => {
+    const watchedIds = JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]');
+    return !watchedIds.includes('ca-archive-series-2013-peaky-blinders') &&
+      !watchedIds.includes('ca-netflix-series-2013-peaky-blinders');
+  }, null, { timeout: 5000 });
+
+  // Return to the main series section and clear its separate saved watched mark.
+  await page.getByRole('button', { name: 'المسلسلات', exact: true }).click();
+  const clearMainWatched = page.locator('.watch-filters button[aria-label="حذف علامات المشاهدة للقسم الحالي"]');
+  await clearMainWatched.waitFor({ state: 'visible', timeout: 5000 });
+  await clearMainWatched.click();
+  assert.equal((await clearMainWatched.innerText()).trim(), 'اضغط للتأكيد');
+  await clearMainWatched.click();
   await page.waitForFunction(id =>
     !JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]').includes(id),
     recordId,
     { timeout: 5000 }
   );
-  console.log('Section watched-mark cleanup requires a second confirmation.');
+  console.log('Watched cleanup confirmation clears shared duplicates and section-specific marks.');
 
   // ZIP export is generated in a worker-friendly streaming path and includes its audit manifests.
   const downloadPromise = page.waitForEvent('download');
