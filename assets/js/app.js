@@ -242,7 +242,7 @@ function close(a,b){
 }
 const closeAny=(c,list)=>list.some(n=>close(c,n));
 
-const LS='cat-s1-p22:',TTL=30*864e5,NEG=3*60e3;
+const LS='cat-s1-p22:',NEG=3*60e3;
 // Change CACHE_VERSION to make every browser fetch posters, stories and IMDb data again, once.
 // Favourites, watched marks and view options are not caches and are never touched.
 const CACHE_VERSION='1',CACHE_VERSION_KEY='cinema-archive-cache-version';
@@ -259,7 +259,7 @@ function isValidPosterEntry(value){
 function cached(k){
   if(mem.has(k)){
     const o=mem.get(k),age=Date.now()-Number(o?.t||0);
-    if(o?.u&&isValidPosterEntry(o)&&age>=0&&age<TTL)return o;
+    if(o?.u&&isValidPosterEntry(o)&&age>=0)return o;
     if(!o?.u&&age>=0&&age<NEG)return o;
     mem.delete(k);
   }
@@ -267,7 +267,7 @@ function cached(k){
     const s=localStorage.getItem(LS+k);
     if(s){
       const o=JSON.parse(s),age=Date.now()-Number(o?.t||0);
-      if(o?.u&&isValidPosterEntry(o)&&age>=0&&age<TTL){mem.set(k,o);return o}
+      if(o?.u&&isValidPosterEntry(o)&&age>=0){mem.set(k,o);return o}
       if(!o?.u&&age>=0&&age<NEG){mem.set(k,o);return o}
       localStorage.removeItem(LS+k);
     }
