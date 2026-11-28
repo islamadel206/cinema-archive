@@ -255,6 +255,15 @@ try {
   }));
   const bottomNav = page.locator('.bottom-navigation');
   await bottomNav.waitFor({ state: 'visible', timeout: 5000 });
+  const bottomNavigationDiagnostics = await page.evaluate(() => ({
+    visible: !!document.querySelector('.bottom-navigation'),
+    bottomYearCount: document.querySelectorAll('.bottom-navigation .bottom-year-pill').length,
+    topYearCount: document.querySelectorAll('.year-pill:not(.all-years)').length,
+    activeYear: document.querySelector('.year-pill.active')?.textContent?.trim(),
+    searchValue: document.querySelector('.global-search input')?.value,
+    bottomText: document.querySelector('.bottom-navigation')?.innerText
+  }));
+  console.log('Bottom navigation diagnostics: ' + JSON.stringify(bottomNavigationDiagnostics));
   assert.ok(await bottomNav.locator('.bottom-year-pill').count() >= 8,
     'The bottom navigator must expose the available years.');
   assert.ok(await bottomNav.locator('[aria-label="السنة السابقة (الأقدم)"]').count());
