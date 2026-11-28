@@ -9,6 +9,7 @@ export type PopularityCategory = 'all' | 'talked' | 'rec' | 'cult';
 export interface PosterInfo { u?: string; f?: string; src?: string; id?: string }
 export interface CatalogRecord {
   uid: string;
+  workIdentity?: string;
   collectionKey?: string;
   catalogSection?: CatalogMode;
   kind: 'movie' | 'series';
