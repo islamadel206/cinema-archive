@@ -37,7 +37,7 @@
 
   function close() {
     if (dialog.open) dialog.close();
-    onClose();
+    else onClose();
   }
 
   function closeOnBackdrop(event: MouseEvent) {
