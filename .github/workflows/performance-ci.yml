@@ -10,6 +10,7 @@ on:
       - "assets/data/posters.json"
       - "assets/data/synopsis-catalog.json"
       - "scripts/build-catalog.mjs"
+      - "scripts/finalize-build.mjs"
       - "scripts/catalog-enrichment.mjs"
       - "scripts/svelte-smoke.mjs"
       - "package.json"
