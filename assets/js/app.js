@@ -36,6 +36,16 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     updateViaCache:'none'
   }).catch(()=>{});
 })();
+const posterCacheMessageSent=new Set();
+function cachePosterAfterLoad(url){
+  if(!('serviceWorker' in navigator)||navigator.serviceWorker.controller||!safeImageUrl(url)||posterCacheMessageSent.has(url))return;
+  posterCacheMessageSent.add(url);
+  if(posterCacheMessageSent.size>2500)posterCacheMessageSent.clear();
+  navigator.serviceWorker.ready.then(reg=>{
+    const worker=navigator.serviceWorker.controller||reg.active;
+    worker?.postMessage({type:'CACHE_POSTER',url});
+  }).catch(()=>{});
+}
 
 // Wait for the service worker to control this page before assigning poster URLs.
 const posterCacheControlReady=(()=>{
@@ -56,7 +66,7 @@ const posterCacheControlReady=(()=>{
     navigator.serviceWorker.ready.then(()=>{if(navigator.serviceWorker.controller)finish(true)}).catch(()=>finish(false));
   });
 })();
-let posterCacheGateResolved=(!('serviceWorker' in navigator)||location.protocol!=='https:'||!!navigator.serviceWorker.controller);
+let posterCacheGateResolved=true;
 
 // Ask the browser to keep this site's poster cache across storage pressure when supported.
 (function requestPersistentPosterStorage(){
@@ -324,11 +334,49 @@ function safeImageUrl(value){
   if(typeof value!=='string'||!value||value.length>4096)return false;
   try{
     const url=new URL(value),host=url.hostname.toLowerCase();
-    return url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&!url.hash&&
-      (TRUSTED_IMAGE_HOSTS.has(host)||host.endsWith('.mzstatic.com'));
+    if(url.protocol!=='https:'||url.username||url.password||url.port||url.hash)return false;
+    if(TRUSTED_IMAGE_HOSTS.has(host)||host.endsWith('.mzstatic.com'))return true;
+    const configured=String(window.CINEMA_IMAGE_CDN||'').trim();
+    if(!configured)return false;
+    const worker=new URL(configured);
+    if(worker.protocol!=='https:'||!worker.hostname.endsWith('.workers.dev')||url.origin!==worker.origin||url.pathname!=='/image')return false;
+    const size=url.searchParams.get('size'),raw=url.searchParams.get('url');
+    if(!['card','retina'].includes(size)||!raw)return false;
+    const source=new URL(raw),sourceHost=source.hostname.toLowerCase();
+    return source.protocol==='https:'&&!source.username&&!source.password&&!source.port&&!source.hash&&
+      (TRUSTED_IMAGE_HOSTS.has(sourceHost)||sourceHost.endsWith('.mzstatic.com'));
   }catch(e){return false}
 }
+function posterDeliveryUrl(value,size='card'){
+  if(!safeImageUrl(value))return value;
+  try{
+    const configured=String(window.CINEMA_IMAGE_CDN||'').trim();
+    if(!configured)return value;
+    const worker=new URL(configured);
+    if(worker.protocol!=='https:'||!worker.hostname.endsWith('.workers.dev'))return value;
+    const current=new URL(value);
+    if(current.origin===worker.origin&&current.pathname==='/image')return value;
+    const target=new URL('/image',worker.origin);
+    target.searchParams.set('url',value);
+    target.searchParams.set('size',size==='retina'?'retina':'card');
+    return target.href;
+  }catch(e){return value}
+}
 const validTmdb=u=>{try{const x=new URL(u);return safeImageUrl(u)&&x.hostname==='image.tmdb.org'}catch(e){return false}};
+
+// Generated, periodically refreshed links avoid live title searches on first use.
+// The current multi-provider resolver remains the fallback for absent or expired entries.
+let POSTER_MANIFEST=Object.create(null);
+const posterManifestReady=(()=>{
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),1200);
+  return fetch(new URL('assets/data/posters.json?v=1',document.baseURI),{
+    cache:'no-cache',credentials:'omit',signal:controller.signal
+  }).then(response=>response.ok?response.json():null).then(data=>{
+    if(data&&data.version===1&&data.posters&&typeof data.posters==='object')POSTER_MANIFEST=data.posters;
+    return true;
+  }).catch(()=>false).finally(()=>clearTimeout(timer));
+})();
 
 /* ---- movies: one batched query per year from a TMDb-derived index ---- */
 const DS='ROSCOSMOS/Movie-Poster-WebURL-Dataset-1874-2025';
@@ -1080,15 +1128,15 @@ function rememberPosterFailure(k,url){
   invalidatePosterResource(url);
 }
 async function probePoster(url,timeout=15000){
-  await posterCacheControlReady.catch(()=>false);
   return new Promise(resolve=>{
     if(!safeImageUrl(url)||typeof Image==='undefined')return resolve(false);
+    const delivered=posterDeliveryUrl(url,'card');
     const img=new Image();let done=false;
-    const finish=ok=>{if(done)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;if(!ok){invalidatePosterResource(url);try{img.removeAttribute('src')}catch(e){}}resolve(ok)};
+    const finish=ok=>{if(done)return;done=true;clearTimeout(timer);img.onload=img.onerror=null;if(!ok){invalidatePosterResource(delivered);try{img.removeAttribute('src')}catch(e){}}resolve(ok)};
     const timer=setTimeout(()=>finish(false),timeout);
     img.onload=()=>finish(img.naturalWidth>40&&img.naturalHeight>60);
     img.onerror=()=>finish(false);
-    img.src=url;
+    img.src=delivered;
   });
 }
 // A candidate only counts once its image really loads; the first valid one wins.
@@ -1124,8 +1172,23 @@ function fetchPoster(r){
   }
   // Reuse successful results and avoid repeating failed network lookups for 3 minutes.
   const saved=cached(k);
-  if(saved)return Promise.resolve(saved.u?saved:null);
+  if(saved?.u)return Promise.resolve(saved);
   const p=(async()=>{
+    // Prefer a pre-validated manifest URL; old multi-provider lookup remains the fallback.
+    await posterManifestReady;
+    const manifest=POSTER_MANIFEST[k];
+    if(manifest?.u&&safeImageUrl(manifest.u)&&!failedPosterSet(k).has(manifest.u)){
+      const title=norm(r.title),previous=POSTER_OWNER.get(manifest.u);
+      if(!previous||previous===title){
+        POSTER_OWNER.set(manifest.u,title);
+        const entry={u:manifest.u,f:safeImageUrl(manifest.f)?manifest.f:manifest.u,
+          id:/^tt\d{5,12}$/.test(String(manifest.id||''))?manifest.id:null,
+          src:manifest.src||'Poster Manifest'};
+        remember(k,entry);
+        return entry;
+      }
+    }
+    if(saved)return saved;
     // Hedged race: the best source starts at once, the others join after a short delay and only
     // if nobody has won yet. The first image that really loads wins, so fallbacks cost no waiting.
     const tiers=r.kind==='movie'?[
@@ -1272,7 +1335,7 @@ function queuePosterAsset(url,generation=posterWarmGeneration,order=60){
   pumpPosterAssets();
 }
 function pumpPosterAssets(){
-  if(!posterCacheGateResolved||posterAssetTimer||posterAssetActive.size>=MAX_BACKGROUND_POSTER_IMAGES)return;
+  if(posterAssetTimer||posterAssetActive.size>=MAX_BACKGROUND_POSTER_IMAGES)return;
   if(!posterAssetReady.has(posterAssetNextOrder))return;
   const wait=Math.max(0,posterAssetNextAt-Date.now());
   posterAssetTimer=setTimeout(()=>{
@@ -1285,11 +1348,13 @@ function pumpPosterAssets(){
     const order=posterAssetNextOrder,item=posterAssetReady.get(order);
     if(!item)return;
     posterAssetReady.delete(order);posterAssetNextOrder++;
-    const url=item.url;
+    const sourceUrl=item.url;
+    const url=sourceUrl?posterDeliveryUrl(sourceUrl,'card'):null;
     if(!url||posterAssetActive.has(url)){pumpPosterAssets();return}
     const img=new Image();img.decoding='async';if('fetchPriority' in img)img.fetchPriority='low';
     posterAssetActive.set(url,img);
     const finish=()=>{
+      if(img.naturalWidth>40&&img.naturalHeight>60)cachePosterAfterLoad(url);
       img.onload=img.onerror=null;
       posterAssetActive.delete(url);
       pumpPosterAssets();
@@ -1322,9 +1387,10 @@ function apply(el,res){
   const img=el.querySelector('img');
   const record=BYKEY.get(el.dataset.k);
   if(res&&res.u&&img){
-    const key=el.dataset.k,posterUrl=res.u;
+    const key=el.dataset.k,sourcePosterUrl=res.u,posterUrl=posterDeliveryUrl(sourcePosterUrl,'card');
     img.onload=()=>{
       if(!el.isConnected||img.getAttribute('src')!==posterUrl)return;
+      cachePosterAfterLoad(posterUrl);
       preparePosterImage(el);
       delete el.dataset.miss;
       posterFailures.delete(key);
@@ -1336,7 +1402,8 @@ function apply(el,res){
       if(!el.isConnected||img.getAttribute('src')!==posterUrl)return;
       releasePosterImage(el,posterUrl);
       img.onload=null;img.onerror=null;
-      rememberPosterFailure(key,posterUrl);
+      rememberPosterFailure(key,sourcePosterUrl);
+      invalidatePosterResource(posterUrl);
       mem.delete(key);
       try{localStorage.removeItem(LS+key)}catch(e){}
       img.classList.remove('on');
@@ -1445,8 +1512,9 @@ function rebalancePosterImages(){
 function schedulePosterImage(el,src=null){
   const img=el?.querySelector('.poster img');
   if(!img)return;
-  const requested=typeof src==='string'&&src?src:(img.getAttribute('src')||img.dataset.posterSrc||'');
-  if(!requested)return;
+  const raw=typeof src==='string'&&src?src:(img.getAttribute('src')||img.dataset.posterSrc||'');
+  if(!raw)return;
+  const requested=posterDeliveryUrl(raw,'card');
   const current=img.getAttribute('src')||'';
   if(current===requested&&img.complete){
     if(img.naturalWidth>40&&img.naturalHeight>60){preparePosterImage(el);return}
@@ -1463,7 +1531,7 @@ function schedulePosterImage(el,src=null){
   pumpPosterImages();
 }
 function pumpPosterImages(){
-  if(!posterCacheGateResolved||posterImageTimer||!posterImageQueue.size||posterImageActive.size>=MAX_ACTIVE_POSTER_IMAGES)return;
+  if(posterImageTimer||!posterImageQueue.size||posterImageActive.size>=MAX_ACTIVE_POSTER_IMAGES)return;
   const wait=Math.max(0,posterImageNextAt-Date.now());
   posterImageTimer=setTimeout(()=>{
     posterImageTimer=0;
