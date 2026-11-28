@@ -70,9 +70,9 @@ vm.runInContext(`${appSource.slice(aliasStart, aliasEnd)}\n;globalThis.__CINEMA_
   filename: 'assets/js/app.js title aliases'
 });
 const genreStart = appSource.indexOf('const GEN=');
-const genreEnd = appSource.indexOf('\\nconst hay=', genreStart);
+const genreEnd = appSource.indexOf('\nconst hay=', genreStart);
 if (genreStart < 0 || genreEnd < 0) throw new Error('The archive genre index could not be exported.');
-vm.runInContext(`${appSource.slice(genreStart, genreEnd)}\\n;globalThis.__CINEMA_GENRES=GEN;`, aliasSandbox, {
+vm.runInContext(`${appSource.slice(genreStart, genreEnd)}\n;globalThis.__CINEMA_GENRES=GEN;`, aliasSandbox, {
   timeout: 15000,
   filename: 'assets/js/app.js genre index'
 });
