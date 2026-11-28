@@ -1252,7 +1252,7 @@ function apply(el,res){
 // Decode an image before revealing it, and free its scheduler slot only afterwards.
 const posterImageQueue=new Map();
 const posterImageActive=new Set();
-const MAX_ACTIVE_POSTER_IMAGES=5,POSTER_IMAGE_START_GAP=85;
+const MAX_ACTIVE_POSTER_IMAGES=5,POSTER_IMAGE_START_GAP=100;
 let posterImageTimer=0,posterImageNextAt=0;
 function releasePosterImage(el,expectedUrl=null){
   const img=el?.querySelector('.poster img');
@@ -1335,7 +1335,7 @@ function pumpPosterImages(){
   },wait);
 }
 posterCacheControlReady.then(()=>{posterCacheGateResolved=true;pumpPosterImages()}).catch(()=>{posterCacheGateResolved=true;pumpPosterImages()});
-const posterRootMargin=matchMedia('(max-width:680px)').matches?'2000px 0px':'2600px 0px';
+const posterRootMargin=matchMedia('(max-width:680px)').matches?'1600px 0px':'1900px 0px';
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
   for(const e of es){
     const el=e.target,k=el.dataset.k;
