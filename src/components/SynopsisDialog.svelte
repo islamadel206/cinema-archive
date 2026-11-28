@@ -18,8 +18,12 @@
   let expanded = $state(false);
   const story = $derived(verifiedStory(entry || undefined));
   const details = $derived(entry?.details?.fields || []);
-  const imdbUrl = $derived(/^tt\\d{5,12}$/.test(record.imdb_id || '')
-    ? `https://www.imdb.com/title/${record.imdb_id}/`
+  const imdbId = $derived(
+    /^tt\d{5,12}$/.test(record.imdb_id || '') ? record.imdb_id! :
+    /^tt\d{5,12}$/.test(record.poster?.id || '') ? record.poster!.id! : ''
+  );
+  const imdbUrl = $derived(imdbId
+    ? `https://www.imdb.com/title/${imdbId}/`
     : `https://www.imdb.com/find/?q=${encodeURIComponent(record.title + ' ' + record.year)}`);
   const related = $derived(records
     .filter(item => item.uid !== record.uid && item.kind === record.kind &&
