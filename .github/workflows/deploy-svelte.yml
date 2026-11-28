@@ -27,6 +27,8 @@ jobs:
           node-version: 22.16.0
       - name: Install project dependencies
         run: npm install --no-audit --no-fund
+      - name: Stamp the build with this commit
+        run: echo "VITE_BUILD_VERSION=${GITHUB_SHA}" >> "$GITHUB_ENV"
       - name: Build the Svelte archive and generated data
         run: npm run build
       - name: Configure GitHub Pages for Actions deployment
