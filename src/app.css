@@ -1884,7 +1884,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   line-height: 1.95;
 }
 .floating-to-top {
-  right: 5px !important;
+  right: -10px !important;
   bottom: max(14px, env(safe-area-inset-bottom)) !important;
   width: 37px !important;
   height: 37px !important;
@@ -1938,7 +1938,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     line-height: 1.9;
   }
   .floating-to-top {
-    right: 4px !important;
+    right: -10px !important;
     bottom: max(10px, env(safe-area-inset-bottom)) !important;
     width: 34px !important;
     height: 34px !important;
