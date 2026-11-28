@@ -7,6 +7,13 @@ on:
       - "assets/js/data.js"
       - "scripts/build-poster-manifest.mjs"
       - ".github/workflows/poster-manifest.yml"
+  pull_request:
+    paths:
+      - "assets/js/app.js"
+      - "service-worker.js"
+      - "cinema-proxy-worker.js"
+      - "scripts/build-poster-manifest.mjs"
+      - ".github/workflows/poster-manifest.yml"
   workflow_dispatch:
   schedule:
     - cron: "25 2 * * 1"
@@ -31,9 +38,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check JavaScript syntax and data parser
+        run: |
+          node --check assets/js/app.js
+          node --check service-worker.js
+          node --input-type=module --check < cinema-proxy-worker.js
+          node --check scripts/build-poster-manifest.mjs
+          node scripts/build-poster-manifest.mjs --check
       - name: Generate verified poster manifest
+        if: github.event_name != 'pull_request'
         run: node scripts/build-poster-manifest.mjs
       - name: Commit manifest when changed
+        if: github.event_name != 'pull_request'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
