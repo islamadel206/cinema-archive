@@ -2029,8 +2029,10 @@ const SYNOPSIS_CATALOG_CACHE_TTL=7*864e5;
 function yieldToMainThread(){
   return new Promise(resolve=>{
     if(typeof window.scheduler?.yield==='function'){
-      window.scheduler.yield().then(resolve,resolve);
-      return;
+      try{
+        window.scheduler.yield().then(resolve,resolve);
+        return;
+      }catch(e){}
     }
     setTimeout(resolve,0);
   });
