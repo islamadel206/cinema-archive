@@ -1139,3 +1139,55 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* Preserve the archive's minimum readable genre-chip size. */
 .genre-chip, .more-genres { font-size:12px; }
+
+
+/* Remove the filter title's dead space; the visible controls remain self-explanatory. */
+.filter-topline { min-height:0; margin-bottom:0; }
+.filter-label { display:none; }
+@media (max-width:760px) {
+  .filter-panel { padding:6px 8px; }
+  .filter-topline { min-height:0; margin:0; }
+  .filter-bottomline {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:5px 8px;
+    margin-top:5px;
+    padding-top:5px;
+  }
+  .filter-group {
+    min-width:0;
+    display:flex;
+    flex:0 0 auto;
+    flex-wrap:nowrap;
+    align-items:center;
+    gap:3px;
+  }
+  .filter-group .filter-caption { display:none; }
+  .segmented { padding:2px; }
+  .segmented button { min-height:25px; padding:2px 6px; font-size:9px; }
+  .rating-filters { gap:2px; }
+  .rating-filters button { min-width:25px; min-height:25px; padding:2px 5px; font-size:9px; }
+  .view-group { margin-inline-start:auto; }
+  .watch-filters {
+    flex:1 0 100%;
+    display:flex;
+    flex-wrap:nowrap;
+    align-items:center;
+    gap:4px;
+    min-width:0;
+    overflow-x:auto;
+    padding-bottom:1px;
+    scrollbar-width:none;
+  }
+  .watch-filters::-webkit-scrollbar { display:none; }
+  .watch-filters button { min-height:24px; flex:0 0 auto; padding:2px 7px; font-size:8.5px; }
+  .archive-export-row { margin-top:4px; padding-top:4px; }
+  .archive-export-button { min-height:25px; }
+}
+@media (max-width:440px) {
+  .filter-bottomline { gap:5px 6px; }
+  .segmented button { padding-inline:5px; font-size:8.5px; }
+  .rating-filters button { min-width:24px; padding-inline:4px; }
+  .view-group { margin-inline-start:auto; }
+}
