@@ -1,0 +1,8 @@
+// إعداد نشر Cloudflare Worker. عند ربط المستودع بـ Workers Builds يُنشر cinema-proxy-worker.js وحده.
+// قيمة name يجب أن تطابق اسم الـ Worker في لوحة Cloudflare.
+{
+  "name": "cinema-archive",
+  "main": "cinema-proxy-worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true
+}
