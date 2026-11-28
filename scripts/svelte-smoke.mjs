@@ -98,7 +98,7 @@ try {
 
   // Force one catalog row to lack a manifest URL so the legacy localStorage
   // poster entry must be adopted by the new catalog loader.
-  await page.route(/\\/data\\/catalog\\.json(?:\\?|$)/, async route => {
+  await page.route(url => new URL(url).pathname.endsWith('/data/catalog.json'), async route => {
     const response = await route.fetch();
     const payload = await response.json();
     const legacyRecord = payload.records.find(record =>
@@ -201,7 +201,7 @@ try {
   const legacyPoster = page.locator('.poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"] .poster-link img').first();
   await legacyPoster.waitFor({ state: 'attached', timeout: 5000 });
   const legacyPosterSrc = decodeURIComponent(await legacyPoster.getAttribute('src') || '');
-  assert.match(legacyPosterSrc, /legacy-cache\\.jpg/,
+  assert.ok(legacyPosterSrc.includes('legacy-cache.jpg'),
     'The new catalog must reuse the old cat-s1-p22 poster URL instead of resolving it again.');
   console.log('Legacy cached poster URL restored without re-discovery.');
   assert.equal(await page.locator('.year-row').evaluate(element => getComputedStyle(element).display), 'none');
