@@ -880,11 +880,6 @@
       />
     {/if}
 
-    <div class="results-footer">
-      <span>{filteredRecords.length ? `عرض ${filteredRecords.length} من ${totalResults} عمل` : ''}</span>
-      <span>بيانات الأرشيف محفوظة حسب سنة العرض الأولى</span>
-    </div>
-
     {#if !isSearching && !favoritesOnly && year !== 'all'}
       <nav class="results-year-navigation" aria-label="التنقل بين سنوات الأرشيف">
         <button class="results-year-step newer" type="button" aria-label="السنة الأحدث {newerYear ?? 'غير متاحة'} بعد {year}"
@@ -899,11 +894,6 @@
     {/if}
   </section>
 </main>
-
-<footer class="site-footer">
-  <div class="footer-brand"><b>CINÉMA</b><span>THE CINEMA ARCHIVE</span></div>
-  <p>أرشيف سينمائي مستقل · بيانات التقييم والأصوات لقطة مرجعية وليست تحديثًا لحظيًا.</p>
-</footer>
 
 {#if showBottomNavigation}
   <button class="floating-to-top" type="button" aria-label="العودة إلى أعلى الصفحة" onclick={scrollToTop}>
