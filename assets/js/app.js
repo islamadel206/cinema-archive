@@ -1789,6 +1789,7 @@ const posterMetaIO='IntersectionObserver' in window?new IntersectionObserver(es=
 const synopsisWarmQueue=new Map(),synopsisWarmActive=new Set(),synopsisWarmDone=new Set();
 let synopsisWarmTimer=0,synopsisWarmNextAt=0;
 const SYNOPSIS_WARM_LIMIT=2,SYNOPSIS_WARM_BACKGROUND_GAP=1200;
+let synopsisWarmupEnabled=false;
 function enqueueSynopsisWarm(record,el=null,priority=1,order=Number.MAX_SAFE_INTEGER){
   if(!record)return;
   const key=KEY(record);
@@ -1801,11 +1802,12 @@ function enqueueSynopsisWarm(record,el=null,priority=1,order=Number.MAX_SAFE_INT
     return;
   }
   synopsisWarmQueue.set(key,{record,distance,priority,order});
-  pumpSynopsisWarm();
+  if(synopsisWarmupEnabled)pumpSynopsisWarm();
 }
 // Seed every record in the active archive list, not only cards near the viewport.
 // The queue advances from top to bottom; cards entering the near zone are promoted.
 function startSynopsisCatalogWarmup(list){
+  synopsisWarmupEnabled=true;
   // Keep already queued and active synopsis work when changing archive sections.
   // Only seed unseen records, so switching back does not restart the same stories.
   for(let index=0;index<list.length;index++){
@@ -1821,7 +1823,7 @@ function scheduleSynopsisWarmResume(delay){
   synopsisWarmTimer=setTimeout(()=>{synopsisWarmTimer=0;pumpSynopsisWarm()},Math.max(80,delay));
 }
 function pumpSynopsisWarm(){
-  if(document.hidden||!synopsisWarmQueue.size)return;
+  if(!synopsisWarmupEnabled||document.hidden||!synopsisWarmQueue.size)return;
   const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
   const type=String(connection?.effectiveType||'').toLowerCase(),downlink=Number(connection?.downlink)||0;
   const constrained=!!connection?.saveData||['slow-2g','2g'].includes(type)||
