@@ -37,6 +37,7 @@
   let yearCounts = $state<Record<string, number>>({});
   let totalBeforeYear = $state(0);
   let totalResults = $state(0);
+  let initialFilterReady = $state(false);
   let favorites = $state<string[]>([]);
   let watched = $state<string[]>([]);
   let mode = $state<CatalogMode>('series');
@@ -238,6 +239,7 @@
           yearCounts = response.yearCounts;
           totalBeforeYear = response.totalBeforeYear;
           totalResults = response.total;
+          initialFilterReady = true;
           filterBusy = false;
           if (pendingScrollSequence) {
             const sequence = pendingScrollSequence;
@@ -738,7 +740,7 @@
     <div class="year-label"><span>◷</span><b>سنة الإصدار</b></div>
     <div class="year-rail" role="group" aria-label="تصفية حسب سنة الإصدار">
       <button class:active={year === 'all'} class="year-pill all-years" type="button" aria-pressed={year === 'all'}
-        onclick={() => selectYear('all')}><b>الكل</b><small>{formatCount(totalBeforeYear)}</small></button>
+        onclick={() => selectYear('all')}><b>الكل</b><small>{initialFilterReady ? formatCount(totalBeforeYear) : ''}</small></button>
       {#each yearOptions as item (item.year)}
         <button class:active={year === item.year} class="year-pill" type="button" aria-pressed={year === item.year}
           onclick={() => selectYear(item.year)}><b>{item.year}</b><small>{item.count}</small></button>
@@ -852,11 +854,10 @@
       <div>
         <span class="eyebrow">CURATED COLLECTION · 2013—2026</span>
         <h1>{yearHeading}</h1>
-        <p>{headingMeta()}</p>
+        {#if initialFilterReady}<p>{headingMeta()}</p>{:else}<p class="results-meta-pending" aria-hidden="true"></p>{/if}
       </div>
-      <div class="result-count">
-        <b>{formatCount(totalResults)}</b>
-        <span>عمل</span>
+      <div class="result-count" aria-hidden={!initialFilterReady}>
+        {#if initialFilterReady}<b>{formatCount(totalResults)}</b><span>عمل</span>{:else}<b class="count-pending">0</b>{/if}
       </div>
     </div>
 
