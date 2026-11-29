@@ -86,13 +86,35 @@
   let searchTimer = 0;
   let warmScheduled = false;
   let filterBusy = $state(false);
+  // Preserve the current filter's complete all-years grid while the user
+  // moves between years. PosterCard instances therefore remain mounted.
+  let yearGridBaseIds = $state<string[]>([]);
+  let yearGridBaseSignature = $state('');
   let exporting = $state(false);
   let exportProgress = $state<ExportProgress | null>(null);
   let exportMessage = $state('');
   let clearWatchedArmed = $state(false);
   let clearWatchedTimer = 0;
 
+  function yearGridContextKey(): string {
+    return JSON.stringify([
+      mode, query.trim(), ratingFloor, sortMode, sortDirection,
+      favoritesOnly, netflixOnly,
+      [...favorites].sort(), [...watched].sort(), [...genres].sort(),
+      hideWatched, onlyWatched, popularityCategory
+    ]);
+  }
+
+  const currentYearGridContextKey = $derived(yearGridContextKey());
   const filteredRecords = $derived(filteredIds.map(id => recordMap[id]).filter((record): record is CatalogRecord => !!record));
+  const yearGridBaseActive = $derived(
+    viewMode === 'grid' &&
+    !!yearGridBaseSignature &&
+    yearGridBaseSignature === currentYearGridContextKey
+  );
+  const yearGridRecords = $derived(yearGridBaseActive
+    ? yearGridBaseIds.map(id => recordMap[id]).filter((record): record is CatalogRecord => !!record)
+    : filteredRecords);
   const isSearching = $derived(query.trim().length > 0);
   const isNetflix = $derived(mode.startsWith('netflix-'));
   const isPopularity = $derived(mode.startsWith('popularity-'));
@@ -263,6 +285,10 @@
           yearCounts = response.yearCounts;
           totalBeforeYear = response.totalBeforeYear;
           totalResults = response.total;
+          if (year === 'all') {
+            yearGridBaseIds = [...response.ids];
+            yearGridBaseSignature = yearGridContextKey();
+          }
           initialFilterReady = true;
           filterBusy = false;
           if (pendingScrollSequence) {
@@ -482,6 +508,10 @@
     });
 
     filteredIds = list.map(record => record.uid);
+    if (year === 'all') {
+      yearGridBaseIds = [...filteredIds];
+      yearGridBaseSignature = yearGridContextKey();
+    }
     yearCounts = fastYearCounts;
     totalBeforeYear = fastTotalBeforeYear;
     totalResults = list.length;
@@ -491,6 +521,11 @@
 
   function runFilter() {
     if (!workerReady || !worker || status !== 'ready') return;
+    const nextGridContext = yearGridContextKey();
+    if (yearGridBaseSignature && yearGridBaseSignature !== nextGridContext) {
+      yearGridBaseIds = [];
+      yearGridBaseSignature = '';
+    }
     requestSequence++;
     filterBusy = true;
     const request: FilterRequest = {
@@ -1017,7 +1052,9 @@
       </div>
     {:else}
       <GridResults
-        records={filteredRecords}
+        records={yearGridRecords}
+        activeYear={year}
+        retainHiddenYears={yearGridBaseActive}
         {favorites}
         {watched}
         onFavorite={toggleFavorite}

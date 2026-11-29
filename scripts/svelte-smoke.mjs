@@ -481,6 +481,75 @@ try {
   assert.equal(initial.cards, Number(initial.records),
     'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
 
+  // Switching years must hide cards rather than unmount their already-loaded
+  // image elements. Retain one decoded poster node, visit another year, then
+  // return and assert it is the exact same DOM/image object.
+  const retainedPosterSample = await page.evaluate(() => {
+    const image = [...document.querySelectorAll('.results-grid .poster-card img')]
+      .find(candidate => candidate.complete && candidate.naturalWidth > 0);
+    const card = image?.closest('.poster-card');
+    if (!image || !card) throw new Error('No already-loaded poster is available for the year-retention test.');
+    window.__stableYearPosterCard = card;
+    window.__stableYearPosterImage = image;
+    return { year: card.getAttribute('data-record-year'), id: card.getAttribute('data-record-id') };
+  });
+  const yearPills = page.locator('.year-pill:not(.all-years)');
+  const otherYearIndex = await yearPills.evaluateAll((buttons, selectedYear) =>
+    buttons.findIndex(button => button.querySelector('b')?.textContent?.trim() !== selectedYear),
+    retainedPosterSample.year
+  );
+  assert.ok(otherYearIndex >= 0, 'The archive must provide a second year for the poster-retention test.');
+  const otherYear = await yearPills.nth(otherYearIndex).locator('b').textContent();
+  await yearPills.nth(otherYearIndex).click();
+  await page.waitForFunction(expectedYear =>
+    document.querySelector('.results-heading h1')?.textContent?.includes(expectedYear),
+    otherYear?.trim()
+  );
+  const hiddenPosterState = await page.evaluate(() => {
+    const card = window.__stableYearPosterCard;
+    const image = window.__stableYearPosterImage;
+    return {
+      cardConnected: !!card?.isConnected,
+      sameImage: !!card && card.querySelector('img') === image,
+      hidden: !!card?.hidden,
+      imageLoaded: !!image?.complete && image.naturalWidth > 0,
+      totalCards: document.querySelectorAll('.results-grid .poster-card').length,
+      visibleCards: document.querySelectorAll('.results-grid .poster-card:not([hidden])').length,
+      allVisibleCardsMatchYear: [...document.querySelectorAll('.results-grid .poster-card:not([hidden])')]
+        .every(item => item.getAttribute('data-record-year') === document.querySelector('.year-pill[aria-pressed="true"]:not(.all-years) b')?.textContent?.trim())
+    };
+  });
+  assert.ok(hiddenPosterState.cardConnected && hiddenPosterState.sameImage &&
+    hiddenPosterState.hidden && hiddenPosterState.imageLoaded &&
+    hiddenPosterState.totalCards === initial.cards && hiddenPosterState.visibleCards > 0 &&
+    hiddenPosterState.allVisibleCardsMatchYear,
+    'Year navigation must preserve the same loaded poster DOM/image nodes while hiding off-year cards: ' +
+    JSON.stringify(hiddenPosterState));
+  const originalYearIndex = await yearPills.evaluateAll((buttons, selectedYear) =>
+    buttons.findIndex(button => button.querySelector('b')?.textContent?.trim() === selectedYear),
+    retainedPosterSample.year
+  );
+  assert.ok(originalYearIndex >= 0, 'The original poster year must remain selectable.');
+  await yearPills.nth(originalYearIndex).click();
+  await page.waitForFunction(expectedYear =>
+    document.querySelector('.results-heading h1')?.textContent?.includes(expectedYear),
+    retainedPosterSample.year
+  );
+  const restoredPosterState = await page.evaluate(() => ({
+    cardConnected: !!window.__stableYearPosterCard?.isConnected,
+    sameImage: window.__stableYearPosterCard?.querySelector('img') === window.__stableYearPosterImage,
+    visible: !!window.__stableYearPosterCard && !window.__stableYearPosterCard.hidden,
+    imageLoaded: !!window.__stableYearPosterImage?.complete && window.__stableYearPosterImage.naturalWidth > 0,
+    totalCards: document.querySelectorAll('.results-grid .poster-card').length
+  }));
+  assert.ok(restoredPosterState.cardConnected && restoredPosterState.sameImage &&
+    restoredPosterState.visible && restoredPosterState.imageLoaded &&
+    restoredPosterState.totalCards === initial.cards,
+    'Returning to a year must reuse the exact same loaded poster DOM/image nodes: ' +
+    JSON.stringify(restoredPosterState));
+  console.log('Stable poster DOM across year navigation passed: ' +
+    JSON.stringify({ retainedPosterSample, hiddenPosterState, restoredPosterState }));
+
   // Exercise the real production Service Worker with a deterministic same-origin
   // image fixture. Only the trusted-host guard is extended for this localhost test.
   const serviceWorkerPath = resolve(root, 'sw.js');

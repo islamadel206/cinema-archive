@@ -9,12 +9,16 @@
     watched: boolean;
     index?: number;
     position: number;
+    visible?: boolean;
     onFavorite: () => void;
     onWatched: () => void;
     onStory: () => void;
   }
 
-  let { record, favorite, watched, index = 0, position, onFavorite, onWatched, onStory }: Props = $props();
+  let {
+    record, favorite, watched, index = 0, position, visible = true,
+    onFavorite, onWatched, onStory
+  }: Props = $props();
   let shell: HTMLElement;
   let imageSource = $state('');
   let rawSource = $state('');
@@ -139,7 +143,7 @@
   }
 </script>
 
-<article class="poster-card" data-record-id={record.uid} data-record-year={record.year} bind:this={shell}>
+<article class="poster-card" hidden={!visible} data-record-id={record.uid} data-record-year={record.year} bind:this={shell}>
   <a class="poster-link" href={externalSearch} target="_blank" rel="noopener noreferrer"
      referrerpolicy="no-referrer">
     <div class="poster-frame">
