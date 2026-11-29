@@ -21,6 +21,53 @@ const contentTypes = {
   '.woff2': 'font/woff2'
 };
 
+// Audit every published catalog record against its exact, year-partitioned detail file.
+function normalizeWorkTitle(value) {
+  return String(value || '').normalize('NFKD')
+    .replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/[’‘]/g, "'").toLowerCase()
+    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    .replace(/&/g, ' and ').replace(/[^a-z0-9\\u0600-\\u06FF]+/g, ' ')
+    .replace(/\\s+/g, ' ').trim();
+}
+const publishedCatalog = JSON.parse(await readFile(resolve(root, 'data/catalog.json'), 'utf8'));
+const publishedSynopsisIndex = JSON.parse(await readFile(resolve(root, 'data/synopsis-index.json'), 'utf8'));
+assert.ok(Array.isArray(publishedCatalog.records) && publishedCatalog.records.length >= 1200,
+  'The published catalog must contain the full archive.');
+const synopsisShards = new Map();
+let recordsWithStories = 0;
+let recordsWithAwards = 0;
+let recordsWithDetailFields = 0;
+for (const record of publishedCatalog.records) {
+  const year = String(record.year);
+  let shard = synopsisShards.get(year);
+  if (!shard) {
+    const path = publishedSynopsisIndex.files?.[year] || ('synopsis/' + year + '.json');
+    shard = JSON.parse(await readFile(resolve(root, 'data', path), 'utf8'));
+    synopsisShards.set(year, shard);
+  }
+  const entry = shard.records?.[record.uid];
+  assert.ok(entry,
+    'Missing detail record: ' + record.uid + ' (' + record.title + ')');
+  assert.equal(Number(entry.year), Number(record.year),
+    'Detail year mismatch for ' + record.uid);
+  assert.equal(String(entry.kind || '').toLowerCase(), String(record.kind || '').toLowerCase(),
+    'Detail type mismatch for ' + record.uid);
+  assert.equal(normalizeWorkTitle(entry.title), normalizeWorkTitle(record.title),
+    'Detail title mismatch for ' + record.uid + ': ' + entry.title + ' / ' + record.title);
+  assert.ok(Array.isArray(entry.details?.fields) && entry.details.fields.length >= 5,
+    'Incomplete detail fields for ' + record.uid);
+  recordsWithDetailFields++;
+  if (entry.plot?.verified === true && entry.plot?.spoilerFree === true) recordsWithStories++;
+  if (entry.awards) recordsWithAwards++;
+}
+assert.equal(recordsWithDetailFields, publishedCatalog.records.length,
+  'Every catalog entry must have matching detail fields.');
+console.log('Complete synopsis coverage passed: ' + recordsWithDetailFields + '/' +
+  publishedCatalog.records.length + ' records; stories ' + recordsWithStories +
+  '; award ledgers ' + recordsWithAwards + '; year files ' + synopsisShards.size + '.');
+
 let cacheTestMode = false;
 let cacheTestFixtureHits = 0;
 let cacheTestCatalogHits = 0;
