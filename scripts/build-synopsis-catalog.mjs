@@ -907,6 +907,8 @@ WHERE {
     } UNION {
       ?work wdt:P58 ?crewPerson . BIND("screenwriters" AS ?crewRole)
     } UNION {
+      ?work wdt:P161 ?crewPerson . BIND("cast" AS ?crewRole)
+    } UNION {
       ?work wdt:P162 ?crewPerson . BIND("producers" AS ?crewRole)
     } UNION {
       ?work wdt:P344 ?crewPerson . BIND("cinematographers" AS ?crewRole)
@@ -948,7 +950,7 @@ function makeWikidataDetails(rows, imdbId, record) {
     wikidataDetailsValue(item, key).split("|").map(value => value.trim()).filter(Boolean)
   ))].slice(0, key === "cast" ? 12 : 8);
   const crewRoles = new Set([
-    "directors", "screenwriters", "producers", "cinematographers", "editors",
+    "directors", "screenwriters", "cast", "producers", "cinematographers", "editors",
     "composers", "productionDesigners", "costumeDesigners", "makeupArtists", "soundDesigners"
   ]);
   const crew = Object.fromEntries([...crewRoles].map(role => [role, []]));
@@ -986,7 +988,7 @@ function makeWikidataDetails(rows, imdbId, record) {
     costumeDesigners: crew.costumeDesigners,
     makeupArtists: crew.makeupArtists,
     soundDesigners: crew.soundDesigners,
-    cast: [],
+    cast: crew.cast.slice(0, 12),
     checkedAt: now
   };
 }
