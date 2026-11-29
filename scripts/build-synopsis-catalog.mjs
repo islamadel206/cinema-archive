@@ -851,12 +851,17 @@ async function lookupAwardDB(record, apiKey) {
   };
 }
 async function refreshAwards(record, previous, resolvedImdbId = "") {
+  const apiKey = String(process.env.AWARDDB_API_KEY || "").trim();
   const age = now - Number(previous?.awards?.checkedAt || 0);
   const fresh = previous?.awards && age >= 0 && age < AWARDS_REFRESH_TTL;
   const wikidataAge = now - Number(previous?.awards?.wikidataCheckedAt || 0);
-  if (previous?.awards?.wikidataCheckedAt && wikidataAge >= 0 && wikidataAge < AWARDS_REFRESH_TTL) {
+  const wikidataFresh = !!previous?.awards?.wikidataCheckedAt &&
+    wikidataAge >= 0 && wikidataAge < AWARDS_REFRESH_TTL;
+  if (wikidataFresh && (!apiKey || String(previous?.awards?.source || "").split("+").includes("AwardDB"))) {
     return previous.awards;
   }
+  if (fresh && apiKey && String(previous?.awards?.source || "").split("+").includes("AwardDB") &&
+      previous?.awards?.other?.status === "available") return previous.awards;
 
   let imdbId = String(resolvedImdbId || savedImdbId(record, previous) || "").trim();
   if (!/^tt\d{5,12}$/.test(imdbId)) {
@@ -878,7 +883,6 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
     }
   }
 
-  const apiKey = String(process.env.AWARDDB_API_KEY || "").trim();
   if (apiKey && record.kind === "movie") {
     const awardDb = await lookupAwardDB(target, apiKey).catch(() => null);
     if (awardDb?.status === "available") return awardDb;
