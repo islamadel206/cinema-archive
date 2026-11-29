@@ -1061,6 +1061,8 @@ try {
       gridColumn: getComputedStyle(el).gridColumn,
       top: el.getBoundingClientRect().top,
       left: el.getBoundingClientRect().left,
+      topOffset: el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top,
+      leftOffset: el.getBoundingClientRect().left - el.parentElement.getBoundingClientRect().left,
       row: getComputedStyle(el).gridRow,
       column: getComputedStyle(el).gridColumn
     }));
@@ -1080,12 +1082,14 @@ try {
     const expandedToggleMetrics = await detailsToggle.evaluate(el => ({
       top: el.getBoundingClientRect().top,
       left: el.getBoundingClientRect().left,
+      topOffset: el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top,
+      leftOffset: el.getBoundingClientRect().left - el.parentElement.getBoundingClientRect().left,
       row: getComputedStyle(el).gridRow,
       column: getComputedStyle(el).gridColumn
     }));
     assert.ok(
-      Math.abs(expandedToggleMetrics.top - toggleMetrics.top) <= 1 &&
-      Math.abs(expandedToggleMetrics.left - toggleMetrics.left) <= 1 &&
+      Math.abs(expandedToggleMetrics.topOffset - toggleMetrics.topOffset) <= 1 &&
+      Math.abs(expandedToggleMetrics.leftOffset - toggleMetrics.leftOffset) <= 1 &&
       expandedToggleMetrics.row === toggleMetrics.row &&
       expandedToggleMetrics.column === 'auto',
       `The disclosure must stay beside the fifth primary fact after opening. Before: ${JSON.stringify(toggleMetrics)} After: ${JSON.stringify(expandedToggleMetrics)}`
