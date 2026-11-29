@@ -999,6 +999,19 @@ try {
   await primaryDetail.waitFor({ state: 'visible', timeout: 7000 });
   assert.ok(await page.locator('dialog.synopsis-dialog .synopsis-extra .extra-item').count() >= 2,
     'The story dialog should show the ordered primary work details.');
+  const awardsCard = page.locator('dialog.synopsis-dialog .synopsis-awards');
+  if (await awardsCard.count()) {
+    await awardsCard.first().waitFor({ state: 'visible', timeout: 3000 });
+    const awardMetrics = awardsCard.locator('.awards-metric');
+    if (await awardMetrics.count()) {
+      assert.equal(await awardMetrics.count(), 3,
+        'Available award data should render the three compact Oscar/other-award summary metrics.');
+      assert.ok(await awardsCard.locator('.awards-footnote').count(),
+        'Award figures should include a definition/source note.');
+    }
+    assert.equal(await awardsCard.evaluate(el => el.scrollWidth <= el.clientWidth), true,
+      'The responsive awards section should not overflow horizontally.');
+  }
   const related = page.locator('dialog.synopsis-dialog .related-item-button').first();
   if (await related.count()) {
     assert.ok(await related.locator('.related-item-poster').count(),
