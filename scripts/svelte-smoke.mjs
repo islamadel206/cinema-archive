@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
+import { gzipSync, brotliCompressSync } from 'node:zlib';
 import { extname, resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
 import { unzipSync } from 'fflate';
@@ -1043,6 +1044,44 @@ try {
 
   console.log('Svelte browser smoke tests passed.');
 
+  // Report the real production first-load transfer budget (raw and compressed)
+  // separately from poster prewarming, which is measured against the live Worker below.
+  const html = await readFile(resolve(root, 'index.html'), 'utf8');
+  const activeAssetPaths = new Set(['index.html', 'sw.js', 'data/catalog.json']);
+  for (const match of html.matchAll(/<script[^>]+src="\\/cinema-archive\\/([^"?]+)"|<link[^>]+href="\\/cinema-archive\\/([^"?]+)"/g)) {
+    const relative = match[1] || match[2];
+    if (relative && (relative.startsWith('assets/') && /\\.(?:js|css)$/.test(relative))) activeAssetPaths.add(relative);
+  }
+  const assetNames = await readdir(resolve(root, 'assets'));
+  const searchWorker = assetNames.find(name => /^search\\.worker-.*\\.js$/.test(name));
+  if (searchWorker) activeAssetPaths.add('assets/' + searchWorker);
+  const firstLoadAssets = [];
+  for (const relative of activeAssetPaths) {
+    try {
+      const bytes = await readFile(resolve(root, relative));
+      firstLoadAssets.push({
+        path: relative,
+        rawBytes: bytes.byteLength,
+        gzipBytes: gzipSync(bytes, { level: 6 }).byteLength,
+        brotliBytes: brotliCompressSync(bytes).byteLength
+      });
+    } catch {}
+  }
+  const firstLoadTotals = firstLoadAssets.reduce((sum, asset) => ({
+    rawBytes: sum.rawBytes + asset.rawBytes,
+    gzipBytes: sum.gzipBytes + asset.gzipBytes,
+    brotliBytes: sum.brotliBytes + asset.brotliBytes
+  }), { rawBytes: 0, gzipBytes: 0, brotliBytes: 0 });
+  console.log('First-load app payload budget (excluding posters and optional synopsis): ' +
+    JSON.stringify({
+      files: firstLoadAssets,
+      totals: firstLoadTotals,
+      rawMiB: Number((firstLoadTotals.rawBytes / 1048576).toFixed(3)),
+      gzipMiB: Number((firstLoadTotals.gzipBytes / 1048576).toFixed(3)),
+      brotliMiB: Number((firstLoadTotals.brotliBytes / 1048576).toFixed(3))
+    }));
+
+
   // Exercise the real production Service Worker with a deterministic same-origin
   // image fixture. Only the trusted-host guard is extended for this localhost test.
   const serviceWorkerPath = resolve(root, 'sw.js');
@@ -1157,6 +1196,71 @@ try {
         liveWorkerResponse.headers.get('access-control-allow-origin') === 'https://islamadel206.github.io'
     };
     console.log('Live Cloudflare image Worker probe: ' + JSON.stringify(liveWorkerResult));
+
+    // Sample 24 evenly spaced unique poster URLs so first-visit background
+    // prewarming can be estimated from real transformed image response bodies.
+    const posterManifest = JSON.parse(await readFile(resolve(root, 'assets/data/posters.json'), 'utf8'));
+    const uniquePosterSources = [...new Set(Object.values(posterManifest.posters || {})
+      .map(poster => poster?.u).filter(Boolean))];
+    const sampleCount = Math.min(24, uniquePosterSources.length);
+    const posterSample = Array.from({ length: sampleCount }, (_, index) =>
+      uniquePosterSources[Math.round(index * (uniquePosterSources.length - 1) / Math.max(1, sampleCount - 1))]
+    );
+    const posterBytes = [];
+    const posterFailures = [];
+    for (let start = 0; start < posterSample.length; start += 4) {
+      const batch = posterSample.slice(start, start + 4);
+      const results = await Promise.all(batch.map(async source => {
+        const url = new URL('https://cinema-archive.islamnew2040.workers.dev/image');
+        url.searchParams.set('url', source);
+        url.searchParams.set('size', 'card');
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
+        try {
+          const response = await fetch(url, {
+            headers: { Origin: 'https://islamadel206.github.io', Accept: 'image/avif,image/webp,image/*,*/*;q=0.8' },
+            signal: controller.signal
+          });
+          const contentType = response.headers.get('content-type') || '';
+          const bytes = await response.arrayBuffer();
+          if (!response.ok || !/^image\\//i.test(contentType) || bytes.byteLength === 0) {
+            return { error: 'HTTP ' + response.status + ' ' + contentType };
+          }
+          return { bytes: bytes.byteLength, type: contentType };
+        } catch (error) {
+          return { error: error instanceof Error ? error.message : String(error) };
+        } finally {
+          clearTimeout(timer);
+        }
+      }));
+      for (const result of results) {
+        if (result.bytes) posterBytes.push(result.bytes);
+        else posterFailures.push(result.error);
+      }
+    }
+    if (posterBytes.length) {
+      const sorted = [...posterBytes].sort((a, b) => a - b);
+      const sum = posterBytes.reduce((total, bytes) => total + bytes, 0);
+      const average = sum / posterBytes.length;
+      const median = sorted[Math.floor(sorted.length / 2)];
+      const p90 = sorted[Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.9) - 1)];
+      const estimatedAllCardsBytes = average * uniquePosterSources.length;
+      console.log('Live poster prewarm payload estimate (card images only): ' + JSON.stringify({
+        uniquePosterUrls: uniquePosterSources.length,
+        sampleCount: posterSample.length,
+        successfulSamples: posterBytes.length,
+        failedSamples: posterFailures.length,
+        sampleMinKiB: Number((sorted[0] / 1024).toFixed(1)),
+        sampleAverageKiB: Number((average / 1024).toFixed(1)),
+        sampleMedianKiB: Number((median / 1024).toFixed(1)),
+        sampleP90KiB: Number((p90 / 1024).toFixed(1)),
+        estimatedAllCardsMiB: Number((estimatedAllCardsBytes / 1048576).toFixed(2)),
+        estimatedAllCardsMB: Number((estimatedAllCardsBytes / 1000000).toFixed(2)),
+        note: 'Estimate from a small evenly spaced sample; actual bytes vary by image and selected resolution.'
+      }));
+    } else {
+      console.log('Live poster prewarm payload estimate unavailable: ' + JSON.stringify(posterFailures));
+    }
   } catch (error) {
     console.log('Live Cloudflare image Worker probe unavailable: ' +
       (error instanceof Error ? error.message : String(error)));
