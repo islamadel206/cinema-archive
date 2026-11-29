@@ -1,8 +1,12 @@
 <script lang="ts">
   import { OSCAR_CATEGORIES, localizeOscarCategory, awardStatusArabic, awardRecipientRole, type OscarRecognitionItem } from '../lib/award-categories';
 
-  interface Props { nominations?: OscarRecognitionItem[] }
-  let { nominations = [] }: Props = $props();
+  interface Props { nominations?: OscarRecognitionItem[]; workTitle?: string }
+  let { nominations = [], workTitle = '' }: Props = $props();
+  const WORK_CATEGORIES = new Set([
+    'picture', 'animated-feature', 'animated-short', 'documentary-feature',
+    'documentary-short', 'international-feature', 'live-action-short'
+  ]);
 </script>
 
 <section class="oscar-category-panel" aria-label="فئات جوائز الأوسكار">
@@ -43,6 +47,14 @@
                         </small>
                       </div>
                     {/each}
+                  {:else if WORK_CATEGORIES.has(category.key) && workTitle}
+                    <div class="oscar-guide-recipient">
+                      <span>{awardRecipientRole(item.category, 'work')}</span>
+                      <b>{workTitle}</b>
+                      <small class:won={item.status === 'win' || item.status === 'award'}>
+                        {awardStatusArabic(item.status)}
+                      </small>
+                    </div>
                   {:else}
                     <small class="oscar-guide-missing-name">الفئة مسجلة لهذا العمل، لكن اسم الفائز أو المرشح غير متوفر في المصدر الحالي.</small>
                   {/if}
