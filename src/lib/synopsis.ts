@@ -26,8 +26,12 @@ const SYNOPSIS_CACHE_NAME = 'cinema-archive-synopsis-v1';
 function isSynopsisShardUrl(url: string): boolean {
   try {
     const path = new URL(url, location.href).pathname;
-    return /\\/data\\/synopsis-index\\.json$/.test(path) ||
-      /\\/data\\/synopsis\\/\\d{4}\\.json$/.test(path);
+    const filename = path.slice(path.lastIndexOf('/') + 1);
+    const isIndex = path.endsWith('/data/synopsis-index.json');
+    const isYearFile = path.includes('/data/synopsis/') &&
+      filename.length === 9 && filename.slice(4) === '.json' &&
+      Number.isInteger(Number(filename.slice(0, 4)));
+    return isIndex || isYearFile;
   } catch {
     return false;
   }
