@@ -204,7 +204,7 @@ try {
   });
   assert.equal(initialPosterSequence.cards, Number(initial.records));
   assert.ok(initialPosterSequence.badges.every(item =>
-    item.year && item.badge === String(item.position) && /^\\d+$/.test(item.badge) &&
+    item.year && item.badge === String(item.position) && /^\d+$/.test(item.badge) &&
     item.label === `الترتيب ${item.position}`
   ), 'Grid posters must be numbered 1..N within each year, in the current section order.');
   assert.equal(initialPosterSequence.watchedOverlays, 0,
@@ -627,6 +627,22 @@ try {
     const cards = [...document.querySelectorAll('.poster-card h2')];
     return cards.some(card => card.textContent?.toLowerCase().includes('peaky blinders'));
   }, null, { timeout: 10000 });
+  const searchPosterNumbers = await page.evaluate(() => {
+    const counts = new Map();
+    return [...document.querySelectorAll('.results-grid .poster-card')].map(card => {
+      const year = card.dataset.recordYear || '';
+      const position = (counts.get(year) || 0) + 1;
+      counts.set(year, position);
+      return {
+        year,
+        expected: position,
+        actual: card.querySelector('.poster-rank')?.textContent?.trim() || ''
+      };
+    });
+  });
+  assert.ok(searchPosterNumbers.length > 0 && searchPosterNumbers.every(item =>
+    item.actual === String(item.expected) && /^\d+$/.test(item.actual)
+  ), `Global search must recalculate poster positions in its own results: ${JSON.stringify(searchPosterNumbers)}`);
   const legacyPoster = page.locator('.poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"] .poster-link img').first();
   await legacyPoster.waitFor({ state: 'attached', timeout: 5000 });
   await page.waitForFunction(id => {
