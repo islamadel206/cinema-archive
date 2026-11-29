@@ -15,15 +15,14 @@
     <link rel="preconnect" href="https://v3-cinemeta.strem.io" crossorigin />
     <link rel="preconnect" href="https://cinema-archive.islamnew2040.workers.dev" crossorigin />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <!-- CINEMA_PRELOADS -->
     <title>CINÉMA ARCHIVE — مكتبة الأفلام والمسلسلات</title>
   </head>
   <body>
     <div id="app">
-      <div class="boot-screen" aria-hidden="true">
-        <div class="boot-mark">C</div>
-        <p>CINÉMA ARCHIVE</p>
-      </div>
+      <!-- CINEMA_BOOT_VIEW -->
     </div>
+    <script id="cinema-boot-data" type="application/json">__CINEMA_BOOT_DATA__</script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
