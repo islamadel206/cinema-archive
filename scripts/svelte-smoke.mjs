@@ -194,11 +194,52 @@ try {
   });
   assert.equal(offscreenRendering.contentVisibility, 'auto',
     'Off-screen poster cards should skip rendering work without being removed from the DOM.');
-  assert.ok(offscreenRendering.intrinsicSize?.includes('410px'),
+  assert.ok(offscreenRendering.intrinsicSize?.includes('470px'),
     'Off-screen cards must reserve a stable intrinsic height for the full-page scrollbar.');
   assert.ok(offscreenRendering.documentHeight > offscreenRendering.viewportHeight,
     'The complete archive must contribute to the page scrollbar before scrolling.');
   console.log('Off-screen rendering containment passed: ' + JSON.stringify(offscreenRendering));
+
+  // Each responsive layout reserves enough space for the real poster, caption, and
+  // actions, preventing a lazy-rendered row from overlapping the previous row.
+  const originalViewport = page.viewportSize();
+  await page.setViewportSize({ width: 700, height: 844 });
+  const tabletIntrinsicSize = await page.locator('.poster-card').first().evaluate(card => getComputedStyle(card).containIntrinsicSize);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileIntrinsicSize = await page.locator('.poster-card').first().evaluate(card => getComputedStyle(card).containIntrinsicSize);
+  await page.setViewportSize(originalViewport || { width: 1440, height: 980 });
+  assert.ok(tabletIntrinsicSize.includes('520px'),
+    `Tablet cards must reserve enough vertical room: ${tabletIntrinsicSize}`);
+  assert.ok(mobileIntrinsicSize.includes('450px'),
+    `Mobile cards must reserve enough vertical room: ${mobileIntrinsicSize}`);
+
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight * 0.48, behavior: 'instant' }));
+  await page.waitForTimeout(160);
+  const visibleRowGeometry = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('.results-grid .poster-card')];
+    const rows = new Map();
+    for (const card of cards) {
+      const rect = card.getBoundingClientRect();
+      if (rect.top < -900 || rect.top > innerHeight + 900) continue;
+      const key = Math.round(rect.top);
+      const action = card.querySelector('.poster-actions')?.getBoundingClientRect();
+      const row = rows.get(key) || { top: rect.top, actionsBottom: 0, cards: 0 };
+      if (action) row.actionsBottom = Math.max(row.actionsBottom, action.bottom);
+      row.cards++;
+      rows.set(key, row);
+    }
+    const ordered = [...rows.values()].sort((a, b) => a.top - b.top);
+    const gaps = ordered.slice(0, -1).map((row, index) =>
+      ordered[index + 1].top - row.actionsBottom
+    );
+    return { rows: ordered.length, minimumInterRowGap: gaps.length ? Math.min(...gaps) : null };
+  });
+  assert.ok(visibleRowGeometry.rows >= 2,
+    `The overlap check should inspect at least two nearby rows: ${JSON.stringify(visibleRowGeometry)}`);
+  assert.ok(visibleRowGeometry.minimumInterRowGap >= 0,
+    `Off-screen card rendering must not overlap controls and the next row: ${JSON.stringify(visibleRowGeometry)}`);
+  console.log('Responsive card spacing passed: ' + JSON.stringify({ tabletIntrinsicSize, mobileIntrinsicSize, ...visibleRowGeometry }));
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
 
   // The generated report must list only records without a safe, supported poster source.
   const posterReportResponse = await page.request.get(origin + 'data/missing-posters.json');
