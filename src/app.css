@@ -2397,10 +2397,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .synopsis-story {
   width: calc(100% - 36px) !important;
   margin: 13px 18px 0 !important;
-  padding: 14px 16px 16px !important;
+  padding: 16px 20px 18px !important;
   border: 1px solid rgba(187, 151, 101, .22) !important;
   border-inline-start: 3px solid #a78655 !important;
-  border-radius: 11px !important;
+  border-radius: 14px !important;
   background:
     radial-gradient(420px 150px at 100% 0%, rgba(185, 148, 94, .07), transparent 72%),
     linear-gradient(150deg, #1b2029, #171b24) !important;
@@ -2426,11 +2426,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   font-size: 8px !important;
 }
 .synopsis-text.story-text {
-  max-width: 78ch !important;
-  margin-inline: auto !important;
+  max-width: none !important;
+  margin: 0 !important;
   color: #e1e3e7 !important;
-  font-size: 14px !important;
-  line-height: 1.85 !important;
+  font-size: 15.2px !important;
+  line-height: 1.92 !important;
   letter-spacing: .02px !important;
   text-wrap: pretty;
 }
@@ -2567,14 +2567,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .synopsis-story {
     width: calc(100% - 20px) !important;
     margin: 10px 10px 0 !important;
-    padding: 11px 12px 13px !important;
-    border-radius: 9px !important;
+    padding: 12px 14px 14px !important;
+    border-radius: 11px !important;
   }
   .synopsis-story-head { margin-bottom: 7px !important; padding-bottom: 7px !important; }
   .synopsis-story-mark { width: 24px !important; height: 24px !important; flex-basis: 24px !important; }
   .synopsis-story h3 { font-size: 11px !important; }
   .synopsis-story-sub { padding: 2px 5px !important; font-size: 7px !important; }
-  .synopsis-text.story-text { font-size: 12.7px !important; line-height: 1.78 !important; }
+  .synopsis-text.story-text { font-size: 14.2px !important; line-height: 1.87 !important; }
   .story-empty { padding: 8px 9px !important; font-size: 10px !important; }
   .synopsis-awards { width: calc(100% - 20px) !important; margin: 10px 10px 0 !important; padding: 9px !important; gap: 7px !important; }
   .awards-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 4px !important; }
@@ -2595,7 +2595,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .synopsis-poster-fallback { min-height: 102px; }
   .synopsis-heading-top h2 { font-size: 15px !important; }
   .synopsis-meta span { font-size: 7.2px !important; }
-  .synopsis-text.story-text { font-size: 12px !important; }
+  .synopsis-text.story-text { font-size: 14px !important; }
   .awards-metric small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
