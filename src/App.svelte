@@ -768,14 +768,6 @@
           <button class:active={sortMode === 'rating'} type="button" onclick={() => toggleSort('rating')}>التقييم</button>
           <button class:active={sortMode === 'date'} type="button" onclick={() => toggleSort('date')}>الأحدث</button>
         </div>
-        <button class="archive-export-button sort-export-button" type="button"
-          aria-label={exporting ? 'جارٍ تجهيز أرشيف البوسترات' : 'تصدير أرشيف البوسترات بصيغة ZIP'}
-          title="تصدير أرشيف البوسترات · تحميل ZIP"
-          aria-busy={exporting}
-          disabled={exporting || status !== 'ready'}
-          onclick={downloadPosterArchive}>
-          {exporting ? 'جارٍ…' : '↓ ZIP'}
-        </button>
       </div>
 
       <div class="filter-group">
@@ -811,6 +803,14 @@
             onclick={clearWatchedForSection}>{clearWatchedArmed ? 'اضغط للتأكيد' : `إلغاء المشاهدات · ${currentSectionWatched}`}</button>
         {/if}
       </div>
+      <button class="archive-export-button sort-export-button" type="button"
+        aria-label={exporting ? 'جارٍ تجهيز أرشيف البوسترات' : 'تصدير أرشيف البوسترات بصيغة ZIP'}
+        title="تصدير أرشيف البوسترات · تحميل ZIP"
+        aria-busy={exporting}
+        disabled={exporting || status !== 'ready'}
+        onclick={downloadPosterArchive}>
+        {exporting ? 'جارٍ…' : '↓ ZIP'}
+      </button>
     </div>
 
     {#if exportProgress}
