@@ -11,6 +11,12 @@ export interface OscarRecognitionItem {
   category: string;
   year: number | null;
   status: 'win' | 'award' | 'nomination';
+  recipients?: Array<{
+    id?: string;
+    name: string;
+    type?: 'person' | 'work';
+    status?: 'win' | 'award' | 'nomination';
+  }>;
 }
 
 export const OSCAR_CATEGORIES: OscarCategory[] = [
