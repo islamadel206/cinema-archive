@@ -170,7 +170,27 @@ try {
     title: document.querySelector('.results-heading h1')?.textContent?.trim(),
     records: document.querySelector('.result-count b')?.textContent?.trim()
   }));
-  assert.ok(initial.cards > 0, 'The first archive shelf should mount without third-party services.');
+  assert.ok(initial.cards > 48, 'The full result grid should mount all result cards immediately, not stop at the first 48.');
+  assert.equal(initial.cards, Number(initial.records),
+    'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
+
+  // Both display modes should mount their complete result sets before the user scrolls.
+  await page.getByRole('button', { name: 'رفوف', exact: true }).click();
+  await page.locator('.year-shelf').first().waitFor({ state: 'attached', timeout: 7000 });
+  await page.waitForFunction(() => {
+    const expected = Number(document.querySelector('.result-count b')?.textContent || 0);
+    const rendered = document.querySelectorAll('.year-shelf .poster-card').length;
+    return expected > 0 && rendered === expected &&
+      !document.querySelector('.shelf-placeholder');
+  }, null, { timeout: 7000 });
+  await page.getByRole('button', { name: 'شبكة', exact: true }).click();
+  await page.waitForFunction(() => {
+    const expected = Number(document.querySelector('.result-count b')?.textContent || 0);
+    const rendered = document.querySelectorAll('.results-grid .poster-card').length;
+    return expected > 0 && rendered === expected;
+  }, null, { timeout: 7000 });
+  assert.equal(await page.locator('.grid-sentinel').count(), 0,
+    'The grid must not use an infinite-scroll batch sentinel.');
   assert.equal(initial.title, 'أرشيف المسلسلات');
   const readableSizes = await page.evaluate(() => ({
     genre: Number.parseFloat(getComputedStyle(document.querySelector('.genre-chip')).fontSize),
@@ -332,13 +352,13 @@ try {
     `Year navigation must stay compact: ${JSON.stringify(yearNavBox)}`);
   const endingDiagnostics = await page.evaluate(() => {
     const nav = document.querySelector('.results-year-navigation');
-    const sentinel = document.querySelector('.grid-sentinel[hidden]');
+    const gridSentinelPresent = !!document.querySelector('.grid-sentinel');
     const root = document.querySelector('.archive-shell');
     return {
       navBottom: nav?.getBoundingClientRect().bottom,
       documentBottom: document.documentElement.scrollHeight,
       archivePaddingBottom: Number.parseFloat(root ? getComputedStyle(root).paddingBottom : '0'),
-      hiddenSentinelDisplay: sentinel ? getComputedStyle(sentinel).display : 'missing',
+      gridSentinelPresent,
       resultsFooter: !!document.querySelector('.results-footer'),
       siteFooter: !!document.querySelector('.site-footer'),
       logoStroke: getComputedStyle(document.querySelector('.brand-mark svg')).stroke,
@@ -348,7 +368,7 @@ try {
   });
   assert.equal(endingDiagnostics.resultsFooter, false);
   assert.equal(endingDiagnostics.siteFooter, false);
-  assert.equal(endingDiagnostics.hiddenSentinelDisplay, 'none');
+  assert.equal(endingDiagnostics.gridSentinelPresent, false);
   assert.ok(endingDiagnostics.archivePaddingBottom <= 6,
     `Only a small page-end margin should remain: ${JSON.stringify(endingDiagnostics)}`);
   assert.equal(endingDiagnostics.logoStroke, 'rgb(200, 166, 109)',
@@ -444,7 +464,11 @@ try {
   await search.fill('');
   await page.locator('.year-pill.all-years').click();
   // Filtering is asynchronous: wait until the full section has replaced the search results.
-  await page.waitForFunction(() => document.querySelectorAll('.poster-card').length === 48);
+  await page.waitForFunction(() => {
+    const rendered = document.querySelectorAll('.poster-card').length;
+    const expected = Number(document.querySelector('.result-count b')?.textContent || 0);
+    return rendered > 48 && rendered === expected;
+  });
   console.log('Section tabs, global search, and year-filter independence passed.');
 
   // Favorites and watched use the exact legacy storage keys and values.
