@@ -1058,12 +1058,15 @@ try {
       height: el.getBoundingClientRect().height,
       parentWidth: el.parentElement?.getBoundingClientRect().width || 0,
       parentGrid: getComputedStyle(el.parentElement).display,
-      gridColumn: getComputedStyle(el).gridColumn
+      gridColumn: getComputedStyle(el).gridColumn,
+      lastGridRowHeight: Number.parseFloat(getComputedStyle(el.parentElement).gridTemplateRows.split(' ').at(-1) || '0')
     }));
     assert.ok(
       toggleMetrics.width > 0 &&
       toggleMetrics.width < toggleMetrics.parentWidth * 0.5 &&
       toggleMetrics.height <= 26 &&
+      toggleMetrics.lastGridRowHeight > 0 &&
+      toggleMetrics.lastGridRowHeight <= 26 &&
       toggleMetrics.parentGrid === 'grid' &&
       toggleMetrics.gridColumn.includes('1 / -1'),
       `The technical-details control should be a tiny inline action at the end of the same grid. ${JSON.stringify(toggleMetrics)}`
