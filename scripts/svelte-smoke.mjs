@@ -1047,10 +1047,15 @@ try {
   // image fixture. Only the trusted-host guard is extended for this localhost test.
   const serviceWorkerPath = resolve(root, 'sw.js');
   let serviceWorkerSource = await readFile(serviceWorkerPath, 'utf8');
-  const trustedSourceGuard = "return url.protocol === 'https:' && !url.username && !url.password && !url.port && !url.hash &&\\n      (TRUSTED_HOSTS.has(host) || host.endsWith('.mzstatic.com') || host.endsWith('.contentstack.io'));";
+  const trustedSourceGuard = /return url\\.protocol === 'https:' && !url\\.username && !url\\.password && !url\\.port && !url\\.hash &&\\s+\\(TRUSTED_HOSTS\\.has\\(host\\) \\|\\| host\\.endsWith\\('\\.mzstatic\\.com'\\) \\|\\| host\\.endsWith\\('\\.contentstack\\.io'\\)\\);/;
   const localPort = String(address.port);
-  const trustedSourceTestGuard = "const localCacheFixture = url.protocol === 'http:' && host === '127.0.0.1' && url.port === '" + localPort + "';\\n    return (localCacheFixture || (url.protocol === 'https:' && !url.port)) && !url.username && !url.password && !url.hash &&\\n      (localCacheFixture || TRUSTED_HOSTS.has(host) || host.endsWith('.mzstatic.com') || host.endsWith('.contentstack.io'));";
-  assert.ok(serviceWorkerSource.includes(trustedSourceGuard), 'The production Service Worker trust guard changed; update the isolated cache fixture safely.');
+  const trustedSourceTestGuard = [
+    "const localCacheFixture = url.protocol === 'http:' && host === '127.0.0.1' && url.port === '" + localPort + "';",
+    "return (localCacheFixture || (url.protocol === 'https:' && !url.port)) &&",
+    "!url.username && !url.password && !url.hash &&",
+    "(localCacheFixture || TRUSTED_HOSTS.has(host) || host.endsWith('.mzstatic.com') || host.endsWith('.contentstack.io'));"
+  ].join('\\n');
+  assert.ok(trustedSourceGuard.test(serviceWorkerSource), 'The production Service Worker trust guard changed; update the isolated cache fixture safely.');
   serviceWorkerSource = serviceWorkerSource.replace(trustedSourceGuard, trustedSourceTestGuard);
   assert.ok(serviceWorkerSource.includes(trustedSourceTestGuard), 'The localhost-only cache fixture trust rule was not applied.');
   cacheTestWorkerSource = serviceWorkerSource;
