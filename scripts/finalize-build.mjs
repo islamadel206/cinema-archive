@@ -1,4 +1,4 @@
-import { readFile, writeFile, rename } from 'node:fs/promises';
+import { readFile, writeFile, unlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const source = resolve('dist/vite-entry.html');
@@ -221,7 +221,7 @@ async function finalize() {
 
   let html = htmlSource;
   const replacements = [
-    ['<!-- CINEMA_PRELOADS -->', preloadLinks],
+    ['<!-- CINEMA_PRELOADS -->', preloadMarkup],
     ['<!-- CINEMA_BOOT_VIEW -->', renderBootView(defaultSnapshot)],
     ['__CINEMA_BOOT_DATA__', bootJson]
   ];
