@@ -997,11 +997,14 @@ try {
     };
   });
   assert.equal(storyReadingMetrics.accent, 'rgb(167, 134, 85)');
-  assert.ok(storyReadingMetrics.cardWidth >= 650 && storyReadingMetrics.cardPadding >= 18 &&
-    storyReadingMetrics.cardRadius >= 14 && storyReadingMetrics.widthRatio >= 0.88 &&
+  const dialogWidth = await page.locator('dialog.synopsis-dialog').evaluate(el => el.getBoundingClientRect().width);
+  assert.ok(dialogWidth <= 1440 / 2,
+    `The desktop work dialog must not exceed half of the viewport: ${dialogWidth}px`);
+  assert.ok(storyReadingMetrics.cardWidth >= 560 && storyReadingMetrics.cardPadding >= 12 &&
+    storyReadingMetrics.cardRadius >= 10 && storyReadingMetrics.widthRatio >= 0.85 &&
     storyReadingMetrics.scrollWidth <= storyReadingMetrics.clientWidth &&
     storyReadingMetrics.textAlign === 'start' && storyReadingMetrics.wordBreak === 'normal',
-    `The full-width desktop story card should have balanced framing and use its reading space: ${JSON.stringify(storyReadingMetrics)}`);
+    `The compact desktop story card should remain readable without wasted space: ${JSON.stringify(storyReadingMetrics)}`);
   assert.ok(
     (storyReadingMetrics.isStoryText
       ? storyReadingMetrics.fontSize >= 15 && storyReadingMetrics.fontSize <= 17
