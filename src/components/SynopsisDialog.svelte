@@ -345,6 +345,14 @@
           <p>مصدر الجوائز المتصل حاليًا يغطي الأوسكار ومهرجان كان للأفلام؛ بيانات Emmy وبقية جوائز التلفزيون لم تُربط بعد.</p>
         </div>
       </section>
+    {:else if !loading}
+      <section class="synopsis-awards awards-empty" aria-label="بيانات الجوائز قيد الإعداد">
+        <span class="awards-symbol" aria-hidden="true">✦</span>
+        <div>
+          <b>بيانات الجوائز قيد الإعداد</b>
+          <p>لم تُجهّز بيانات موثقة لهذا الفيلم بعد. عند تفعيل مصدر الجوائز وتحديث سجل البيانات ستظهر الأرقام هنا تلقائيًا.</p>
+        </div>
+      </section>
     {/if}
 
     <section class="synopsis-extra story-details" aria-label="تفاصيل ومعلومات العمل">
