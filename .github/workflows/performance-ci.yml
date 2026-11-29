@@ -14,6 +14,8 @@ on:
       - "scripts/finalize-build.mjs"
       - "scripts/catalog-enrichment.mjs"
       - "scripts/svelte-smoke.mjs"
+      - "scripts/worker-security-test.mjs"
+      - "cinema-proxy-worker.js"
       - "scripts/publish-pages.sh"
       - "package.json"
       - "package-lock.json"
@@ -34,6 +36,8 @@ on:
       - "scripts/build-catalog.mjs"
       - "scripts/catalog-enrichment.mjs"
       - "scripts/svelte-smoke.mjs"
+      - "scripts/worker-security-test.mjs"
+      - "cinema-proxy-worker.js"
       - "scripts/publish-pages.sh"
       - "package.json"
       - "package-lock.json"
@@ -61,8 +65,13 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Install exact project dependencies
-        run: npm install --no-audit --no-fund
+      - name: Install project dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
       - name: Type-check Svelte and build production assets
         run: npm test
       - name: Publish the generated missing-poster review report
