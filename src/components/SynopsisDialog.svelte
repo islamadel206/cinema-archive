@@ -22,6 +22,7 @@
   let loading = $state(true);
   let error = $state('');
   let expanded = $state(false);
+  let awardsExpanded = $state(false);
   let mainPoster = $state('');
   let mainPosterFailed = $state(false);
   let relatedPosterUrls = $state<Record<string, string>>({});
@@ -33,8 +34,8 @@
   const details = $derived(entry?.details?.fields || []);
   const usefulDetails = $derived(details.filter(isUsefulDetail));
   const primaryLabels = $derived(record.kind === 'movie'
-    ? ['تاريخ العرض الأول', 'نوع العمل', 'المدة / متوسط مدة الحلقة', 'المخرجون', 'أبرز الممثلين', 'بلد الإنتاج / المنشأ']
-    : ['تاريخ العرض الأول', 'نوع العمل', 'عدد المواسم', 'حالة العرض', 'المخرجون', 'أبرز الممثلين']);
+    ? ['المدة / متوسط مدة الحلقة', 'المخرجون', 'أبرز الممثلين']
+    : ['عدد المواسم', 'حالة العرض', 'المخرجون', 'أبرز الممثلين']);
   const primaryDetails = $derived.by(() =>
     primaryLabels
       .map(label => usefulDetails.find(field => field.label === label))
@@ -176,6 +177,7 @@
   onMount(() => {
     if (!dialog.open) dialog.showModal();
     expanded = false;
+    awardsExpanded = false;
     void prepareMainPoster();
     prepareRelatedPosters();
 
@@ -248,6 +250,46 @@
             <a href={entry.plot.sourceUrl} target="_blank" rel="noopener noreferrer">مصدر القصة ↗</a>
           {/if}
         </div>
+      </div>
+    </section>
+
+    {#if loading}
+      <div class="synopsis-quick-info quick-loading" aria-label="تحميل المعلومات الأساسية">
+        <span></span><span></span><span></span>
+      </div>
+    {:else if primaryDetails.length}
+      <section class="synopsis-quick-info" aria-label="أهم المعلومات">
+        {#each primaryDetails as field}
+          <div class="quick-info-item" class:wide={field.label === 'أبرز الممثلين'}>
+            <span>{field.label}</span>
+            <b>{field.value}</b>
+          </div>
+        {/each}
+      </section>
+    {/if}
+
+    {#if secondaryDetails.length}
+      <button class="details-mini-toggle" type="button" aria-expanded={expanded}
+              aria-controls="synopsis-extra-details" onclick={() => expanded = !expanded}>
+        <span>{expanded ? 'إخفاء التفاصيل الإضافية' : 'المزيد من المعلومات'}</span>
+        <small>{secondaryDetails.length}</small>
+        <b aria-hidden="true">{expanded ? '−' : '+'}</b>
+      </button>
+    {/if}
+
+    <section id="synopsis-extra-details" class="synopsis-extra compact-extra" hidden={!expanded}
+             aria-label="تفاصيل ومعلومات إضافية">
+      <div class="extra-section-title">
+        <span>تفاصيل إضافية</span>
+        <small>{secondaryDetails.length} معلومات</small>
+      </div>
+      <div class="extra-grid">
+        {#each secondaryDetails as field}
+          <div class="extra-item">
+            <span>{field.label}</span>
+            <b>{field.value}</b>
+          </div>
+        {/each}
       </div>
     </section>
 
@@ -324,7 +366,7 @@
               <b>أبرز الجوائز الأخرى</b>
               <span>{awards.other.items.length} سجلات</span>
             </div>
-            {#each awards.other.items as item}
+            {#each awards.other.items.slice(0, awardsExpanded ? awards.other.items.length : 4) as item}
               <div class="awards-list-item">
                 <span class="awards-list-status" class:won={item.status === 'win' || item.status === 'award'}>
                   {awardStatusLabel(item.status)}
@@ -339,6 +381,13 @@
               </div>
             {/each}
           </div>
+          {#if awards.other.items.length > 4}
+            <button class="awards-more-toggle" type="button" aria-expanded={awardsExpanded}
+                    onclick={() => awardsExpanded = !awardsExpanded}>
+              {awardsExpanded ? 'عرض عدد أقل' : 'عرض كل الجوائز'}
+              <b aria-hidden="true">{awardsExpanded ? '−' : '+'}</b>
+            </button>
+          {/if}
         {:else if awards.other?.status === 'available'}
           <p class="awards-no-other">لا توجد جوائز أخرى مسجلة لهذا العمل في المصدر الحالي.</p>
         {:else if awards.other?.status === 'not_found'}
@@ -391,52 +440,6 @@
         </div>
       {/if}
       <OscarCategoryGuide nominations={awards?.oscars?.items || []} workTitle={record.title} details={usefulDetails} />
-    </section>
-
-    <section class="synopsis-extra story-details" aria-label="تفاصيل ومعلومات العمل">
-      <div class="extra-section-title">
-        <span>المعلومات الأساسية</span>
-        <small>{primaryDetails.length} معلومات متاحة</small>
-      </div>
-      {#if loading}
-        <div class="extra-loading">
-          <span class="synopsis-spinner" aria-hidden="true"></span>
-          <span>جارٍ تحميل المعلومات الأساسية المتاحة…</span>
-        </div>
-      {:else if primaryDetails.length}
-        <div class="extra-grid">
-          {#each primaryDetails as field}
-            <div class="extra-item" class:wide={field.label === 'أبرز الممثلين'}>
-              <span>{field.label}</span>
-              <b>{field.value}</b>
-            </div>
-          {/each}
-        </div>
-      {:else}
-        <p class="extra-empty">لا تتوفر معلومات أساسية موثوقة لهذا العمل حاليًا.</p>
-      {/if}
-
-      {#if !loading && secondaryDetails.length}
-        <div class="extra-secondary" hidden={!expanded}>
-          <div class="extra-section-title">
-            <span>تفاصيل إضافية</span>
-            <small>{secondaryDetails.length} معلومات أخرى</small>
-          </div>
-          <div class="extra-grid">
-            {#each secondaryDetails as field}
-              <div class="extra-item">
-                <span>{field.label}</span>
-                <b>{field.value}</b>
-              </div>
-            {/each}
-          </div>
-        </div>
-        <button class="extra-toggle" type="button" aria-expanded={expanded}
-                onclick={() => expanded = !expanded}>
-          <span>{expanded ? 'عرض معلومات أقل' : 'عرض المزيد من المعلومات'}</span>
-          <b aria-hidden="true">{expanded ? '⌃' : '⌄'}</b>
-        </button>
-      {/if}
     </section>
 
     {#if record.popNote}
