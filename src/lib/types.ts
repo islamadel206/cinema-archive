@@ -101,7 +101,7 @@ export interface SynopsisAwards {
   checkedAt: number;
   wikidataCheckedAt?: number;
   wikidataSchemaVersion?: number;
-  oscars?: { wins: number; nominations: number; specialAwards?: number };
+  oscars?: { wins: number; nominations: number; specialAwards?: number; items?: AwardRecognition[] };
   other?: {
     status?: 'available' | 'not_found';
     source?: 'AwardDB' | 'Wikidata';
