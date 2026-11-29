@@ -27,7 +27,7 @@ function archiveDataVersions(): {
       /^[a-f0-9]{20}$/.test(info.synopsisVersion) ? info.synopsisVersion : '';
     const synopsisYearVersions = info.synopsisVersions && typeof info.synopsisVersions === 'object'
       ? Object.fromEntries(Object.entries(info.synopsisVersions)
-        .filter(([year, hash]) => /^\\d{4}$/.test(year) && typeof hash === 'string' &&
+        .filter(([year, hash]) => /^\d{4}$/.test(year) && typeof hash === 'string' &&
           /^[a-f0-9]{16}$/.test(hash))) as Record<string, string>
       : {};
     if (catalogVersion && synopsisVersion && Object.keys(synopsisYearVersions).length) {
