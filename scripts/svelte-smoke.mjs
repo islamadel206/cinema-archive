@@ -195,11 +195,22 @@ try {
         label: card.querySelector('.poster-rank')?.getAttribute('aria-label') || ''
       })),
       rankStyle: rankStyle ? {
+        color: rankStyle.color,
         background: rankStyle.backgroundColor,
         borderWidth: rankStyle.borderTopWidth,
         fontWeight: rankStyle.fontWeight,
         fontSize: rankStyle.fontSize
       } : null,
+      ratingStyle: cards[0]?.querySelector('.poster-rating')
+        ? (() => {
+            const style = getComputedStyle(cards[0].querySelector('.poster-rating'));
+            return {
+              background: style.backgroundColor,
+              borderWidth: style.borderTopWidth,
+              color: style.color
+            };
+          })()
+        : null,
       watchedOverlays: document.querySelectorAll('.poster-watched').length
     };
   });
@@ -209,14 +220,21 @@ try {
     item.label === `الترتيب ${item.position}`
   ), 'The all-years grid must use one continuous ascending sequence across year boundaries.');
   assert.ok(initialPosterSequence.rankStyle &&
+    initialPosterSequence.rankStyle.color === 'rgb(200, 166, 109)' &&
     initialPosterSequence.rankStyle.background === 'rgba(0, 0, 0, 0)' &&
     initialPosterSequence.rankStyle.borderWidth === '0px' &&
-    Number(initialPosterSequence.rankStyle.fontWeight) <= 600 &&
-    initialPosterSequence.rankStyle.fontSize === '11px',
-    `Poster numbers should be subtle text without a badge background or border: ${JSON.stringify(initialPosterSequence.rankStyle)}`);
+    Number(initialPosterSequence.rankStyle.fontWeight) >= 700 &&
+    Number.parseFloat(initialPosterSequence.rankStyle.fontSize) >= 13 &&
+    Number.parseFloat(initialPosterSequence.rankStyle.fontSize) <= 14,
+    `Poster numbers should be slightly larger gold text without a badge background or border: ${JSON.stringify(initialPosterSequence.rankStyle)}`);
+  assert.ok(initialPosterSequence.ratingStyle &&
+    initialPosterSequence.ratingStyle.background === 'rgba(0, 0, 0, 0)' &&
+    initialPosterSequence.ratingStyle.borderWidth === '0px' &&
+    initialPosterSequence.ratingStyle.color === 'rgb(200, 166, 109)',
+    `IMDb ratings should remain gold text without a background or border: ${JSON.stringify(initialPosterSequence.ratingStyle)}`);
   assert.equal(initialPosterSequence.watchedOverlays, 0,
     'Watched state must not add a check mark overlay to the poster.');
-  console.log('Continuous all-years poster numbering, subtle number styling, and clean poster overlays passed.');
+  console.log('Continuous all-years poster numbering, gold number styling, transparent IMDb ratings, and clean poster overlays passed.');
 
   const offscreenRendering = await page.evaluate(() => {
     const card = document.querySelector('.results-grid .poster-card');
