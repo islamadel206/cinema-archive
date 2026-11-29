@@ -112,7 +112,9 @@ export async function createPosterArchive(
       rejectZip(error);
       return;
     }
-    if (chunk?.byteLength) zipChunks.push(chunk);
+    // Keep one owned copy of each emitted chunk; avoid the second full-buffer
+    // ArrayBuffer copy that previously doubled the ZIP assembly peak memory.
+    if (chunk?.byteLength) zipChunks.push(chunk.slice());
     if (final) {
       resolveZip(new Blob(zipChunks as unknown as BlobPart[], { type: 'application/zip' }));
     }
