@@ -38,7 +38,7 @@
 </script>
 
 <section class="oscar-category-panel" aria-label="فئات جوائز الأوسكار">
-  <details class="oscar-guide" open>
+  <details class="oscar-guide">
     <summary>
       <span>دليل فئات الأوسكار ومعنى كل جائزة</span>
       <small>{OSCAR_CATEGORIES.length} فئة</small>
