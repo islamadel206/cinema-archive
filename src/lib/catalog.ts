@@ -2,7 +2,7 @@ import type { CatalogPayload, CatalogRecord } from './types';
 import { safeImageUrl } from './posters';
 
 const base = import.meta.env.BASE_URL;
-const version = encodeURIComponent(import.meta.env.VITE_BUILD_VERSION || 'dev');
+const version = encodeURIComponent(import.meta.env.VITE_CATALOG_VERSION || 'dev');
 
 export interface CatalogBootSnapshot {
   total: number;
