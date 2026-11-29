@@ -312,16 +312,39 @@
       </div>
     </section>
 
-    <section class="synopsis-quick-info detail-facts" aria-label="أهم المعلومات">
+    <section class="synopsis-quick-info detail-facts detail-facts-unified" aria-label="المعلومات الفنية">
       {#if loading}
         <div class="quick-loading detail-skeleton"><span></span><span></span><span></span></div>
-      {:else if primaryDetails.length}
+      {:else if primaryDetails.length || secondaryDetails.length}
         {#each primaryDetails as field}
-          <div class="quick-info-item detail-fact" class:wide={field.label === 'أبرز الممثلين' || field.label === 'المخرجون'}>
+          <div class="detail-fact-cell">
             <span>{field.label}</span>
             <b>{field.value}</b>
           </div>
         {/each}
+        {#if secondaryDetails.length}
+          <div id="synopsis-secondary-details" class="detail-secondary-details" class:expanded={expanded}>
+            {#if expanded}
+              {#each secondaryDetails as field}
+                <div class="detail-fact-cell secondary-detail-cell">
+                  <span>{field.label}</span>
+                  <b>{field.value}</b>
+                </div>
+              {/each}
+            {/if}
+          </div>
+          <button
+            class="detail-inline-toggle"
+            type="button"
+            aria-expanded={expanded}
+            aria-controls="synopsis-secondary-details"
+            onclick={() => expanded = !expanded}
+          >
+            <span>{expanded ? 'إخفاء التفاصيل' : 'تفاصيل إضافية'}</span>
+            <small>{secondaryDetails.length}</small>
+            <b aria-hidden="true">{expanded ? '−' : '+'}</b>
+          </button>
+        {/if}
       {:else}
         <div class="detail-data-empty">
           <b>المعلومات الفنية التفصيلية غير متاحة لهذا العمل</b>
@@ -329,31 +352,6 @@
         </div>
       {/if}
     </section>
-
-    {#if secondaryDetails.length}
-      <section class="detail-more-panel" aria-label="بقية معلومات العمل">
-        <button class="details-mini-toggle detail-section-toggle" type="button" aria-expanded={expanded}
-                aria-controls="synopsis-extra-details" onclick={() => expanded = !expanded}>
-          <span class="detail-toggle-icon">⌁</span>
-          <span class="detail-toggle-copy">
-            <b>{expanded ? 'إخفاء التفاصيل' : 'تفاصيل إضافية'}</b>
-            <small>بلد الإنتاج واللغة والمنصة وتفاصيل أخرى</small>
-          </span>
-          <small class="detail-count">{secondaryDetails.length}</small>
-          <b class="detail-chevron" aria-hidden="true">{expanded ? '−' : '+'}</b>
-        </button>
-        {#if expanded}
-          <div id="synopsis-extra-details" class="synopsis-extra compact-extra detail-info-grid">
-            {#each secondaryDetails as field}
-              <div class="extra-item detail-info-item">
-                <span>{field.label}</span>
-                <b>{field.value}</b>
-              </div>
-            {/each}
-          </div>
-        {/if}
-      </section>
-    {/if}
 
     <section class="synopsis-story story-content detail-story">
       <div class="synopsis-story-head story-title-row">
