@@ -1069,10 +1069,15 @@ const source = await readFile(DATA_PATH, "utf8");
 const records = parseRecords(source);
 const uniqueRecords = [...new Map(records.map(record => [recordUid(record), record])).values()];
 if (process.argv.includes("--check-wikidata")) {
-  const sampleIds = ["tt0167260", "tt6751668"];
+  const sampleIds = [...new Set([
+    "tt0167260", "tt6751668",
+    ...uniqueRecords.map(record => String(record.imdb_id || "")).filter(id => /^tt\d{5,12}$/.test(id))
+  ])].slice(0, 24);
   const rows = await queryWikidataAwards(sampleIds);
   if (!rows) throw new Error("Wikidata SPARQL endpoint did not return a valid response.");
-  if (!rows.length) throw new Error("Wikidata SPARQL endpoint returned no awards for known award-winning test titles.");
+  if (!rows.some(row => ["tt0167260", "tt6751668"].includes(wikidataValue(row, "imdb")))) {
+    throw new Error("Wikidata SPARQL endpoint returned no awards for known award-winning test titles.");
+  }
   const byId = new Map(sampleIds.map(id => [id, rows.filter(row => wikidataValue(row, "imdb") === id)]));
   const summaries = [...byId].map(([id, items]) => ({ id, rows: items.length,
     summary: makeWikidataAwardsSummary(items, { title: id, year: 2020 }, id) }));
