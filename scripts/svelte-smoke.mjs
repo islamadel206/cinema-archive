@@ -414,6 +414,8 @@ try {
       batchCacheState.batchPosterCached && cacheTestBatchPosterHits === 1,
       'The worker batch API must download and persist a poster without a page <img> request: ' +
       JSON.stringify({ batchResult, batchCacheState, batchHits: cacheTestBatchPosterHits }));
+    console.log('Service Worker batch poster persistence passed: ' +
+      JSON.stringify({ batchResult, batchCacheState: batchCacheState.batchPosterCached, batchHits: cacheTestBatchPosterHits }));
 
     // The next controlled navigation must reuse the poster response from Cache Storage.
     await cachePage.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
