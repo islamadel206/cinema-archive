@@ -228,6 +228,7 @@
           watched = nextWatched;
           saveArray(WATCHED_KEY, watched);
         }
+        primeInitialResults(loaded);
         worker = new Worker(new URL('./lib/search.worker.ts', import.meta.url), { type: 'module' });
         worker.onmessage = (event: MessageEvent) => {
           const message = event.data;
@@ -393,6 +394,85 @@
     const next = params.toString();
     const url = next ? `#${next}` : `${location.pathname}${location.search}`;
     if (location.hash !== (next ? `#${next}` : '')) history.replaceState(null, '', url);
+  }
+
+  function quickVoteValue(value: unknown): number {
+    const source = String(value ?? '').toLowerCase().trim();
+    if (!source || source === '—' || source === '-') return 0;
+    const multiplier = /مليون|million|m$/.test(source) ? 1e6 : /ألف|الف|k$/.test(source) ? 1e3 : 1;
+    let raw = (source.match(/[0-9][0-9.,\\s]*/) || [''])[0].replace(/\\s/g, '');
+    if (raw.includes(',') && raw.includes('.')) raw = raw.replace(/,/g, '');
+    else if (raw.includes(',')) {
+      const tail = raw.split(',').pop() || '';
+      raw = tail.length === 3 ? raw.replace(/,/g, '') : raw.replace(',', '.');
+    }
+    const number = Number(raw);
+    return Number.isFinite(number) && number > 0 ? number * multiplier : 0;
+  }
+
+  function quickPremiereTimestamp(record: CatalogRecord): number | null {
+    const match = String(record.premiere_date || '').match(/^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/);
+    if (!match) return null;
+    return Date.UTC(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
+  }
+
+  /**
+   * Paint the common unfiltered archive view directly from the already-cached
+   * catalog. The dedicated search worker still performs the authoritative pass
+   * immediately afterward, but its startup/structured-clone time no longer
+   * blocks the first poster row from mounting.
+   */
+  function primeInitialResults(loaded: CatalogRecord[]): boolean {
+    if (query.trim() || favoritesOnly || mode.startsWith('popularity-') ||
+        genres.length > 0 || ratingFloor > 0 || netflixOnly || hideWatched || onlyWatched) {
+      return false;
+    }
+
+    let list = loaded.filter(record => record.catalogSection === mode);
+    const yearCounts: Record<string, number> = {};
+    for (const record of list) {
+      const key = String(record.year);
+      yearCounts[key] = (yearCounts[key] || 0) + 1;
+    }
+    const totalBeforeYear = list.length;
+    if (year !== 'all') list = list.filter(record => record.year === year);
+
+    const direction = sortDirection === 'desc' ? -1 : 1;
+    const tie = (a: CatalogRecord, b: CatalogRecord) =>
+      (Number(a.rank) || 0) - (Number(b.rank) || 0) ||
+      a.title.localeCompare(b.title, 'en', { sensitivity: 'base' });
+
+    list.sort((a, b) => {
+      if (sortMode === 'date') {
+        const yearDiff = a.year - b.year;
+        if (yearDiff) return direction * yearDiff;
+        const dateA = quickPremiereTimestamp(a);
+        const dateB = quickPremiereTimestamp(b);
+        if (dateA !== null && dateB !== null && dateA !== dateB) return direction * (dateA - dateB);
+        if (dateA === null && dateB !== null) return 1;
+        if (dateA !== null && dateB === null) return -1;
+        return tie(a, b);
+      }
+
+      const av = sortMode === 'rating'
+        ? (a.imdb_rating == null || !Number.isFinite(Number(a.imdb_rating)) ? null : Number(a.imdb_rating))
+        : (quickVoteValue(a.imdb_votes) || null);
+      const bv = sortMode === 'rating'
+        ? (b.imdb_rating == null || !Number.isFinite(Number(b.imdb_rating)) ? null : Number(b.imdb_rating))
+        : (quickVoteValue(b.imdb_votes) || null);
+      if (av == null && bv != null) return 1;
+      if (bv == null && av != null) return -1;
+      if (av != null && bv != null && av !== bv) return direction * (av - bv);
+      return tie(a, b);
+    });
+
+    filteredIds = list.map(record => record.uid);
+    yearCounts;
+    totalBeforeYear;
+    yearCounts && (totalBeforeYear = totalBeforeYear);
+    yearCounts && (totalResults = list.length);
+    yearCounts && (initialFilterReady = true);
+    return list.length > 0;
   }
 
   function runFilter() {
