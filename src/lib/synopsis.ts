@@ -5,6 +5,8 @@ const version = encodeURIComponent(import.meta.env.VITE_BUILD_VERSION || 'dev');
 type SynopsisMap = Record<string, SynopsisEntry>;
 
 const inMemory = new Map<number, Promise<SynopsisMap>>();
+type SynopsisLoadPriority = 'high' | 'low';
+type WarmQueueItem = { year: number; priority: number; order: number };
 let indexJob: Promise<Record<string, string>> | null = null;
 let fullCatalogJob: Promise<SynopsisMap> | null = null;
 
@@ -19,12 +21,14 @@ function extractRecords(payload: unknown): SynopsisMap {
   return payload.records as SynopsisMap;
 }
 
-async function fetchJson(url: string): Promise<unknown> {
-  const response = await fetch(url, {
+async function fetchJson(url: string, priority: SynopsisLoadPriority = 'high'): Promise<unknown> {
+  const init: RequestInit & { priority?: 'high' | 'low' } = {
     cache: 'no-store',
     credentials: 'same-origin',
     headers: { Accept: 'application/json' }
-  });
+  };
+  if (priority === 'low') init.priority = 'low';
+  const response = await fetch(url, init);
   if (!response.ok) throw new Error('تعذر تحميل ملف البيانات (' + response.status + ')');
   return response.json() as Promise<unknown>;
 }
@@ -63,32 +67,39 @@ async function loadFullSynopsisCatalog(): Promise<SynopsisMap> {
   return fullCatalogJob;
 }
 
-async function fetchYearFile(path: string): Promise<SynopsisMap> {
-  const payload = await fetchJson(base + 'data/' + path + '?v=' + version);
+async function fetchYearFile(path: string, priority: SynopsisLoadPriority = 'high'): Promise<SynopsisMap> {
+  const payload = await fetchJson(base + 'data/' + path + '?v=' + version, priority);
   return extractRecords(payload);
 }
 
-export async function loadSynopsisYear(year: number): Promise<SynopsisMap> {
+export async function loadSynopsisYear(
+  year: number,
+  priority: SynopsisLoadPriority = 'high'
+): Promise<SynopsisMap> {
   const current = inMemory.get(year);
   if (current) return current;
 
   const job = (async () => {
     let lastError: unknown = null;
+    const directPath = 'synopsis/' + year + '.json';
 
-    // Preferred path: resolve the year's file through the compact index.
+    // Year shards have deterministic URLs. Request the shard immediately instead
+    // of waiting for a separate index round trip before the useful data arrives.
     try {
-      const files = await loadSynopsisIndex();
-      const file = files[String(year)] || ('synopsis/' + year + '.json');
-      const records = await fetchYearFile(file);
+      const records = await fetchYearFile(directPath, priority);
       if (Object.keys(records).length) return records;
     } catch (error) {
       lastError = error;
     }
 
-    // Recovery path: try the deterministic year URL even when the index is stale or unavailable.
+    // Compatibility recovery for deployments whose year shard uses a non-standard path.
     try {
-      const records = await fetchYearFile('synopsis/' + year + '.json');
-      if (Object.keys(records).length) return records;
+      const files = await loadSynopsisIndex();
+      const indexedPath = files[String(year)];
+      if (indexedPath && indexedPath !== directPath) {
+        const records = await fetchYearFile(indexedPath, priority);
+        if (Object.keys(records).length) return records;
+      }
     } catch (error) {
       lastError = error;
     }
@@ -169,9 +180,10 @@ function findMatchingEntry(records: SynopsisMap, record: CatalogRecord): Synopsi
 }
 
 export async function loadSynopsisForRecord(record: CatalogRecord): Promise<SynopsisEntry | null> {
-  // A failed year shard must never prevent the authoritative fallback from running.
+  // User-initiated story opens are high priority. If the year shard is already being
+  // warmed in the background, this shares the same request instead of duplicating it.
   try {
-    const yearRecords = await loadSynopsisYear(record.year);
+    const yearRecords = await loadSynopsisYear(record.year, 'high');
     const match = findMatchingEntry(yearRecords, record);
     if (match) return match;
   } catch {
@@ -201,4 +213,139 @@ export function verifiedStory(entry: SynopsisEntry | undefined): string {
   if (!plot || plot.verified !== true || plot.spoilerFree !== true || typeof plot.text !== 'string') return '';
   if (plot.text.trim().length < 80) return '';
   return plot.text.trim();
+}
+
+
+// Progressively warm the whole synopsis archive. Cards inside/near the viewport get
+// first priority; the remaining year shards are then downloaded slowly in the
+// background and persisted by the Service Worker's dedicated synopsis cache.
+export function startSynopsisPrefetch(records: CatalogRecord[]): () => void {
+  if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return () => {};
+
+  const years = [...new Set(records
+    .map(record => Number(record.year))
+    .filter(year => Number.isInteger(year) && year >= 1900 && year <= 2200))];
+  if (!years.length) return () => {};
+
+  let stopped = false;
+  let running = 0;
+  let order = 0;
+  const concurrency = 2;
+  const pending = new Map<number, WarmQueueItem>();
+  const loading = new Set<number>();
+  const observed = new WeakSet<Element>();
+  const idleWindow = window as Window & {
+    requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number;
+    cancelIdleCallback?: (handle: number) => void;
+  };
+  let backgroundTimer = 0;
+  let idleHandle: number | null = null;
+
+  const connection = (navigator as Navigator & {
+    connection?: { saveData?: boolean; effectiveType?: string };
+  }).connection;
+  const allowFullSweep = !connection?.saveData &&
+    !['slow-2g', '2g'].includes(connection?.effectiveType || '');
+
+  function pump(): void {
+    if (stopped) return;
+    while (running < concurrency && pending.size) {
+      const next = [...pending.values()].sort((a, b) =>
+        a.priority - b.priority || a.order - b.order
+      )[0];
+      if (!next) return;
+      pending.delete(next.year);
+      if (inMemory.has(next.year) || loading.has(next.year)) continue;
+
+      running++;
+      loading.add(next.year);
+      const priority: SynopsisLoadPriority = next.priority < 100 ? 'high' : 'low';
+      void loadSynopsisYear(next.year, priority)
+        .catch(() => undefined)
+        .finally(() => {
+          running--;
+          loading.delete(next.year);
+          pump();
+        });
+    }
+  }
+
+  function enqueue(year: number, priority: number): void {
+    if (stopped || !years.includes(year) || inMemory.has(year) || loading.has(year)) return;
+    const current = pending.get(year);
+    if (!current || priority < current.priority) {
+      pending.set(year, { year, priority, order: current?.order ?? order++ });
+      pump();
+    }
+  }
+
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const card = entry.target as HTMLElement;
+      const year = Number(card.dataset.recordYear);
+      const rect = entry.boundingClientRect;
+      const distance = rect.bottom < 0
+        ? -rect.bottom
+        : rect.top > window.innerHeight
+          ? rect.top - window.innerHeight
+          : 0;
+      enqueue(year, Math.min(99, distance / 10));
+      observer.unobserve(card);
+    }
+  }, { root: null, rootMargin: '650px 0px 1100px 0px', threshold: 0 });
+
+  function observeCard(card: Element): void {
+    if (!(card instanceof HTMLElement) || observed.has(card)) return;
+    const year = Number(card.dataset.recordYear);
+    if (!Number.isInteger(year) || !years.includes(year)) return;
+    observed.add(card);
+    observer.observe(card);
+  }
+
+  function scan(node: Node): void {
+    if (node instanceof Element) {
+      if (node.matches('.poster-card[data-record-year]')) observeCard(node);
+      node.querySelectorAll('.poster-card[data-record-year]').forEach(observeCard);
+    }
+  }
+
+  document.querySelectorAll('.poster-card[data-record-year]').forEach(observeCard);
+  const resultsRoot = document.querySelector('.results-section') || document.body;
+  const mutations = new MutationObserver(changes => {
+    for (const change of changes) {
+      change.addedNodes.forEach(scan);
+    }
+  });
+  mutations.observe(resultsRoot, { childList: true, subtree: true });
+
+  function scheduleFullSweep(): void {
+    if (stopped || !allowFullSweep || !navigator.onLine) return;
+    const enqueueRemaining = () => {
+      if (stopped) return;
+      // Newer years are useful to most visitors sooner; viewport observations
+      // can still jump ahead of this low-priority background order at any time.
+      [...years].sort((a, b) => b - a)
+        .forEach((year, index) => enqueue(year, 100 + index / 1000));
+    };
+    if (idleWindow.requestIdleCallback) {
+      idleHandle = idleWindow.requestIdleCallback(enqueueRemaining, { timeout: 4000 });
+    } else {
+      backgroundTimer = window.setTimeout(enqueueRemaining, 1800);
+    }
+  }
+
+  backgroundTimer = window.setTimeout(scheduleFullSweep, 900);
+  const onOnline = () => scheduleFullSweep();
+  window.addEventListener('online', onOnline);
+
+  return () => {
+    stopped = true;
+    pending.clear();
+    observer.disconnect();
+    mutations.disconnect();
+    window.removeEventListener('online', onOnline);
+    if (backgroundTimer) window.clearTimeout(backgroundTimer);
+    if (idleHandle !== null) idleWindow.cancelIdleCallback?.(idleHandle);
+  };
 }
