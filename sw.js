@@ -220,15 +220,27 @@ async function storeCurrentData(cache, request, response) {
 async function dataResponse(request) {
   const cache = await caches.open(APP_CACHE);
   const cached = await cache.match(request);
-  if (cached) return cached;
+  if (cached) return { response: cached, maintenance: Promise.resolve() };
 
-  // Catalog and synopsis URLs include the build's Git commit SHA. Their contents
-  // are immutable for that URL, so a cache hit needs no background revalidation.
-  // A new deployment changes the query string, misses this entry, and fetches
-  // the new version; storeCurrentData then removes the previous version.
-  const response = await fetch(request, { cache: 'no-cache' });
-  if (response.ok) await storeCurrentData(cache, request, response);
-  return response;
+  // Exact content hashes keep these URLs stable across code-only deployments.
+  // If the underlying data really changed, serve the previous compatible JSON
+  // immediately while fetching and storing the new hash in the background.
+  const previous = await cache.match(request, { ignoreSearch: true });
+  const update = fetch(request, { cache: 'no-cache' }).then(async response => {
+    if (response.ok) await storeCurrentData(cache, request, response);
+    return response;
+  }).catch(() => null);
+
+  if (previous) {
+    return {
+      response: previous,
+      maintenance: update.then(() => undefined)
+    };
+  }
+
+  const response = await update;
+  if (!response) throw new Error('Archive data is unavailable and no cached copy exists.');
+  return { response, maintenance: Promise.resolve() };
 }
 
 self.addEventListener('fetch', event => {
@@ -245,7 +257,9 @@ self.addEventListener('fetch', event => {
 
   if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE_PATH)) return;
   if (url.pathname.includes('/data/')) {
-    event.respondWith(dataResponse(request));
+    const task = dataResponse(request);
+    event.respondWith(task.then(result => result.response).catch(() => Response.error()));
+    event.waitUntil(task.then(result => result.maintenance).catch(() => undefined));
     return;
   }
 
