@@ -1829,6 +1829,56 @@ try {
 } catch {}
 const previousRecords = previous.records || {};
 await preloadWikidataAwards(uniqueRecords, previousRecords);
+
+if (process.argv.includes("--refresh-awards-only")) {
+  let checked = 0, refreshed = 0, preserved = 0, cleared = 0, withoutIdentity = 0;
+  const updates = await mapLimit(uniqueRecords, WORKERS, async record => {
+    const key = recordUid(record);
+    const old = previousRecords[key];
+    if (!old) return null;
+
+    const imdbId = savedImdbId(record, old);
+    if (!imdbId) {
+      if (old.awards) cleared++;
+      withoutIdentity++;
+      return [key, { ...old, ...awardEntryPatch(record, old, null) }];
+    }
+
+    checked++;
+    let awards = null;
+    try {
+      awards = await refreshAwards(record, old, imdbId);
+    } catch {
+      awards = null;
+    }
+    const next = { ...old, ...awardEntryPatch(record, old, awards) };
+    if (next.awards?.imdbId === imdbId && next.awards?.schemaVersion === AWARDS_DATA_VERSION) refreshed++;
+    else if (next.awards?.imdbId === imdbId) preserved++;
+    else if (old.awards) cleared++;
+    return [key, next];
+  });
+
+  const nextRecords = { ...previousRecords };
+  for (const item of updates) {
+    if (item) nextRecords[item[0]] = item[1];
+  }
+  const output = {
+    ...previous,
+    schemaVersion: SCHEMA_VERSION,
+    generatedAt: new Date(now).toISOString(),
+    recordCount: Object.keys(nextRecords).length,
+    records: nextRecords
+  };
+  await mkdir(path.dirname(OUT_PATH), { recursive: true });
+  await writeFile(OUT_PATH, JSON.stringify(output));
+  console.log("Award-only refresh complete: " +
+    checked + " identities checked · " + refreshed + " award records refreshed · " +
+    preserved + " verified records preserved after source failures · " +
+    cleared + " mismatched records cleared · " + withoutIdentity + " without a trusted identity.");
+  console.log("Preserved all existing story, detail and synopsis fields; no unrelated catalog records were rewritten.");
+  process.exit(0);
+}
+
 await preloadWikidataDetails(uniqueRecords, previousRecords);
 let plotCount = 0, detailsCount = 0, completeDetailsCount = 0, reusedCount = 0, oscarCount = 0, awardDbCount = 0, wikidataCount = 0, otherAwardCount = 0;
 const entries = await mapLimit(uniqueRecords, WORKERS, async record => {
