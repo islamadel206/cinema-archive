@@ -401,6 +401,9 @@ function makeAwardsSummary(detail, record, publicId) {
       nominations: oscars.filter(unit => ["win", "nomination"].includes(awardStatus(unit))).length
     },
     other: {
+      status: "available",
+      source: "AwardDB",
+      checkedAt: now,
       wins: other.filter(wins).length,
       nominations: other.filter(nominations).length,
       items
@@ -594,7 +597,7 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
   const fresh = previous?.awards && age >= 0 && age < AWARDS_REFRESH_TTL;
   // A public OscarBase result can be enriched later when an AwardDB key becomes available.
   if (fresh && (
-    previous.awards.source === "AwardDB" ||
+    (previous.awards.source === "AwardDB" && previous.awards.status === "available") ||
     (!apiKey && previous.awards.source === "OscarBase") ||
     (apiKey && previous.awards.source === "OscarBase" && previous.awards.other?.status === "not_found")
   )) return previous.awards;
@@ -778,7 +781,7 @@ if (process.argv.includes("--check")) {
   }, { title: "Fixture Awards Film", year: 2020, imdb_id: "tt1234567" }, "fixture-film");
   if (!fixture || fixture.oscars.wins !== 1 || fixture.oscars.specialAwards !== 1 ||
       fixture.oscars.nominations !== 3 || fixture.other.wins !== 1 ||
-      fixture.other.nominations !== 1 || fixture.other.items.length !== 2) {
+      fixture.other.status !== "available" || fixture.other.nominations !== 1 || fixture.other.items.length !== 2) {
     throw new Error("Award summary check failed: " + JSON.stringify(fixture));
   }
   const oscarBaseFixture = makeOscarBaseSummary({
