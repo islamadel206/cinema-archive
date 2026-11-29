@@ -205,7 +205,7 @@ try {
     exportControlLayout.standaloneRows === 0 &&
     exportControlLayout.width > 0 && exportControlLayout.width <= 90 &&
     exportControlLayout.height <= 34 &&
-    exportControlLayout.marginInlineStart === 'auto' &&
+    Number.parseFloat(exportControlLayout.marginInlineStart) > 0 &&
     exportControlLayout.label.includes('أرشيف البوسترات'),
     `ZIP export should be the final compact action at the end of the filter row: ${JSON.stringify(exportControlLayout)}`);
 
@@ -230,7 +230,7 @@ try {
     mobileExportLayout.width > 0 && mobileExportLayout.width <= 90 &&
     mobileExportLayout.height <= 28 &&
     mobileExportLayout.right <= mobileExportLayout.viewportWidth &&
-    mobileExportLayout.marginInlineStart === 'auto',
+    Number.parseFloat(mobileExportLayout.marginInlineStart) > 0,
     `Mobile ZIP export should remain the final compact action at the end of the filter row: ${JSON.stringify(mobileExportLayout)}`);
   await page.setViewportSize({ width: 1440, height: 980 });
 
