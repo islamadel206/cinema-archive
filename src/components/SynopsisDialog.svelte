@@ -323,16 +323,6 @@
           </div>
         {/each}
         {#if secondaryDetails.length}
-          <div id="synopsis-secondary-details" class="detail-secondary-details" class:expanded={expanded}>
-            {#if expanded}
-              {#each secondaryDetails as field}
-                <div class="detail-fact-cell secondary-detail-cell">
-                  <span>{field.label}</span>
-                  <b>{field.value}</b>
-                </div>
-              {/each}
-            {/if}
-          </div>
           <button
             class="detail-inline-toggle"
             type="button"
@@ -344,6 +334,16 @@
             <small>{secondaryDetails.length}</small>
             <b aria-hidden="true">{expanded ? '−' : '+'}</b>
           </button>
+          <div id="synopsis-secondary-details" class="detail-secondary-details" class:expanded={expanded}>
+            {#if expanded}
+              {#each secondaryDetails as field}
+                <div class="detail-fact-cell secondary-detail-cell">
+                  <span>{field.label}</span>
+                  <b>{field.value}</b>
+                </div>
+              {/each}
+            {/if}
+          </div>
         {/if}
       {:else}
         <div class="detail-data-empty">
