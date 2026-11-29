@@ -426,8 +426,10 @@ try {
   // actions, preventing a lazy-rendered row from overlapping the previous row.
   const originalViewport = page.viewportSize();
   await page.setViewportSize({ width: 700, height: 844 });
+  await page.waitForTimeout(80);
   const tabletIntrinsicSize = await page.locator('.poster-card').first().evaluate(card => getComputedStyle(card).containIntrinsicSize);
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(80);
   const mobileIntrinsicSize = await page.locator('.poster-card').first().evaluate(card => getComputedStyle(card).containIntrinsicSize);
   await page.setViewportSize(originalViewport || { width: 1440, height: 980 });
   assert.ok(tabletIntrinsicSize.includes('520px'),
