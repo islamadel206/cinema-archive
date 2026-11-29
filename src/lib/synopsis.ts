@@ -169,14 +169,28 @@ function findMatchingEntry(records: SynopsisMap, record: CatalogRecord): Synopsi
 }
 
 export async function loadSynopsisForRecord(record: CatalogRecord): Promise<SynopsisEntry | null> {
-  const yearRecords = await loadSynopsisYear(record.year);
-  const match = findMatchingEntry(yearRecords, record);
-  if (match) return match;
+  // A failed year shard must never prevent the authoritative fallback from running.
+  try {
+    const yearRecords = await loadSynopsisYear(record.year);
+    const match = findMatchingEntry(yearRecords, record);
+    if (match) return match;
+  } catch {
+    // Continue to the full catalog and direct year fallback below.
+  }
 
-  // A corrupted or incomplete year shard must not hide a valid record in the authoritative file.
+  // The full catalog is independent of the year index and can recover missing or stale shards.
   try {
     const allRecords = await loadFullSynopsisCatalog();
-    return findMatchingEntry(allRecords, record);
+    const match = findMatchingEntry(allRecords, record);
+    if (match) return match;
+  } catch {
+    // Continue to the direct shard request; this can recover if only the full catalog is unavailable.
+  }
+
+  // Last independent attempt: request the deterministic year path without relying on the index.
+  try {
+    const directYearRecords = await fetchYearFile('synopsis/' + record.year + '.json');
+    return findMatchingEntry(directYearRecords, record);
   } catch {
     return null;
   }
