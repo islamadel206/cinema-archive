@@ -1189,7 +1189,7 @@ if (process.argv.includes("--check")) {
       wikidataFixture.other?.nominations !== 1 || wikidataFixture.other?.items?.length !== 2) {
     throw new Error("Wikidata award aggregation check failed: " + JSON.stringify(wikidataFixture));
   }
-  console.log("Award coverage check OK: OscarBase and Wikidata counts are de-duplicated by award and ceremony.");
+  console.log("Award coverage check OK: OscarBase and Wikidata counts are de-duplicated by award and year.");
 
   process.exit(0);
 }
