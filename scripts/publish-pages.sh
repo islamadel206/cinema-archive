@@ -14,8 +14,17 @@ publish() {
     # Drop files left by a previous attempt; node_modules is untouched.
     git clean --quiet -fd -- index.html favicon.svg sw.js data assets public
 
-    npm install --no-audit --no-fund
-    VITE_BUILD_VERSION="$(git rev-parse HEAD)" npm run build
+    # Generate the lockfile once on the first rollout; subsequent builds are pinned.
+    if [[ ! -f package-lock.json ]]; then
+      npm install --package-lock-only --no-audit --no-fund
+    fi
+    npm ci --no-audit --no-fund
+
+    # Gate publication on the same source tree that this loop fetched above.
+    npm test
+    npx playwright install --with-deps chromium
+    npm run test:browser
+    git diff --check
 
     test -s dist/index.html
     test -s dist/sw.js
@@ -38,7 +47,7 @@ publish() {
       fi
     done < <(find assets -maxdepth 1 -type f -print0)
     cp -a dist/. .
-    git add -A -- .nojekyll index.html favicon.svg sw.js data assets
+    git add -A -- .nojekyll index.html favicon.svg sw.js data assets package-lock.json
     if git diff --cached --quiet; then
       echo "The built GitHub Pages site is already current."
       return 0
