@@ -332,7 +332,7 @@ async function storeCurrentData(cache, request, response) {
   const keys = await cache.keys();
   const obsolete = keys.filter(key => {
     const oldUrl = new URL(key.url);
-    return oldUrl.pathname === currentUrl.pathname && key.url !== currentKey;
+    return oldUrl.pathname === currentUrl.pathname && oldUrl.search !== currentUrl.search;
   });
   if (obsolete.length) await Promise.all(obsolete.map(key => cache.delete(key)));
 

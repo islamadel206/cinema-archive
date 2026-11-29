@@ -846,10 +846,10 @@ try {
     assert.equal(cacheTestCatalogHits, 2,
       'The updated catalog should revalidate exactly once in the background.');
     const previousDataUrl = dataUrl;
-    await cachePage.waitForFunction(async url => {
+    await cachePage.waitForFunction(async ({ nextUrl, previousUrl }) => {
       const cache = await caches.open('cinema-archive-shell-v5');
-      return !!(await cache.match(url));
-    }, nextDataUrl, { timeout: 5000 });
+      return !!(await cache.match(nextUrl)) && !(await cache.match(previousUrl));
+    }, { nextUrl: nextDataUrl, previousUrl: previousDataUrl }, { timeout: 5000 });
     const refreshedCatalogState = await cachePage.evaluate(async ({ nextUrl, previousUrl }) => {
       const cache = await caches.open('cinema-archive-shell-v5');
       return {
