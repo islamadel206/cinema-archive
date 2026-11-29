@@ -1,12 +1,244 @@
-import { rename } from 'node:fs/promises';
+import { readFile, writeFile, rename } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const source = resolve('dist/vite-entry.html');
 const destination = resolve('dist/index.html');
+const catalogPath = resolve('dist/data/catalog.json');
+const buildInfoPath = resolve('dist/data/build-info.json');
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[character]);
+}
+
+function safePoster(value) {
+  if (typeof value !== 'string' || value.length > 4096) return '';
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    const trusted = new Set([
+      'images.metahub.space', 'image.tmdb.org', 'm.media-amazon.com',
+      'images-na.ssl-images-amazon.com', 'static.tvmaze.com',
+      'upload.wikimedia.org', 'images.contentstack.io',
+      'd32qys9a6wm9no.cloudfront.net'
+    ]);
+    if (url.protocol !== 'https:' || url.username || url.password || url.port || url.hash) return '';
+    if (!(trusted.has(host) || host.endsWith('.mzstatic.com') || host.endsWith('.contentstack.io'))) return '';
+    return url.href;
+  } catch {
+    return '';
+  }
+}
+
+function voteValue(value) {
+  const source = String(value ?? '').toLowerCase().trim();
+  if (!source || source === '—' || source === '-') return 0;
+  const multiplier = /مليون|million|m$/.test(source) ? 1e6 : /ألف|الف|k$/.test(source) ? 1e3 : 1;
+  let raw = (source.match(/[0-9][0-9.,\\s]*/) || [''])[0].replace(/\\s/g, '');
+  if (raw.includes(',') && raw.includes('.')) raw = raw.replace(/,/g, '');
+  else if (raw.includes(',')) {
+    const tail = raw.split(',').pop() || '';
+    raw = tail.length === 3 ? raw.replace(/,/g, '') : raw.replace(',', '.');
+  }
+  const number = Number(raw);
+  return Number.isFinite(number) && number > 0 ? number * multiplier : 0;
+}
+
+function compareForDefault(a, b, mode) {
+  const av = mode.startsWith('popularity-')
+    ? (Number(a.popCommunityScore) || 0)
+    : (voteValue(a.imdb_votes) || null);
+  const bv = mode.startsWith('popularity-')
+    ? (Number(b.popCommunityScore) || 0)
+    : (voteValue(b.imdb_votes) || null);
+  if (av == null && bv != null) return 1;
+  if (bv == null && av != null) return -1;
+  if (av != null && bv != null && av !== bv) return bv - av;
+  return (Number(a.rank) || 0) - (Number(b.rank) || 0) ||
+    String(a.title || '').localeCompare(String(b.title || ''), 'en', { sensitivity: 'base' });
+}
+
+function renderPoster(record, index) {
+  const poster = record.poster || {};
+  const source = safePoster(poster.u) || safePoster(record.poster_url);
+  const retina = safePoster(poster.f) || source;
+  const initials = (String(record.title || 'C').match(/[A-Za-z0-9\\u0600-\\u06ff]/)?.[0] || 'C').toUpperCase();
+  const image = source
+    ? `<img src="${escapeHtml(source)}"${retina && retina !== source
+        ? ` srcset="${escapeHtml(source)} 342w, ${escapeHtml(retina)} 684w"`
+        : ''} sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
+        alt="" width="342" height="513" loading="eager"
+        fetchpriority="${index < 8 ? 'high' : 'auto'}" decoding="async"
+        referrerpolicy="strict-origin-when-cross-origin" />`
+    : `<div class="poster-placeholder" aria-hidden="true"><b>${escapeHtml(initials)}</b><span>${escapeHtml(record.title)}</span></div>`;
+  const rating = Number(record.imdb_rating) > 0
+    ? `<span class="poster-rating">★ ${Number(record.imdb_rating).toFixed(1)}</span>` : '';
+  const genres = escapeHtml(String(record.genres || '').replaceAll('،', ' · '));
+  return `<article class="poster-card boot-poster-card">
+    <a class="poster-link" href="#" tabindex="-1" aria-hidden="true"><div class="poster-frame">
+      ${image}${rating}<span class="poster-rank">${index + 1}</span>
+    </div></a>
+    <div class="poster-caption">
+      <h2 dir="auto">${escapeHtml(record.title)}</h2>
+      <div class="poster-meta"><span>${record.kind === 'movie' ? 'فيلم' : 'مسلسل'} · ${escapeHtml(record.year)}</span>
+        <span class="poster-votes">${escapeHtml(record.imdb_votes || '—')} صوت</span></div>
+      <p class="poster-genres">${genres || '—'}</p>
+    </div>
+    <div class="poster-actions">
+      <button class="story-action" type="button" disabled>القصة</button>
+      <button class="icon-action favorite-action" type="button" disabled aria-label="المفضلة">♡</button>
+      <button class="icon-action watched-action" type="button" disabled aria-label="المشاهدة">○</button>
+    </div>
+  </article>`;
+}
+
+function renderBootView(series, years) {
+  const yearPills = Object.entries(series.yearCounts)
+    .map(([year, count]) => ({ year: Number(year), count }))
+    .sort((a, b) => b.year - a.year)
+    .map(item => `<button class="year-pill" type="button" disabled><b>${item.year}</b><small>${item.count}</small></button>`)
+    .join('');
+
+  const posters = series.records.map(renderPoster).join('');
+  return `<div class="boot-first-paint" aria-hidden="true">
+    <header class="site-header">
+      <a class="brand" tabindex="-1">
+        <span class="brand-mark"><svg viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="11"/><rect class="inner" x="9" y="8.5" width="30" height="31" rx="3.5"/><path class="holes" d="M12 12h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4zm20-20h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4z"/><path class="play" d="M20 16.5 32 24 20 31.5z"/></svg></span>
+        <span class="brand-copy"><b>CINÉMA</b><small>THE CINEMA ARCHIVE</small></span>
+      </a>
+      <div class="global-search"><span>⌕</span><span>ابحث عن فيلم أو مسلسل…</span></div>
+      <button class="my-list-button" type="button" disabled><span>♡</span><b>قائمتي</b><small>0</small></button>
+    </header>
+
+    <nav class="sticky-dock">
+      <div class="mode-row"><div class="mode-tabs">
+        <button class="active" type="button" disabled>المسلسلات</button>
+        <button type="button" disabled>الأفلام</button>
+        <button type="button" disabled>Netflix · مسلسلات</button>
+        <button type="button" disabled>Netflix · أفلام</button>
+        <button type="button" disabled>الشعبية العالمية</button>
+      </div></div>
+      <div class="year-row">
+        <div class="year-label"><span>◷</span><b>سنة الإصدار</b></div>
+        <div class="year-rail"><button class="year-pill all-years active" type="button" disabled><b>الكل</b><small>${series.total}</small></button>${yearPills}</div>
+        <button class="year-direction" type="button" disabled>الأحدث ↓</button>
+      </div>
+    </nav>
+
+    <main class="archive-shell">
+      <section class="filter-panel">
+        <div class="filter-topline"></div>
+        <div class="genre-controls"><span class="filter-caption">التصنيفات</span><div class="genre-chips">
+          <button class="genre-chip" type="button" disabled>أكشن</button>
+          <button class="genre-chip" type="button" disabled>مغامرة</button>
+          <button class="genre-chip" type="button" disabled>دراما</button>
+          <button class="genre-chip" type="button" disabled>كوميديا</button>
+          <button class="genre-chip" type="button" disabled>جريمة</button>
+          <button class="genre-chip" type="button" disabled>إثارة</button>
+          <button class="genre-chip" type="button" disabled>رعب</button>
+          <button class="more-genres" type="button" disabled>المزيد +</button>
+        </div></div>
+        <div class="filter-bottomline">
+          <div class="filter-group sort-group"><span class="filter-caption">الترتيب</span><div class="segmented">
+            <button class="active" type="button" disabled>الأصوات</button><button type="button" disabled>التقييم</button><button type="button" disabled>الأحدث</button>
+          </div></div>
+          <div class="filter-group"><span class="filter-caption">IMDb · الحد الأدنى</span><div class="rating-filters">
+            <button class="active" type="button" disabled>الكل</button><button type="button" disabled>6+</button><button type="button" disabled>7+</button><button type="button" disabled>8+</button><button type="button" disabled>9+</button>
+          </div></div>
+          <div class="filter-group view-group"><span class="filter-caption">العرض</span><div class="segmented">
+            <button type="button" disabled>رفوف</button><button class="active" type="button" disabled>شبكة</button>
+          </div></div>
+          <div class="watch-filters">
+            <button type="button" disabled>إخفاء المشاهَد</button><button type="button" disabled>المشاهَد فقط</button>
+          </div>
+          <button class="archive-export-button sort-export-button" type="button" disabled>↓ ZIP</button>
+        </div>
+      </section>
+      <section class="results-section">
+        <div class="results-heading"><div>
+          <span class="eyebrow">CURATED COLLECTION · 2013—2026</span>
+          <h1>أرشيف المسلسلات</h1><p>${series.total} مسلسل · كل السنوات</p>
+        </div><div class="result-count"><b>${series.total}</b><span>عمل</span></div></div>
+        <div class="results-grid">${posters}</div>
+      </section>
+    </main>
+  </div>`;
+}
+
+async function finalize() {
+  const htmlSource = await readFile(source, 'utf8');
+  const catalog = JSON.parse(await readFile(catalogPath, 'utf8'));
+  const buildInfo = JSON.parse(await readFile(buildInfoPath, 'utf8'));
+  if (!Array.isArray(catalog.records) || catalog.records.length < 1200 ||
+      !/^[a-f0-9]{20}$/.test(buildInfo.dataVersion || '')) {
+    throw new Error('Cannot create the first-paint snapshot from an invalid archive catalog.');
+  }
+
+  const modes = [
+    'series', 'movie', 'netflix-series', 'netflix-movie',
+    'popularity-series', 'popularity-movie'
+  ];
+  const snapshots = {};
+  for (const mode of modes) {
+    const all = catalog.records.filter(record => record.catalogSection === mode);
+    const yearCounts = {};
+    for (const record of all) yearCounts[String(record.year)] = (yearCounts[String(record.year)] || 0) + 1;
+    const sorted = [...all].sort((a, b) => compareForDefault(a, b, mode));
+    snapshots[mode] = {
+      total: all.length,
+      yearCounts,
+      records: sorted.slice(0, 14)
+    };
+  }
+
+  const defaultSnapshot = snapshots.series;
+  if (!defaultSnapshot || defaultSnapshot.records.length < 10 || defaultSnapshot.total < 100) {
+    throw new Error('The first-paint snapshot does not contain enough default series results.');
+  }
+
+  const bootPayload = {
+    schemaVersion: 1,
+    dataVersion: buildInfo.dataVersion,
+    modes: snapshots
+  };
+  const bootJson = JSON.stringify(bootPayload)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\\u2028/g, '\\u2028')
+    .replace(/\\u2029/g, '\\u2029');
+
+  const preloadLinks = defaultSnapshot.records.slice(0, 8).flatMap(record => {
+    const small = safePoster(record.poster?.u) || safePoster(record.poster_url);
+    if (!small) return [];
+    const large = safePoster(record.poster?.f) || small;
+    const srcset = large !== small
+      ? ` imagesrcset="${escapeHtml(small)} 342w, ${escapeHtml(large)} 684w" imagesizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"`
+      : '';
+    return [`<link rel="preload" as="image" href="${escapeHtml(small)}"${srcset} fetchpriority="high" />`];
+  }).join('\\n    ');
+
+  let html = htmlSource;
+  const replacements = [
+    ['<!-- CINEMA_PRELOADS -->', preloadLinks],
+    ['<!-- CINEMA_BOOT_VIEW -->', renderBootView(defaultSnapshot)],
+    ['__CINEMA_BOOT_DATA__', bootJson]
+  ];
+  for (const [marker, value] of replacements) {
+    if (!html.includes(marker)) throw new Error(`Missing production HTML marker: ${marker}`);
+    html = html.replace(marker, value);
+  }
+
+  await writeFile(destination, html);
+  await rename(source, resolve('dist/vite-entry.html.__finalized__')).catch(() => {});
+  process.stdout.write(
+    `Production HTML finalized with inline first-paint data: ${defaultSnapshot.records.length} posters, ${preloadLinks ? 8 : 0} preload hints, ${defaultSnapshot.total} total series.\\n`
+  );
+}
 
 try {
-  await rename(source, destination);
-  process.stdout.write('Production HTML finalized as dist/index.html\n');
+  await finalize();
 } catch (error) {
-  throw new Error('Vite did not emit dist/vite-entry.html; refusing to publish an incomplete site.', { cause: error });
+  throw new Error('Could not finalize the production HTML with its first-paint snapshot.', { cause: error });
 }
