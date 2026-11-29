@@ -28,6 +28,7 @@
   let mainPosterDirectFallback = false;
 
   const story = $derived(verifiedStory(entry || undefined));
+  const awards = $derived(entry?.awards || null);
   const details = $derived(entry?.details?.fields || []);
   const usefulDetails = $derived(details.filter(isUsefulDetail));
   const primaryLabels = $derived(record.kind === 'movie'
@@ -92,6 +93,10 @@
     }
     return output;
   });
+
+  function awardStatusLabel(status: string): string {
+    return status === 'win' || status === 'award' ? 'فوز' : 'ترشيح';
+  }
 
   function isUsefulDetail(field: DetailField): boolean {
     const value = String(field?.value ?? '').trim();
@@ -261,6 +266,86 @@
         <p class="story-empty">{error || 'لا توجد قصة عربية موثقة وخالية من الحرق لهذا العمل حتى الآن.'}</p>
       {/if}
     </section>
+
+    {#if awards?.status === 'available'}
+      <section class="synopsis-awards" aria-label="جوائز وترشيحات العمل">
+        <div class="awards-heading">
+          <span class="awards-symbol" aria-hidden="true">✦</span>
+          <div>
+            <h3>الجوائز والترشيحات</h3>
+            <p>سجل موثق للجوائز الرئيسية المتاحة</p>
+          </div>
+          <span class="awards-source-tag">AWARDS</span>
+        </div>
+
+        <div class="awards-metrics">
+          <div class="awards-metric oscar-win">
+            <span>فوز بالأوسكار</span>
+            <b>{awards.oscars?.wins ?? 0}</b>
+            <small>جائزة أكاديمية</small>
+          </div>
+          <div class="awards-metric oscar-nominations">
+            <span>ترشيحات الأوسكار</span>
+            <b>{awards.oscars?.nominations ?? 0}</b>
+            <small>تشمل الترشيحات الفائزة</small>
+          </div>
+          <div class="awards-metric other-wins">
+            <span>جوائز أخرى</span>
+            <b>{awards.other?.wins ?? 0}</b>
+            <small>{awards.other?.nominations ?? 0} ترشيحات أخرى</small>
+          </div>
+        </div>
+
+        {#if awards.other?.items?.length}
+          <div class="awards-list">
+            <div class="awards-list-title">
+              <b>أبرز الجوائز الأخرى</b>
+              <span>{awards.other.items.length} سجلات</span>
+            </div>
+            {#each awards.other.items as item}
+              <div class="awards-list-item">
+                <span class="awards-list-status" class:won={item.status === 'win' || item.status === 'award'}>
+                  {awardStatusLabel(item.status)}
+                </span>
+                <div class="awards-list-copy">
+                  <b>{item.category}</b>
+                  <span>{item.organization}</span>
+                </div>
+                {#if item.year}
+                  <time>{item.year}</time>
+                {/if}
+              </div>
+            {/each}
+          </div>
+        {:else}
+          <p class="awards-no-other">لا توجد جوائز أخرى مسجلة لهذا العمل في قاعدة البيانات الحالية.</p>
+        {/if}
+
+        <div class="awards-footnote">
+          <span>الترشيحات الفائزة محسوبة ضمن إجمالي ترشيحات الأوسكار، مع عرض الفوز بصورة مستقلة. لا تُحسب سجلات الأشخاص المكررة.</span>
+          {#if awards.sourceUrl}
+            <a href={awards.sourceUrl} target="_blank" rel="noopener noreferrer">السجل الكامل ↗</a>
+          {/if}
+        </div>
+        <div class="awards-attribution">المصدر: AwardDB · الأوسكار ومهرجان كان · البيانات محفوظة مسبقًا</div>
+      </section>
+    {:else if awards?.status === 'not_found'}
+      <section class="synopsis-awards awards-empty" aria-label="بيانات الجوائز">
+        <span class="awards-symbol" aria-hidden="true">✦</span>
+        <div>
+          <b>بيانات الجوائز غير متاحة لهذا العمل</b>
+          <p>لم نعثر على سجل مطابق في مصدر الجوائز المتصل. هذا لا يعني بالضرورة أن العمل لم يحصل على جوائز.</p>
+        </div>
+      </section>
+    {:else if record.kind === 'series'}
+      <section class="synopsis-awards awards-empty" aria-label="تغطية جوائز المسلسلات">
+        <span class="awards-symbol" aria-hidden="true">✦</span>
+        <div>
+          <b>جوائز المسلسلات</b>
+          <p>مصدر الجوائز المتصل حاليًا يغطي الأوسكار ومهرجان كان للأفلام؛ بيانات Emmy وبقية جوائز التلفزيون لم تُربط بعد.</p>
+        </div>
+      </section>
+    {/if}
 
     <section class="synopsis-extra story-details" aria-label="تفاصيل ومعلومات العمل">
       <div class="extra-section-title">
