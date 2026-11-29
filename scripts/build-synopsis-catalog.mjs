@@ -1239,7 +1239,7 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
   if (publicOscars) sources.push("OscarBase");
   if (wikidata) sources.push("Wikidata");
   if (awardDb) sources.push("AwardDB");
-  const source = [...new Set(sources).join("+") ? [...new Set(sources)] : []].join("+") || previous?.awards?.source || "Wikidata";
+  const source = [...new Set(sources)].join("+") || previous?.awards?.source || "Wikidata";
   if (oscars || other?.status === "available") {
     return {
       status: "available", schemaVersion: AWARDS_DATA_VERSION, source,
