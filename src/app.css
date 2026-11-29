@@ -3829,7 +3829,7 @@ dialog.synopsis-dialog .detail-facts-unified .detail-secondary-details > .detail
   background: transparent !important;
   box-shadow: none !important;
 }
-dialog.synopsis-dialog .detail-facts-unified .detail-fact-cell span {
+dialog.synopsis-dialog .detail-facts-unified .detail-fact-cell > span {
   display: block !important;
   min-width: 0 !important;
   color: #929eac !important;
@@ -3837,7 +3837,7 @@ dialog.synopsis-dialog .detail-facts-unified .detail-fact-cell span {
   font-weight: 750 !important;
   line-height: 1.3 !important;
 }
-dialog.synopsis-dialog .detail-facts-unified .detail-fact-cell b {
+dialog.synopsis-dialog .detail-facts-unified .detail-fact-cell > b {
   display: block !important;
   min-width: 0 !important;
   color: #e9e9eb !important;
@@ -3923,8 +3923,8 @@ dialog.synopsis-dialog .detail-inline-toggle b {
     padding: 6px 8px !important;
     gap: 3px !important;
   }
-  dialog.synopsis-dialog .detail-facts-unified .detail-fact-cell span { font-size: 8px !important; }
-  dialog.synopsis-dialog .detail-facts-unified .detail-fact-cell b { font-size: 9px !important; }
+  dialog.synopsis-dialog .detail-facts-unified .detail-fact-cell > span { font-size: 8px !important; }
+  dialog.synopsis-dialog .detail-facts-unified .detail-fact-cell > b { font-size: 9px !important; }
   dialog.synopsis-dialog .detail-facts-unified .detail-fact-cell .detail-inline-toggle {
     justify-self: left !important;
     min-height: 21px !important;
