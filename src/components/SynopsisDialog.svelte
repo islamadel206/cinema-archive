@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import type { CatalogRecord, SynopsisEntry } from '../lib/types';
   import { loadSynopsisYear, verifiedStory } from '../lib/synopsis';
+  import OscarCategoryGuide from './OscarCategoryGuide.svelte';
   import {
     cachePosterIfUncontrolled, deliveryUrl, originalSourceUrl, posterSet, resolvePoster
   } from '../lib/posters';
@@ -303,8 +304,8 @@
           </div>
           <div class="awards-metric oscar-nominations">
             <span>ترشيحات الأوسكار</span>
-            <b>{awards.oscars?.nominations ?? 0}</b>
-            <small>تشمل الترشيحات الفائزة</small>
+            <b>{awards.oscars?.nominations ?? '—'}</b>
+            <small>{awards.oscars ? 'تشمل الترشيحات الفائزة' : 'لا يوجد سجل أوسكار موثق لهذا العمل'}</small>
           </div>
           <div class="awards-metric other-wins">
             <span>جوائز أخرى</span>
@@ -316,6 +317,10 @@
                 : 'مصدر الجوائز الأخرى غير متصل'}</small>
           </div>
         </div>
+
+        {#if awards.oscars}
+          <OscarCategoryGuide nominations={awards.oscars.items || []} />
+        {/if}
 
         {#if awards.other?.status === 'available' && awards.other.items?.length}
           <div class="awards-list">
