@@ -296,7 +296,9 @@
             <b>{awards.other?.status === 'available' ? (awards.other.wins ?? 0) : '—'}</b>
             <small>{awards.other?.status === 'available'
               ? `${awards.other.nominations ?? 0} ترشيحات أخرى`
-              : 'مصدر الجوائز الأخرى غير متصل'}</small>
+              : awards.other?.status === 'not_found'
+                ? 'لا يوجد سجل إضافي مطابق'
+                : 'مصدر الجوائز الأخرى غير متصل'}</small>
           </div>
         </div>
 
@@ -323,6 +325,8 @@
           </div>
         {:else if awards.other?.status === 'available'}
           <p class="awards-no-other">لا توجد جوائز أخرى مسجلة لهذا العمل في المصدر الحالي.</p>
+        {:else if awards.other?.status === 'not_found'}
+          <p class="awards-no-other">لم يُعثر على سجل جوائز إضافي مطابق في المصدر المتصل. هذا لا يثبت أن العمل لم يحصل على جوائز أخرى.</p>
         {:else}
           <p class="awards-no-other">أرقام الجوائز غير الأوسكارية ستظهر عند تفعيل مصدرها، ولم يتم احتسابها كصفر.</p>
         {/if}
