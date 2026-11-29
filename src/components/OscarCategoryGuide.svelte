@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { OSCAR_CATEGORIES, OSCAR_LATEST_CEREMONY, localizeOscarCategory, awardStatusArabic, awardRecipientRole, type OscarRecognitionItem } from '../lib/award-categories';
+  import { OSCAR_CATEGORIES, localizeOscarCategory, awardStatusArabic, awardRecipientRole, type OscarRecognitionItem } from '../lib/award-categories';
 
   interface CreditField { label: string; value: string }
   interface Props {
@@ -44,10 +44,8 @@
       <small>{OSCAR_CATEGORIES.length} فئة</small>
     </summary>
     <p class="oscar-guide-intro">
-      يعرض كل قسم اسم فائز أحدث حفل أوسكار ({OSCAR_LATEST_CEREMONY.number} · {OSCAR_LATEST_CEREMONY.year}) والفيلم أو الشخص المرتبط بالجائزة، ثم سجل ترشيحات العمل المفتوح إن وُجد.
-      <a href={OSCAR_LATEST_CEREMONY.sourceUrl} target="_blank" rel="noopener noreferrer">المصدر الرسمي للأكاديمية ↗</a>
-    </p>
-    <div class="oscar-guide-grid">
+      هذا دليل عام لشرح فئات الأوسكار فقط. داخل كل فئة يظهر سجل الفوز أو الترشيح الخاص بـ {workTitle} وحده، ولا تُخلط به أسماء فائزين أو أفلام من حفلات أخرى.
+    </p>    <div class="oscar-guide-grid">
       {#each OSCAR_CATEGORIES as category (category.key)}
         {@const relatedRecords = nominations.filter((item) => localizeOscarCategory(item.category)?.key === category.key)}
         {@const fallbackCredits = creditFor(category.key)}
@@ -58,18 +56,6 @@
             <small>{category.english}</small>
           </div>
           <p>{category.description}</p>
-          <div class="oscar-guide-latest">
-            <div class="oscar-guide-latest-label">
-              <span>فائز أحدث حفل · {OSCAR_LATEST_CEREMONY.year}</span>
-              <small>الدورة {OSCAR_LATEST_CEREMONY.number}</small>
-            </div>
-            {#if category.latestWinner}
-              <b>{category.latestWinner.work}</b>
-              <small>{category.latestWinner.recipients}</small>
-            {:else}
-              <small class="oscar-guide-no-record">لم تُمنح هذه الفئة في حفل {OSCAR_LATEST_CEREMONY.year}.</small>
-            {/if}
-          </div>
           <div class="oscar-guide-work-heading">سجل العمل المفتوح</div>
           {#if relatedRecords.length}
             <div class="oscar-guide-recognitions">
@@ -134,11 +120,6 @@
   .oscar-guide summary small { margin-inline-start:auto; color:#9c8a70; font-size:9px; font-weight:700; }
   .oscar-guide-intro { margin:0; padding:0 12px 10px; color:#9fa5af; font-size:9px; line-height:1.8; }
   .oscar-guide-intro a { display:inline-block; margin-inline-start:5px; color:#d1b17e; text-decoration:none; font-weight:800; }
-  .oscar-guide-latest { display:grid; gap:4px; padding:7px 8px; border:1px solid rgba(205,169,105,.28); border-radius:6px; background:linear-gradient(135deg,rgba(94,73,43,.2),rgba(16,19,26,.6)); }
-  .oscar-guide-latest-label { display:flex; align-items:center; justify-content:space-between; gap:5px; color:#d6b780; font-size:8px; font-weight:850; }
-  .oscar-guide-latest-label small { color:#98866a; font-size:8px; font-weight:700; }
-  .oscar-guide-latest > b { color:#f3e3c6; font-size:11px; line-height:1.5; }
-  .oscar-guide-latest > small { color:#c1b7a5; font-size:8px; line-height:1.7; overflow-wrap:anywhere; }
   .oscar-guide-work-heading { margin-top:3px; color:#c3a779; font-size:8px; font-weight:850; }
   .oscar-guide-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; padding:0 9px 9px; }
   .oscar-guide-item { display:grid; align-content:start; gap:5px; min-width:0; padding:9px; border:1px solid #303641; border-radius:7px; background:#1a1e26; }
