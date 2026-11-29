@@ -256,17 +256,36 @@ self.addEventListener('fetch', event => {
   }
 
   if (request.destination === 'document') {
-    event.respondWith((async () => {
+    const task = (async () => {
       const cache = await caches.open(APP_CACHE);
-      try {
-        const response = await fetch(request, { cache: 'no-cache' });
+      const cached = await cache.match(request);
+      const update = fetch(request, { cache: 'no-cache' }).then(async response => {
         if (response.ok) await cache.put(request, response.clone());
         return response;
-      } catch (error) {
-        const cached = await cache.match(request);
-        if (cached) return cached;
-        throw error;
+      }).catch(() => null);
+
+      if (!cached) {
+        const response = await update;
+        if (response) return { response, maintenance: Promise.resolve() };
+        throw new Error('The archive document is unavailable and no cached copy exists.');
       }
-    })());
+
+      // Give the network a very small opportunity to provide the newest HTML.
+      // Otherwise render the cached app immediately and finish revalidation in
+      // the background; hashed JS/CSS assets remain independently cacheable.
+      let timeoutId = 0;
+      const timeout = new Promise(resolve => {
+        timeoutId = self.setTimeout(() => resolve(null), 120);
+      });
+      const fresh = await Promise.race([update, timeout]);
+      self.clearTimeout(timeoutId);
+      return {
+        response: fresh?.ok ? fresh : cached,
+        maintenance: fresh ? Promise.resolve() : update.then(() => undefined)
+      };
+    })();
+
+    event.respondWith(task.then(result => result.response).catch(() => Response.error()));
+    event.waitUntil(task.then(result => result.maintenance).catch(() => undefined));
   }
 });
