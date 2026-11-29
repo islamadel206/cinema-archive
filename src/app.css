@@ -1743,6 +1743,26 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   font-size: 8px;
   line-height: 1.5;
 }
+.awards-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  color: #b5b8c0;
+  font-size: 11px;
+}
+.awards-loading .loading-spinner {
+  flex: 0 0 19px;
+  width: 19px;
+  height: 19px;
+  border-width: 2px;
+}
+.awards-empty-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+.awards-empty-content > div { min-width: 0; }
 .synopsis-awards.awards-empty {
   display: flex;
   align-items: flex-start;
