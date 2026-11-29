@@ -112,6 +112,56 @@ async function cachedPoster(cache, url) {
   return { response, maintenance };
 }
 
+// Previous versions stored transformed posters under Worker URLs. The current
+// UI requests the trusted CDN URL directly, so index old proxy entries once and
+// promote their already-downloaded bytes to the direct key before going online.
+let legacyPosterLookupTask = null;
+
+async function legacyPosterLookup(cache) {
+  if (!legacyPosterLookupTask) {
+    legacyPosterLookupTask = (async () => {
+      const lookup = new Map();
+      for (const request of await cache.keys()) {
+        let proxy;
+        try { proxy = new URL(request.url); } catch { continue; }
+        if (!proxy.hostname.toLowerCase().endsWith('.workers.dev') ||
+            proxy.pathname !== '/image') continue;
+        const source = proxy.searchParams.get('url');
+        const size = proxy.searchParams.get('size');
+        if (!source || !['card', 'retina'].includes(size) || !trustedSourceUrl(source)) continue;
+        let directKey;
+        try { directKey = new URL(source).href; } catch { continue; }
+        const candidates = lookup.get(directKey) || [];
+        // Prefer the sharper cached version when both variants exist.
+        if (size === 'retina') candidates.unshift(proxy.href);
+        else candidates.push(proxy.href);
+        lookup.set(directKey, candidates);
+      }
+      return lookup;
+    })().catch(() => new Map());
+  }
+  return legacyPosterLookupTask;
+}
+
+async function promoteLegacyPoster(cache, metaCache, url) {
+  let directKey;
+  try { directKey = new URL(url).href; } catch { return null; }
+  const lookup = await legacyPosterLookup(cache);
+  const candidates = lookup.get(directKey) || [];
+  for (const legacyUrl of candidates) {
+    const response = await cache.match(legacyUrl, { ignoreVary: true });
+    if (!cacheablePosterResponse(response)) continue;
+    try {
+      await cache.put(directKey, response.clone());
+      await savePosterMeta(metaCache, directKey);
+      return response;
+    } catch {
+      // A full cache/quota failure must not prevent the network fallback.
+    }
+  }
+  return null;
+}
+
 self.addEventListener('install', event => {
   event.waitUntil(self.skipWaiting());
 });
@@ -131,6 +181,8 @@ async function cacheLoadedPoster(url, deferTrim = false) {
     await savePosterMeta(metaCache, url);
     return true;
   }
+  const promoted = await promoteLegacyPoster(cache, metaCache, url);
+  if (promoted) return true;
 
   const parsedUrl = new URL(url);
   const workerImage = parsedUrl.hostname.toLowerCase().endsWith('.workers.dev');
@@ -235,6 +287,9 @@ async function posterResponse(request) {
   if (cached) {
     return { response: cached.response, maintenance: cached.maintenance };
   }
+  const metaCache = await caches.open(META_CACHE);
+  const promoted = await promoteLegacyPoster(cache, metaCache, request.url);
+  if (promoted) return { response: promoted, maintenance: Promise.resolve() };
 
   try {
     const response = await fetchPoster(request);
