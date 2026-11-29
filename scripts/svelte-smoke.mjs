@@ -1053,45 +1053,73 @@ try {
     'The story dialog should place the key work details directly under the title and poster.');
   const detailsToggle = page.locator('dialog.synopsis-dialog .detail-inline-toggle');
   if (await detailsToggle.count()) {
-    const toggleMetrics = await detailsToggle.evaluate(el => ({
-      width: el.getBoundingClientRect().width,
-      height: el.getBoundingClientRect().height,
-      parentWidth: el.parentElement?.getBoundingClientRect().width || 0,
-      parentGrid: getComputedStyle(el.parentElement).display,
-      gridColumn: getComputedStyle(el).gridColumn,
-      justifySelf: getComputedStyle(el).justifySelf,
-      topOffset: el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top,
-      leftOffset: el.getBoundingClientRect().left - el.parentElement.getBoundingClientRect().left,
-      row: getComputedStyle(el).gridRow
-    }));
+    const compactMetrics = await detailsToggle.evaluate(el => {
+      const cell = el.parentElement;
+      const grid = el.closest('.detail-facts-unified');
+      const cells = [...(grid?.querySelectorAll('.detail-fact-cell') || [])]
+        .filter(item => item.getBoundingClientRect().width > 0);
+      const button = el.getBoundingClientRect();
+      const parent = cell.getBoundingClientRect();
+      return {
+        width: button.width,
+        height: button.height,
+        parentWidth: parent.width,
+        parentIsFactCell: cell?.classList.contains('detail-fact-cell') || false,
+        parentHasDisclosure: cell?.classList.contains('has-inline-toggle') || false,
+        isLastVisibleCell: cells.at(-1) === cell,
+        justifySelf: getComputedStyle(el).justifySelf,
+        leftClearance: button.left - parent.left,
+        rightClearance: parent.right - button.right
+      };
+    });
     assert.ok(
-      toggleMetrics.width > 0 &&
-      toggleMetrics.width < toggleMetrics.parentWidth * 0.5 &&
-      toggleMetrics.height <= 26 &&
-      toggleMetrics.parentGrid === 'grid' &&
-      toggleMetrics.gridColumn === 'auto' &&
-      toggleMetrics.justifySelf === 'left',
-      `The technical-details control should stay compact and align to the physical left in its own grid cell. ${JSON.stringify(toggleMetrics)}`
+      compactMetrics.width > 0 &&
+      compactMetrics.width < compactMetrics.parentWidth * 0.8 &&
+      compactMetrics.height <= 26 &&
+      compactMetrics.parentIsFactCell &&
+      compactMetrics.parentHasDisclosure &&
+      compactMetrics.isLastVisibleCell &&
+      compactMetrics.justifySelf === 'left' &&
+      compactMetrics.leftClearance < compactMetrics.rightClearance,
+      `The compact disclosure must be nested in the final fact cell and aligned to its physical left, not occupy a grid cell. ${JSON.stringify(compactMetrics)}`
+    );
+    const compactTop = await detailsToggle.evaluate(el =>
+      el.getBoundingClientRect().top - el.closest('.detail-facts-unified').getBoundingClientRect().top
     );
     await detailsToggle.click();
     const expandedDetails = page.locator('dialog.synopsis-dialog .detail-secondary-details .secondary-detail-cell');
     await expandedDetails.first().waitFor({ state: 'visible', timeout: 3000 });
     assert.ok(await expandedDetails.count() > 0,
-      'The in-grid control should reveal the additional technical details.');
-    const expandedToggleMetrics = await detailsToggle.evaluate(el => ({
-      topOffset: el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top,
-      leftOffset: el.getBoundingClientRect().left - el.parentElement.getBoundingClientRect().left,
-      row: getComputedStyle(el).gridRow,
-      gridColumn: getComputedStyle(el).gridColumn,
-      justifySelf: getComputedStyle(el).justifySelf
-    }));
+      'The control should reveal additional facts inside the same technical grid.');
+    const expandedMetrics = await detailsToggle.evaluate(el => {
+      const cell = el.parentElement;
+      const grid = el.closest('.detail-facts-unified');
+      const cells = [...(grid?.querySelectorAll('.detail-fact-cell') || [])]
+        .filter(item => item.getBoundingClientRect().width > 0);
+      const button = el.getBoundingClientRect();
+      const parent = cell.getBoundingClientRect();
+      return {
+        parentIsSecondaryFact: cell?.classList.contains('secondary-detail-cell') || false,
+        parentHasDisclosure: cell?.classList.contains('has-inline-toggle') || false,
+        isLastVisibleCell: cells.at(-1) === cell,
+        isStillNested: cell?.classList.contains('detail-fact-cell') || false,
+        justifySelf: getComputedStyle(el).justifySelf,
+        leftClearance: button.left - parent.left,
+        rightClearance: parent.right - button.right,
+        topInGrid: button.top - grid.getBoundingClientRect().top,
+        wrapperDisplay: getComputedStyle(cell?.parentElement).display
+      };
+    });
     assert.ok(
-      Math.abs(expandedToggleMetrics.topOffset - toggleMetrics.topOffset) <= 1 &&
-      Math.abs(expandedToggleMetrics.leftOffset - toggleMetrics.leftOffset) <= 1 &&
-      expandedToggleMetrics.row === toggleMetrics.row &&
-      expandedToggleMetrics.gridColumn === 'auto' &&
-      expandedToggleMetrics.justifySelf === 'left',
-      `The disclosure must remain left-aligned in the same grid cell after opening. Before: ${JSON.stringify(toggleMetrics)} After: ${JSON.stringify(expandedToggleMetrics)}`
+      expandedMetrics.parentIsSecondaryFact &&
+      expandedMetrics.parentHasDisclosure &&
+      expandedMetrics.isLastVisibleCell &&
+      expandedMetrics.isStillNested &&
+      expandedMetrics.justifySelf === 'left' &&
+      expandedMetrics.leftClearance < expandedMetrics.rightClearance &&
+      expandedMetrics.wrapperDisplay === 'contents' &&
+      expandedMetrics.topInGrid >= compactTop,
+      `When expanded, the disclosure must move inside the final additional fact and follow the flowing grid. ${JSON.stringify({ compactTop, expandedMetrics })}`
     );
     const unifiedGridMetrics = await page.locator('dialog.synopsis-dialog .detail-facts-unified').evaluate(grid => {
       const style = getComputedStyle(grid);
@@ -1105,7 +1133,10 @@ try {
         rowGap: Number.parseFloat(style.rowGap) || 0,
         borderRadius: cells[0] ? getComputedStyle(cells[0]).borderRadius : '',
         firstRowHeightSpread: heights.length ? Math.max(...heights) - Math.min(...heights) : 999,
-        buttonInsideGrid: !!toggle && toggle.parentElement === grid
+        toggleNestedInLastCell: !!toggle &&
+          toggle.parentElement?.classList.contains('detail-fact-cell') &&
+          cells.at(-1) === toggle.parentElement,
+        buttonIsNotOwnGridItem: !!toggle && toggle.parentElement !== grid
       };
     });
     assert.ok(
@@ -1113,12 +1144,33 @@ try {
       unifiedGridMetrics.rowGap === 0 &&
       unifiedGridMetrics.borderRadius === '0px' &&
       unifiedGridMetrics.firstRowHeightSpread <= 1 &&
-      unifiedGridMetrics.buttonInsideGrid,
-      `All technical fields and the control should form one continuous grid. ${JSON.stringify(unifiedGridMetrics)}`
+      unifiedGridMetrics.toggleNestedInLastCell &&
+      unifiedGridMetrics.buttonIsNotOwnGridItem,
+      `Facts and the disclosure should form one continuous grid with the control embedded in its final fact. ${JSON.stringify(unifiedGridMetrics)}`
     );
     await detailsToggle.click();
     assert.equal(await expandedDetails.first().isVisible(), false,
-      'The in-grid control should collapse the additional technical details.');
+      'The disclosure should collapse all additional facts.');
+    const breakpointResults = [];
+    for (const viewport of [{ width: 1440, height: 980 }, { width: 768, height: 900 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(viewport);
+      breakpointResults.push(await detailsToggle.evaluate(el => {
+        const cell = el.parentElement;
+        const button = el.getBoundingClientRect();
+        const parent = cell.getBoundingClientRect();
+        return {
+          isNested: cell?.classList.contains('detail-fact-cell') || false,
+          justifySelf: getComputedStyle(el).justifySelf,
+          leftClearance: button.left - parent.left,
+          rightClearance: parent.right - button.right
+        };
+      }));
+    }
+    assert.ok(
+      breakpointResults.every(item => item.isNested && item.justifySelf === 'left' && item.leftClearance < item.rightClearance),
+      `The disclosure must remain physically left-aligned inside its fact on desktop, tablet, and mobile. ${JSON.stringify(breakpointResults)}`
+    );
+    await page.setViewportSize({ width: 1440, height: 980 });
   }
   const awardsCard = page.locator('dialog.synopsis-dialog .synopsis-awards');
   if (await awardsCard.count()) {
