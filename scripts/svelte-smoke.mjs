@@ -1058,6 +1058,11 @@ try {
   assert.ok(trustedSourceGuard.test(serviceWorkerSource), 'The production Service Worker trust guard changed; update the isolated cache fixture safely.');
   serviceWorkerSource = serviceWorkerSource.replace(trustedSourceGuard, trustedSourceTestGuard);
   assert.ok(serviceWorkerSource.includes(trustedSourceTestGuard), 'The localhost-only cache fixture trust rule was not applied.');
+  const imageRequestGuard = /if \(request\\.destination === 'image' && url\\.protocol === 'https:' && trustedPosterUrl\\(request\\.url\\)\\) \\{/;
+  const imageRequestTestGuard = "if (request.destination === 'image' && (url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname === '127.0.0.1' && url.port === '" + localPort + "')) && trustedPosterUrl(request.url)) {";
+  assert.ok(imageRequestGuard.test(serviceWorkerSource), 'The production Service Worker image interception guard changed unexpectedly.');
+  serviceWorkerSource = serviceWorkerSource.replace(imageRequestGuard, imageRequestTestGuard);
+  assert.ok(serviceWorkerSource.includes(imageRequestTestGuard), 'The localhost-only image interception rule was not applied.');
   cacheTestWorkerSource = serviceWorkerSource;
   cacheTestMode = true;
 
