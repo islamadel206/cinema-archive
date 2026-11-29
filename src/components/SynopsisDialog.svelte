@@ -72,6 +72,14 @@
       !technicalLabels.test(field.label)
     )
   );
+  // Keep one compact set visible; the disclosure follows the final visible fact.
+  // If no preferred fields exist, show the first useful detail before the overflow.
+  const compactDetails = $derived(
+    primaryDetails.length ? primaryDetails : secondaryDetails.slice(0, 1)
+  );
+  const overflowDetails = $derived(
+    primaryDetails.length ? secondaryDetails : secondaryDetails.slice(1)
+  );
   const detailImdbId = $derived(
     String(details.find(field => /معرّف imdb/i.test(field.label))?.value || '').trim()
   );
@@ -315,36 +323,55 @@
     <section class="synopsis-quick-info detail-facts detail-facts-unified" aria-label="المعلومات الفنية">
       {#if loading}
         <div class="quick-loading detail-skeleton"><span></span><span></span><span></span></div>
-      {:else if primaryDetails.length || secondaryDetails.length}
-        {#each primaryDetails as field}
-          <div class="detail-fact-cell">
+      {:else if compactDetails.length || overflowDetails.length}
+        {#each compactDetails as field, index}
+          <div
+            class="detail-fact-cell"
+            class:has-inline-toggle={overflowDetails.length > 0 && !expanded && index === compactDetails.length - 1}
+          >
             <span>{field.label}</span>
             <b>{field.value}</b>
-          </div>
-        {/each}
-        {#if secondaryDetails.length}
-          <button
-            class="detail-inline-toggle"
-            type="button"
-            aria-expanded={expanded}
-            aria-controls="synopsis-secondary-details"
-            onclick={() => expanded = !expanded}
-          >
-            <span>{expanded ? 'إخفاء التفاصيل' : 'تفاصيل إضافية'}</span>
-            <small>{secondaryDetails.length}</small>
-            <b aria-hidden="true">{expanded ? '−' : '+'}</b>
-          </button>
-          <div id="synopsis-secondary-details" class="detail-secondary-details" class:expanded={expanded}>
-            {#if expanded}
-              {#each secondaryDetails as field}
-                <div class="detail-fact-cell secondary-detail-cell">
-                  <span>{field.label}</span>
-                  <b>{field.value}</b>
-                </div>
-              {/each}
+            {#if overflowDetails.length > 0 && !expanded && index === compactDetails.length - 1}
+              <button
+                class="detail-inline-toggle"
+                type="button"
+                aria-expanded={expanded}
+                aria-controls="synopsis-secondary-details"
+                onclick={() => expanded = true}
+              >
+                <span>تفاصيل إضافية</span>
+                <small>{overflowDetails.length}</small>
+                <b aria-hidden="true">+</b>
+              </button>
             {/if}
           </div>
-        {/if}
+        {/each}
+        <div id="synopsis-secondary-details" class="detail-secondary-details" class:expanded={expanded}>
+          {#if expanded}
+            {#each overflowDetails as field, index}
+              <div
+                class="detail-fact-cell secondary-detail-cell"
+                class:has-inline-toggle={index === overflowDetails.length - 1}
+              >
+                <span>{field.label}</span>
+                <b>{field.value}</b>
+                {#if index === overflowDetails.length - 1}
+                  <button
+                    class="detail-inline-toggle"
+                    type="button"
+                    aria-expanded={expanded}
+                    aria-controls="synopsis-secondary-details"
+                    onclick={() => expanded = false}
+                  >
+                    <span>إخفاء التفاصيل</span>
+                    <small>{overflowDetails.length}</small>
+                    <b aria-hidden="true">−</b>
+                  </button>
+                {/if}
+              </div>
+            {/each}
+          {/if}
+        </div>
       {:else}
         <div class="detail-data-empty">
           <b>المعلومات الفنية التفصيلية غير متاحة لهذا العمل</b>
