@@ -44,14 +44,13 @@
     if (!entry?.awards) return true;
     const declaredId = String(record.imdb_id || '').trim();
     const posterId = String(record.poster?.id || '').trim();
-    const expectedId = declaredId || posterId;
     const idsConflict = /^tt\d{5,12}$/.test(declaredId) &&
       /^tt\d{5,12}$/.test(posterId) && declaredId !== posterId;
     const awardsId = String(entry.awards.imdbId || '').trim();
     const titleMatches = !!entry.title &&
       normalizeIdentityTitle(entry.title) === normalizeIdentityTitle(record.title);
-    return !idsConflict && !!expectedId && /^tt\d{5,12}$/.test(expectedId) &&
-      awardsId === expectedId && titleMatches &&
+    return !idsConflict && !!expectedAwardId &&
+      awardsId === expectedAwardId && titleMatches &&
       Number(entry.year) === Number(record.year) && entry.kind === record.kind;
   });
   const awardsIdentityMismatch = $derived(!!entry?.awards && !awardsIdentityVerified);
@@ -60,14 +59,33 @@
   const usefulDetails = $derived(details.filter(isUsefulDetail));
   const primaryLabels = $derived(record.kind === 'movie'
     ? ['المدة / متوسط مدة الحلقة', 'المخرجون', 'أبرز الممثلين']
-    : ['عدد المواسم', 'حالة العرض', 'المخرجون', 'أبرز الممثلين']);
+    : ['عدد المواسم', 'حالة العرض', 'المدة / متوسط مدة الحلقة', 'المخرجون', 'أبرز الممثلين']);
   const primaryDetails = $derived.by(() =>
     primaryLabels
-      .map(label => usefulDetails.find(field => field.label === label))
+      .map(label => usefulDetails.find(field => normalizeDetailLabel(field.label) === normalizeDetailLabel(label)))
       .filter((field): field is DetailField => !!field)
   );
+  const technicalLabels = /مصدر التقييم|تاريخ تدقيق|تنبيه جودة|مصادر التفاصيل|معرّف imdb|نوع الحضور|سياق النقاش|ملاحظة الترشيح|المجتمع المرجعي|^نوع العمل$/i;
   const secondaryDetails = $derived(
-    usefulDetails.filter(field => !primaryLabels.includes(field.label))
+    usefulDetails.filter(field =>
+      !primaryLabels.some(label => normalizeDetailLabel(label) === normalizeDetailLabel(field.label)) &&
+      !technicalLabels.test(field.label)
+    )
+  );
+  const detailImdbId = $derived(
+    String(details.find(field => /معرّف imdb/i.test(field.label))?.value || '').trim()
+  );
+  const expectedAwardId = $derived(
+    /^tt\d{5,12}$/.test(record.imdb_id || '') ? record.imdb_id! :
+    /^tt\d{5,12}$/.test(record.poster?.id || '') ? record.poster!.id! :
+    /^tt\d{5,12}$/.test(detailImdbId) ? detailImdbId : ''
+  );
+  const awardItemCount = $derived(
+    (awards?.oscars?.items?.length || 0) + (awards?.other?.items?.length || 0)
+  );
+  const releaseDate = $derived(
+    usefulDetails.find(field => normalizeDetailLabel(field.label) === normalizeDetailLabel('تاريخ العرض الأول'))?.value ||
+    record.premiere_date || ''
   );
   const genres = $derived(String(record.genres || '').split(/[،,]/).map(value => value.trim()).filter(Boolean));
   const initials = $derived((record.title.match(/[A-Za-z0-9\u0600-\u06ff]/)?.[0] || 'C').toUpperCase());
@@ -125,14 +143,15 @@
     return status === 'win' || status === 'award' ? 'فوز' : 'ترشيح';
   }
 
+  function normalizeDetailLabel(value: unknown): string {
+    return String(value || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+  }
+
   function isUsefulDetail(field: DetailField): boolean {
     const value = String(field?.value ?? '').trim();
-    if (!value || [
-      'غير متاح في المصدر حاليًا',
-      'جارٍ التحميل…',
-      'غير محدد في السجل الأصلي',
-      'لا ينطبق على الأفلام'
-    ].includes(value)) return false;
+    if (!value) return false;
+    if (/^(غير متاح|جارٍ التحميل|غير محدد في السجل|لا ينطبق)/.test(value)) return false;
+    if (value === 'لا يوجد تنبيه مسجل') return false;
     if (field.label === 'وضع Netflix' && value.startsWith('ليس ضمن قسم Netflix')) return false;
     return true;
   }
@@ -232,14 +251,21 @@
   }
 </script>
 
+
 <dialog class="synopsis-dialog" bind:this={dialog} onclose={onClose} onclick={closeOnBackdrop}>
   <div class="synopsis-panel" dir="rtl">
-    <header class="synopsis-header">
-      <span class="synopsis-kicker">تفاصيل العمل</span>
-      <button class="modal-close" type="button" aria-label="إغلاق القصة" onclick={close}>×</button>
+    <header class="synopsis-header detail-topbar">
+      <div class="detail-topbar-brand">
+        <span class="detail-topbar-mark">C</span>
+        <div>
+          <b>ملف العمل</b>
+          <small>معلومات وتفاصيل موثقة</small>
+        </div>
+      </div>
+      <button class="modal-close" type="button" aria-label="إغلاق التفاصيل" onclick={close}>×</button>
     </header>
 
-    <section class="synopsis-overview" aria-label="ملصق العمل ومعلوماته">
+    <section class="synopsis-overview detail-hero" aria-label="ملصق العمل ومعلوماته">
       <a class="synopsis-poster-wrap" href={imdbUrl} target="_blank" rel="noopener noreferrer"
          aria-label="فتح صفحة IMDb للعمل">
         {#if mainPoster && !mainPosterFailed}
@@ -255,25 +281,30 @@
         {/if}
       </a>
 
-      <div class="synopsis-heading">
+      <div class="synopsis-heading detail-heading">
+        <div class="detail-eyebrow">
+          <span>{record.kind === 'movie' ? 'فيلم سينمائي' : 'مسلسل تلفزيوني'}</span>
+          {#if releaseDate}
+            <span>العرض الأول · {releaseDate}</span>
+          {/if}
+        </div>
         <div class="synopsis-heading-top">
           <h2>{record.title}</h2>
-          <a class="synopsis-watch" href={imdbUrl} target="_blank" rel="noopener noreferrer">صفحة IMDb ↗</a>
         </div>
-        <div class="synopsis-meta">
-          <span class="synopsis-rating">★ {rating} IMDb</span>
-          <span>{record.kind === 'movie' ? 'فيلم' : 'مسلسل'}</span>
+        <div class="synopsis-meta detail-meta">
+          <span class="synopsis-rating"><b>{rating}</b> IMDb</span>
           <span>{record.year}</span>
           <span>{votes} صوت</span>
         </div>
         {#if genres.length}
-          <div class="synopsis-genres">
+          <div class="synopsis-genres detail-genres">
             {#each genres as genre}
               <span>{genre}</span>
             {/each}
           </div>
         {/if}
-        <div class="synopsis-external-links">
+        <div class="synopsis-external-links detail-links">
+          <a class="synopsis-watch" href={imdbUrl} target="_blank" rel="noopener noreferrer">فتح صفحة IMDb ↗</a>
           {#if entry?.plot?.sourceUrl}
             <a href={entry.plot.sourceUrl} target="_blank" rel="noopener noreferrer">مصدر القصة ↗</a>
           {/if}
@@ -281,222 +312,210 @@
       </div>
     </section>
 
-    {#if loading}
-      <div class="synopsis-quick-info quick-loading" aria-label="تحميل المعلومات الأساسية">
-        <span></span><span></span><span></span>
-      </div>
-    {:else if error}
-      <section class="synopsis-quick-info" aria-label="حالة تحميل المعلومات">
-        <p class="story-empty" role="status">{error}</p>
-      </section>
-    {:else if primaryDetails.length}
-      <section class="synopsis-quick-info" aria-label="أهم المعلومات">
+    <section class="synopsis-quick-info detail-facts" aria-label="أهم المعلومات">
+      {#if loading}
+        <div class="quick-loading detail-skeleton"><span></span><span></span><span></span></div>
+      {:else if primaryDetails.length}
         {#each primaryDetails as field}
-          <div class="quick-info-item" class:wide={field.label === 'أبرز الممثلين'}>
+          <div class="quick-info-item detail-fact" class:wide={field.label === 'أبرز الممثلين' || field.label === 'المخرجون'}>
             <span>{field.label}</span>
             <b>{field.value}</b>
           </div>
         {/each}
-      </section>
-    {/if}
-
-    {#if secondaryDetails.length}
-      <button class="details-mini-toggle" type="button" aria-expanded={expanded}
-              aria-controls="synopsis-extra-details" onclick={() => expanded = !expanded}>
-        <span>{expanded ? 'إخفاء التفاصيل الإضافية' : 'المزيد من المعلومات'}</span>
-        <small>{secondaryDetails.length}</small>
-        <b aria-hidden="true">{expanded ? '−' : '+'}</b>
-      </button>
-    {/if}
-
-    <section id="synopsis-extra-details" class="synopsis-extra compact-extra" hidden={!expanded}
-             aria-label="تفاصيل ومعلومات إضافية">
-      <div class="extra-section-title">
-        <span>تفاصيل إضافية</span>
-        <small>{secondaryDetails.length} معلومات</small>
-      </div>
-      <div class="extra-grid">
-        {#each secondaryDetails as field}
-          <div class="extra-item">
-            <span>{field.label}</span>
-            <b>{field.value}</b>
-          </div>
-        {/each}
-      </div>
+      {:else}
+        <div class="detail-data-empty">
+          <b>المعلومات الفنية التفصيلية غير متاحة لهذا العمل</b>
+          <span>بيانات التقييم والسنة والتصنيفات ظاهرة بالأعلى، ولن نعرض معلومات غير موثقة.</span>
+        </div>
+      {/if}
     </section>
 
-    <section class="synopsis-story story-content">
+    {#if secondaryDetails.length}
+      <section class="detail-more-panel" aria-label="بقية معلومات العمل">
+        <button class="details-mini-toggle detail-section-toggle" type="button" aria-expanded={expanded}
+                aria-controls="synopsis-extra-details" onclick={() => expanded = !expanded}>
+          <span class="detail-toggle-icon">⌁</span>
+          <span class="detail-toggle-copy">
+            <b>{expanded ? 'إخفاء التفاصيل الإضافية' : 'كل المعلومات الفنية'}</b>
+            <small>بلد الإنتاج واللغة والمنصة وتفاصيل أخرى</small>
+          </span>
+          <small class="detail-count">{secondaryDetails.length}</small>
+          <b class="detail-chevron" aria-hidden="true">{expanded ? '−' : '+'}</b>
+        </button>
+        {#if expanded}
+          <div id="synopsis-extra-details" class="synopsis-extra compact-extra detail-info-grid">
+            {#each secondaryDetails as field}
+              <div class="extra-item detail-info-item">
+                <span>{field.label}</span>
+                <b>{field.value}</b>
+              </div>
+            {/each}
+          </div>
+        {/if}
+      </section>
+    {/if}
+
+    <section class="synopsis-story story-content detail-story">
       <div class="synopsis-story-head story-title-row">
-        <span class="synopsis-story-mark" aria-hidden="true">▤</span>
-        <h3>قصة العمل</h3>
-        <span class="synopsis-story-sub">دون حرق للأحداث</span>
+        <div class="detail-section-symbol" aria-hidden="true">▤</div>
+        <div class="detail-section-heading">
+          <h3>قصة العمل</h3>
+          <small>ملخص دون حرق للأحداث</small>
+        </div>
+        <span class="synopsis-story-sub">القصة</span>
       </div>
       {#if loading}
         <div class="story-loading">
           <span></span><span></span><span></span>
         </div>
       {:else if story}
-        <div class="synopsis-text story-text">{story}</div>
+        <p class="synopsis-text story-text">{story}</p>
       {:else}
-        <p class="story-empty">{error || 'لا توجد قصة عربية موثقة وخالية من الحرق لهذا العمل حتى الآن.'}</p>
+        <div class="detail-unavailable">
+          <b>{error ? 'تعذر تحميل القصة' : 'لا توجد قصة موثقة متاحة حاليًا'}</b>
+          <p>{error || 'لم نعثر على ملخص اجتاز التحقق من هوية العمل وخلوه من الحرق. بقية المعلومات الفنية والجوائز تظل متاحة أدناه.'}</p>
+        </div>
       {/if}
     </section>
 
-    <section class="synopsis-awards" aria-label="الجوائز والترشيحات الخاصة بـ {record.title}">
-      {#if loading}
-        <div class="awards-heading">
-          <span class="awards-symbol" aria-hidden="true">✦</span>
-          <div>
-            <h3>الجوائز والترشيحات</h3>
-            <p>الأوسكار والجوائز الأخرى</p>
-          </div>
-          <span class="awards-source-tag">AWARDS</span>
+    <section class="synopsis-awards detail-awards" aria-label="الجوائز والترشيحات الخاصة بـ {record.title}">
+      <div class="awards-heading detail-awards-heading">
+        <div class="detail-section-symbol" aria-hidden="true">✦</div>
+        <div class="detail-section-heading">
+          <h3>الجوائز والترشيحات</h3>
+          <small>السجلات المتاحة لهذا العمل فقط</small>
         </div>
+        {#if awards?.status === 'available'}
+          <span class="detail-awards-status">سجل متاح</span>
+        {:else}
+          <span class="detail-awards-status muted">توثيق محدود</span>
+        {/if}
+      </div>
+
+      {#if loading}
         <div class="awards-loading" role="status" aria-live="polite">
           <span class="loading-spinner" aria-hidden="true"></span>
-          <span>جارٍ تحميل بيانات الجوائز المحفوظة…</span>
+          <span>جارٍ تحميل سجل الجوائز…</span>
         </div>
       {:else if awardsIdentityMismatch}
-        <div class="awards-empty-content">
-          <span class="awards-symbol" aria-hidden="true">✦</span>
-          <div>
-            <b>تم إخفاء سجل الجوائز لعدم تطابق هوية العمل</b>
-            <p>المعرّف أو عنوان سجل الجوائز لا يطابق الفيلم أو المسلسل المفتوح حاليًا. أوقفنا عرضه بدلًا من إظهار أسماء أو ترشيحات قد تخص عملًا آخر.</p>
-          </div>
+        <div class="detail-unavailable">
+          <b>تم إخفاء سجل الجوائز لحماية دقة البيانات</b>
+          <p>معرّف سجل الجوائز لا يطابق هوية {record.title}، لذلك لن نعرضه.</p>
         </div>
       {:else if awards?.status === 'available'}
-        <div class="awards-heading">
-          <span class="awards-symbol" aria-hidden="true">✦</span>
-          <div>
-            <h3>الجوائز والترشيحات</h3>
-            <p>سجل موثق للجوائز الرئيسية الخاصة بـ {record.title}</p>
-          </div>
-          <span class="awards-source-tag">AWARDS</span>
-        </div>
-
-        <div class="awards-metrics">
-          <div class="awards-metric oscar-win">
-            <span>فوز بالأوسكار</span>
-            <b>{awards.oscars ? awards.oscars.wins : '—'}</b>
-            <small>{awards.oscars
-              ? (awards.oscars.specialAwards == null
-                ? 'فوز تنافسي · دون التكريمات الخاصة'
-                : `فوز تنافسي · ${awards.oscars.specialAwards} تكريم خاص`)
-              : 'لا توجد بيانات أوسكار موثقة في المصدر لهذا العمل'}</small>
-          </div>
-          <div class="awards-metric oscar-nominations">
-            <span>ترشيحات الأوسكار</span>
-            <b>{awards.oscars?.nominations ?? '—'}</b>
-            <small>{awards.oscars ? 'تشمل الترشيحات الفائزة' : 'لا يوجد سجل أوسكار موثق لهذا العمل'}</small>
-          </div>
-          <div class="awards-metric other-wins">
-            <span>جوائز أخرى</span>
-            <b>{awards.other?.status === 'available' ? (awards.other.wins ?? 0) : '—'}</b>
-            <small>{awards.other?.status === 'available'
-              ? `${awards.other.nominations ?? 0} ترشيحات أخرى`
-              : awards.other?.status === 'not_found'
-                ? 'لم يُعثر على سجل آخر في المصدر المرتبط'
-                : 'مصدر الجوائز الأخرى غير متصل'}</small>
-          </div>
-        </div>
-
-        {#if awards.other?.status === 'available' && awards.other.items?.length}
-          <div class="awards-list">
-            <div class="awards-list-title">
-              <b>أبرز الجوائز الأخرى</b>
-              <span>{awards.other.items.length} سجلات</span>
+        <div class="awards-metrics detail-award-metrics">
+          {#if record.kind === 'movie'}
+            <div class="awards-metric detail-award-metric">
+              <span>فوز بالأوسكار</span>
+              <b>{awards.oscars ? awards.oscars.wins : '—'}</b>
             </div>
-            {#each awards.other.items.slice(0, awardsExpanded ? awards.other.items.length : 4) as item}
-              <div class="awards-list-item">
-                <span class="awards-list-status" class:won={item.status === 'win' || item.status === 'award'}>
-                  {awardStatusLabel(item.status)}
-                </span>
-                <div class="awards-list-copy">
-                  <b>{item.category}</b>
-                  <span>{item.organization}</span>
-                </div>
-                {#if item.year}
-                  <time>{item.year}</time>
-                {/if}
-              </div>
-            {/each}
-          </div>
-          {#if awards.other.items.length > 4}
-            <button class="awards-more-toggle" type="button" aria-expanded={awardsExpanded}
-                    onclick={() => awardsExpanded = !awardsExpanded}>
-              {awardsExpanded ? 'عرض عدد أقل' : 'عرض كل الجوائز'}
-              <b aria-hidden="true">{awardsExpanded ? '−' : '+'}</b>
-            </button>
+            <div class="awards-metric detail-award-metric">
+              <span>ترشيحات الأوسكار</span>
+              <b>{awards.oscars ? awards.oscars.nominations : '—'}</b>
+            </div>
+            <div class="awards-metric detail-award-metric">
+              <span>جوائز أخرى</span>
+              <b>{awards.other?.status === 'available' ? (awards.other.wins ?? 0) : '—'}</b>
+            </div>
+          {:else}
+            <div class="awards-metric detail-award-metric">
+              <span>جوائز موثقة</span>
+              <b>{awards.other?.status === 'available' ? (awards.other.wins ?? 0) : '—'}</b>
+            </div>
+            <div class="awards-metric detail-award-metric">
+              <span>ترشيحات موثقة</span>
+              <b>{awards.other?.status === 'available' ? (awards.other.nominations ?? 0) : '—'}</b>
+            </div>
+            <div class="awards-metric detail-award-metric">
+              <span>سجلات تفصيلية</span>
+              <b>{awardItemCount}</b>
+            </div>
           {/if}
-        {:else if awards.other?.status === 'available'}
-          <p class="awards-no-other">لا توجد جوائز أخرى مسجلة لهذا العمل في المصدر الحالي.</p>
-        {:else if awards.other?.status === 'not_found'}
-          <p class="awards-no-other">لم يُعثر على سجل جوائز إضافي مطابق في المصدر المتصل. هذا لا يثبت أن العمل لم يحصل على جوائز أخرى.</p>
-        {:else}
-          <p class="awards-no-other">أرقام الجوائز غير الأوسكارية ستظهر عند تفعيل مصدرها، ولم يتم احتسابها كصفر.</p>
+        </div>
+
+        {#if awards.other?.status === 'not_found'}
+          <p class="awards-no-other detail-award-note">لم يُعثر على سجل إضافي في المصدر المرتبط. غياب السجل لا يعني أن العمل لم يحصل على جوائز.</p>
         {/if}
 
-        <div class="awards-footnote">
-          <span>تُدمج السجلات المتكررة للفئة والحفل الواحد حتى لا يُحسب ترشيح العمل أكثر من مرة. قد تختلف التغطية حسب المصدر.</span>
+        {#if awardItemCount > 0 || (record.kind === 'movie' && awards.oscars?.items?.length)}
+          <button class="awards-more-toggle detail-awards-toggle" type="button"
+                  aria-expanded={awardsExpanded} onclick={() => awardsExpanded = !awardsExpanded}>
+            <span>{awardsExpanded ? 'إخفاء السجلات التفصيلية' : 'عرض السجلات والتفاصيل'}</span>
+            <small>{awardItemCount}</small>
+            <b aria-hidden="true">{awardsExpanded ? '−' : '+'}</b>
+          </button>
+          {#if awardsExpanded}
+            {#if awards.other?.items?.length}
+              <div class="awards-list detail-awards-list">
+                <div class="awards-list-title">
+                  <b>الجوائز الأخرى المسجلة</b>
+                  <span>{awards.other.items.length} سجل</span>
+                </div>
+                {#each awards.other.items as item, i (item.id || item.category + i)}
+                  <div class="awards-list-item">
+                    <span class="awards-list-status" class:won={item.status === 'win' || item.status === 'award'}>
+                      {awardStatusLabel(item.status)}
+                    </span>
+                    <div class="awards-list-copy">
+                      <b>{item.category}</b>
+                      <span>{item.organization}</span>
+                    </div>
+                    {#if item.year}<time>{item.year}</time>{/if}
+                  </div>
+                {/each}
+              </div>
+            {/if}
+            {#if record.kind === 'movie' && awards.oscars?.items?.length}
+              <OscarCategoryGuide nominations={awards.oscars.items} workTitle={record.title} details={usefulDetails} />
+            {/if}
+          {/if}
+        {/if}
+
+        <div class="awards-footnote detail-award-footnote">
+          <span>الأرقام مقتصرة على السجلات الموثقة في المصادر المتصلة، وليست إحصاءً شاملًا لكل الجوائز.</span>
           <div class="awards-source-links">
             {#if awards.sourceUrl}
-              <a href={awards.sourceUrl} target="_blank" rel="noopener noreferrer">السجل الكامل ↗</a>
+              <a href={awards.sourceUrl} target="_blank" rel="noopener noreferrer">المصدر ↗</a>
             {/if}
             {#if awards.wikidataUrl}
               <a href={awards.wikidataUrl} target="_blank" rel="noopener noreferrer">Wikidata ↗</a>
             {/if}
           </div>
         </div>
-        <div class="awards-attribution">{[
-          awards.source.includes('AwardDB') ? 'AwardDB' : '',
-          awards.source.includes('OscarBase') ? 'OscarBase' : '',
-          awards.source.includes('Wikidata') ? 'Wikidata' : ''
-        ].filter(Boolean).join(' + ') || awards.source} · بيانات محفوظة مسبقًا؛ تغطية Wikidata تعتمد على السجلات المتاحة ومراجعها.</div>
-      {:else if awards?.status === 'not_found'}
-        <div class="awards-empty-content">
-          <span class="awards-symbol" aria-hidden="true">✦</span>
-          <div>
-            <b>بيانات الجوائز غير متاحة لهذا العمل</b>
-            <p>لم نعثر على ترشيحات أو جوائز مرتبطة بهذا العمل في المصادر المتصلة حتى الآن. هذا لا يثبت أنه لم يحصل على جوائز؛ بعض الجهات والأعمال لا تملك سجلات مكتملة.</p>
-          </div>
-        </div>
-      {:else if record.kind === 'series'}
-        <div class="awards-empty-content">
-          <span class="awards-symbol" aria-hidden="true">✦</span>
-          <div>
-            <b>جوائز المسلسلات</b>
-            <p>جوائز الأوسكار مخصصة للأفلام السينمائية المؤهلة، أما المسلسلات فتُعرض جوائزها التلفزيونية عند وجود سجل موثق مثل Emmy وGolden Globes وSAG وCritics’ Choice. غياب السجل هنا لا يعني أن المسلسل لم يُرشّح أو يفز.</p>
-          </div>
-        </div>
       {:else}
-        <div class="awards-empty-content">
-          <span class="awards-symbol" aria-hidden="true">✦</span>
+        <div class="detail-awards-empty">
+          <span class="detail-awards-empty-mark">✧</span>
           <div>
-            <b>{error ? 'تعذر تحميل سجل الجوائز' : 'لم نعثر على بيانات جوائز مرتبطة بهذا الفيلم في المصادر الحالية'}</b>
-            <p>{error
-              ? 'تعذر تحميل ملف تفاصيل العمل. أعد فتح التفاصيل بعد التأكد من الاتصال.'
-              : 'لم يظهر سجل موثق لهذا الفيلم في OscarBase أو Wikidata. التغطية ليست مكتملة لكل الجوائز أو الأعمال، لذلك لا نعتبر غياب السجل دليلًا على عدم حصوله على جوائز.'}</p>
+            <b>لا يوجد سجل جوائز موثق متاح حاليًا</b>
+            <p>{record.kind === 'series'
+              ? 'تغطية الجوائز التلفزيونية ليست مكتملة في المصادر الحالية.'
+              : 'لم نعثر على سجل مطابق في المصادر المتصلة. هذا لا يثبت أن الفيلم لم يفز أو يُرشّح.'}</p>
           </div>
         </div>
       {/if}
-      <OscarCategoryGuide nominations={awards?.oscars?.items || []} workTitle={record.title} details={usefulDetails} />
     </section>
 
     {#if record.popNote}
-      <section class="community-note">
-        <h3>لماذا اختير للعمل قسم الشعبية؟</h3>
-        <p>{record.popNote}</p>
-        {#if record.popSourceUrl}
-          <a class="source-link" href={record.popSourceUrl} target="_blank" rel="noopener noreferrer">
-            مصدر نقاشات الجمهور ↗
-          </a>
-        {/if}
+      <section class="community-note detail-community">
+        <div class="detail-section-symbol">✧</div>
+        <div>
+          <h3>لماذا اختير في قسم الشعبية؟</h3>
+          <p>{record.popNote}</p>
+          {#if record.popSourceUrl}
+            <a class="source-link" href={record.popSourceUrl} target="_blank" rel="noopener noreferrer">مصدر نقاشات الجمهور ↗</a>
+          {/if}
+        </div>
       </section>
     {/if}
 
     {#if related.length}
-      <section class="synopsis-similar related-section">
-        <h3>أعمال قريبة من نفس النوع</h3>
+      <section class="synopsis-similar related-section detail-related">
+        <div class="detail-related-head">
+          <div>
+            <h3>قد يعجبك أيضًا</h3>
+            <small>أعمال تشترك معه في النوع</small>
+          </div>
+        </div>
         <div class="sim-list related-list">
           {#each related as item (item.uid)}
             <button class="related-item-button sim" type="button" onclick={() => onSelectRecord(item)}>
@@ -510,7 +529,7 @@
               </span>
               <span class="related-item-title sim-t">{item.title}</span>
               <span class="related-item-meta sim-r">
-                {item.imdb_rating != null ? `★ ${Number(item.imdb_rating).toFixed(1)}` : '—'}
+                {(item.imdb_rating != null ? '★ ' + Number(item.imdb_rating).toFixed(1) : '—')}
                 · {item.year}
               </span>
             </button>
@@ -519,11 +538,14 @@
       </section>
     {/if}
 
-    <footer class="synopsis-footer">
-      {#if entry?.plot?.sourceUrl}
-        <a class="synopsis-source" href={entry.plot.sourceUrl} target="_blank" rel="noopener noreferrer">مصدر القصة ↗</a>
-      {/if}
-      <a class="synopsis-source" href={imdbUrl} target="_blank" rel="noopener noreferrer">صفحة IMDb ↗</a>
+    <footer class="synopsis-footer detail-footer">
+      <span>البيانات محفوظة ومراجعة قدر الإمكان</span>
+      <div>
+        <a class="synopsis-source" href={imdbUrl} target="_blank" rel="noopener noreferrer">IMDb ↗</a>
+        {#if entry?.plot?.sourceUrl}
+          <a class="synopsis-source" href={entry.plot.sourceUrl} target="_blank" rel="noopener noreferrer">مصدر القصة ↗</a>
+        {/if}
+      </div>
     </footer>
   </div>
 </dialog>
