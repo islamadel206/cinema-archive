@@ -138,7 +138,7 @@
           alt="بوستر {record.title}"
           width="342"
           height="513"
-          loading={index < 8 ? 'eager' : 'lazy'}
+          loading={index < 14 ? 'eager' : 'lazy'}
           fetchpriority={index < 8 ? 'high' : 'auto'}
           decoding="async"
           referrerpolicy="strict-origin-when-cross-origin"
