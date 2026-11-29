@@ -51,8 +51,11 @@ function metaKey(url) {
 }
 
 function cacheablePosterResponse(response) {
-  return !!response && response.ok && response.type !== 'opaque' &&
-    /^image\//i.test(response.headers.get('content-type') || '');
+  // All callers validate the URL against TRUSTED_HOSTS first. Opaque image
+  // responses are safe to cache here even when a CDN does not expose CORS.
+  return !!response && (response.type === 'opaque' ||
+    (response.ok && response.type !== 'error' &&
+      /^image\//i.test(response.headers.get('content-type') || '')));
 }
 
 async function savePosterMeta(metaCache, url, savedAt = Date.now(), lastUsed = Date.now()) {
@@ -215,12 +218,15 @@ self.addEventListener('message', event => {
 async function fetchPoster(request) {
   if (new URL(request.url).hostname.endsWith('.workers.dev')) {
     try {
-      return await fetch(request.url, { mode: 'cors', credentials: 'omit', cache: 'no-store' });
+      return await fetch(request.url, { mode: 'cors', credentials: 'omit', cache: 'force-cache' });
     } catch {
       // Fall back to the original request so the image can still be displayed.
     }
   }
-  return fetch(request, { cache: 'no-store' });
+  // Keep the browser's HTTP disk cache available for direct CDN image URLs.
+  // When the response is opaque, Cache Storage still keeps it because the
+  // destination host has already passed the strict poster-host allowlist.
+  return fetch(request, { cache: 'force-cache' });
 }
 
 async function posterResponse(request) {
