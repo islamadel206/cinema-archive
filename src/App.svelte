@@ -248,8 +248,10 @@
           }
           if (!warmScheduled) {
             warmScheduled = true;
+            // Kick off persistent poster caching immediately after the first grid paint.
+            // The worker fills Cache Storage in the background; visible cards never wait.
             requestAnimationFrame(() => requestAnimationFrame(() => {
-              window.setTimeout(() => warmPosterCatalog(records), 2800);
+              void warmPosterCatalog(records);
             }));
           }
         };
