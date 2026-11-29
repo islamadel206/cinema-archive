@@ -1326,6 +1326,10 @@ function makeDetails(record, identity, tvmaze, wikidata, tmdb) {
   const tmdbDirectors = Array.isArray(tmdbCredits.crew)
     ? tmdbCredits.crew.filter(item => /director/i.test(String(item?.job || ""))).map(item => item?.name).filter(Boolean)
     : [];
+  const tmdbCrewByJob = pattern => Array.isArray(tmdbCredits.crew)
+    ? [...new Set(tmdbCredits.crew.filter(item => pattern.test(String(item?.job || "")))
+      .map(item => String(item?.name || "").trim()).filter(Boolean))]
+    : [];
   const tmdbCountries = record.kind === "movie"
     ? (Array.isArray(tmdbDetail.production_countries) ? tmdbDetail.production_countries.map(item => item?.name).filter(Boolean) : [])
     : (Array.isArray(tmdbDetail.origin_country) ? tmdbDetail.origin_country : []);
@@ -1391,6 +1395,20 @@ function makeDetails(record, identity, tvmaze, wikidata, tmdb) {
     { label: "تنبيه جودة البيانات", value: record.vote_status === "unusual_activity" ? "نشاط تصويت غير معتاد؛ يُفضّل قراءة التقييم بحذر" : "لا يوجد تنبيه مسجل" },
     { label: "مصادر التفاصيل", value: sources.join(" · ") || "لا يوجد مصدر تفاصيل خارجي مطابق حتى الآن" }
   ];
+  const crewFields = [
+    ["كتاب السيناريو", firstValue(toPeople(tmdbCrewByJob(/screenplay|writer|story/i)), toPeople(wikidata?.screenwriters || []))],
+    ["مدير التصوير", firstValue(toPeople(tmdbCrewByJob(/director of photography|cinematograph/i)), toPeople(wikidata?.cinematographers || []))],
+    ["المونتير", firstValue(toPeople(tmdbCrewByJob(/\beditor\b|film editing/i)), toPeople(wikidata?.editors || []))],
+    ["مصممو الإنتاج", firstValue(toPeople(tmdbCrewByJob(/production design|art direction/i)), toPeople(wikidata?.productionDesigners || []))],
+    ["مصممو الأزياء", firstValue(toPeople(tmdbCrewByJob(/costume design/i)), toPeople(wikidata?.costumeDesigners || []))],
+    ["فريق المكياج وتصفيف الشعر", firstValue(toPeople(tmdbCrewByJob(/makeup|hair department/i)), toPeople(wikidata?.makeupArtists || []))],
+    ["المؤلف الموسيقي", firstValue(toPeople(tmdbCrewByJob(/original music composer|composer/i)), toPeople(wikidata?.composers || []))],
+    ["مصممو الصوت", firstValue(toPeople(tmdbCrewByJob(/sound design|supervising sound editor|re recording mixer/i)), toPeople(wikidata?.soundDesigners || []))],
+    ["المنتجون", firstValue(toPeople(tmdbCrewByJob(/producer/i)), toPeople(wikidata?.producers || []))],
+    ["مشرفو المؤثرات البصرية", toPeople(tmdbCrewByJob(/visual effects supervisor|vfx supervisor/i))]
+  ].filter(([, value]) => value && value !== unavailable)
+    .map(([label, value]) => ({ label, value }));
+  fields.push(...crewFields);
   if (record.collectionKey === "popularity") {
     fields.push(
       { label: "نوع الحضور الجماهيري", value: categoryLabel(record) },
