@@ -1154,19 +1154,20 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
 
   let publicOscars = null;
   if (record.kind === "movie") {
-    const cachedOscarBase = currentSchema && fresh && priorSources.includes("OscarBase");
+    const cachedOscarBase = fresh && priorSources.includes("OscarBase");
+    const cachedWikidata = fresh && priorSources.includes("Wikidata");
     if (cachedOscarBase) {
       publicOscars = previous.awards.status === "available"
         ? { status: "available", source: "OscarBase", oscars: previous.awards.oscars, sourceUrl: previous.awards.sourceUrl }
         : { status: "not_found", source: "OscarBase" };
-    } else {
+    } else if (!cachedWikidata) {
       try { publicOscars = await lookupOscarBase(target); } catch {}
     }
   }
 
   let awardDb = null;
   if (apiKey && record.kind === "movie") {
-    awardDb = currentSchema && fresh && priorSources.includes("AwardDB")
+    awardDb = fresh && priorSources.includes("AwardDB")
       ? previous.awards
       : await lookupAwardDB(target, apiKey).catch(() => null);
   }
