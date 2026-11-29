@@ -379,24 +379,22 @@ function makeAwardsSummary(detail, record, publicId) {
   const recognition = detail?.recognition;
   if (!work || !recognition || !Array.isArray(recognition.units)) return null;
 
-  const units = recognition.units.filter(unit =>
-    ["win", "award", "nomination"].includes(awardStatus(unit))
-  );
+  const units = recognition.units.filter(unit => ["win", "award", "nomination"].includes(awardStatus(unit)));
   const oscars = units.filter(unit => awardOrgId(unit) === "oscars");
   const other = units.filter(unit => awardOrgId(unit) && awardOrgId(unit) !== "oscars");
   const wins = unit => ["win", "award"].includes(awardStatus(unit));
   const nominations = unit => awardStatus(unit) === "nomination";
-  const items = other
-    .slice()
-    .sort((a, b) => (awardYear(b) || 0) - (awardYear(a) || 0))
-    .slice(0, 8)
-    .map(unit => ({
-      id: String(unit?.id || ""),
-      organization: awardOrganization(unit),
-      category: awardCategory(unit),
-      year: awardYear(unit),
-      status: awardStatus(unit)
-    }));
+  const mapItem = unit => ({
+    id: String(unit?.id || ""),
+    organization: awardOrganization(unit),
+    category: awardCategory(unit),
+    year: awardYear(unit),
+    status: awardStatus(unit)
+  });
+  const items = other.slice().sort((a, b) => (awardYear(b) || 0) - (awardYear(a) || 0))
+    .slice(0, 12).map(mapItem);
+  const oscarItems = oscars.slice().sort((a, b) => (awardYear(b) || 0) - (awardYear(a) || 0))
+    .map(mapItem);
 
   return {
     status: "available",
@@ -407,20 +405,17 @@ function makeAwardsSummary(detail, record, publicId) {
     oscars: {
       wins: oscars.filter(unit => awardStatus(unit) === "win").length,
       specialAwards: oscars.filter(unit => awardStatus(unit) === "award").length,
-      // Winning nominations are included in the total, while also shown separately as wins.
-      nominations: oscars.filter(unit => ["win", "nomination"].includes(awardStatus(unit))).length
+      nominations: oscars.filter(unit => ["win", "nomination"].includes(awardStatus(unit))).length,
+      items: oscarItems
     },
     other: {
-      status: "available",
-      source: "AwardDB",
-      checkedAt: now,
+      status: "available", source: "AwardDB", checkedAt: now,
       wins: other.filter(wins).length,
       nominations: other.filter(nominations).length,
       items
     }
   };
-}
-function makeOscarBaseSummary(movie, record) {
+}function makeOscarBaseSummary(movie, record) {
   const expectedId = String(record.imdb_id || "");
   const actualId = String(movie?.imdb_id || movie?.imdb || "");
   if (!expectedId || !actualId || actualId !== expectedId) return null;
@@ -428,9 +423,8 @@ function makeOscarBaseSummary(movie, record) {
 
   const releaseYear = firstYear(movie.release_date || movie.release_year);
   if (releaseYear && releaseYear !== Number(record.year)) return null;
-  const nominations = Array.isArray(movie.nominations)
-    ? movie.nominations
-    : Array.isArray(movie?.data?.nominations) ? movie.data.nominations : [];
+  const nominations = Array.isArray(movie.nominations) ? movie.nominations :
+    Array.isArray(movie?.data?.nominations) ? movie.data.nominations : [];
   const official = nominations.filter(item => item && item.category_id != null &&
     (item.ceremony_id != null || item.ceremony_year != null || item.ceremony?.id != null));
   const groups = new Map();
@@ -439,17 +433,29 @@ function makeOscarBaseSummary(movie, record) {
     const ceremony = item.ceremony_id ?? item.ceremony?.id ?? item.ceremony_year;
     const category = item.category_id ?? item.category?.id ?? item.category;
     const key = String(ceremony) + "|" + String(category);
-    const current = groups.get(key) || { winner: false };
+    const current = groups.get(key) || {
+      winner: false,
+      categoryName: firstValue(item.category?.display_name, item.category?.name, item.category_name,
+        typeof item.category === "string" ? item.category : ""),
+      year: firstYear(item.ceremony_year || item.ceremony?.year || item.year) || null
+    };
     current.winner ||= item.winner === true || item.is_winner === true || item.winner === 1 || item.is_winner === 1;
     groups.set(key, current);
   }
-  const units = [...groups.values()];
+  const units = [...groups.entries()];
+  const items = units.map(([id, item]) => ({
+    id: "oscarbase-" + id,
+    organization: "Academy Awards",
+    category: item.categoryName || "Oscar category #" + id.split("|").at(-1),
+    year: item.year,
+    status: item.winner ? "win" : "nomination"
+  }));
   return {
-    wins: units.filter(item => item.winner).length,
-    nominations: units.length
+    wins: units.filter(([, item]) => item.winner).length,
+    nominations: units.length,
+    items
   };
-}
-async function requestOscarBaseJson(url) {
+}async function requestOscarBaseJson(url) {
   if (oscarBaseMemo.has(url)) return oscarBaseMemo.get(url);
   const job = (async () => {
     const wait = Math.max(0, oscarBaseNextAt - Date.now());
@@ -617,7 +623,15 @@ function makeWikidataAwardsSummary(rows, record, imdbId) {
     ...(oscars.length ? {
       oscars: {
         wins: oscars.filter(item => item.status === "win").length,
-        nominations: oscars.length
+        nominations: oscars.length,
+        items: oscars.slice().sort((a, b) => (b.year || 0) - (a.year || 0))
+          .map(item => ({
+            id: item.id,
+            organization: "Academy Awards",
+            category: item.category,
+            year: item.year,
+            status: item.status
+          }))
       }
     } : {}),
     other: other.length ? {
@@ -1030,22 +1044,49 @@ async function mapLimit(items, limit, fn) {
   }));
   return results;
 }
+const CORE_DETAIL_LABELS = new Set([
+  "المدة / متوسط مدة الحلقة", "المخرجون", "أبرز الممثلين",
+  "بلد الإنتاج / المنشأ", "اللغة الأصلية", "عدد المواسم", "حالة العرض"
+]);
+function isUsefulDetailValue(value) {
+  const text = String(value ?? "").trim();
+  if (!text || /^(?:غير متاح|غير محدد|لم يُحدد|لا توجد بيانات|لا يوجد مصدر)/i.test(text)) return false;
+  if (text === "لا ينطبق على الأفلام") return false;
+  return true;
+}
+function usefulCoreDetailsCount(entry) {
+  const fields = entry?.details?.fields;
+  if (!Array.isArray(fields)) return 0;
+  return fields.filter(field => CORE_DETAIL_LABELS.has(field?.label) && isUsefulDetailValue(field?.value)).length;
+}
+function mergeDetailsFields(freshFields, previousFields) {
+  const old = new Map((Array.isArray(previousFields) ? previousFields : [])
+    .filter(field => typeof field?.label === "string")
+    .map(field => [field.label, String(field.value || "")]));
+  return freshFields.map(field => {
+    const current = String(field?.value || "");
+    const previousValue = old.get(field.label) || "";
+    return !isUsefulDetailValue(current) && isUsefulDetailValue(previousValue)
+      ? { ...field, value: previousValue }
+      : field;
+  });
+}
+
 function signature(record) {
-  return [record.title, record.year, record.kind, record.premiere_date, record.imdb_id,
+  return [DATA_PIPELINE_VERSION, record.title, record.year, record.kind, record.premiere_date, record.imdb_id,
     record.netflix ? "netflix" : "", record.collectionKey, record.popCategory, record.popMetricContext,
     record.popNote, record.popOrigin].map(value => String(value ?? "")).join("|");
-}
-function validReusable(entry, record) {
+}function validReusable(entry, record) {
   return entry && entry.signature === signature(record) &&
     entry.details?.fields?.length && Array.isArray(entry.details.fields) &&
     entry.details.fields.every(field => typeof field?.label === "string" && typeof field?.value === "string");
-}
-async function buildRecord(record, previous) {
+}async function buildRecord(record, previous) {
   const id = recordUid(record);
   const mark = signature(record);
   const age = now - Number(previous?.lastAttemptAt || 0);
   if (validReusable(previous, record) && previous.plot?.verified === true &&
-      typeof previous.plot.text === "string" && age >= 0 && age < SUCCESS_TTL) {
+      typeof previous.plot.text === "string" && usefulCoreDetailsCount(previous) >= 4 &&
+      age >= 0 && age < SUCCESS_TTL) {
     const awards = await refreshAwards(record, previous).catch(() => previous.awards);
     return { ...previous, ...(awards ? { awards } : {}), details: { ...previous.details, savedAt: now }, lastAttemptAt: previous.lastAttemptAt || now };
   }
@@ -1079,12 +1120,22 @@ async function buildRecord(record, previous) {
       }
     }
   }
+  const freshFields = makeDetails(record, identity, tvmaze);
+  const sameWork = previous?.title === normalize(record.title) &&
+    Number(previous?.year) === Number(record.year) && previous?.kind === record.kind;
+  const fields = mergeDetailsFields(freshFields, sameWork ? previous?.details?.fields : []);
   const details = {
     title: normalize(record.title),
     year: Number(record.year),
     kind: record.kind,
     savedAt: now,
-    fields: makeDetails(record, identity, tvmaze)
+    fields,
+    quality: {
+      filledCoreFields: fields.filter(field => CORE_DETAIL_LABELS.has(field.label) && isUsefulDetailValue(field.value)).length,
+      totalCoreFields: CORE_DETAIL_LABELS.size,
+      refreshedAt: now,
+      pipeline: DATA_PIPELINE_VERSION
+    }
   };
   const awards = await refreshAwards(record, previous, identity?.id).catch(() => previous?.awards);
   return {
