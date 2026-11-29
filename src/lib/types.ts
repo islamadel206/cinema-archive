@@ -85,10 +85,27 @@ export interface SynopsisPlot {
   workYear?: number;
   workKind?: string;
 }
+export interface AwardRecognition {
+  id: string;
+  organization: string;
+  category: string;
+  year: number | null;
+  status: 'win' | 'award' | 'nomination';
+}
+export interface SynopsisAwards {
+  status: 'available' | 'not_found';
+  source: 'AwardDB';
+  sourceUrl?: string;
+  imdbId?: string;
+  checkedAt: number;
+  oscars?: { wins: number; nominations: number; specialAwards?: number };
+  other?: { wins: number; nominations: number; items: AwardRecognition[] };
+}
 export interface SynopsisEntry {
   title?: string;
   year?: number;
   kind?: string;
   plot?: SynopsisPlot;
+  awards?: SynopsisAwards;
   details?: { fields?: Array<{ label: string; value: string }>; [key: string]: unknown };
 }

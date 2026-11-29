@@ -129,6 +129,8 @@ When a user opens a story:
 
 The currently selected year chunk stays in memory for reuse during the session.
 
+Film award summaries follow the same prebuilt, versioned year-chunk path. The synopsis builder optionally reads the AwardDB API key from the GitHub Actions secret `AWARDDB_API_KEY`, refreshes Oscar and other currently supported film recognitions on an independent 90-day TTL, and persists official recognition units (not individual recipient rows) in each work's synopsis entry. The browser never calls AwardDB: the selected year JSON is reused in memory and by the Service Worker cache, including offline reads. The current connected AwardDB organizations are the Academy Awards and Cannes Film Festival; television award coverage is not yet available.
+
 ## 9. User data compatibility
 
 The following localStorage keys are persistent user data and must not be renamed during routine refactors:

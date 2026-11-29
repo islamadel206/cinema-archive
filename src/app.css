@@ -1543,6 +1543,224 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 .story-loading span:nth-child(2) { width: 89%; }
 .story-loading span:nth-child(3) { width: 72%; }
+.synopsis-awards {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+  width: calc(100% - 40px);
+  margin: 16px 20px 0;
+  padding: 16px;
+  border: 1px solid rgba(200,166,109,.28);
+  border-radius: 13px;
+  background:
+    radial-gradient(500px 180px at 100% 0%, rgba(200,166,109,.075), transparent 72%),
+    linear-gradient(145deg, #191b22, #12151c);
+  box-shadow: inset 0 1px rgba(255,255,255,.025), 0 8px 22px rgba(0,0,0,.14);
+}
+.awards-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(200,166,109,.2);
+}
+.awards-symbol {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(200,166,109,.4);
+  border-radius: 10px;
+  background: linear-gradient(145deg, #33291f, #211f20);
+  color: #e3c18a;
+  font-size: 16px;
+}
+.awards-heading h3 {
+  margin: 0;
+  color: #f2e9dd;
+  font-size: 14px;
+  font-weight: 900;
+}
+.awards-heading p {
+  margin: 3px 0 0;
+  color: #9fa3ae;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.awards-source-tag {
+  margin-inline-start: auto;
+  padding: 5px 8px;
+  border: 1px solid #57442f;
+  border-radius: 6px;
+  background: #211e1a;
+  color: #c6a675;
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: .8px;
+}
+.awards-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.awards-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 88px;
+  padding: 10px 12px;
+  border: 1px solid #343741;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #1d2028, #171a21);
+}
+.awards-metric span {
+  color: #aeb1bb;
+  font-size: 10px;
+  font-weight: 800;
+}
+.awards-metric b {
+  color: #f1d49d;
+  font-size: 25px;
+  font-weight: 950;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.awards-metric small {
+  color: #8e929e;
+  font-size: 9px;
+  line-height: 1.4;
+}
+.awards-metric.oscar-win {
+  border-color: rgba(199,157,91,.42);
+  background: linear-gradient(145deg, rgba(78,57,32,.38), #1a1c22);
+}
+.awards-metric.oscar-nominations {
+  border-inline-start: 2px solid #9b764f;
+}
+.awards-metric.other-wins {
+  border-inline-start: 2px solid #69616d;
+}
+.awards-list {
+  display: grid;
+  gap: 7px;
+}
+.awards-list-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 5px;
+  color: #e7e2db;
+  font-size: 11px;
+}
+.awards-list-title span {
+  color: #a38a64;
+  font-size: 9px;
+}
+.awards-list-item {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #303641;
+  border-radius: 8px;
+  background: rgba(25,29,37,.85);
+}
+.awards-list-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 23px;
+  border: 1px solid #48404a;
+  border-radius: 6px;
+  background: #24232a;
+  color: #c6bdc4;
+  font-size: 9px;
+  font-weight: 850;
+}
+.awards-list-status.won {
+  border-color: #725a3a;
+  background: #30281e;
+  color: #e6c28b;
+}
+.awards-list-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.awards-list-copy b {
+  color: #ece9e8;
+  font-size: 10px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.awards-list-copy span {
+  color: #9da2ad;
+  font-size: 9px;
+}
+.awards-list-item time {
+  color: #c1a477;
+  font-size: 10px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+.awards-no-other {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed #42404a;
+  border-radius: 8px;
+  color: #aeb0b8;
+  font-size: 10px;
+  line-height: 1.7;
+}
+.awards-footnote {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  color: #999da7;
+  font-size: 9px;
+  line-height: 1.7;
+}
+.awards-footnote a {
+  flex: 0 0 auto;
+  color: #d8b77f;
+  font-weight: 850;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.awards-attribution {
+  padding-top: 7px;
+  border-top: 1px solid rgba(255,255,255,.06);
+  color: #777d89;
+  font-size: 8px;
+  line-height: 1.5;
+}
+.synopsis-awards.awards-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+.awards-empty .awards-symbol { flex: 0 0 30px; width: 30px; height: 30px; }
+.awards-empty b {
+  display: block;
+  margin: 0 0 4px;
+  color: #e8dfd2;
+  font-size: 11px;
+}
+.awards-empty p {
+  margin: 0;
+  color: #a6a8b0;
+  font-size: 10px;
+  line-height: 1.75;
+}
 .synopsis-extra {
   display: grid;
   gap: 12px;
@@ -1921,4 +2139,30 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     padding: 2px 7px;
     font-size: 8.5px;
   }
+}
+
+@media (max-width: 620px) {
+  .synopsis-awards {
+    width: calc(100% - 20px);
+    margin: 11px 10px 0;
+    padding: 11px;
+    gap: 10px;
+  }
+  .awards-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .awards-metric { min-height: 72px; padding: 8px 9px; }
+  .awards-metric span { font-size: 9px; }
+  .awards-metric b { font-size: 21px; }
+  .awards-metric small { font-size: 8px; }
+  .awards-metric.other-wins { grid-column: 1 / -1; }
+  .awards-list-item { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 7px; padding: 7px 8px; }
+  .awards-list-copy b { font-size: 9px; }
+  .awards-list-copy span, .awards-list-item time { font-size: 8px; }
+  .awards-footnote { flex-direction: column; gap: 5px; }
+  .awards-heading h3 { font-size: 12px; }
+  .awards-heading p { font-size: 9px; }
+}
+@media (max-width: 380px) {
+  .awards-source-tag { display: none; }
+  .awards-list-item { grid-template-columns: 42px minmax(0, 1fr); }
+  .awards-list-item time { grid-column: 2; }
 }
