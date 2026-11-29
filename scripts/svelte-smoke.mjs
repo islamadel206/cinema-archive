@@ -324,16 +324,25 @@ try {
     'The browser test must intercept and delay the production search worker asset.');
   assert.equal(searchWorkerDelayReleased, false,
     'The first result cards must appear before the deliberately delayed search worker responds.');
+  await page.waitForFunction(() => [...document.querySelectorAll('.poster-card img')].filter(image => {
+    const rect = image.getBoundingClientRect();
+    return rect.bottom > 0 && rect.top < innerHeight && image.complete && image.naturalWidth > 0;
+  }).length >= 8, null, { timeout: 1300 });
   const primedStartup = await page.evaluate(() => ({
     cards: document.querySelectorAll('.poster-card').length,
     visibleImages: [...document.querySelectorAll('.poster-card img')].filter(image => {
       const rect = image.getBoundingClientRect();
       return rect.bottom > 0 && rect.top < innerHeight;
     }).length,
+    loadedVisibleImages: [...document.querySelectorAll('.poster-card img')].filter(image => {
+      const rect = image.getBoundingClientRect();
+      return rect.bottom > 0 && rect.top < innerHeight && image.complete && image.naturalWidth > 0;
+    }).length,
     count: document.querySelector('.result-count b')?.textContent?.trim()
   }));
-  assert.ok(primedStartup.cards > 0 && Number(primedStartup.count) > 0,
-    'Cached initial results must populate the real poster cards and count before the search worker is ready: ' +
+  assert.ok(primedStartup.cards > 0 && Number(primedStartup.count) > 0 &&
+    primedStartup.loadedVisibleImages >= 8,
+    'The first visible poster images and result count must render before the search worker is ready: ' +
     JSON.stringify(primedStartup));
   console.log('Cached first-paint before delayed search worker passed: ' +
     JSON.stringify({ ...primedStartup, workerDelayMs: 1500 }));
