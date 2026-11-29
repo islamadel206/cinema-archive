@@ -52,6 +52,10 @@ assert.ok(workerSource.includes('const previous = await cache.match(request, { i
 assert.ok(workerSource.includes('cache.match(request, { ignoreSearch: true })') &&
   workerSource.includes('maintenance: update.then(() => undefined)'),
   'A changed content hash must be served from the previous cached data while the new copy downloads.');
+assert.ok(workerSource.includes("data.type === 'CACHE_POSTERS'") &&
+  workerSource.includes('async function cachePosterBatch(urls)') &&
+  workerSource.includes("priority: 'low'"),
+  'The active Service Worker must batch and persist poster files even before it controls the current page.');
 const synopsisShards = new Map();
 let recordsWithStories = 0;
 let recordsWithAwards = 0;
@@ -87,6 +91,7 @@ console.log('Complete synopsis coverage passed: ' + recordsWithDetailFields + '/
 
 let cacheTestMode = false;
 let cacheTestFixtureHits = 0;
+let cacheTestBatchPosterHits = 0;
 let cacheTestCatalogHits = 0;
 let cacheTestWorkerSource = '';
 
@@ -148,6 +153,12 @@ const server = createServer(async (request, response) => {
       cacheTestFixtureHits++;
       response.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
       response.end('<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513" viewBox="0 0 342 513"><rect width="342" height="513" fill="#171a22"/><circle cx="171" cy="256" r="80" fill="#c8a66d"/></svg>');
+      return;
+    }
+    if (cacheTestMode && url.pathname === prefix + '__cache_test__/batch-poster.svg') {
+      cacheTestBatchPosterHits++;
+      response.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
+      response.end('<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513"><rect width="342" height="513" fill="#171a22"/></svg>');
       return;
     }
     let relative = decodeURIComponent(url.pathname.slice(prefix.length));
@@ -313,10 +324,14 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('.year-pill:not(.all-years)').length >= 8);
   const initial = await page.evaluate(() => ({
     cards: document.querySelectorAll('.poster-card').length,
+    eagerPosters: document.querySelectorAll('.results-grid .poster-card img[loading="eager"]').length,
+    highPriorityPosters: document.querySelectorAll('.results-grid .poster-card img[fetchpriority="high"]').length,
     title: document.querySelector('.results-heading h1')?.textContent?.trim(),
     records: document.querySelector('.result-count b')?.textContent?.trim()
   }));
   assert.ok(initial.cards > 48, 'The full result grid should mount all result cards immediately, not stop at the first 48.');
+  assert.ok(initial.eagerPosters >= 8 && initial.highPriorityPosters >= 8,
+    'All posters in the first visible rows must be eager and high priority for immediate first-screen painting.');
   assert.equal(initial.cards, Number(initial.records),
     'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
 
@@ -1372,12 +1387,14 @@ try {
     await cachePage.goto(origin + '__cache_test__/index.html', { waitUntil: 'domcontentloaded', timeout: 15000 });
     await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
     const cacheUrl = origin + '__cache_test__/poster.svg';
+    const batchCacheUrl = origin + '__cache_test__/batch-poster.svg';
     let dataUrl = origin + 'data/catalog.json?v=sw-cache-test';
-    const inspectCache = () => cachePage.evaluate(async ({ cacheUrl, dataUrl }) => {
+    const inspectCache = () => cachePage.evaluate(async ({ cacheUrl, dataUrl, batchCacheUrl }) => {
       const posterCache = await caches.open('cinema-poster-cache-v3');
       const metaCache = await caches.open('cinema-poster-meta-v3');
       const appCache = await caches.open('cinema-archive-shell-v5');
       const poster = await posterCache.match(cacheUrl);
+      const batchPoster = await posterCache.match(batchCacheUrl);
       const data = await appCache.match(dataUrl);
       const pageResponse = await appCache.match(location.href);
       return {
@@ -1385,13 +1402,14 @@ try {
         posterCached: !!poster,
         posterType: poster?.headers.get('content-type') || '',
         posterBytes: poster ? (await poster.clone().arrayBuffer()).byteLength : 0,
+        batchPosterCached: !!batchPoster,
         posterMetaEntries: (await metaCache.keys()).length,
         catalogCached: !!data,
         pageCached: !!pageResponse,
         imageWidth: document.querySelector('#poster')?.naturalWidth || 0,
         status: document.querySelector('#status')?.dataset.cacheStatus
       };
-    }, { cacheUrl, dataUrl });
+    }, { cacheUrl, dataUrl, batchCacheUrl });
 
     const firstCache = await inspectCache();
     assert.ok(firstCache.controlled && firstCache.posterCached && firstCache.posterType.startsWith('image/') &&
@@ -1400,6 +1418,21 @@ try {
       'The active Service Worker must store a readable poster, LRU metadata, and catalog data: ' + JSON.stringify(firstCache));
     assert.equal(cacheTestFixtureHits, 1, 'The first poster display should make exactly one fixture network request.');
     assert.equal(cacheTestCatalogHits, 1, 'The first catalog load should make exactly one network request.');
+
+    // Cache a poster explicitly through the message API while the page is already
+    // controlled; this is the same path used on first visits before controllerchange.
+    const batchResult = await cachePage.evaluate(url => new Promise((resolve, reject) => {
+      const channel = new MessageChannel();
+      const timer = setTimeout(() => reject(new Error('Poster batch cache timed out')), 10000);
+      channel.port1.onmessage = event => { clearTimeout(timer); resolve(event.data); };
+      channel.port1.onmessageerror = () => { clearTimeout(timer); reject(new Error('Poster batch cache reply failed')); };
+      navigator.serviceWorker.controller.postMessage({ type: 'CACHE_POSTERS', urls: [url] }, [channel.port2]);
+    }), batchCacheUrl);
+    const batchCacheState = await inspectCache();
+    assert.ok(batchResult?.ok && batchResult.total === 1 && batchResult.cached === 1 &&
+      batchCacheState.batchPosterCached && cacheTestBatchPosterHits === 1,
+      'The worker batch API must download and persist a poster without a page <img> request: ' +
+      JSON.stringify({ batchResult, batchCacheState, batchHits: cacheTestBatchPosterHits }));
 
     // The next controlled navigation must reuse the poster response from Cache Storage.
     await cachePage.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
