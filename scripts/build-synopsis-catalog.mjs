@@ -1651,6 +1651,45 @@ if (process.argv.includes("--check-wikidata")) {
 }
 if (process.argv.includes("--check")) {
   if (uniqueRecords.length < 500) throw new Error("Synopsis catalog parser returned too few records: " + uniqueRecords.length);
+
+  const oscarGuideSource = await readFile(path.join(ROOT, "src/components/OscarCategoryGuide.svelte"), "utf8");
+  if (oscarGuideSource.includes("category.latestWinner") ||
+      oscarGuideSource.includes("OSCAR_LATEST_CEREMONY") ||
+      oscarGuideSource.includes("oscar-guide-latest")) {
+    throw new Error("Work-specific Oscar guide must not mix global ceremony winners into the open title.");
+  }
+  const synopsisDialogSource = await readFile(path.join(ROOT, "src/components/SynopsisDialog.svelte"), "utf8");
+  if (!synopsisDialogSource.includes("awardsIdentityVerified") ||
+      !synopsisDialogSource.includes("awardsIdentityMismatch")) {
+    throw new Error("Synopsis dialog is missing the award-to-work identity guard.");
+  }
+
+  const identityRecordFixture = { title: "Fixture Awards Film", year: 2020, kind: "movie" };
+  const sameWorkCacheFixture = {
+    title: "fixture awards film", year: 2020, kind: "movie",
+    awards: { imdbId: "tt1234567" },
+    plot: { workId: "tt1234567" },
+    details: { fields: [{ label: "معرّف IMDb", value: "tt1234567" }] }
+  };
+  const wrongWorkCacheFixture = {
+    title: "Different Film", year: 2020, kind: "movie",
+    awards: { imdbId: "tt7654321" },
+    plot: { workId: "tt7654321" },
+    details: { fields: [{ label: "معرّف IMDb", value: "tt7654321" }] }
+  };
+  const conflictingCacheFixture = {
+    title: "fixture awards film", year: 2020, kind: "movie",
+    awards: { imdbId: "tt1234567" },
+    plot: { workId: "tt7654321" },
+    details: { fields: [{ label: "معرّف IMDb", value: "tt1234567" }] }
+  };
+  if (savedImdbId(identityRecordFixture, sameWorkCacheFixture) !== "tt1234567" ||
+      savedImdbId(identityRecordFixture, wrongWorkCacheFixture) !== "" ||
+      savedImdbId(identityRecordFixture, conflictingCacheFixture) !== "" ||
+      awardsBelongToRecord(identityRecordFixture, wrongWorkCacheFixture, wrongWorkCacheFixture.awards) ||
+      awardEntryPatch(identityRecordFixture, wrongWorkCacheFixture, null).awards !== undefined) {
+    throw new Error("Cached award work-identity guard failed.");
+  }
   const fixture = makeAwardsSummary({
     work: { title: "Fixture Awards Film", release_year: 2020 },
     recognition: { units: [
@@ -1719,7 +1758,13 @@ if (process.argv.includes("--check")) {
     { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
       award: { value: "http://www.wikidata.org/entity/Q13" }, awardLabel: { value: "International Submission to the Academy Awards" },
       ceremony: { value: "http://www.wikidata.org/entity/Q103" }, year: { value: "2023" },
-      status: { value: "nomination" } }
+      status: { value: "nomination" } },
+    // This row belongs to another result returned in the same batched Wikidata response.
+    { imdb: { value: "tt7654321" }, work: { value: "http://www.wikidata.org/entity/Q9" },
+      award: { value: "http://www.wikidata.org/entity/Q99" }, awardLabel: { value: "Academy Award for Best Picture" },
+      ceremony: { value: "http://www.wikidata.org/entity/Q999" }, year: { value: "2023" },
+      status: { value: "win" }, recipient: { value: "http://www.wikidata.org/entity/Q9" },
+      recipientLabel: { value: "Wrong Film" }, recipientType: { value: "work" } }
   ], { title: "Fixture Awards Film", year: 2020 }, "tt1234567");
   const pictureFixture = wikidataFixture?.oscars?.items?.find(item => /Best Picture/i.test(item.category));
   const actorFixture = wikidataFixture?.oscars?.items?.find(item => /Best Actor/i.test(item.category));
@@ -1732,10 +1777,24 @@ if (process.argv.includes("--check")) {
       directorFixture?.recipients?.[0]?.name !== "Example Director" ||
       directorFixture?.recipients?.[0]?.status !== "win" ||
       wikidataFixture.other?.wins !== 1 || wikidataFixture.other?.nominations !== 1 ||
-      wikidataFixture.other?.items?.length !== 2) {
+      wikidataFixture.other?.items?.length !== 2 ||
+      JSON.stringify(wikidataFixture).includes("Wrong Film") ||
+      JSON.stringify(wikidataFixture).includes("tt7654321")) {
     throw new Error("Wikidata award aggregation check failed: " + JSON.stringify(wikidataFixture));
   }
   console.log("Award coverage check OK: OscarBase and Wikidata counts are de-duplicated by award and year.");
+  const mixedWorkFixture = makeWikidataAwardsSummary([
+    { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
+      award: { value: "http://www.wikidata.org/entity/Q10" }, awardLabel: { value: "Academy Award for Best Picture" },
+      year: { value: "2023" }, status: { value: "win" } },
+    { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q2" },
+      award: { value: "http://www.wikidata.org/entity/Q20" }, awardLabel: { value: "Academy Award for Best Actor" },
+      year: { value: "2023" }, status: { value: "win" } }
+  ], { title: "Fixture Awards Film", year: 2020 }, "tt1234567");
+  if (mixedWorkFixture !== null) {
+    throw new Error("Wikidata rows resolving to multiple work entities must be rejected.");
+  }
+  console.log("Award identity isolation checks OK: mismatched IMDb IDs and mixed work entities are rejected.");
   const wikidataDetailsFixture = makeWikidataDetails([{
     imdb: { value: "tt1234567" },
     work: { value: "http://www.wikidata.org/entity/Q1" },
