@@ -1057,14 +1057,16 @@ try {
       width: el.getBoundingClientRect().width,
       height: el.getBoundingClientRect().height,
       parentWidth: el.parentElement?.getBoundingClientRect().width || 0,
-      parentGrid: getComputedStyle(el.parentElement).display
+      parentGrid: getComputedStyle(el.parentElement).display,
+      gridColumn: getComputedStyle(el).gridColumn
     }));
     assert.ok(
       toggleMetrics.width > 0 &&
       toggleMetrics.width < toggleMetrics.parentWidth * 0.5 &&
-      toggleMetrics.height <= 54 &&
-      toggleMetrics.parentGrid === 'grid',
-      `The technical details control must be a compact tile inside the facts grid. ${JSON.stringify(toggleMetrics)}`
+      toggleMetrics.height <= 26 &&
+      toggleMetrics.parentGrid === 'grid' &&
+      toggleMetrics.gridColumn.includes('1 / -1'),
+      `The technical-details control should be a tiny inline action at the end of the same grid. ${JSON.stringify(toggleMetrics)}`
     );
     await detailsToggle.click();
     const expandedDetails = page.locator('dialog.synopsis-dialog .detail-secondary-details .secondary-detail-cell');
