@@ -53,7 +53,15 @@ jobs:
         env:
           AWARDDB_API_KEY: ${{ secrets.AWARDDB_API_KEY }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-        run: node scripts/build-synopsis-catalog.mjs
+        run: |
+          changed_source="$(jq -r '[.commits[]? | ((.added // []) + (.modified // []) + (.removed // []))[]] | index("assets/js/data.js") != null' "$GITHUB_EVENT_PATH")"
+          if [[ "$GITHUB_EVENT_NAME" == "push" && "$changed_source" != "true" ]]; then
+            echo "Refreshing award records only; preserving existing stories and work details."
+            node scripts/build-synopsis-catalog.mjs --refresh-awards-only
+          else
+            echo "Running the complete synopsis and award catalog build."
+            node scripts/build-synopsis-catalog.mjs
+          fi
       - name: Commit catalog when changed
         if: github.event_name != 'pull_request'
         env:
