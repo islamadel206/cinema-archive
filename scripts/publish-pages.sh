@@ -26,12 +26,17 @@ publish() {
 
     # GitHub Pages is configured to publish main:/.
     # Keep that setting and atomically replace only the public build files.
-    find assets -maxdepth 1 -type f \( \
-      -name 'index-*.js' -o \
-      -name 'search.worker-*.js' -o \
-      -name 'export-*.js' -o \
-      -name 'svelte-runtime-*.js' -o \
-      -name 'index-*.css' \) -delete
+    # Remove obsolete hashed Vite outputs from previous deployments.
+    # Compare against the fresh build so every current chunk remains, including
+    # dynamically imported chunks whose names may change between builds.
+    # Hand-maintained assets/data and assets/js directories are never touched.
+    while IFS= read -r -d '' asset; do
+      name=${asset##*/}
+      if [[ "$name" =~ -[A-Za-z0-9_-]{8}\\.(js|css|svg|woff2?|png|jpe?g|webp|avif)$ ]] &&
+         [[ ! -f "dist/assets/$name" ]]; then
+        rm -f -- "$asset"
+      fi
+    done < <(find assets -maxdepth 1 -type f -print0)
     cp -a dist/. .
     git add -A -- .nojekyll index.html favicon.svg sw.js data assets
     if git diff --cached --quiet; then
