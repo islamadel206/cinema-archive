@@ -1740,13 +1740,34 @@ try {
       const last = cells.at(-1)?.getBoundingClientRect();
       const style = getComputedStyle(grid);
       const columns = style.gridTemplateColumns.split(' ').length;
+      const rect = element => {
+        const box = element.getBoundingClientRect();
+        const computed = getComputedStyle(element);
+        return {
+          className: element.className,
+          display: computed.display,
+          gridColumn: computed.gridColumn,
+          gridRow: computed.gridRow,
+          left: Math.round(box.left),
+          top: Math.round(box.top),
+          right: Math.round(box.right),
+          bottom: Math.round(box.bottom),
+          width: Math.round(box.width),
+          height: Math.round(box.height)
+        };
+      };
       return {
         width: button.width,
         height: button.height,
         parentIsGrid: el.parentElement === grid,
         columns,
         gridAutoFlow: style.gridAutoFlow,
+        gridTemplateColumns: style.gridTemplateColumns,
         visibleFacts: cells.length,
+        facts: cells.map(rect),
+        gridChildren: [...grid.children].map(rect),
+        secondary: rect(grid.querySelector('.detail-secondary-details')),
+        buttonRect: rect(el),
         hasOpenSlot: cells.length % columns !== 0,
         sharesFinalRow: !!last && Math.abs(button.top - last.top) <= 2,
         buttonIsPhysicallyLeft: !!last && button.right <= last.left + 1,
