@@ -1769,10 +1769,10 @@ try {
         secondary: rect(grid.querySelector('.detail-secondary-details')),
         buttonRect: rect(el),
         hasOpenSlot: cells.length % columns !== 0,
-        sharesFinalRow: !!last && Math.abs(button.top - last.top) <= 2,
+        sharesFinalRow: !!last && button.top >= last.top - 1 && button.bottom <= last.bottom + 1,
         buttonIsPhysicallyLeft: !!last && button.right <= last.left + 1,
         followsLastFact: !!last && (cells.length % columns !== 0
-          ? Math.abs(button.top - last.top) <= 2 && button.right <= last.left + 1
+          ? button.top >= last.top - 1 && button.bottom <= last.bottom + 1 && button.right <= last.left + 1
           : button.top >= last.bottom - 1),
         justifySelf: getComputedStyle(el).justifySelf
       };
@@ -1805,11 +1805,11 @@ try {
         columns,
         remainder,
         lastCellIsAdditional: cells.at(-1)?.classList.contains('secondary-detail-cell') || false,
-        sharesFinalRow: !!last && Math.abs(button.top - last.top) <= 2,
+        sharesFinalRow: !!last && button.top >= last.top - 1 && button.bottom <= last.bottom + 1,
         buttonIsPhysicallyLeft: !!last && button.right <= last.left + 1,
         isNextRowOnlyWhenNoSlot: remainder === 0
           ? button.top >= last.bottom - 1
-          : !!last && Math.abs(button.top - last.top) <= 2,
+          : !!last && button.top >= last.top - 1 && button.bottom <= last.bottom + 1,
         justifySelf: getComputedStyle(el).justifySelf
       };
     });
@@ -1828,7 +1828,7 @@ try {
       const button = toggle?.getBoundingClientRect();
       const lastVisible = cells.filter(cell => cell.getBoundingClientRect().width > 0).at(-1);
       const lastRect = lastVisible?.getBoundingClientRect();
-      const buttonRowMatchesLast = !!button && !!lastRect && Math.abs(button.top - lastRect.top) <= 2;
+      const buttonRowMatchesLast = !!button && !!lastRect && button.top >= lastRect.top - 1 && button.bottom <= lastRect.bottom + 1;
       return {
         columnGap: Number.parseFloat(style.columnGap) || 0,
         rowGap: Number.parseFloat(style.rowGap) || 0,
@@ -1866,10 +1866,10 @@ try {
         const hasOpenSlot = cells.length % columns !== 0;
         return {
           isDirectGridItem: el.parentElement === grid,
-          sharesFinalRow: !!last && Math.abs(button.top - last.top) <= 2,
+          sharesFinalRow: !!last && button.top >= last.top - 1 && button.bottom <= last.bottom + 1,
           buttonIsPhysicallyLeft: !!last && button.right <= last.left + 1,
           followsLastFact: !!last && (hasOpenSlot
-            ? Math.abs(button.top - last.top) <= 2 && button.right <= last.left + 1
+            ? button.top >= last.top - 1 && button.bottom <= last.bottom + 1 && button.right <= last.left + 1
             : button.top >= last.bottom - 1)
         };
       }));
@@ -1885,7 +1885,7 @@ try {
         return {
           isDirectGridItem: el.parentElement === grid,
           lastCellIsAdditional: cells.at(-1)?.classList.contains('secondary-detail-cell') || false,
-          sharesFinalRow: !!last && Math.abs(button.top - last.top) <= 2,
+          sharesFinalRow: !!last && button.top >= last.top - 1 && button.bottom <= last.bottom + 1,
           buttonIsPhysicallyLeft: !!last && button.right <= last.left + 1,
           hasOpenSlot: cells.length % columns !== 0
         };
