@@ -187,50 +187,11 @@ function clearWarmupResume(windowRef: Window): void {
   resumeWarmupConnection = null;
 }
 
-let posterResolutionObserver: IntersectionObserver | null = null;
-const deferredPosterResolutions = new Map<Element, () => void>();
-
-/** One shared observer keeps unresolved, off-screen poster cards inexpensive. */
-export function observePosterResolution(target: HTMLElement, onVisible: () => void): () => void {
-  if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
-    onVisible();
-    return () => {};
-  }
-
-  if (!posterResolutionObserver) {
-    posterResolutionObserver = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        const resolve = deferredPosterResolutions.get(entry.target);
-        deferredPosterResolutions.delete(entry.target);
-        posterResolutionObserver?.unobserve(entry.target);
-        resolve?.();
-      }
-      if (deferredPosterResolutions.size === 0) {
-        posterResolutionObserver?.disconnect();
-        posterResolutionObserver = null;
-      }
-    }, { rootMargin: '900px 0px' });
-  }
-
-  deferredPosterResolutions.set(target, onVisible);
-  posterResolutionObserver.observe(target);
-
-  return () => {
-    deferredPosterResolutions.delete(target);
-    posterResolutionObserver?.unobserve(target);
-    if (deferredPosterResolutions.size === 0) {
-      posterResolutionObserver?.disconnect();
-      posterResolutionObserver = null;
-    }
-  };
-}
-
 function posterWarmupUrl(record: CatalogRecord): string {
   const poster = posterSet(record);
   if (!poster) return '';
 
-  const candidates = poster.srcset.match(/^(\S+) 342w, (\S+) 684w$/);
+  const candidates = poster.srcset.match(/^(\\S+) 342w, (\\S+) 684w$/);
   if (!candidates) return poster.src;
 
   // Match the same sizes/DPR decision used by PosterCard's <img srcset>.
@@ -245,10 +206,38 @@ function posterWarmupUrl(record: CatalogRecord): string {
     : candidates[1];
 }
 
+async function cachePosterBatch(
+  worker: ServiceWorker,
+  urls: string[]
+): Promise<boolean> {
+  return new Promise(resolve => {
+    const channel = new MessageChannel();
+    let settled = false;
+    const timeout = window.setTimeout(() => finish(false), 60000);
+
+    const finish = (success: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      channel.port1.close();
+      resolve(success);
+    };
+
+    channel.port1.onmessage = event => finish(event.data?.ok === true);
+    channel.port1.onmessageerror = () => finish(false);
+
+    try {
+      worker.postMessage({ type: 'CACHE_POSTERS', urls }, [channel.port2]);
+    } catch {
+      finish(false);
+    }
+  });
+}
+
 /**
- * Gradually pre-warms only posters not already stored by the Service Worker.
- * It never competes with active scrolling and pauses on constrained networks,
- * data-saver mode, offline state, hidden tabs, and low-memory devices.
+ * Persist the complete poster catalog through the active Service Worker.
+ * This also works on a first page load, before the worker controls the page;
+ * already-downloaded posters are skipped and missing ones are filled quietly.
  */
 export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void> {
   if (warmed || typeof window === 'undefined') return;
@@ -262,7 +251,7 @@ export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void>
       const resume = () => {
         if (warmupIsRestricted(connection)) return;
         clearWarmupResume(window);
-        warmPosterCatalog(records);
+        void warmPosterCatalog(records);
       };
       resumeWarmupListener = resume;
       resumeWarmupConnection = connection || null;
@@ -275,102 +264,43 @@ export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void>
   warmed = true;
   clearWarmupResume(window);
 
-  let jobs = [...new Set(records.map(posterWarmupUrl).filter(Boolean))];
-  if (jobs.length === 0) return;
-
-  // A previous visit may already have cached nearly every poster. Enumerate the
-  // cache once and avoid issuing hundreds of redundant image requests on reload.
   try {
-    if (typeof caches !== 'undefined') {
-      const posterCache = await caches.open('cinema-poster-cache-v3');
-      const cachedUrls = new Set((await posterCache.keys()).map(request => request.url));
-      jobs = jobs.filter(url => !cachedUrls.has(url));
-    }
-  } catch {
-    // Cache Storage can be unavailable in restricted contexts; visible cards still work.
-  }
-  if (jobs.length === 0) return;
-
-  const mobile = matchMedia('(max-width: 680px)').matches;
-  const device = navigator as Navigator & { deviceMemory?: number };
-  const memory = Number(device.deviceMemory || 0);
-  const cores = Number(navigator.hardwareConcurrency || 0);
-  const fastConnection = connection?.effectiveType === '4g';
-  let parallel = mobile ? (fastConnection ? 2 : 1) : (fastConnection ? 3 : 2);
-  if ((memory > 0 && memory <= 2) || (cores > 0 && cores <= 2)) parallel = 1;
-
-  let index = 0;
-  let activeJobs = 0;
-  let pausedUntil = 0;
-  let scheduled = false;
-  let finished = false;
-
-  const schedulePump = (delay = 0) => {
-    if (scheduled || finished) return;
-    scheduled = true;
-    window.setTimeout(() => {
-      scheduled = false;
-      const idleWindow = window as Window & {
-        requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
-      };
-      if (idleWindow.requestIdleCallback) {
-        idleWindow.requestIdleCallback(() => pump(), { timeout: 1600 });
-      } else {
-        pump();
-      }
-    }, delay);
-  };
-
-  const onScroll = () => { pausedUntil = Date.now() + 1100; };
-  const onVisibility = () => { if (!document.hidden) schedulePump(120); };
-  const onNetworkChange = () => { if (!warmupIsRestricted(connection)) schedulePump(120); };
-
-  const cleanup = () => {
-    if (finished) return;
-    finished = true;
-    window.removeEventListener('scroll', onScroll);
-    window.removeEventListener('online', onNetworkChange);
-    window.removeEventListener('offline', onNetworkChange);
-    document.removeEventListener('visibilitychange', onVisibility);
-    connection?.removeEventListener('change', onNetworkChange);
-  };
-
-  function pump(): void {
-    if (finished || document.hidden || warmupIsRestricted(connection)) return;
-
-    if (Date.now() < pausedUntil) {
-      schedulePump(Math.max(180, pausedUntil - Date.now()));
+    if (!('serviceWorker' in navigator)) {
+      warmed = false;
       return;
     }
 
-    while (activeJobs < parallel && index < jobs.length) {
-      const image = new Image();
-      let settled = false;
-      activeJobs++;
-      image.decoding = 'async';
-      if ('fetchPriority' in image) image.fetchPriority = 'low';
-
-      const finish = () => {
-        if (settled) return;
-        settled = true;
-        activeJobs--;
-        if (index >= jobs.length && activeJobs === 0) cleanup();
-        else schedulePump(140);
-      };
-
-      image.onload = finish;
-      image.onerror = finish;
-      image.src = jobs[index++];
+    // The page may not be controlled yet on its first visit. The registration's
+    // active worker can still receive messages and write directly to Cache Storage.
+    const registration = await navigator.serviceWorker.ready;
+    const activeWorker = navigator.serviceWorker.controller || registration.active;
+    if (!activeWorker) {
+      warmed = false;
+      return;
     }
 
-    if (index >= jobs.length && activeJobs === 0) cleanup();
+    let jobs = [...new Set(records.slice(12).map(posterWarmupUrl).filter(Boolean))];
+    if (!jobs.length) return;
+
+    // Compare the exact responsive URL selected by the visible <img srcset>.
+    const posterCache = await caches.open('cinema-poster-cache-v3');
+    const cachedUrls = new Set((await posterCache.keys()).map(request => request.url));
+    jobs = jobs.filter(url => !cachedUrls.has(url));
+    if (!jobs.length) return;
+
+    // A small queue starts immediately after the first result render. The worker
+    // performs four low-priority downloads at a time and stores each finished file.
+    for (let offset = 0; offset < jobs.length; offset += 96) {
+      if (!navigator.onLine || warmupIsRestricted(connection)) break;
+      const batch = jobs.slice(offset, offset + 96);
+      const success = await cachePosterBatch(activeWorker, batch);
+      if (!success) {
+        warmed = false;
+        break;
+      }
+    }
+  } catch {
+    // Poster prewarming is progressive and must never block the visible archive.
+    warmed = false;
   }
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('online', onNetworkChange);
-  window.addEventListener('offline', onNetworkChange);
-  document.addEventListener('visibilitychange', onVisibility);
-  connection?.addEventListener('change', onNetworkChange);
-
-  schedulePump(2800);
 }
