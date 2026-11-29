@@ -39,6 +39,26 @@ assert.ok(Array.isArray(publishedCatalog.records) && publishedCatalog.records.le
 assert.match(publishedBuildInfo.dataVersion || '', /^[a-f0-9]{20}$/,
   'The build must publish a stable content hash for catalog/synopsis cache keys.');
 const publishedHtml = await readFile(resolve(root, 'index.html'), 'utf8');
+const bootDataMatch = publishedHtml.match(/<script id="cinema-boot-data" type="application\/json">([\\s\\S]*?)<\\/script>/);
+assert.ok(bootDataMatch, 'The HTML must embed a compact first-screen catalog snapshot.');
+const bootPayload = JSON.parse(bootDataMatch[1]);
+const bootSeries = bootPayload.modes?.series;
+assert.equal(bootPayload.schemaVersion, 1, 'The embedded first-screen snapshot must use the supported schema.');
+assert.equal(bootPayload.dataVersion, publishedBuildInfo.dataVersion,
+  'The inline first-screen snapshot must match the published catalog content hash.');
+assert.ok(bootSeries && Array.isArray(bootSeries.records) && bootSeries.records.length === 14,
+  'The inline first-screen snapshot must contain exactly fourteen ranked series records.');
+assert.equal(bootSeries.total, publishedCatalog.records.filter(record => record.catalogSection === 'series').length,
+  'The inline snapshot count must include the full series catalog, not only the preview records.');
+assert.equal(Object.values(bootSeries.yearCounts).reduce((sum, count) => sum + count, 0), bootSeries.total,
+  'The inline year counts must cover the full series catalog.');
+assert.ok(bootSeries.records.every(record =>
+  publishedCatalog.records.some(full => full.uid === record.uid && full.title === record.title)),
+  'Every boot record must be an unchanged record from the authoritative full catalog.');
+assert.equal((publishedHtml.match(/class="boot-poster-card"/g) || []).length, 14,
+  'The initial HTML must render all fourteen real poster cards before application JavaScript runs.');
+assert.ok((publishedHtml.match(/rel="preload" as="image"/g) || []).length >= 6,
+  'The initial HTML must preload the first visible poster images.');
 const mainScriptPath = publishedHtml.match(/<script[^>]+src="\/cinema-archive\/(assets\/[^"]+\.js)"/)?.[1];
 assert.ok(mainScriptPath, 'The production HTML must reference its main application bundle.');
 const mainScript = await readFile(resolve(root, mainScriptPath), 'utf8');
