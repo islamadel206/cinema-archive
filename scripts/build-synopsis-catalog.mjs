@@ -406,8 +406,9 @@ function makeAwardsSummary(detail, record, publicId) {
 function awardWorkMatches(detail, hit, record) {
   const work = detail?.work;
   if (!work || !detail?.recognition || !Array.isArray(detail.recognition.units)) return false;
-  const title = firstValue(work.display_title, work.title, hit?.display_title, hit?.title);
-  if (!exactTitle(title, record)) return false;
+  const titleCandidates = [work.display_title, work.title, hit?.display_title, hit?.title]
+    .filter(value => typeof value === "string" && value.trim());
+  if (!titleCandidates.some(title => exactTitle(title, record))) return false;
 
   const serializedWork = JSON.stringify(work);
   const imdbIds = [...new Set(serializedWork.match(/tt\d{5,12}/g) || [])];
@@ -479,20 +480,28 @@ async function lookupAwardDB(record, apiKey) {
   if (!search || !Array.isArray(search.data)) return null;
 
   const hits = search.data.filter(hit =>
-    hit?.scope_type === "work" && exactTitle(hit.display_title || hit.title, record) &&
+    hit?.scope_type === "work" &&
+    [hit.display_title, hit.title].some(title => typeof title === "string" && exactTitle(title, record)) &&
     typeof hit.api_path === "string" && hit.api_path.startsWith("/api/v1/works/")
   );
+  let detailRequestFailed = false;
   for (const hit of hits.slice(0, 5)) {
     const detailUrl = new URL(hit.api_path, "https://awarddb.com").toString();
     if (!detailUrl.startsWith("https://awarddb.com/api/v1/works/")) continue;
     const detail = await requestAwardDBJson(detailUrl, apiKey);
-    if (!detail || !awardWorkMatches(detail, hit, record)) continue;
+    if (!detail) {
+      detailRequestFailed = true;
+      continue;
+    }
+    if (!awardWorkMatches(detail, hit, record)) continue;
     const publicId = String(hit.public_id || hit.api_path.split("/").filter(Boolean).at(-1) || "");
     const summary = makeAwardsSummary(detail, record, publicId);
     if (summary) return summary;
   }
 
   // A successful search without a verified title/year/IMDb match is not the same as zero awards.
+  // A failed detail request remains retryable and must not be cached as "not found".
+  if (detailRequestFailed) return null;
   return {
     status: "not_found",
     source: "AwardDB",
