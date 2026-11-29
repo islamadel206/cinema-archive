@@ -98,7 +98,7 @@ export interface SynopsisAwards {
   sourceUrl?: string;
   imdbId?: string;
   checkedAt: number;
-  oscars?: { wins: number; nominations: number };
+  oscars?: { wins: number; nominations: number; specialAwards?: number };
   other?: { wins: number; nominations: number; items: AwardRecognition[] };
 }
 export interface SynopsisEntry {
