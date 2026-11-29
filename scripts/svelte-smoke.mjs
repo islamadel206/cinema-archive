@@ -196,8 +196,12 @@ try {
       })),
       rankStyle: rankStyle ? {
         color: rankStyle.color,
-        background: rankStyle.backgroundColor,
+        background: rankStyle.backgroundImage,
         borderWidth: rankStyle.borderTopWidth,
+        borderColor: rankStyle.borderTopColor,
+        radius: rankStyle.borderTopLeftRadius,
+        shadow: rankStyle.boxShadow,
+        blur: rankStyle.backdropFilter,
         fontWeight: rankStyle.fontWeight,
         fontSize: rankStyle.fontSize
       } : null,
@@ -205,9 +209,13 @@ try {
         ? (() => {
             const style = getComputedStyle(cards[0].querySelector('.poster-rating'));
             return {
-              background: style.backgroundColor,
+              color: style.color,
+              background: style.backgroundImage,
               borderWidth: style.borderTopWidth,
-              color: style.color
+              borderColor: style.borderTopColor,
+              radius: style.borderTopLeftRadius,
+              shadow: style.boxShadow,
+              blur: style.backdropFilter
             };
           })()
         : null,
@@ -219,22 +227,28 @@ try {
     item.badge === String(item.position) && /^\d+$/.test(item.badge) &&
     item.label === `الترتيب ${item.position}`
   ), 'The all-years grid must use one continuous ascending sequence across year boundaries.');
+  const hasRefinedBadgeSurface = style =>
+    !!style &&
+    style.background.includes('linear-gradient') &&
+    style.borderWidth === '1px' &&
+    style.borderColor.includes('200, 166, 109') &&
+    style.radius === '7px' &&
+    style.shadow !== 'none' &&
+    style.blur.includes('blur(5px)');
   assert.ok(initialPosterSequence.rankStyle &&
     initialPosterSequence.rankStyle.color === 'rgb(200, 166, 109)' &&
-    initialPosterSequence.rankStyle.background === 'rgba(0, 0, 0, 0)' &&
-    initialPosterSequence.rankStyle.borderWidth === '0px' &&
+    hasRefinedBadgeSurface(initialPosterSequence.rankStyle) &&
     Number(initialPosterSequence.rankStyle.fontWeight) >= 700 &&
     Number.parseFloat(initialPosterSequence.rankStyle.fontSize) >= 13 &&
     Number.parseFloat(initialPosterSequence.rankStyle.fontSize) <= 14,
-    `Poster numbers should be slightly larger gold text without a badge background or border: ${JSON.stringify(initialPosterSequence.rankStyle)}`);
+    `Poster numbers should use a restrained translucent glass badge with gold text: ${JSON.stringify(initialPosterSequence.rankStyle)}`);
   assert.ok(initialPosterSequence.ratingStyle &&
-    initialPosterSequence.ratingStyle.background === 'rgba(0, 0, 0, 0)' &&
-    initialPosterSequence.ratingStyle.borderWidth === '0px' &&
-    initialPosterSequence.ratingStyle.color === 'rgb(200, 166, 109)',
-    `IMDb ratings should remain gold text without a background or border: ${JSON.stringify(initialPosterSequence.ratingStyle)}`);
+    initialPosterSequence.ratingStyle.color === 'rgb(200, 166, 109)' &&
+    hasRefinedBadgeSurface(initialPosterSequence.ratingStyle),
+    `IMDb ratings should use the same subtle glass treatment: ${JSON.stringify(initialPosterSequence.ratingStyle)}`);
   assert.equal(initialPosterSequence.watchedOverlays, 0,
     'Watched state must not add a check mark overlay to the poster.');
-  console.log('Continuous all-years poster numbering, gold number styling, transparent IMDb ratings, and clean poster overlays passed.');
+  console.log('Continuous all-years poster numbering, refined glass badge contrast, and clean poster overlays passed.');
 
   const offscreenRendering = await page.evaluate(() => {
     const card = document.querySelector('.results-grid .poster-card');
