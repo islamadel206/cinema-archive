@@ -129,13 +129,15 @@ async function cacheLoadedPoster(url, deferTrim = false) {
     return true;
   }
 
-  const workerImage = new URL(url).hostname.toLowerCase().endsWith('.workers.dev');
+  const parsedUrl = new URL(url);
+  const workerImage = parsedUrl.hostname.toLowerCase().endsWith('.workers.dev');
+  const sameOriginImage = parsedUrl.origin === self.location.origin;
   const controller = new AbortController();
   const timeoutId = self.setTimeout(() => controller.abort(), 30000);
   let response;
   try {
     response = await fetch(url, {
-      mode: workerImage ? 'cors' : 'no-cors',
+      mode: workerImage || sameOriginImage ? 'cors' : 'no-cors',
       credentials: 'omit',
       cache: 'force-cache',
       priority: 'low',
