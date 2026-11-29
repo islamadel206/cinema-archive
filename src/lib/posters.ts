@@ -226,12 +226,31 @@ export function observePosterResolution(target: HTMLElement, onVisible: () => vo
   };
 }
 
+function posterWarmupUrl(record: CatalogRecord): string {
+  const poster = posterSet(record);
+  if (!poster) return '';
+
+  const candidates = poster.srcset.match(/^(\\S+) 342w, (\\S+) 684w$/);
+  if (!candidates) return poster.src;
+
+  // Match the same sizes/DPR decision used by PosterCard's <img srcset>.
+  const viewportWidth = window.innerWidth;
+  const cssWidth = viewportWidth <= 600
+    ? viewportWidth * 0.44
+    : viewportWidth <= 980
+      ? viewportWidth * 0.22
+      : viewportWidth * 0.16;
+  return cssWidth * (window.devicePixelRatio || 1) > 342
+    ? candidates[2]
+    : candidates[1];
+}
+
 /**
- * Gradually pre-warms the complete poster set after the page is idle.
+ * Gradually pre-warms only posters not already stored by the Service Worker.
  * It never competes with active scrolling and pauses on constrained networks,
  * data-saver mode, offline state, hidden tabs, and low-memory devices.
  */
-export function warmPosterCatalog(records: CatalogRecord[]): void {
+export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void> {
   if (warmed || typeof window === 'undefined') return;
 
   const connection = (navigator as Navigator & {
@@ -256,7 +275,20 @@ export function warmPosterCatalog(records: CatalogRecord[]): void {
   warmed = true;
   clearWarmupResume(window);
 
-  const jobs = [...new Set(records.map(record => posterSet(record)?.src || '').filter(Boolean))];
+  let jobs = [...new Set(records.map(posterWarmupUrl).filter(Boolean))];
+  if (jobs.length === 0) return;
+
+  // A previous visit may already have cached nearly every poster. Enumerate the
+  // cache once and avoid issuing hundreds of redundant image requests on reload.
+  try {
+    if (typeof caches !== 'undefined') {
+      const posterCache = await caches.open('cinema-poster-cache-v3');
+      const cachedUrls = new Set((await posterCache.keys()).map(request => request.url));
+      jobs = jobs.filter(url => !cachedUrls.has(url));
+    }
+  } catch {
+    // Cache Storage can be unavailable in restricted contexts; visible cards still work.
+  }
   if (jobs.length === 0) return;
 
   const mobile = matchMedia('(max-width: 680px)').matches;
