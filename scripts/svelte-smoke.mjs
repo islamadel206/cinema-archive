@@ -131,6 +131,13 @@ const server = createServer(async (request, response) => {
         '    if (!dataResponse.ok) throw new Error("Cached data request failed: " + dataResponse.status);',
         '    const payload = await dataResponse.json();',
         '    if (!Array.isArray(payload.records) || payload.records.length < 100) throw new Error("Catalog payload was incomplete");',
+        '    const legacySource = "https://images.metahub.space/poster/small/tt1856011/img";',
+        '    const legacyCache = await caches.open("cinema-poster-cache-v3");',
+        '    const legacyUrl = new URL("https://cinema-archive.islamnew2040.workers.dev/image");',
+        '    legacyUrl.searchParams.set("url", legacySource); legacyUrl.searchParams.set("size", "retina");',
+        '    await legacyCache.put(legacyUrl.href, new Response(',
+        '      "<svg xmlns=\\"http://www.w3.org/2000/svg\\" width=\\"684\\" height=\\"1026\\"><rect width=\\"684\\" height=\\"1026\\" fill=\\"#c8a66d\\"/></svg>",',
+        '      { headers: { "content-type": "image/svg+xml" } }));',
         '    const image = new Image(); image.id = "poster"; image.src = base + "__cache_test__/poster.svg";',
         '    document.body.appendChild(image); await image.decode();',
         '    status.dataset.cacheStatus = "ready";',
@@ -474,14 +481,6 @@ try {
     // A direct CDN image request should reuse this old response without network.
     const legacyMigrationSourceUrl = 'https://images.metahub.space/poster/small/tt1856011/img';
     const legacyMigration = await cachePage.evaluate(async sourceUrl => {
-      const cache = await caches.open('cinema-poster-cache-v3');
-      const legacyUrl = new URL('https://cinema-archive.islamnew2040.workers.dev/image');
-      legacyUrl.searchParams.set('url', sourceUrl);
-      legacyUrl.searchParams.set('size', 'retina');
-      await cache.put(legacyUrl.href, new Response(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="684" height="1026"><rect width="684" height="1026" fill="#c8a66d"/></svg>',
-        { headers: { 'content-type': 'image/svg+xml' } }
-      ));
       const image = new Image();
       image.src = sourceUrl;
       document.body.appendChild(image);
