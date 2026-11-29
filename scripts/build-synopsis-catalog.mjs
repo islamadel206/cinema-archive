@@ -1568,11 +1568,25 @@ if (process.argv.includes("--check")) {
     { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
       award: { value: "http://www.wikidata.org/entity/Q10" }, awardLabel: { value: "Academy Award for Best Picture" },
       ceremony: { value: "http://www.wikidata.org/entity/Q100" }, ceremonyLabel: { value: "95th Academy Awards" },
-      year: { value: "2023" }, status: { value: "win" } },
+      year: { value: "2023" }, status: { value: "win" },
+      recipient: { value: "http://www.wikidata.org/entity/Q1" },
+      recipientLabel: { value: "Fixture Awards Film" }, recipientType: { value: "work" } },
     { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
       award: { value: "http://www.wikidata.org/entity/Q10" }, awardLabel: { value: "Academy Award for Best Picture" },
       ceremony: { value: "http://www.wikidata.org/entity/Q109" }, ceremonyLabel: { value: "95th Academy Awards recipient row" },
       year: { value: "2023" }, status: { value: "nomination" } },
+    { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
+      award: { value: "http://www.wikidata.org/entity/Q14" }, awardLabel: { value: "Academy Award for Best Actor" },
+      ceremony: { value: "http://www.wikidata.org/entity/Q100" }, ceremonyLabel: { value: "95th Academy Awards" },
+      year: { value: "2023" }, status: { value: "nomination" },
+      recipient: { value: "http://www.wikidata.org/entity/Q20" },
+      recipientLabel: { value: "Example Actor" }, recipientType: { value: "person" } },
+    { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
+      award: { value: "http://www.wikidata.org/entity/Q15" }, awardLabel: { value: "Academy Award for Best Director" },
+      ceremony: { value: "http://www.wikidata.org/entity/Q100" }, ceremonyLabel: { value: "95th Academy Awards" },
+      year: { value: "2023" }, status: { value: "win" },
+      recipient: { value: "http://www.wikidata.org/entity/Q21" },
+      recipientLabel: { value: "Example Director" }, recipientType: { value: "person" } },
     { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
       award: { value: "http://www.wikidata.org/entity/Q11" }, awardLabel: { value: "BAFTA Award for Best Film" },
       parentLabel: { value: "BAFTA Awards" }, ceremony: { value: "http://www.wikidata.org/entity/Q101" },
@@ -1586,9 +1600,16 @@ if (process.argv.includes("--check")) {
       ceremony: { value: "http://www.wikidata.org/entity/Q103" }, year: { value: "2023" },
       status: { value: "nomination" } }
   ], { title: "Fixture Awards Film", year: 2020 }, "tt1234567");
-  if (!wikidataFixture || wikidataFixture.oscars?.wins !== 1 ||
-      wikidataFixture.oscars?.nominations !== 1 || wikidataFixture.oscars?.items?.length !== 1 ||
-      !/Best Picture/i.test(wikidataFixture.oscars.items[0].category) ||
+  const pictureFixture = wikidataFixture?.oscars?.items?.find(item => /Best Picture/i.test(item.category));
+  const actorFixture = wikidataFixture?.oscars?.items?.find(item => /Best Actor/i.test(item.category));
+  const directorFixture = wikidataFixture?.oscars?.items?.find(item => /Best Director/i.test(item.category));
+  if (!wikidataFixture || wikidataFixture.oscars?.wins !== 2 ||
+      wikidataFixture.oscars?.nominations !== 3 || wikidataFixture.oscars?.items?.length !== 3 ||
+      pictureFixture?.recipients?.[0]?.name !== "Fixture Awards Film" ||
+      actorFixture?.recipients?.[0]?.name !== "Example Actor" ||
+      actorFixture?.recipients?.[0]?.status !== "nomination" ||
+      directorFixture?.recipients?.[0]?.name !== "Example Director" ||
+      directorFixture?.recipients?.[0]?.status !== "win" ||
       wikidataFixture.other?.wins !== 1 || wikidataFixture.other?.nominations !== 1 ||
       wikidataFixture.other?.items?.length !== 2) {
     throw new Error("Wikidata award aggregation check failed: " + JSON.stringify(wikidataFixture));
