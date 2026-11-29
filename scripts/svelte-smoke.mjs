@@ -1053,6 +1053,17 @@ try {
     'The story dialog should place the key work details directly under the title and poster.');
   const detailsToggle = page.locator('dialog.synopsis-dialog .details-mini-toggle');
   if (await detailsToggle.count()) {
+    const toggleMetrics = await detailsToggle.evaluate(el => ({
+      width: el.getBoundingClientRect().width,
+      height: el.getBoundingClientRect().height,
+      containerWidth: el.parentElement?.getBoundingClientRect().width || 0
+    }));
+    assert.ok(
+      toggleMetrics.width > 0 &&
+      toggleMetrics.width < toggleMetrics.containerWidth * 0.55 &&
+      toggleMetrics.height <= 34,
+      `The technical-details toggle should remain a compact utility control. ${JSON.stringify(toggleMetrics)}`
+    );
     await detailsToggle.click();
     const expandedDetails = page.locator('dialog.synopsis-dialog .synopsis-extra .extra-item');
     await expandedDetails.first().waitFor({ state: 'visible', timeout: 3000 });
