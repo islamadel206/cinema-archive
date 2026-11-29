@@ -294,10 +294,12 @@
         <div class="awards-metrics">
           <div class="awards-metric oscar-win">
             <span>فوز بالأوسكار</span>
-            <b>{awards.oscars?.wins ?? 0}</b>
-            <small>{awards.oscars?.specialAwards == null
-              ? 'فوز تنافسي · دون التكريمات الخاصة'
-              : `فوز تنافسي · ${awards.oscars.specialAwards} تكريم خاص`}</small>
+            <b>{awards.oscars ? awards.oscars.wins : '—'}</b>
+            <small>{awards.oscars
+              ? (awards.oscars.specialAwards == null
+                ? 'فوز تنافسي · دون التكريمات الخاصة'
+                : `فوز تنافسي · ${awards.oscars.specialAwards} تكريم خاص`)
+              : 'لا توجد بيانات أوسكار موثقة في المصدر لهذا العمل'}</small>
           </div>
           <div class="awards-metric oscar-nominations">
             <span>ترشيحات الأوسكار</span>
@@ -310,7 +312,7 @@
             <small>{awards.other?.status === 'available'
               ? `${awards.other.nominations ?? 0} ترشيحات أخرى`
               : awards.other?.status === 'not_found'
-                ? 'لا يوجد سجل إضافي مطابق'
+                ? 'لم يُعثر على سجل آخر في المصدر المرتبط'
                 : 'مصدر الجوائز الأخرى غير متصل'}</small>
           </div>
         </div>
@@ -345,20 +347,27 @@
         {/if}
 
         <div class="awards-footnote">
-          <span>الترشيحات الفائزة محسوبة ضمن إجمالي ترشيحات الأوسكار، مع عرض الفوز بصورة مستقلة. لا تُحسب سجلات الأشخاص المكررة.</span>
-          {#if awards.sourceUrl}
-            <a href={awards.sourceUrl} target="_blank" rel="noopener noreferrer">السجل الكامل ↗</a>
-          {/if}
+          <span>تُدمج السجلات المتكررة للفئة والحفل الواحد حتى لا يُحسب ترشيح العمل أكثر من مرة. قد تختلف التغطية حسب المصدر.</span>
+          <div class="awards-source-links">
+            {#if awards.sourceUrl}
+              <a href={awards.sourceUrl} target="_blank" rel="noopener noreferrer">السجل الكامل ↗</a>
+            {/if}
+            {#if awards.wikidataUrl}
+              <a href={awards.wikidataUrl} target="_blank" rel="noopener noreferrer">Wikidata ↗</a>
+            {/if}
+          </div>
         </div>
-        <div class="awards-attribution">{awards.source === 'AwardDB'
-          ? 'المصدر: AwardDB · الأوسكار ومهرجان كان · بيانات محفوظة مسبقًا'
-          : 'المصدر: OscarBase · الترشيحات والفوز التنافسي بالأوسكار · بيانات محفوظة مسبقًا'}</div>
+        <div class="awards-attribution">{[
+          awards.source.includes('AwardDB') ? 'AwardDB' : '',
+          awards.source.includes('OscarBase') ? 'OscarBase' : '',
+          awards.source.includes('Wikidata') ? 'Wikidata' : ''
+        ].filter(Boolean).join(' + ') || awards.source} · بيانات محفوظة مسبقًا؛ تغطية Wikidata تعتمد على السجلات المتاحة ومراجعها.</div>
       {:else if awards?.status === 'not_found'}
         <div class="awards-empty-content">
           <span class="awards-symbol" aria-hidden="true">✦</span>
           <div>
             <b>بيانات الجوائز غير متاحة لهذا العمل</b>
-            <p>لم نعثر على سجل مطابق في مصدر الجوائز المتصل. هذا لا يعني بالضرورة أن العمل لم يحصل على جوائز.</p>
+            <p>لم نعثر على ترشيحات أو جوائز مرتبطة بهذا العمل في المصادر المتصلة حتى الآن. هذا لا يثبت أنه لم يحصل على جوائز؛ بعض الجهات والأعمال لا تملك سجلات مكتملة.</p>
           </div>
         </div>
       {:else if record.kind === 'series'}
@@ -373,10 +382,10 @@
         <div class="awards-empty-content">
           <span class="awards-symbol" aria-hidden="true">✦</span>
           <div>
-            <b>{error ? 'تعذر تحميل سجل الجوائز' : 'بيانات الجوائز غير جاهزة لهذا الفيلم بعد'}</b>
+            <b>{error ? 'تعذر تحميل سجل الجوائز' : 'لم نعثر على بيانات جوائز مرتبطة بهذا الفيلم في المصادر الحالية'}</b>
             <p>{error
               ? 'تعذر تحميل ملف تفاصيل العمل. أعد فتح التفاصيل بعد التأكد من الاتصال.'
-              : 'لا يوجد سجل جوائز موثق محفوظ لهذا الفيلم حتى الآن. لن نعرض أرقامًا تقديرية أو نعتبر البيانات المفقودة صفرًا.'}</p>
+              : 'لم يظهر سجل موثق لهذا الفيلم في OscarBase أو Wikidata. التغطية ليست مكتملة لكل الجوائز أو الأعمال، لذلك لا نعتبر غياب السجل دليلًا على عدم حصوله على جوائز.'}</p>
           </div>
         </div>
       {/if}
