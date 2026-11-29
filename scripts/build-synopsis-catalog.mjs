@@ -442,7 +442,10 @@ function awardRecipients(unit) {
       const type = typeof item === "object" && /work|film|movie|title/i.test(String(item.type || item.kind || ""))
         ? "work" : typeHint;
       const key = id || (type + "|" + name.toLowerCase());
-      output.set(key, { ...(id ? { id } : {}), name: String(name).trim(), type });
+      const status = typeof item === "object" && item.status
+        ? String(item.status)
+        : (typeof item === "object" && (item.winner === true || item.is_winner === true) ? "win" : awardStatus(unit));
+      output.set(key, { ...(id ? { id } : {}), name: String(name).trim(), type, status });
     }
   };
   collect(unit?.recipient);
@@ -538,7 +541,9 @@ function makeOscarBaseSummary(movie, record) {
         current.recipients.set(id || name.toLowerCase(), {
           ...(id ? { id } : {}),
           name: String(name).trim(),
-          type: typeof person === "object" && /film|movie|work/i.test(String(person.type || person.kind || "")) ? "work" : "person"
+          type: typeof person === "object" && /film|movie|work/i.test(String(person.type || person.kind || "")) ? "work" : "person",
+          status: (typeof person === "object" && (person.winner === true || person.is_winner === true || person.status === "win"))
+            ? "win" : "nomination"
         });
       }
     }
@@ -700,7 +705,8 @@ function makeWikidataAwardsSummary(rows, record, imdbId) {
       current.recipients.set(recipientKey, {
         ...(recipientUri ? { id: recipientUri } : {}),
         name: recipientName,
-        type: recipientType
+        type: recipientType,
+        status
       });
     }
     grouped.set(key, current);
@@ -1193,7 +1199,8 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
     ]));
     for (const person of item.recipients || []) {
       const recipientKey = person.id || (String(person.type || "") + "|" + String(person.name || "").toLowerCase());
-      if (person.name && !recipients.has(recipientKey)) recipients.set(recipientKey, person);
+      const prior = recipients.get(recipientKey);
+      if (!prior || (prior.status !== "win" && person.status === "win")) recipients.set(recipientKey, person);
     }
     if (recipients.size) current.recipients = [...recipients.values()];
   }
