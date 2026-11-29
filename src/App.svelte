@@ -4,7 +4,7 @@
     CatalogMode, CatalogRecord, FilterRequest, FilterResponse,
     PopularityCategory, SortMode, ViewMode, YearSelection
   } from './lib/types';
-  import { loadCatalog, restoreArray, saveArray } from './lib/catalog';
+  import { loadCatalog, readInitialBootSnapshot, restoreArray, saveArray } from './lib/catalog';
   import { warmPosterCatalog } from './lib/posters';
   import type { ExportProgress } from './lib/export';
   import PosterCard from './components/PosterCard.svelte';
@@ -29,17 +29,32 @@
     'إثارة سياسية','مراهقون','بقاء','نفسي'
   ];
 
-  let records = $state<CatalogRecord[]>([]);
-  let recordMap = $state<Record<string, CatalogRecord>>({});
-  let workTwins = $state<Record<string, string[]>>({});
-  let workIdentityById = $state<Record<string, string>>({});
-  let filteredIds = $state<string[]>([]);
-  let yearCounts = $state<Record<string, number>>({});
-  let totalBeforeYear = $state(0);
-  let totalResults = $state(0);
-  let initialFilterReady = $state(false);
-  let favorites = $state<string[]>([]);
-  let watched = $state<string[]>([]);
+  const initialBoot = readInitialBootSnapshot();
+  const bootRecords = initialBoot?.records || [];
+  const bootRecordMap = Object.fromEntries(bootRecords.map(record => [record.uid, record]));
+  const bootIdentityById = Object.fromEntries(bootRecords.map(record => [
+    record.uid, record.workIdentity || (record.kind + '|' + record.title.toLowerCase() + '|' + record.year)
+  ]));
+  const bootTwinGroups = new Map<string, string[]>();
+  for (const record of bootRecords) {
+    const identity = bootIdentityById[record.uid];
+    const group = bootTwinGroups.get(identity) || [];
+    group.push(record.uid);
+    bootTwinGroups.set(identity, group);
+  }
+  const bootTwins = Object.fromEntries(bootTwinGroups);
+
+  let records = $state<CatalogRecord[]>(bootRecords);
+  let recordMap = $state<Record<string, CatalogRecord>>(bootRecordMap);
+  let workTwins = $state<Record<string, string[]>>(bootTwins);
+  let workIdentityById = $state<Record<string, string>>(bootIdentityById);
+  let filteredIds = $state<string[]>(bootRecords.map(record => record.uid));
+  let yearCounts = $state<Record<string, number>>(initialBoot?.yearCounts || {});
+  let totalBeforeYear = $state(initialBoot?.total || 0);
+  let totalResults = $state(initialBoot?.total || 0);
+  let initialFilterReady = $state(!!initialBoot);
+  let favorites = $state<string[]>(restoreArray(FAVORITES_KEY));
+  let watched = $state<string[]>(restoreArray(WATCHED_KEY));
   let mode = $state<CatalogMode>('series');
   let year = $state<YearSelection>('all');
   let query = $state('');
@@ -956,7 +971,7 @@
         <p>{errorMessage}</p>
         <button type="button" onclick={() => location.reload()}>إعادة المحاولة</button>
       </div>
-    {:else if status === 'loading' || (filterBusy && !filteredRecords.length)}
+    {:else if (status === 'loading' && !initialFilterReady) || (filterBusy && !filteredRecords.length)}
       <div class="results-grid results-loading-grid" aria-hidden="true">
         {#each Array.from({ length: 10 }, (_, index) => index) as placeholder (placeholder)}
           <div class="results-loading-card">
