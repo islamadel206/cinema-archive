@@ -296,6 +296,16 @@ try {
     }
     return route.abort();
   });
+  // Hold the search worker response for a full 1.5 seconds. The first cached
+  // archive results and their poster <img> elements must paint before it replies.
+  let delayedSearchWorkerHits = 0;
+  let searchWorkerDelayReleased = false;
+  await page.route(url => new URL(url).pathname.includes('search.worker'), async route => {
+    delayedSearchWorkerHits++;
+    await new Promise(resolveDelay => setTimeout(resolveDelay, 1500));
+    searchWorkerDelayReleased = true;
+    await route.continue();
+  });
   await page.goto(origin + '?debug=1&testExport=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
   try {
     await page.locator('.results-heading h1').waitFor({ state: 'visible', timeout: 20000 });
@@ -309,7 +319,24 @@ try {
     console.log('Initial page failure diagnostics: ' + JSON.stringify({ ...initialFailure, badResponses }));
     throw error;
   }
-  await page.waitForTimeout(600);
+  await page.locator('.poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
+  assert.equal(delayedSearchWorkerHits, 1,
+    'The browser test must intercept and delay the production search worker asset.');
+  assert.equal(searchWorkerDelayReleased, false,
+    'The first result cards must appear before the deliberately delayed search worker responds.');
+  const primedStartup = await page.evaluate(() => ({
+    cards: document.querySelectorAll('.poster-card').length,
+    visibleImages: [...document.querySelectorAll('.poster-card img')].filter(image => {
+      const rect = image.getBoundingClientRect();
+      return rect.bottom > 0 && rect.top < innerHeight;
+    }).length,
+    count: document.querySelector('.result-count b')?.textContent?.trim()
+  }));
+  assert.ok(primedStartup.cards > 0 && Number(primedStartup.count) > 0,
+    'Cached initial results must populate the real poster cards and count before the search worker is ready: ' +
+    JSON.stringify(primedStartup));
+  console.log('Cached first-paint before delayed search worker passed: ' +
+    JSON.stringify({ ...primedStartup, workerDelayMs: 1500 }));
   const startupDiagnostics = await page.evaluate(() => ({
     cards: document.querySelectorAll('.poster-card').length,
     body: document.body.innerText.slice(0, 1800),
