@@ -282,7 +282,9 @@
           <div class="awards-metric oscar-win">
             <span>فوز بالأوسكار</span>
             <b>{awards.oscars?.wins ?? 0}</b>
-            <small>فوز تنافسي · {awards.oscars?.specialAwards ?? 0} تكريم خاص</small>
+            <small>{awards.oscars?.specialAwards == null
+              ? 'فوز تنافسي · دون التكريمات الخاصة'
+              : `فوز تنافسي · ${awards.oscars.specialAwards} تكريم خاص`}</small>
           </div>
           <div class="awards-metric oscar-nominations">
             <span>ترشيحات الأوسكار</span>
@@ -291,12 +293,14 @@
           </div>
           <div class="awards-metric other-wins">
             <span>جوائز أخرى</span>
-            <b>{awards.other?.wins ?? 0}</b>
-            <small>{awards.other?.nominations ?? 0} ترشيحات أخرى</small>
+            <b>{awards.other?.status === 'available' ? (awards.other.wins ?? 0) : '—'}</b>
+            <small>{awards.other?.status === 'available'
+              ? `${awards.other.nominations ?? 0} ترشيحات أخرى`
+              : 'مصدر الجوائز الأخرى غير متصل'}</small>
           </div>
         </div>
 
-        {#if awards.other?.items?.length}
+        {#if awards.other?.status === 'available' && awards.other.items?.length}
           <div class="awards-list">
             <div class="awards-list-title">
               <b>أبرز الجوائز الأخرى</b>
@@ -317,8 +321,10 @@
               </div>
             {/each}
           </div>
+        {:else if awards.other?.status === 'available'}
+          <p class="awards-no-other">لا توجد جوائز أخرى مسجلة لهذا العمل في المصدر الحالي.</p>
         {:else}
-          <p class="awards-no-other">لا توجد جوائز أخرى مسجلة لهذا العمل في قاعدة البيانات الحالية.</p>
+          <p class="awards-no-other">أرقام الجوائز غير الأوسكارية ستظهر عند تفعيل مصدرها، ولم يتم احتسابها كصفر.</p>
         {/if}
 
         <div class="awards-footnote">
@@ -327,7 +333,9 @@
             <a href={awards.sourceUrl} target="_blank" rel="noopener noreferrer">السجل الكامل ↗</a>
           {/if}
         </div>
-        <div class="awards-attribution">المصدر: AwardDB · الأوسكار ومهرجان كان · البيانات محفوظة مسبقًا</div>
+        <div class="awards-attribution">{awards.source === 'AwardDB'
+          ? 'المصدر: AwardDB · الأوسكار ومهرجان كان · بيانات محفوظة مسبقًا'
+          : 'المصدر: OscarBase · الترشيحات والفوز التنافسي بالأوسكار · بيانات محفوظة مسبقًا'}</div>
       </section>
     {:else if awards?.status === 'not_found'}
       <section class="synopsis-awards awards-empty" aria-label="بيانات الجوائز">
@@ -342,7 +350,7 @@
         <span class="awards-symbol" aria-hidden="true">✦</span>
         <div>
           <b>جوائز المسلسلات</b>
-          <p>مصدر الجوائز المتصل حاليًا يغطي الأوسكار ومهرجان كان للأفلام؛ بيانات Emmy وبقية جوائز التلفزيون لم تُربط بعد.</p>
+          <p>مصادر الجوائز المتاحة حاليًا تركز على جوائز الأفلام؛ لم تُربط بعد بيانات Emmy وGolden Globes وبقية جوائز التلفزيون.</p>
         </div>
       </section>
     {:else if !loading}
