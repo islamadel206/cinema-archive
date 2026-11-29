@@ -4326,3 +4326,12 @@ dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle b {
     font-size: 8px !important;
   }
 }
+
+
+/* Desktop synopsis text: preserve the tested comfortable reading size. */
+@media (min-width: 900px) {
+  dialog.synopsis-dialog .synopsis-text.story-text {
+    font-size: 15px !important;
+    line-height: 1.92 !important;
+  }
+}
