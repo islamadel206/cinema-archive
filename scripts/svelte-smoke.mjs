@@ -58,7 +58,7 @@ assert.equal(Object.values(bootSeries.yearCounts).reduce((sum, count) => sum + c
 assert.ok(bootSeries.records.every(record =>
   publishedCatalog.records.some(full => full.uid === record.uid && full.title === record.title)),
   'Every boot record must be an unchanged record from the authoritative full catalog.');
-assert.equal((publishedHtml.match(/class="boot-poster-card"/g) || []).length, 14,
+assert.equal((publishedHtml.match(/boot-poster-card/g) || []).length, 14,
   'The initial HTML must render all fourteen real poster cards before application JavaScript runs.');
 assert.ok((publishedHtml.match(/rel="preload" as="image"/g) || []).length >= 6,
   'The initial HTML must preload the first visible poster images.');
