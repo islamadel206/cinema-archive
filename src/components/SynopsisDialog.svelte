@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { CatalogRecord, SynopsisEntry } from '../lib/types';
-  import { loadSynopsisYear, verifiedStory } from '../lib/synopsis';
+  import { loadSynopsisForRecord, verifiedStory } from '../lib/synopsis';
   import OscarCategoryGuide from './OscarCategoryGuide.svelte';
   import {
     cachePosterIfUncontrolled, deliveryUrl, originalSourceUrl, posterSet, resolvePoster
@@ -206,10 +206,13 @@
     void prepareMainPoster();
     prepareRelatedPosters();
 
-    void loadSynopsisYear(record.year).then(payload => {
-      entry = payload[record.uid] || null;
+    void loadSynopsisForRecord(record).then(payload => {
+      entry = payload;
+      if (!payload) {
+        error = 'لم يتم العثور على سجل موثوق لهذا العمل. أعد تحميل الصفحة لتحديث بيانات الأرشيف.';
+      }
     }).catch(() => {
-      error = 'تعذر تحميل القصة والمعلومات الآن. تحقق من الاتصال وحاول مرة أخرى.';
+      error = 'تعذر الوصول إلى ملفات المعلومات. حاول تحديث الصفحة؛ سيعيد الأرشيف محاولة التحميل من المصدر الاحتياطي.';
     }).finally(() => {
       loading = false;
     });
@@ -282,6 +285,10 @@
       <div class="synopsis-quick-info quick-loading" aria-label="تحميل المعلومات الأساسية">
         <span></span><span></span><span></span>
       </div>
+    {:else if error}
+      <section class="synopsis-quick-info" aria-label="حالة تحميل المعلومات">
+        <p class="story-empty" role="status">{error}</p>
+      </section>
     {:else if primaryDetails.length}
       <section class="synopsis-quick-info" aria-label="أهم المعلومات">
         {#each primaryDetails as field}
