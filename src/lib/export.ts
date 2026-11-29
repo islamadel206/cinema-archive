@@ -112,13 +112,9 @@ export async function createPosterArchive(
       rejectZip(error);
       return;
     }
-    if (chunk?.byteLength) zipChunks.push(chunk.slice());
+    if (chunk?.byteLength) zipChunks.push(chunk);
     if (final) {
-      const parts = zipChunks.map(chunk => chunk.buffer.slice(
-        chunk.byteOffset,
-        chunk.byteOffset + chunk.byteLength
-      ) as ArrayBuffer);
-      resolveZip(new Blob(parts, { type: 'application/zip' }));
+      resolveZip(new Blob(zipChunks as unknown as BlobPart[], { type: 'application/zip' }));
     }
   });
 
