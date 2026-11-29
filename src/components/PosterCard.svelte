@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { CatalogRecord } from '../lib/types';
-  import { cachePosterIfUncontrolled, observePosterResolution, originalSourceUrl, posterSet, resolvePoster, safeImageUrl } from '../lib/posters';
+  import { cachePosterIfUncontrolled, deliveryUrl, observePosterResolution, originalSourceUrl, posterSet, resolvePoster, safeImageUrl } from '../lib/posters';
 
   interface Props {
     record: CatalogRecord;
@@ -21,6 +21,7 @@
   let retinaSource = $state('');
   let imageFailed = $state(false);
   let bypassDelivery = $state(false);
+  let proxyFallbackUsed = $state(false);
   let directFallbackUsed = false;
   let alternateUsed = false;
   let recoveryUsed = false;
@@ -30,12 +31,16 @@
   const effectiveRawSource = $derived(rawSource || initialRawSource);
   const effectiveRetinaSource = $derived(retinaSource || initialRetinaSource || effectiveRawSource);
   const resolvedImageSource = $derived(
-    bypassDelivery ? effectiveRawSource : imageSource || initialPoster?.src || ''
+    proxyFallbackUsed && effectiveRawSource
+      ? deliveryUrl(effectiveRawSource, 'card')
+      : bypassDelivery ? effectiveRawSource : imageSource || initialPoster?.src || ''
   );
   const resolvedImageSrcSet = $derived(
-    !bypassDelivery && effectiveRawSource && effectiveRetinaSource !== effectiveRawSource
-      ? `${effectiveRawSource} 342w, ${effectiveRetinaSource} 684w`
-      : undefined
+    proxyFallbackUsed && effectiveRawSource
+      ? `${deliveryUrl(effectiveRawSource, 'card')} 342w, ${deliveryUrl(effectiveRetinaSource, 'retina')} 684w`
+      : !bypassDelivery && effectiveRawSource && effectiveRetinaSource !== effectiveRawSource
+        ? `${effectiveRawSource} 342w, ${effectiveRetinaSource} 684w`
+        : undefined
   );
   const alternateSources = $derived.by(() => [...new Set([
     originalSourceUrl(record.poster?.f),
@@ -73,6 +78,8 @@
       rawSource = found;
       retinaSource = found;
       bypassDelivery = false;
+      proxyFallbackUsed = false;
+      directFallbackUsed = false;
       imageSource = found;
       imageFailed = false;
     }
@@ -87,8 +94,14 @@
 
   async function onImageError() {
     const directSource = rawSource || initialRawSource;
-    // A failed proxy URL must switch both src and srcset to the original CDN URL.
-    // Keeping a proxy-based srcset here makes Chromium select the failed proxy again.
+    // Direct CDN delivery is the fast path. Use the existing image Worker only
+    // after the direct source fails, then fall back to the original URL if needed.
+    if (!proxyFallbackUsed && !bypassDelivery && directSource &&
+        resolvedImageSource === directSource) {
+      proxyFallbackUsed = true;
+      imageFailed = false;
+      return;
+    }
     if (!directFallbackUsed && directSource && resolvedImageSource !== directSource) {
       directFallbackUsed = true;
       bypassDelivery = true;
