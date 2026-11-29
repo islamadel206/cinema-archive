@@ -50,6 +50,7 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           AWARDDB_API_KEY: ${{ secrets.AWARDDB_API_KEY }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: node scripts/build-synopsis-catalog.mjs
       - name: Commit catalog when changed
         if: github.event_name != 'pull_request'
