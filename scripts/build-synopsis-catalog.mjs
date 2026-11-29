@@ -1395,11 +1395,13 @@ function signature(record) {
   return [DATA_PIPELINE_VERSION, record.title, record.year, record.kind, record.premiere_date, record.imdb_id,
     record.netflix ? "netflix" : "", record.collectionKey, record.popCategory, record.popMetricContext,
     record.popNote, record.popOrigin].map(value => String(value ?? "")).join("|");
-}\nfunction validReusable(entry, record) {
+}
+function validReusable(entry, record) {
   return entry && entry.signature === signature(record) &&
     entry.details?.fields?.length && Array.isArray(entry.details.fields) &&
     entry.details.fields.every(field => typeof field?.label === "string" && typeof field?.value === "string");
-}\nasync function buildRecord(record, previous) {
+}
+async function buildRecord(record, previous) {
   const mark = signature(record);
   const age = now - Number(previous?.lastAttemptAt || 0);
   if (validReusable(previous, record) && previous.plot?.verified === true &&
