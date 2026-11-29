@@ -20,8 +20,8 @@ const AWARDDB_BASE = "https://awarddb.com/api/v1/";
 const OSCARBASE_BASE = "https://api.oscarbase.com/api/";
 const WIKIDATA_SPARQL = "https://query.wikidata.org/sparql";
 const WIKIDATA_BATCH_SIZE = 24;
-const WIKIDATA_AWARDS_VERSION = 3;
-const AWARDS_DATA_VERSION = 3;
+const WIKIDATA_AWARDS_VERSION = 4;
+const AWARDS_DATA_VERSION = 4;
 const now = Date.now();
 let tvmazeNextAt = 0;
 let awardDbNextAt = 0;
@@ -428,28 +428,59 @@ function awardOrganization(unit) {
   return firstValue(unit?.organization?.display_name, unit?.organization?.name, unit?.org?.name,
     unit?.org_name, known[id], id ? id.toUpperCase() : "") || "جهة مانحة غير محددة";
 }
+function awardRecipients(unit) {
+  const output = new Map();
+  const collect = (value, typeHint = "person") => {
+    const values = Array.isArray(value) ? value : [value];
+    for (const item of values) {
+      if (!item) continue;
+      const name = typeof item === "string"
+        ? item
+        : firstValue(item.name, item.display_name, item.full_name, item.credited_name, item.title);
+      if (!name) continue;
+      const id = typeof item === "object" ? String(item.id || item.public_id || "") : "";
+      const type = typeof item === "object" && /work|film|movie|title/i.test(String(item.type || item.kind || ""))
+        ? "work" : typeHint;
+      const key = id || (type + "|" + name.toLowerCase());
+      output.set(key, { ...(id ? { id } : {}), name: String(name).trim(), type });
+    }
+  };
+  collect(unit?.recipient);
+  collect(unit?.nominee);
+  collect(unit?.person);
+  collect(unit?.individual);
+  collect(unit?.subject);
+  collect(unit?.credited_person);
+  collect(unit?.recipients);
+  collect(unit?.nominees);
+  collect(unit?.credited_people);
+  collect(unit?.nominee_name);
+  collect(unit?.recipient_name);
+  return [...output.values()].slice(0, 12);
+}
 function makeAwardsSummary(detail, record, publicId) {
   const work = detail?.work;
   const recognition = detail?.recognition;
   if (!work || !recognition || !Array.isArray(recognition.units)) return null;
-
   const units = recognition.units.filter(unit => ["win", "award", "nomination"].includes(awardStatus(unit)));
   const oscars = units.filter(unit => awardOrgId(unit) === "oscars");
   const other = units.filter(unit => awardOrgId(unit) && awardOrgId(unit) !== "oscars");
   const wins = unit => ["win", "award"].includes(awardStatus(unit));
   const nominations = unit => awardStatus(unit) === "nomination";
-  const mapItem = unit => ({
-    id: String(unit?.id || ""),
-    organization: awardOrganization(unit),
-    category: awardCategory(unit),
-    year: awardYear(unit),
-    status: awardStatus(unit)
-  });
+  const mapItem = unit => {
+    const recipients = awardRecipients(unit);
+    return {
+      id: String(unit?.id || ""),
+      organization: awardOrganization(unit),
+      category: awardCategory(unit),
+      year: awardYear(unit),
+      status: awardStatus(unit),
+      ...(recipients.length ? { recipients } : {})
+    };
+  };
   const items = other.slice().sort((a, b) => (awardYear(b) || 0) - (awardYear(a) || 0))
     .slice(0, 12).map(mapItem);
-  const oscarItems = oscars.slice().sort((a, b) => (awardYear(b) || 0) - (awardYear(a) || 0))
-    .map(mapItem);
-
+  const oscarItems = oscars.slice().sort((a, b) => (awardYear(b) || 0) - (awardYear(a) || 0)).map(mapItem);
   return {
     status: "available",
     schemaVersion: AWARDS_DATA_VERSION,
@@ -470,12 +501,12 @@ function makeAwardsSummary(detail, record, publicId) {
       items
     }
   };
-}function makeOscarBaseSummary(movie, record) {
+}
+function makeOscarBaseSummary(movie, record) {
   const expectedId = String(record.imdb_id || "");
   const actualId = String(movie?.imdb_id || movie?.imdb || "");
   if (!expectedId || !actualId || actualId !== expectedId) return null;
   if (movie?.title && !exactTitle(movie.title, record)) return null;
-
   const releaseYear = firstYear(movie.release_date || movie.release_year);
   if (releaseYear && releaseYear !== Number(record.year)) return null;
   const nominations = Array.isArray(movie.nominations) ? movie.nominations :
@@ -483,7 +514,6 @@ function makeAwardsSummary(detail, record, publicId) {
   const official = nominations.filter(item => item && item.category_id != null &&
     (item.ceremony_id != null || item.ceremony_year != null || item.ceremony?.id != null));
   const groups = new Map();
-
   for (const item of official) {
     const ceremony = item.ceremony_id ?? item.ceremony?.id ?? item.ceremony_year;
     const category = item.category_id ?? item.category?.id ?? item.category;
@@ -492,9 +522,26 @@ function makeAwardsSummary(detail, record, publicId) {
       winner: false,
       categoryName: firstValue(item.category?.display_name, item.category?.name, item.category_name,
         typeof item.category === "string" ? item.category : ""),
-      year: firstYear(item.ceremony_year || item.ceremony?.year || item.year) || null
+      year: firstYear(item.ceremony_year || item.ceremony?.year || item.year) || null,
+      recipients: new Map()
     };
     current.winner ||= item.winner === true || item.is_winner === true || item.winner === 1 || item.is_winner === 1;
+    for (const candidate of [item.nominee, item.nominee_name, item.person, item.person_name,
+      item.recipient, item.recipient_name, item.credited_person, item.credited_name, item.nominees]) {
+      const values = Array.isArray(candidate) ? candidate : [candidate];
+      for (const person of values) {
+        if (!person) continue;
+        const name = typeof person === "string" ? person :
+          firstValue(person?.name, person?.display_name, person?.full_name, person?.title);
+        if (!name) continue;
+        const id = typeof person === "object" ? String(person.id || "") : "";
+        current.recipients.set(id || name.toLowerCase(), {
+          ...(id ? { id } : {}),
+          name: String(name).trim(),
+          type: typeof person === "object" && /film|movie|work/i.test(String(person.type || person.kind || "")) ? "work" : "person"
+        });
+      }
+    }
     groups.set(key, current);
   }
   const units = [...groups.entries()];
@@ -503,14 +550,16 @@ function makeAwardsSummary(detail, record, publicId) {
     organization: "Academy Awards",
     category: item.categoryName || "Oscar category #" + id.split("|").at(-1),
     year: item.year,
-    status: item.winner ? "win" : "nomination"
+    status: item.winner ? "win" : "nomination",
+    ...(item.recipients.size ? { recipients: [...item.recipients.values()] } : {})
   }));
   return {
     wins: units.filter(([, item]) => item.winner).length,
     nominations: units.length,
     items
   };
-}async function requestOscarBaseJson(url) {
+}
+function requestOscarBaseJson(url) {
   if (oscarBaseMemo.has(url)) return oscarBaseMemo.get(url);
   const job = (async () => {
     const wait = Math.max(0, oscarBaseNextAt - Date.now());
@@ -630,7 +679,6 @@ function makeWikidataAwardsSummary(rows, record, imdbId) {
     const workUri = wikidataValue(row, "work");
     const ceremonyUri = wikidataValue(row, "ceremony");
     if (!awardUri || !awardLabel) continue;
-    // A country's official submission is not an Academy Award nomination for the film.
     if (/submission to (?:the )?academy awards|international submission/i.test(awardLabel)) continue;
     if (workUri && !workUrl) workUrl = workUri;
     const organization = wikidataOrganization(row);
@@ -638,89 +686,74 @@ function makeWikidataAwardsSummary(rows, record, imdbId) {
     const status = wikidataValue(row, "status") === "win" ? "win" : "nomination";
     const eventKey = String(year || "undated");
     const key = awardUri + "|" + eventKey;
-    const current = grouped.get(key);
-    if (!current || (current.status !== "win" && status === "win")) {
-      grouped.set(key, {
-        id: awardUri,
-        organization: organization.name,
-        group: organization.group,
-        category: awardLabel,
-        year,
-        status
+    const current = grouped.get(key) || {
+      id: awardUri, organization: organization.name, group: organization.group,
+      category: awardLabel, year, status, recipients: new Map()
+    };
+    if (current.status !== "win" && status === "win") current.status = "win";
+    const recipientUri = wikidataValue(row, "recipient");
+    let recipientName = wikidataValue(row, "recipientLabel");
+    const recipientType = wikidataValue(row, "recipientType") === "work" ? "work" : "person";
+    if (!recipientName && recipientType === "work" && recipientUri === workUri) recipientName = record.title;
+    if (recipientName) {
+      const recipientKey = recipientUri || (recipientType + "|" + recipientName.toLowerCase());
+      current.recipients.set(recipientKey, {
+        ...(recipientUri ? { id: recipientUri } : {}),
+        name: recipientName,
+        type: recipientType
       });
     }
+    grouped.set(key, current);
   }
   const all = [...grouped.values()];
-  if (!all.length) {
-    return {
-      status: "not_found",
-      source: "Wikidata",
-      imdbId,
-      checkedAt: now,
-      wikidataCheckedAt: now,
-      wikidataSchemaVersion: WIKIDATA_AWARDS_VERSION
-    };
-  }
+  if (!all.length) return {
+    status: "not_found", source: "Wikidata", imdbId, checkedAt: now,
+    wikidataCheckedAt: now, wikidataSchemaVersion: WIKIDATA_AWARDS_VERSION
+  };
+  const toItem = item => ({
+    id: item.id, organization: item.organization, category: item.category,
+    year: item.year, status: item.status,
+    ...(item.recipients.size ? { recipients: [...item.recipients.values()] } : {})
+  });
   const oscars = all.filter(item => item.group === "oscars");
   const other = all.filter(item => item.group !== "oscars");
-  const otherItems = other.slice().sort((a, b) => (b.year || 0) - (a.year || 0)).slice(0, 12)
-    .map(({ group, ...item }) => item);
+  const otherItems = other.slice().sort((a, b) => (b.year || 0) - (a.year || 0)).slice(0, 12).map(toItem);
   return {
-    status: "available",
-    source: "Wikidata",
+    status: "available", source: "Wikidata",
     wikidataSchemaVersion: WIKIDATA_AWARDS_VERSION,
     sourceUrl: workUrl.startsWith("http://www.wikidata.org/entity/")
-      ? "https://www.wikidata.org/wiki/" + workUrl.split("/").pop()
-      : "",
-    imdbId,
-    checkedAt: now,
-    wikidataCheckedAt: now,
-    ...(oscars.length ? {
-      oscars: {
-        wins: oscars.filter(item => item.status === "win").length,
-        nominations: oscars.length,
-        items: oscars.slice().sort((a, b) => (b.year || 0) - (a.year || 0))
-          .map(item => ({
-            id: item.id,
-            organization: "Academy Awards",
-            category: item.category,
-            year: item.year,
-            status: item.status
-          }))
-      }
-    } : {}),
+      ? "https://www.wikidata.org/wiki/" + workUrl.split("/").pop() : "",
+    imdbId, checkedAt: now, wikidataCheckedAt: now,
+    ...(oscars.length ? { oscars: {
+      wins: oscars.filter(item => item.status === "win").length,
+      nominations: oscars.length,
+      items: oscars.slice().sort((a, b) => (b.year || 0) - (a.year || 0)).map(toItem)
+    } } : {}),
     other: other.length ? {
-      status: "available",
-      source: "Wikidata",
-      checkedAt: now,
+      status: "available", source: "Wikidata", checkedAt: now,
       wins: other.filter(item => item.status === "win").length,
       nominations: other.filter(item => item.status === "nomination").length,
       items: otherItems
-    } : {
-      status: "not_found",
-      source: "Wikidata",
-      checkedAt: now
-    }
+    } : { status: "not_found", source: "Wikidata", checkedAt: now }
   };
 }
 function wikidataQueryForIds(imdbIds) {
   const values = imdbIds.map(id => '"' + id + '"').join(" ");
-  return `PREFIX wd: <http://www.wikidata.org/entity/>
-PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+  return `PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 PREFIX p: <http://www.wikidata.org/prop/>
 PREFIX ps: <http://www.wikidata.org/prop/statement/>
 PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-SELECT DISTINCT ?imdb ?work ?award ?awardLabel ?parentLabel ?ceremony ?ceremonyLabel ?year ?status WHERE {
+SELECT DISTINCT ?imdb ?work ?award ?awardLabel ?parentLabel ?ceremony ?ceremonyLabel ?year ?status ?recipient ?recipientLabel ?recipientType WHERE {
   VALUES ?imdb { ${values} }
   {
-    { ?work wdt:P345 ?imdb . ?work p:P166 ?statement . ?statement ps:P166 ?award . BIND("win" AS ?status) }
+    { ?work wdt:P345 ?imdb . ?work p:P166 ?statement . ?statement ps:P166 ?award . BIND("win" AS ?status) BIND(?work AS ?recipient) BIND("work" AS ?recipientType) }
     UNION
-    { ?work wdt:P345 ?imdb . ?work p:P1411 ?statement . ?statement ps:P1411 ?award . BIND("nomination" AS ?status) }
+    { ?work wdt:P345 ?imdb . ?work p:P1411 ?statement . ?statement ps:P1411 ?award . BIND("nomination" AS ?status) BIND(?work AS ?recipient) BIND("work" AS ?recipientType) }
     UNION
-    { ?person p:P166 ?statement . ?statement ps:P166 ?award ; pq:P1686 ?work . ?work wdt:P345 ?imdb . BIND("win" AS ?status) }
+    { ?person p:P166 ?statement . ?statement ps:P166 ?award ; pq:P1686 ?work . ?work wdt:P345 ?imdb . BIND("win" AS ?status) BIND(?person AS ?recipient) BIND("person" AS ?recipientType) }
     UNION
-    { ?person p:P1411 ?statement . ?statement ps:P1411 ?award ; (pq:P1686|pq:P2553) ?work . ?work wdt:P345 ?imdb . BIND("nomination" AS ?status) }
+    { ?person p:P1411 ?statement . ?statement ps:P1411 ?award ; (pq:P1686|pq:P2553) ?work . ?work wdt:P345 ?imdb . BIND("nomination" AS ?status) BIND(?person AS ?recipient) BIND("person" AS ?recipientType) }
   }
   OPTIONAL { ?statement pq:P585 ?date . BIND(YEAR(?date) AS ?year) }
   OPTIONAL {
@@ -732,9 +765,10 @@ SELECT DISTINCT ?imdb ?work ?award ?awardLabel ?parentLabel ?ceremony ?ceremonyL
     OPTIONAL { ?parent rdfs:label ?parentLabel . FILTER(LANG(?parentLabel) = "en") }
   }
   OPTIONAL { ?award rdfs:label ?awardLabel . FILTER(LANG(?awardLabel) = "en") }
+  OPTIONAL { ?recipient rdfs:label ?recipientLabel . FILTER(LANG(?recipientLabel) = "en") }
 }`;
 }
-async function queryWikidataAwards(imdbIds) {
+function queryWikidataAwards(imdbIds) {
   const validIds = [...new Set(imdbIds.filter(id => /^tt\d{5,12}$/.test(String(id))))].sort();
   if (!validIds.length) return null;
   const key = validIds.join("|");
@@ -1100,14 +1134,9 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
   const wikidataFresh = previous?.awards?.wikidataSchemaVersion === WIKIDATA_AWARDS_VERSION &&
     !!previous?.awards?.wikidataCheckedAt && wikidataAge >= 0 && wikidataAge < AWARDS_REFRESH_TTL;
   const currentSchema = previous?.awards?.schemaVersion === AWARDS_DATA_VERSION;
-
-  if (currentSchema && wikidataFresh && (!apiKey || priorSources.includes("AwardDB"))) {
-    return previous.awards;
-  }
+  if (currentSchema && wikidataFresh && (!apiKey || priorSources.includes("AwardDB"))) return previous.awards;
   if (currentSchema && fresh && apiKey && priorSources.includes("AwardDB") &&
-      previous?.awards?.other?.status === "available") {
-    return previous.awards;
-  }
+      previous?.awards?.other?.status === "available") return previous.awards;
 
   let imdbId = String(resolvedImdbId || savedImdbId(record, previous) || "").trim();
   if (!/^tt\d{5,12}$/.test(imdbId)) {
@@ -1129,89 +1158,110 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
     }
   }
 
+  let awardDb = null;
   if (apiKey && record.kind === "movie") {
-    const awardDb = currentSchema && fresh && priorSources.includes("AwardDB")
+    awardDb = currentSchema && fresh && priorSources.includes("AwardDB")
       ? previous.awards
       : await lookupAwardDB(target, apiKey).catch(() => null);
-    if (awardDb?.status === "available") {
-      return { ...awardDb, schemaVersion: AWARDS_DATA_VERSION };
-    }
   }
 
   const wikidataRows = await lookupWikidataAwards(imdbId);
   const wikidata = wikidataRows ? makeWikidataAwardsSummary(wikidataRows, record, imdbId) : null;
-  if (!wikidata && !publicOscars && previous?.awards) return previous.awards;
+  if (!wikidata && !publicOscars && !awardDb && previous?.awards) return previous.awards;
 
-  const itemKey = item => String(item?.year || "undated") + "|" +
-    String(item?.category || "").toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, " ").trim();
+  const categoryKey = item => String(item?.year || "undated") + "|" +
+    String(item?.category || "").toLowerCase()
+      .replace(/^(academy award for|academy award|oscar for)\s*/i, "")
+      .replace(/[^a-z0-9\u0600-\u06ff]+/g, " ").trim();
   const mergedOscarItems = new Map();
   for (const item of [
+    ...(awardDb?.oscars?.items || []),
     ...(publicOscars?.oscars?.items || []),
     ...(wikidata?.oscars?.items || []),
     ...(previous?.awards?.oscars?.items || [])
   ]) {
     if (!item?.category) continue;
-    const key = itemKey(item);
+    const key = categoryKey(item);
     const current = mergedOscarItems.get(key);
-    if (!current || (current.status !== "win" && item.status === "win")) mergedOscarItems.set(key, item);
+    if (!current) {
+      mergedOscarItems.set(key, { ...item, recipients: [...(item.recipients || [])] });
+      continue;
+    }
+    if (current.status !== "win" && item.status === "win") current.status = "win";
+    const recipients = new Map((current.recipients || []).map(person => [
+      person.id || (String(person.type || "") + "|" + String(person.name || "").toLowerCase()), person
+    ]));
+    for (const person of item.recipients || []) {
+      const recipientKey = person.id || (String(person.type || "") + "|" + String(person.name || "").toLowerCase());
+      if (person.name && !recipients.has(recipientKey)) recipients.set(recipientKey, person);
+    }
+    if (recipients.size) current.recipients = [...recipients.values()];
   }
   const oscarItems = [...mergedOscarItems.values()].sort((a, b) => (b.year || 0) - (a.year || 0));
-  const oscarSources = [
-    publicOscars?.status === "available" ? publicOscars.oscars : null,
-    wikidata?.oscars,
-    previous?.awards?.oscars
-  ].filter(Boolean);
+  const oscarSources = [awardDb?.oscars, publicOscars?.status === "available" ? publicOscars.oscars : null,
+    wikidata?.oscars, previous?.awards?.oscars].filter(Boolean);
   const oscars = oscarSources.length ? {
-    wins: Math.max(0, ...oscarSources.map(item => Number(item.wins) || 0),
-      oscarItems.filter(item => item.status === "win").length),
+    wins: Math.max(0, ...oscarSources.map(item => Number(item.wins) || 0), oscarItems.filter(item => item.status === "win").length),
     nominations: Math.max(0, ...oscarSources.map(item => Number(item.nominations) || 0),
       oscarItems.filter(item => ["win", "nomination"].includes(item.status)).length),
     ...(oscarSources.some(item => item.specialAwards != null)
-      ? { specialAwards: Math.max(0, ...oscarSources.map(item => Number(item.specialAwards) || 0)) }
-      : {}),
+      ? { specialAwards: Math.max(0, ...oscarSources.map(item => Number(item.specialAwards) || 0)) } : {}),
     ...(oscarItems.length ? { items: oscarItems } : {})
   } : null;
 
-  const other = wikidata?.other?.status === "available"
-    ? wikidata.other
-    : (previous?.awards?.other?.status === "available"
-      ? previous.awards.other
-      : wikidata?.other || previous?.awards?.other);
+  const otherSources = [awardDb?.other, wikidata?.other, previous?.awards?.other]
+    .filter(item => item?.status === "available");
+  const otherItemsByKey = new Map();
+  for (const item of otherSources.flatMap(source => source.items || [])) {
+    const key = categoryKey(item) + "|" + String(item.organization || "").toLowerCase();
+    const current = otherItemsByKey.get(key);
+    if (!current) otherItemsByKey.set(key, { ...item, recipients: [...(item.recipients || [])] });
+    else {
+      if (current.status !== "win" && item.status === "win") current.status = "win";
+      const recipients = new Map((current.recipients || []).map(person => [person.id || person.name, person]));
+      for (const person of item.recipients || []) if (person.name) recipients.set(person.id || person.name, person);
+      if (recipients.size) current.recipients = [...recipients.values()];
+    }
+  }
+  const otherItems = [...otherItemsByKey.values()].sort((a, b) => (b.year || 0) - (a.year || 0)).slice(0, 20);
+  const other = otherSources.length ? {
+    status: "available",
+    source: otherSources.some(item => item.source === "AwardDB") ? "AwardDB" : "Wikidata",
+    checkedAt: now,
+    wins: Math.max(0, ...otherSources.map(item => Number(item.wins) || 0)),
+    nominations: Math.max(0, ...otherSources.map(item => Number(item.nominations) || 0)),
+    items: otherItems
+  } : (wikidata?.other?.status === "not_found"
+    ? { status: "not_found", source: "Wikidata", checkedAt: now }
+    : previous?.awards?.other);
+
   const sources = [];
   if (publicOscars) sources.push("OscarBase");
   if (wikidata) sources.push("Wikidata");
-  if (previous?.awards?.source?.includes("AwardDB") && other?.status === "available") sources.push("AwardDB");
-  const source = [...new Set(sources)].join("+") || previous?.awards?.source || "Wikidata";
-
+  if (awardDb) sources.push("AwardDB");
+  const source = [...new Set(sources).join("+") ? [...new Set(sources)] : []].join("+") || previous?.awards?.source || "Wikidata";
   if (oscars || other?.status === "available") {
     return {
-      status: "available",
-      schemaVersion: AWARDS_DATA_VERSION,
-      source,
+      status: "available", schemaVersion: AWARDS_DATA_VERSION, source,
+      ...(awardDb?.sourceUrl ? { sourceUrl: awardDb.sourceUrl } : {}),
       ...(publicOscars?.sourceUrl ? { sourceUrl: publicOscars.sourceUrl } : {}),
       ...(wikidata?.sourceUrl ? { wikidataUrl: wikidata.sourceUrl } : {}),
-      imdbId,
-      checkedAt: now,
+      imdbId, checkedAt: now,
       ...(wikidata?.wikidataCheckedAt ? { wikidataCheckedAt: wikidata.wikidataCheckedAt } : {}),
       ...(wikidata ? { wikidataSchemaVersion: WIKIDATA_AWARDS_VERSION } : {}),
-      ...(oscars ? { oscars } : {}),
-      ...(other ? { other } : {})
+      ...(oscars ? { oscars } : {}), ...(other ? { other } : {})
     };
   }
-
-  if (wikidata?.status === "not_found" || publicOscars?.status === "not_found") {
+  if (wikidata?.status === "not_found" || publicOscars?.status === "not_found" || awardDb?.status === "not_found") {
     return {
-      status: "not_found",
-      schemaVersion: AWARDS_DATA_VERSION,
-      source,
-      imdbId,
-      checkedAt: now,
+      status: "not_found", schemaVersion: AWARDS_DATA_VERSION, source, imdbId, checkedAt: now,
       ...(wikidata?.wikidataCheckedAt ? { wikidataCheckedAt: wikidata.wikidataCheckedAt } : {}),
       ...(wikidata ? { wikidataSchemaVersion: WIKIDATA_AWARDS_VERSION } : {})
     };
   }
   return previous?.awards || null;
-}function makeDetails(record, identity, tvmaze, wikidata, tmdb) {
+}
+function makeDetails(record, identity, tvmaze, wikidata, tmdb) {
   const meta = identity?.meta || {};
   const show = tvmaze?.show || {};
   const tmdbDetail = tmdb?.detail || {};
