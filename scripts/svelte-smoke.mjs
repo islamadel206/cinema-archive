@@ -550,6 +550,18 @@ try {
   console.log('Stable poster DOM across year navigation passed: ' +
     JSON.stringify({ retainedPosterSample, hiddenPosterState, restoredPosterState }));
 
+  // Regression guard: in grid view the story action must load the lazy dialog chunk,
+  // not merely set the selected record while leaving the dialog component unloaded.
+  const lazyStoryAction = page.locator('.results-grid .poster-card:not([hidden]) .story-action').first();
+  await lazyStoryAction.click();
+  const lazyStoryDialog = page.locator('dialog.synopsis-dialog[open]');
+  await lazyStoryDialog.waitFor({ state: 'visible', timeout: 7000 });
+  assert.ok((await lazyStoryDialog.locator('h2').innerText()).trim().length > 0,
+    'The grid story action must load and render the selected work title.');
+  await lazyStoryDialog.locator('.modal-close').click();
+  await page.locator('dialog.synopsis-dialog[open]').waitFor({ state: 'detached', timeout: 5000 });
+  console.log('Lazy-loaded grid story dialog passed.');
+
   // Exercise the real production Service Worker with a deterministic same-origin
   // image fixture. Only the trusted-host guard is extended for this localhost test.
   const serviceWorkerPath = resolve(root, 'sw.js');
