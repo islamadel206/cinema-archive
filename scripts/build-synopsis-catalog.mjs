@@ -564,7 +564,7 @@ function makeOscarBaseSummary(movie, record) {
     items
   };
 }
-function requestOscarBaseJson(url) {
+async function requestOscarBaseJson(url) {
   if (oscarBaseMemo.has(url)) return oscarBaseMemo.get(url);
   const job = (async () => {
     const wait = Math.max(0, oscarBaseNextAt - Date.now());
@@ -774,7 +774,7 @@ SELECT DISTINCT ?imdb ?work ?award ?awardLabel ?parentLabel ?ceremony ?ceremonyL
   OPTIONAL { ?recipient rdfs:label ?recipientLabel . FILTER(LANG(?recipientLabel) = "en") }
 }`;
 }
-function queryWikidataAwards(imdbIds) {
+async function queryWikidataAwards(imdbIds) {
   const validIds = [...new Set(imdbIds.filter(id => /^tt\d{5,12}$/.test(String(id))))].sort();
   if (!validIds.length) return null;
   const key = validIds.join("|");
