@@ -219,7 +219,6 @@
           watched = nextWatched;
           saveArray(WATCHED_KEY, watched);
         }
-        status = 'ready';
         worker = new Worker(new URL('./lib/search.worker.ts', import.meta.url), { type: 'module' });
         worker.onmessage = (event: MessageEvent) => {
           const message = event.data;
@@ -256,14 +255,20 @@
           if (DEBUG) console.error('[CINEMA DEBUG] Worker error', event.message, event.filename, event.lineno);
           workerReady = false;
           filterBusy = false;
+          status = 'error';
           errorMessage = 'تعذر تشغيل محرك البحث الخلفي في هذا المتصفح.';
         };
         worker.onmessageerror = event => {
           if (DEBUG) console.error('[CINEMA DEBUG] Worker message error', event);
           workerReady = false;
           filterBusy = false;
+          status = 'error';
           errorMessage = 'تعذر قراءة رسالة محرك البحث.';
         };
+        // Keep the initial results area in one quiet loading state until the worker
+        // has completed its first filter pass. This prevents a false empty-state flash.
+        filterBusy = true;
+        status = 'ready';
         worker.postMessage({ type: 'INIT', records: loaded });
       } catch (error) {
         status = 'error';
@@ -747,7 +752,7 @@
   </div>
 </nav>
 
-<main class="archive-shell" id="archive-view" aria-busy={filterBusy}>
+<main class="archive-shell" id="archive-view" aria-busy={status === 'loading' || filterBusy}>
   <section class="filter-panel" aria-label="فلاتر وتصنيف الأعمال">
     <div class="filter-topline">
       <div class="filter-label"><span class="filter-mark">✦</span><b>تصفية واكتشاف</b></div>
@@ -855,20 +860,22 @@
       </div>
     </div>
 
-    {#if status === 'loading'}
-      <div class="loading-state">
-        <div class="loading-spinner"></div>
-        <b>جاري تجهيز الأرشيف</b>
-        <span>تحميل البيانات الأساسية فقط، ثم إظهار الأعمال مباشرة</span>
-      </div>
-    {:else if status === 'error'}
+    {#if status === 'error'}
       <div class="empty-state">
         <b>تعذر فتح المكتبة</b>
         <p>{errorMessage}</p>
         <button type="button" onclick={() => location.reload()}>إعادة المحاولة</button>
       </div>
-    {:else if filterBusy && !filteredRecords.length}
-      <div class="loading-state"><div class="loading-spinner"></div><span>جاري تجهيز النتائج…</span></div>
+    {:else if status === 'loading' || (filterBusy && !filteredRecords.length)}
+      <div class="results-grid results-loading-grid" aria-hidden="true">
+        {#each Array.from({ length: 10 }, (_, index) => index) as placeholder (placeholder)}
+          <div class="results-loading-card">
+            <div class="results-loading-poster"></div>
+            <div class="results-loading-line"></div>
+            <div class="results-loading-line short"></div>
+          </div>
+        {/each}
+      </div>
     {:else if !filteredRecords.length}
       <div class="empty-state">
         <b>لا توجد نتائج مطابقة</b>
