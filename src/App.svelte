@@ -108,7 +108,7 @@
   const currentYearGridContextKey = $derived(yearGridContextKey());
   const filteredRecords = $derived(filteredIds.map(id => recordMap[id]).filter((record): record is CatalogRecord => !!record));
   const yearGridBaseActive = $derived(
-    viewMode === 'grid' && year !== 'all' &&
+    viewMode === 'grid' &&
     !!yearGridBaseSignature &&
     yearGridBaseSignature === currentYearGridContextKey
   );
