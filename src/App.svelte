@@ -10,7 +10,7 @@
   import PosterCard from './components/PosterCard.svelte';
   import Shelf from './components/Shelf.svelte';
   import GridResults from './components/GridResults.svelte';
-  let SynopsisDialogComponent = $state<any>(null);
+  import SynopsisDialog from './components/SynopsisDialog.svelte';
 
   const FAVORITES_KEY = 'cinema-archive-favorites-v1';
   const WATCHED_KEY = 'cinema-archive-watched-v1';
@@ -772,16 +772,10 @@
     runFilter();
   }
 
-  async function openStory(record: CatalogRecord) {
+  function openStory(record: CatalogRecord) {
+    // Keep the story dialog in the main app bundle so the first click always
+    // opens synchronously; the small dialog is more reliable than a late chunk.
     activeRecord = record;
-    if (SynopsisDialogComponent) return;
-    try {
-      const module = await import('./components/SynopsisDialog.svelte');
-      SynopsisDialogComponent = module.default;
-    } catch {
-      activeRecord = null;
-      errorMessage = 'تعذر تحميل نافذة القصة. حاول مرة أخرى.';
-    }
   }
 
   function closeSynopsis(record: CatalogRecord) {
@@ -1084,11 +1078,10 @@
   </button>
 {/if}
 
-{#if activeRecord && SynopsisDialogComponent}
+{#if activeRecord}
   {#key activeRecord.uid}
     {@const dialogRecord = activeRecord}
-    <svelte:component
-      this={SynopsisDialogComponent}
+    <SynopsisDialog
       record={dialogRecord}
       {records}
       onClose={() => closeSynopsis(dialogRecord)}
