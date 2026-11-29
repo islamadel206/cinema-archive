@@ -2,6 +2,8 @@ const APP_CACHE = 'cinema-archive-shell-v5';
 // Keep the existing poster cache generation so already-downloaded posters remain instant.
 const POSTER_CACHE = 'cinema-poster-cache-v3';
 const META_CACHE = 'cinema-poster-meta-v3';
+// Synopsis, plot, detailed facts and award ledgers have their own persistent cache.
+const SYNOPSIS_CACHE = 'cinema-archive-synopsis-v1';
 const POSTER_LIMIT = 2000;
 const TRIM_TARGET = 1850;
 const META_TOUCH_INTERVAL = 6 * 60 * 60 * 1000;
@@ -356,6 +358,38 @@ async function dataResponse(request) {
   return { response, maintenance: Promise.resolve() };
 }
 
+async function synopsisResponse(request) {
+  const cache = await caches.open(SYNOPSIS_CACHE);
+  const cached = await cache.match(request);
+  if (cached) return { response: cached, maintenance: Promise.resolve() };
+
+  // Migrate an exact matching response saved by the previous shared app-data cache.
+  const legacyCache = await caches.open(APP_CACHE);
+  const legacy = await legacyCache.match(request);
+  if (legacy) {
+    return {
+      response: legacy,
+      maintenance: cache.put(request, legacy.clone()).catch(() => {})
+    };
+  }
+
+  const response = await fetch(request, { cache: 'force-cache' });
+  let maintenance = Promise.resolve();
+  if (response.ok && /^application\\/(?:json|[^;]+\\+json)/i.test(response.headers.get('content-type') || '')) {
+    const copy = response.clone();
+    maintenance = (async () => {
+      // Keep one content version per shard path, while preserving every other year.
+      const path = new URL(request.url).pathname;
+      const obsolete = (await cache.keys()).filter(key =>
+        new URL(key.url).pathname === path && key.url !== request.url
+      );
+      if (obsolete.length) await Promise.all(obsolete.map(key => cache.delete(key)));
+      await cache.put(request, copy);
+    })().catch(() => {});
+  }
+  return { response, maintenance };
+}
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -369,6 +403,15 @@ self.addEventListener('fetch', event => {
   }
 
   if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE_PATH)) return;
+  const synopsisPath = url.pathname;
+  if (synopsisPath === SCOPE_PATH + 'data/synopsis-index.json' ||
+      /^\\/data\\/synopsis\\/\\d{4}\\.json$/.test(synopsisPath.slice(SCOPE_PATH.length))) {
+    const task = synopsisResponse(request);
+    event.respondWith(task.then(result => result.response).catch(() => Response.error()));
+    event.waitUntil(task.then(result => result.maintenance).catch(() => undefined));
+    return;
+  }
+
   if (url.pathname.includes('/data/')) {
     const task = dataResponse(request);
     event.respondWith(task.then(result => result.response).catch(() => Response.error()));
