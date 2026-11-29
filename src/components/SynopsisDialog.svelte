@@ -324,54 +324,35 @@
       {#if loading}
         <div class="quick-loading detail-skeleton"><span></span><span></span><span></span></div>
       {:else if compactDetails.length || overflowDetails.length}
-        {#each compactDetails as field, index}
-          <div
-            class="detail-fact-cell"
-            class:has-inline-toggle={overflowDetails.length > 0 && !expanded && index === compactDetails.length - 1}
-          >
+        {#each compactDetails as field}
+          <div class="detail-fact-cell">
             <span>{field.label}</span>
             <b>{field.value}</b>
-            {#if overflowDetails.length > 0 && !expanded && index === compactDetails.length - 1}
-              <button
-                class="detail-inline-toggle"
-                type="button"
-                aria-expanded={expanded}
-                aria-controls="synopsis-secondary-details"
-                onclick={() => expanded = true}
-              >
-                <span>تفاصيل إضافية</span>
-                <small>{overflowDetails.length}</small>
-                <b aria-hidden="true">+</b>
-              </button>
-            {/if}
           </div>
         {/each}
         <div id="synopsis-secondary-details" class="detail-secondary-details" class:expanded={expanded}>
           {#if expanded}
-            {#each overflowDetails as field, index}
-              <div
-                class="detail-fact-cell secondary-detail-cell"
-                class:has-inline-toggle={index === overflowDetails.length - 1}
-              >
+            {#each overflowDetails as field}
+              <div class="detail-fact-cell secondary-detail-cell">
                 <span>{field.label}</span>
                 <b>{field.value}</b>
-                {#if index === overflowDetails.length - 1}
-                  <button
-                    class="detail-inline-toggle"
-                    type="button"
-                    aria-expanded={expanded}
-                    aria-controls="synopsis-secondary-details"
-                    onclick={() => expanded = false}
-                  >
-                    <span>إخفاء التفاصيل</span>
-                    <small>{overflowDetails.length}</small>
-                    <b aria-hidden="true">−</b>
-                  </button>
-                {/if}
               </div>
             {/each}
           {/if}
         </div>
+        {#if overflowDetails.length}
+          <button
+            class="detail-inline-toggle"
+            type="button"
+            aria-expanded={expanded}
+            aria-controls="synopsis-secondary-details"
+            onclick={() => expanded = !expanded}
+          >
+            <span>{expanded ? 'إخفاء التفاصيل' : 'تفاصيل إضافية'}</span>
+            <small>{overflowDetails.length}</small>
+            <b aria-hidden="true">{expanded ? '−' : '+'}</b>
+          </button>
+        {/if}
       {:else}
         <div class="detail-data-empty">
           <b>المعلومات الفنية التفصيلية غير متاحة لهذا العمل</b>
