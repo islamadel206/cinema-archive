@@ -1,16 +1,44 @@
 <script lang="ts">
   import { OSCAR_CATEGORIES, localizeOscarCategory, awardStatusArabic, awardRecipientRole, type OscarRecognitionItem } from '../lib/award-categories';
 
-  interface Props { nominations?: OscarRecognitionItem[]; workTitle?: string }
-  let { nominations = [], workTitle = '' }: Props = $props();
+  interface CreditField { label: string; value: string }
+  interface Props {
+    nominations?: OscarRecognitionItem[];
+    workTitle?: string;
+    details?: CreditField[];
+  }
+  let { nominations = [], workTitle = '', details = [] }: Props = $props();
+
   const WORK_CATEGORIES = new Set([
     'picture', 'animated-feature', 'animated-short', 'documentary-feature',
     'documentary-short', 'international-feature', 'live-action-short'
   ]);
+  const CREDIT_LABELS: Record<string, string[]> = {
+    director: ['المخرجون'],
+    'original-screenplay': ['كتاب السيناريو'],
+    'adapted-screenplay': ['كتاب السيناريو'],
+    cinematography: ['مدير التصوير'],
+    'film-editing': ['المونتير'],
+    'production-design': ['مصممو الإنتاج'],
+    'costume-design': ['مصممو الأزياء'],
+    'makeup-hairstyling': ['فريق المكياج وتصفيف الشعر'],
+    'original-score': ['المؤلف الموسيقي'],
+    sound: ['مصممو الصوت'],
+    'visual-effects': ['مشرفو المؤثرات البصرية'],
+    picture: ['المنتجون']
+  };
+
+  function creditFor(categoryKey: string): string {
+    const labels = CREDIT_LABELS[categoryKey] || [];
+    const values = labels.flatMap(label => details
+      .filter(field => field.label === label && field.value)
+      .flatMap(field => String(field.value).split(/[،,|]/).map(value => value.trim()).filter(Boolean)));
+    return [...new Set(values)].join('، ');
+  }
 </script>
 
 <section class="oscar-category-panel" aria-label="فئات جوائز الأوسكار">
-  <details class="oscar-guide">
+  <details class="oscar-guide" open>
     <summary>
       <span>دليل فئات الأوسكار ومعنى كل جائزة</span>
       <small>{OSCAR_CATEGORIES.length} فئة</small>
@@ -21,6 +49,8 @@
     <div class="oscar-guide-grid">
       {#each OSCAR_CATEGORIES as category (category.key)}
         {@const relatedRecords = nominations.filter((item) => localizeOscarCategory(item.category)?.key === category.key)}
+        {@const fallbackCredits = creditFor(category.key)}
+        {@const showWorkTitle = WORK_CATEGORIES.has(category.key) && !!workTitle}
         <article class="oscar-guide-item">
           <div class="oscar-guide-category">
             <b>{category.name}</b>
@@ -37,17 +67,7 @@
                     </span>
                     {#if item.year}<time>{item.year}</time>{/if}
                   </div>
-                  {#if item.recipients?.length}
-                    {#each item.recipients as recipient, recipientIndex (recipient.id || recipient.name + recipientIndex)}
-                      <div class="oscar-guide-recipient">
-                        <span>{awardRecipientRole(item.category, recipient.type)}</span>
-                        <b>{recipient.name}</b>
-                        <small class:won={recipient.status === 'win' || recipient.status === 'award'}>
-                          {awardStatusArabic(recipient.status || item.status)}
-                        </small>
-                      </div>
-                    {/each}
-                  {:else if WORK_CATEGORIES.has(category.key) && workTitle}
+                  {#if showWorkTitle}
                     <div class="oscar-guide-recipient">
                       <span>{awardRecipientRole(item.category, 'work')}</span>
                       <b>{workTitle}</b>
@@ -55,8 +75,28 @@
                         {awardStatusArabic(item.status)}
                       </small>
                     </div>
-                  {:else}
-                    <small class="oscar-guide-missing-name">الفئة مسجلة لهذا العمل، لكن اسم الفائز أو المرشح غير متوفر في المصدر الحالي.</small>
+                  {/if}
+                  {#if item.recipients?.some(recipient => recipient.type !== 'work')}
+                    {#each item.recipients.filter(recipient => recipient.type !== 'work') as recipient, recipientIndex (recipient.id || recipient.name + recipientIndex)}
+                      <div class="oscar-guide-recipient">
+                        <span>{awardRecipientRole(item.category, 'person')}</span>
+                        <b>{recipient.name}</b>
+                        <small class:won={recipient.status === 'win' || recipient.status === 'award'}>
+                          {awardStatusArabic(recipient.status || item.status)}
+                        </small>
+                      </div>
+                    {/each}
+                  {:else if fallbackCredits}
+                    <div class="oscar-guide-recipient">
+                      <span>{awardRecipientRole(item.category, 'person')}</span>
+                      <b>{fallbackCredits}</b>
+                      <small class:won={item.status === 'win' || item.status === 'award'}>
+                        {awardStatusArabic(item.status)}
+                      </small>
+                    </div>
+                    <small class="oscar-guide-credit-note">من بيانات طاقم الفيلم؛ يُستخدم كبديل عند غياب اسم الشخص في سجل الجوائز.</small>
+                  {:else if !showWorkTitle}
+                    <small class="oscar-guide-missing-name">الفئة مسجلة لهذا العمل، لكن اسم الشخص غير متوفر في المصادر الحالية.</small>
                   {/if}
                 </div>
               {/each}
@@ -98,7 +138,8 @@
   .oscar-guide-recipient b { color:#f2e7d5; font-size:10px; font-weight:850; overflow-wrap:anywhere; }
   .oscar-guide-recipient small { padding:1px 4px; border:1px solid #45404a; border-radius:4px; color:#b9b3bd; font-size:8px; }
   .oscar-guide-recipient small.won { border-color:#725a3a; color:#e6c28b; background:#30281e; }
-  .oscar-guide-missing-name,.oscar-guide-no-record { color:#858c98; font-size:8px; line-height:1.6; }
+  .oscar-guide-missing-name,.oscar-guide-no-record,.oscar-guide-credit-note { color:#858c98; font-size:8px; line-height:1.6; }
+  .oscar-guide-credit-note { color:#b49b76; }
   .oscar-guide-note { margin:0; padding:9px 12px 11px; border-top:1px solid rgba(255,255,255,.06); color:#858c98; font-size:9px; line-height:1.7; }
   @media(max-width:520px) { .oscar-guide-grid { grid-template-columns:1fr; } }
 </style>
