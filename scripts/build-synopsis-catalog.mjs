@@ -553,6 +553,12 @@ function wikidataOrganization(row) {
 function makeWikidataAwardsSummary(rows, record, imdbId) {
   if (!Array.isArray(rows)) return null;
   const grouped = new Map();
+  const ceremonyYears = new Map();
+  for (const row of rows) {
+    const ceremony = wikidataValue(row, "ceremony");
+    const year = wikidataYear(row);
+    if (ceremony && year && !ceremonyYears.has(ceremony)) ceremonyYears.set(ceremony, year);
+  }
   let workUrl = "";
   for (const row of rows) {
     const awardUri = wikidataValue(row, "award");
@@ -564,7 +570,7 @@ function makeWikidataAwardsSummary(rows, record, imdbId) {
     if (/submission to (?:the )?academy awards|international submission/i.test(awardLabel)) continue;
     if (workUri && !workUrl) workUrl = workUri;
     const organization = wikidataOrganization(row);
-    const year = wikidataYear(row);
+    const year = wikidataYear(row) || ceremonyYears.get(ceremonyUri) || null;
     const status = wikidataValue(row, "status") === "win" ? "win" : "nomination";
     const eventKey = String(year || "undated");
     const key = awardUri + "|" + eventKey;
@@ -1122,6 +1128,7 @@ if (process.argv.includes("--check-wikidata")) {
         label: wikidataValue(row, "awardLabel"),
         parent: wikidataValue(row, "parentLabel"),
         ceremony: wikidataValue(row, "ceremonyLabel"),
+        ceremonyId: wikidataValue(row, "ceremony"),
         status: wikidataValue(row, "status"),
         year: wikidataValue(row, "year")
       }));
