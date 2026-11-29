@@ -1442,6 +1442,8 @@ try {
       'A second controlled visit must display the poster and cache the page document: ' + JSON.stringify(secondCache));
     assert.equal(cacheTestFixtureHits, 1,
       'The second visit must be served from the poster cache without another image network request.');
+    assert.equal(cacheTestBatchPosterHits, 1,
+      'A poster fetched through CACHE_POSTERS must also be served from Cache Storage on repeat visits.');
     assert.equal(cacheTestCatalogHits, 1,
       'A repeat visit to the same immutable build must not revalidate or redownload the catalog.');
 
@@ -1477,8 +1479,8 @@ try {
     await cachePage.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
     await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
     const offlineCache = await inspectCache();
-    assert.ok(offlineCache.controlled && offlineCache.posterCached && offlineCache.catalogCached &&
-      offlineCache.pageCached && offlineCache.imageWidth > 0,
+    assert.ok(offlineCache.controlled && offlineCache.posterCached && offlineCache.batchPosterCached &&
+      offlineCache.catalogCached && offlineCache.pageCached && offlineCache.imageWidth > 0,
       'The cached document, catalog, and poster must load while offline: ' + JSON.stringify(offlineCache));
     assert.equal(cacheTestFixtureHits, 1, 'Offline poster display must not attempt another image network request.');
     assert.equal(cacheTestCatalogHits, 2, 'Offline catalog display must not issue another network request.');
