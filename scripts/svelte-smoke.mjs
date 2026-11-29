@@ -194,11 +194,53 @@ try {
   });
   assert.equal(offscreenRendering.contentVisibility, 'auto',
     'Off-screen poster cards should skip rendering work without being removed from the DOM.');
-  assert.ok(offscreenRendering.intrinsicSize?.includes('410px'),
+  assert.ok(offscreenRendering.intrinsicSize?.includes('470px'),
     'Off-screen cards must reserve a stable intrinsic height for the full-page scrollbar.');
   assert.ok(offscreenRendering.documentHeight > offscreenRendering.viewportHeight,
     'The complete archive must contribute to the page scrollbar before scrolling.');
   console.log('Off-screen rendering containment passed: ' + JSON.stringify(offscreenRendering));
+
+  // Each responsive layout reserves enough space for the real poster, caption, and
+  // actions, preventing a lazy-rendered row from overlapping the previous row.
+  const originalViewport = page.viewportSize();
+  await page.setViewportSize({ width: 700, height: 844 });
+  const tabletIntrinsicSize = await page.locator('.poster-card').first().evaluate(card => getComputedStyle(card).containIntrinsicSize);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileIntrinsicSize = await page.locator('.poster-card').first().evaluate(card => getComputedStyle(card).containIntrinsicSize);
+  await page.setViewportSize(originalViewport || { width: 1440, height: 980 });
+  assert.ok(tabletIntrinsicSize.includes('520px'),
+    `Tablet cards must reserve enough vertical room: ${tabletIntrinsicSize}`);
+  assert.ok(mobileIntrinsicSize.includes('450px'),
+    `Mobile cards must reserve enough vertical room: ${mobileIntrinsicSize}`);
+
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight * 0.48, behavior: 'instant' }));
+  await page.waitForTimeout(160);
+  const visibleCardGeometry = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('.results-grid .poster-card')];
+    const measured = cards.flatMap(card => {
+      const cardRect = card.getBoundingClientRect();
+      if (cardRect.top < -900 || cardRect.top > innerHeight + 900) return [];
+      const actionRect = card.querySelector('.poster-actions')?.getBoundingClientRect();
+      if (!actionRect || actionRect.height === 0) return [];
+      return [{
+        top: cardRect.top,
+        cardBottom: cardRect.bottom,
+        actionsBottom: actionRect.bottom,
+        clearance: cardRect.bottom - actionRect.bottom
+      }];
+    });
+    return {
+      measuredCards: measured.length,
+      minimumActionClearance: measured.length ? Math.min(...measured.map(item => item.clearance)) : null,
+      maximumActionOverflow: measured.length ? Math.max(...measured.map(item => -item.clearance)) : null
+    };
+  });
+  assert.ok(visibleCardGeometry.measuredCards >= 8,
+    `The layout check should inspect multiple rendered cards: ${JSON.stringify(visibleCardGeometry)}`);
+  assert.ok(visibleCardGeometry.minimumActionClearance >= 0,
+    `Poster actions must stay inside their reserved card height: ${JSON.stringify(visibleCardGeometry)}`);
+  console.log('Responsive card spacing passed: ' + JSON.stringify({ tabletIntrinsicSize, mobileIntrinsicSize, ...visibleCardGeometry }));
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
 
   // The generated report must list only records without a safe, supported poster source.
   const posterReportResponse = await page.request.get(origin + 'data/missing-posters.json');
