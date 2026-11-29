@@ -3065,7 +3065,7 @@ dialog.synopsis-dialog .synopsis-story-sub {
 dialog.synopsis-dialog .synopsis-text.story-text {
   display: block !important;
   width: 100% !important;
-  max-width: 78ch !important;
+  max-width: none !important;
   margin: 0 auto !important;
   padding: 0 !important;
   color: #eceef0 !important;
