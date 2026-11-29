@@ -825,9 +825,6 @@
     {/if}
 
     {#if isPopularity}
-      <p class="popularity-method">
-        هذا القسم مكمل للأرشيف ولا يعيد الأعمال الموجودة فيه. الاختيار لا يعتمد على تقييم IMDb أو عدد الأصوات أو مشاهدات منصة واحدة؛ بل على حضور العمل في نقاشات مجتمعات السينما والمسلسلات، وتكرار ترشيحه، ووجود جمهور وفيّ له، مع تنويع الدول واللغات. ترتيب «الإشارة» تحريري بحسب فئة المصدر، وليس إحصاءً شاملًا لعدد مرات الذكر.
-      </p>
       <div class="popularity-categories" role="group" aria-label="تصنيف إشارات الشعبية">
         <button class:active={popularityCategory === 'all'} type="button" onclick={() => { popularityCategory = 'all'; runFilter(); }}>الكل</button>
         <button class:active={popularityCategory === 'talked'} type="button" onclick={() => { popularityCategory = 'talked'; runFilter(); }}>نقاشات جماهيرية</button>
