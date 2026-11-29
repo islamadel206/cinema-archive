@@ -85,12 +85,19 @@ export interface SynopsisPlot {
   workYear?: number;
   workKind?: string;
 }
+export interface AwardRecipient {
+  id?: string;
+  name: string;
+  type?: 'person' | 'work';
+  status?: 'win' | 'award' | 'nomination';
+}
 export interface AwardRecognition {
   id: string;
   organization: string;
   category: string;
   year: number | null;
   status: 'win' | 'award' | 'nomination';
+  recipients?: AwardRecipient[];
 }
 export interface SynopsisAwards {
   status: 'available' | 'not_found';
