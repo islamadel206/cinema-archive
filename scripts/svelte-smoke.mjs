@@ -946,6 +946,7 @@ try {
     assert.equal(cacheTestCatalogHits, 2, 'Offline catalog display must not issue another network request.');
     console.log('Real Service Worker cache passed: ' + JSON.stringify({ firstCache, secondCache, offlineCache, fixtureNetworkRequests: cacheTestFixtureHits, catalogNetworkRequests: cacheTestCatalogHits }));
 
+    await cacheContext.setOffline(false);
     const assetTrimState = await cachePage.evaluate(async ({ origin, mainScriptPath }) => {
       const cache = await caches.open('cinema-archive-shell-v5');
       for (let index = 0; index < 40; index++) {
