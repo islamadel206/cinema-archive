@@ -22,6 +22,7 @@ const WIKIDATA_SPARQL = "https://query.wikidata.org/sparql";
 const WIKIDATA_BATCH_SIZE = 24;
 const WIKIDATA_AWARDS_VERSION = 5;
 const AWARDS_DATA_VERSION = 5;
+const AWARDS_ONLY_REFRESH = process.argv.includes("--refresh-awards-only");
 const now = Date.now();
 let tvmazeNextAt = 0;
 let awardDbNextAt = 0;
@@ -1248,13 +1249,13 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
       publicOscars = previousAwards.status === "available"
         ? { status: "available", source: "OscarBase", oscars: previousAwards.oscars, sourceUrl: previousAwards.sourceUrl }
         : { status: "not_found", source: "OscarBase" };
-    } else if (!cachedWikidata) {
+    } else if (!cachedWikidata && !AWARDS_ONLY_REFRESH) {
       try { publicOscars = await lookupOscarBase(target); } catch {}
     }
   }
 
   let awardDb = null;
-  if (apiKey && record.kind === "movie") {
+  if (apiKey && record.kind === "movie" && !AWARDS_ONLY_REFRESH) {
     awardDb = fresh && priorSources.includes("AwardDB")
       ? previousAwards
       : await lookupAwardDB(target, apiKey).catch(() => null);
@@ -1335,13 +1336,21 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
   if (publicOscars) sources.push("OscarBase");
   if (wikidata) sources.push("Wikidata");
   if (awardDb) sources.push("AwardDB");
+  if (AWARDS_ONLY_REFRESH && previousAwards) {
+    for (const sourceName of priorSources) {
+      if (["OscarBase", "Wikidata", "AwardDB"].includes(sourceName) && !sources.includes(sourceName)) {
+        sources.push(sourceName);
+      }
+    }
+  }
   const source = [...new Set(sources)].join("+") || previousAwards?.source || "Wikidata";
   if (oscars || other?.status === "available") {
     return {
       status: "available", schemaVersion: AWARDS_DATA_VERSION, source,
-      ...(awardDb?.sourceUrl ? { sourceUrl: awardDb.sourceUrl } : {}),
-      ...(publicOscars?.sourceUrl ? { sourceUrl: publicOscars.sourceUrl } : {}),
-      ...(wikidata?.sourceUrl ? { wikidataUrl: wikidata.sourceUrl } : {}),
+      ...((awardDb?.sourceUrl || publicOscars?.sourceUrl || (AWARDS_ONLY_REFRESH ? previousAwards?.sourceUrl : ""))
+        ? { sourceUrl: awardDb?.sourceUrl || publicOscars?.sourceUrl || previousAwards?.sourceUrl } : {}),
+      ...((wikidata?.sourceUrl || (AWARDS_ONLY_REFRESH ? previousAwards?.wikidataUrl : ""))
+        ? { wikidataUrl: wikidata?.sourceUrl || previousAwards?.wikidataUrl } : {}),
       imdbId, checkedAt: now,
       ...(wikidata?.wikidataCheckedAt ? { wikidataCheckedAt: wikidata.wikidataCheckedAt } : {}),
       ...(wikidata ? { wikidataSchemaVersion: WIKIDATA_AWARDS_VERSION } : {}),
