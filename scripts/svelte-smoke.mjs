@@ -1045,6 +1045,14 @@ try {
     `ZIP export should be the final compact action at the end of the filter row: ${JSON.stringify(exportControlLayout)}`);
 
   await page.setViewportSize({ width: 390, height: 844 });
+  // Wait for the responsive media query and layout pass before measuring the control.
+  await page.waitForFunction(() => {
+    const button = document.querySelector('.sort-export-button');
+    return window.innerWidth === 390 &&
+      window.matchMedia('(max-width: 760px)').matches &&
+      button !== null &&
+      getComputedStyle(button).height === '25px';
+  }, null, { timeout: 3000 });
   const mobileExportLayout = await page.locator('.sort-export-button').evaluate(button => {
     const rect = button.getBoundingClientRect();
     const row = button.parentElement;

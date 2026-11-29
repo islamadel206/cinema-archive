@@ -2163,10 +2163,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 @media (max-width:760px) {
   .sort-export-button {
+    height: 25px;
     min-height: 25px;
+    max-height: 25px;
+    box-sizing: border-box;
     margin-inline-start: auto;
     padding: 2px 7px;
     font-size: 8.5px;
+    line-height: 1;
   }
 }
 
