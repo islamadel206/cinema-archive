@@ -199,7 +199,8 @@ async function finalize() {
 
   const bootPayload = {
     schemaVersion: 1,
-    dataVersion: buildInfo.dataVersion,
+    catalogVersion: buildInfo.catalogVersion || buildInfo.dataVersion,
+    dataVersion: buildInfo.catalogVersion || buildInfo.dataVersion,
     // Only the default first screen is inlined; all other sections and every
     // search/filter operation continue to use the complete catalog + worker.
     modes: { series: defaultSnapshot }
