@@ -62,11 +62,13 @@ async function persistSynopsisResponse(url: string, response: Response): Promise
     const cache = await caches.open(SYNOPSIS_CACHE_NAME);
     const absoluteUrl = new URL(url, location.href).href;
     const path = new URL(absoluteUrl).pathname;
+    // Persist the new version before retiring an older shard at the same path.
+    await cache.put(absoluteUrl, response.clone());
+    if (!(await cache.match(absoluteUrl))) return;
     const obsolete = (await cache.keys()).filter(request =>
       new URL(request.url).pathname === path && request.url !== absoluteUrl
     );
     if (obsolete.length) await Promise.all(obsolete.map(request => cache.delete(request)));
-    await cache.put(absoluteUrl, response.clone());
   } catch {
     // Storage quotas/private browsing must never block story information.
   }
