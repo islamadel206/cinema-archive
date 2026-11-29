@@ -1051,52 +1051,55 @@ try {
   await quickFacts.first().waitFor({ state: 'visible', timeout: 7000 });
   assert.ok(await quickFacts.count() >= 2,
     'The story dialog should place the key work details directly under the title and poster.');
-  const detailsToggle = page.locator('dialog.synopsis-dialog .details-mini-toggle');
+  const detailsToggle = page.locator('dialog.synopsis-dialog .detail-inline-toggle');
   if (await detailsToggle.count()) {
     const toggleMetrics = await detailsToggle.evaluate(el => ({
       width: el.getBoundingClientRect().width,
       height: el.getBoundingClientRect().height,
-      containerWidth: el.parentElement?.getBoundingClientRect().width || 0
+      parentWidth: el.parentElement?.getBoundingClientRect().width || 0,
+      parentGrid: getComputedStyle(el.parentElement).display
     }));
     assert.ok(
       toggleMetrics.width > 0 &&
-      toggleMetrics.width < toggleMetrics.containerWidth * 0.55 &&
-      toggleMetrics.height <= 34,
-      `The technical-details toggle should remain a compact utility control. ${JSON.stringify(toggleMetrics)}`
+      toggleMetrics.width < toggleMetrics.parentWidth * 0.5 &&
+      toggleMetrics.height <= 54 &&
+      toggleMetrics.parentGrid === 'grid',
+      `The technical details control must be a compact tile inside the facts grid. ${JSON.stringify(toggleMetrics)}`
     );
     await detailsToggle.click();
-    const expandedDetails = page.locator('dialog.synopsis-dialog .synopsis-extra .extra-item');
+    const expandedDetails = page.locator('dialog.synopsis-dialog .detail-secondary-details .secondary-detail-cell');
     await expandedDetails.first().waitFor({ state: 'visible', timeout: 3000 });
     assert.ok(await expandedDetails.count() > 0,
-      'The compact more-information control should reveal the remaining work details.');
-    const expandedGridMetrics = await page.locator('dialog.synopsis-dialog .detail-info-grid').evaluate(grid => {
+      'The in-grid control should reveal the additional technical details.');
+    const unifiedGridMetrics = await page.locator('dialog.synopsis-dialog .detail-facts-unified').evaluate(grid => {
       const style = getComputedStyle(grid);
-      const panel = grid.parentElement;
-      const cells = [...grid.querySelectorAll('.detail-info-item')];
+      const cells = [...grid.querySelectorAll('.detail-fact-cell')];
       const firstRowTop = cells[0]?.getBoundingClientRect().top ?? 0;
       const firstRow = cells.filter(cell => Math.abs(cell.getBoundingClientRect().top - firstRowTop) < 2);
       const heights = firstRow.map(cell => cell.getBoundingClientRect().height);
+      const toggle = grid.querySelector('.detail-inline-toggle');
       return {
-        widthRatio: panel?.clientWidth ? grid.getBoundingClientRect().width / panel.clientWidth : 0,
         columnGap: Number.parseFloat(style.columnGap) || 0,
         rowGap: Number.parseFloat(style.rowGap) || 0,
-        cellRadius: cells[0] ? getComputedStyle(cells[0]).borderRadius : '',
-        firstRowHeightSpread: heights.length ? Math.max(...heights) - Math.min(...heights) : 999
+        borderRadius: cells[0] ? getComputedStyle(cells[0]).borderRadius : '',
+        firstRowHeightSpread: heights.length ? Math.max(...heights) - Math.min(...heights) : 999,
+        buttonInsideGrid: !!toggle && toggle.parentElement === grid,
+        gridWidth: grid.getBoundingClientRect().width
       };
     });
     assert.ok(
-      expandedGridMetrics.widthRatio >= 0.95 &&
-      expandedGridMetrics.columnGap <= 1 &&
-      expandedGridMetrics.rowGap <= 1 &&
-      expandedGridMetrics.cellRadius === '0px' &&
-      expandedGridMetrics.firstRowHeightSpread <= 1,
-      `The expanded technical details should form one aligned, full-width group. ${JSON.stringify(expandedGridMetrics)}`
+      unifiedGridMetrics.columnGap === 0 &&
+      unifiedGridMetrics.rowGap === 0 &&
+      unifiedGridMetrics.borderRadius === '0px' &&
+      unifiedGridMetrics.firstRowHeightSpread <= 1 &&
+      unifiedGridMetrics.buttonInsideGrid,
+      `All technical fields and the control should form one continuous grid. ${JSON.stringify(unifiedGridMetrics)}`
     );
     await detailsToggle.click();
-    assert.equal(await page.locator('dialog.synopsis-dialog .synopsis-extra').isVisible(), false,
-      'The more-information control should collapse the secondary details again.');
+    assert.equal(await expandedDetails.first().isVisible(), false,
+      'The in-grid control should collapse the additional technical details.');
   }
-  const awardsCard = page.locator('dialog.synopsis-dialog .synopsis-awards');
+    const awardsCard = page.locator('dialog.synopsis-dialog .synopsis-awards');
   if (await awardsCard.count()) {
     await awardsCard.first().waitFor({ state: 'visible', timeout: 3000 });
     const awardMetrics = awardsCard.locator('.awards-metric');
