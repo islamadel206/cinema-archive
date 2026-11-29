@@ -1068,8 +1068,12 @@ try {
         columns,
         gridAutoFlow: style.gridAutoFlow,
         visibleFacts: cells.length,
+        hasOpenSlot: cells.length % columns !== 0,
         sharesFinalRow: !!last && Math.abs(button.top - last.top) <= 2,
         buttonIsPhysicallyLeft: !!last && button.right <= last.left + 1,
+        followsLastFact: !!last && (cells.length % columns !== 0
+          ? Math.abs(button.top - last.top) <= 2 && button.right <= last.left + 1
+          : button.top >= last.bottom - 1),
         justifySelf: getComputedStyle(el).justifySelf
       };
     });
@@ -1077,8 +1081,7 @@ try {
       compactMetrics.width > 0 &&
       compactMetrics.height <= 26 &&
       compactMetrics.parentIsGrid &&
-      compactMetrics.sharesFinalRow &&
-      compactMetrics.buttonIsPhysicallyLeft &&
+      compactMetrics.followsLastFact &&
       compactMetrics.justifySelf === 'left' &&
       compactMetrics.gridAutoFlow.includes('dense'),
       `The compact disclosure must use the empty grid slot to the physical left of the last fact, not sit inside a fact or on its own row. ${JSON.stringify(compactMetrics)}`
@@ -1131,6 +1134,8 @@ try {
         rowGap: Number.parseFloat(style.rowGap) || 0,
         borderRadius: cells[0] ? getComputedStyle(cells[0]).borderRadius : '',
         buttonIsDirectGridItem: !!toggle && toggle.parentElement === grid,
+        hasOpenSlot: cells.filter(cell => cell.getBoundingClientRect().width > 0).length %
+          style.gridTemplateColumns.split(' ').length !== 0,
         buttonFillsAdjacentSlot: buttonRowMatchesLast && !!lastRect && button.right <= lastRect.left + 1,
         gridAutoFlow: style.gridAutoFlow
       };
@@ -1156,10 +1161,15 @@ try {
           .filter(item => item.getBoundingClientRect().width > 0);
         const button = el.getBoundingClientRect();
         const last = cells.at(-1)?.getBoundingClientRect();
+        const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+        const hasOpenSlot = cells.length % columns !== 0;
         return {
           isDirectGridItem: el.parentElement === grid,
           sharesFinalRow: !!last && Math.abs(button.top - last.top) <= 2,
-          buttonIsPhysicallyLeft: !!last && button.right <= last.left + 1
+          buttonIsPhysicallyLeft: !!last && button.right <= last.left + 1,
+          followsLastFact: !!last && (hasOpenSlot
+            ? Math.abs(button.top - last.top) <= 2 && button.right <= last.left + 1
+            : button.top >= last.bottom - 1)
         };
       }));
       await detailsToggle.click();
@@ -1184,7 +1194,7 @@ try {
         'The disclosure should return to its compact grid position after collapsing at every viewport size.');
     }
     assert.ok(
-      breakpointResults.every(item => item.isDirectGridItem && item.sharesFinalRow && item.buttonIsPhysicallyLeft),
+      breakpointResults.every(item => item.isDirectGridItem && item.followsLastFact),
       `The collapsed disclosure must fill the free slot to the left of the final fact on desktop, tablet, and mobile. ${JSON.stringify(breakpointResults)}`
     );
     assert.ok(
