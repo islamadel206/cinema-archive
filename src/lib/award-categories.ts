@@ -48,6 +48,12 @@ export const OSCAR_CATEGORIES: OscarCategory[] = [
   { key: 'casting', name: 'أفضل اختيار ممثلين (كاستينغ)', english: 'Casting', description: 'تكريم إنجاز اختيار وتكوين طاقم الممثلين المناسبين لشخصيات الفيلم.', latestWinner: { work: 'One Battle after Another', recipients: 'Cassandra Kulukundis — مسؤولة اختيار الممثلين' } }
 ];
 
+export const OSCAR_LATEST_CEREMONY = {
+  number: 98,
+  year: 2026,
+  sourceUrl: 'https://www.oscars.org/oscars/ceremonies/2026'
+};
+
 const RULES: Array<{ test: RegExp; key: string }> = [
   { test: /actor.*support|support.*actor|best supporting actor/, key: 'actor-supporting' },
   { test: /actress.*support|support.*actress|best supporting actress/, key: 'actress-supporting' },
