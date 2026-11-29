@@ -3985,3 +3985,79 @@ dialog.synopsis-dialog .detail-footer .synopsis-source {
     border-radius: 7px !important;
   }
 }
+
+
+/* CINÉMA ARCHIVE — subtle, compact technical-details toggle */
+/* The extra-details control should read as a small utility link, not a full section. */
+dialog.synopsis-dialog .detail-more-panel {
+  display: grid !important;
+  justify-items: start !important;
+  gap: 5px !important;
+  margin: 6px 17px 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow: visible !important;
+}
+dialog.synopsis-dialog .details-mini-toggle.detail-section-toggle {
+  display: inline-flex !important;
+  width: fit-content !important;
+  min-width: 0 !important;
+  min-height: 27px !important;
+  justify-content: flex-start !important;
+  gap: 5px !important;
+  margin: 0 !important;
+  padding: 3px 8px !important;
+  border: 1px solid rgba(139,151,169,.16) !important;
+  border-radius: 7px !important;
+  background: rgba(24,29,38,.58) !important;
+  color: #aeb5c0 !important;
+  font-size: 9px !important;
+  font-weight: 650 !important;
+  line-height: 1.25 !important;
+  box-shadow: none !important;
+  transition: background .16s ease, border-color .16s ease, color .16s ease !important;
+}
+dialog.synopsis-dialog .details-mini-toggle.detail-section-toggle:hover,
+dialog.synopsis-dialog .details-mini-toggle.detail-section-toggle[aria-expanded="true"] {
+  border-color: rgba(200,166,109,.34) !important;
+  background: rgba(200,166,109,.075) !important;
+  color: #dfc493 !important;
+}
+dialog.synopsis-dialog .detail-toggle-icon { display: none !important; }
+dialog.synopsis-dialog .detail-toggle-copy {
+  display: block !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+dialog.synopsis-dialog .detail-toggle-copy b {
+  color: inherit !important;
+  font-size: 9px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+}
+dialog.synopsis-dialog .detail-toggle-copy small { display: none !important; }
+dialog.synopsis-dialog .detail-count {
+  min-width: 16px !important;
+  height: 16px !important;
+  padding: 0 4px !important;
+  border-color: rgba(200,166,109,.14) !important;
+  border-radius: 5px !important;
+  background: rgba(200,166,109,.055) !important;
+  color: #bda477 !important;
+  font-size: 8px !important;
+}
+dialog.synopsis-dialog .detail-chevron {
+  color: #a99572 !important;
+  font-size: 12px !important;
+}
+@media (max-width: 560px) {
+  dialog.synopsis-dialog .detail-more-panel { margin: 5px 13px 0 !important; }
+  dialog.synopsis-dialog .details-mini-toggle.detail-section-toggle {
+    min-height: 26px !important;
+    padding: 3px 7px !important;
+    font-size: 8px !important;
+  }
+  dialog.synopsis-dialog .detail-toggle-copy b { font-size: 8px !important; }
+}
