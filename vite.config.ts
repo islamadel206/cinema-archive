@@ -3,28 +3,52 @@ import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { resolve } from 'node:path';
 
-// Use a content hash rather than the Git commit SHA. Design/code-only deploys
-// can then reuse the exact same 1,273-record catalog and synopsis cache.
-function archiveDataVersion(): string {
+// Keep catalog and synopsis cache versions independent. Individual story years
+// carry their own immutable hashes so one edited year does not invalidate others.
+function archiveDataVersions(): {
+  catalogVersion: string;
+  synopsisVersion: string;
+  synopsisYearVersions: Record<string, string>;
+} {
   try {
     const path = resolve(process.cwd(), 'public/data/build-info.json');
-    const info = JSON.parse(readFileSync(path, 'utf8')) as { dataVersion?: unknown };
-    if (typeof info.dataVersion === 'string' && /^[a-f0-9]{20}$/.test(info.dataVersion)) {
-      return info.dataVersion;
+    const info = JSON.parse(readFileSync(path, 'utf8')) as {
+      catalogVersion?: unknown;
+      synopsisVersion?: unknown;
+      synopsisVersions?: unknown;
+      dataVersion?: unknown;
+    };
+    const catalogVersion = typeof info.catalogVersion === 'string' &&
+      /^[a-f0-9]{20}$/.test(info.catalogVersion)
+      ? info.catalogVersion
+      : typeof info.dataVersion === 'string' && /^[a-f0-9]{20}$/.test(info.dataVersion)
+        ? info.dataVersion : '';
+    const synopsisVersion = typeof info.synopsisVersion === 'string' &&
+      /^[a-f0-9]{20}$/.test(info.synopsisVersion) ? info.synopsisVersion : '';
+    const synopsisYearVersions = info.synopsisVersions && typeof info.synopsisVersions === 'object'
+      ? Object.fromEntries(Object.entries(info.synopsisVersions)
+        .filter(([year, hash]) => /^\\d{4}$/.test(year) && typeof hash === 'string' &&
+          /^[a-f0-9]{16}$/.test(hash))) as Record<string, string>
+      : {};
+    if (catalogVersion && synopsisVersion && Object.keys(synopsisYearVersions).length) {
+      return { catalogVersion, synopsisVersion, synopsisYearVersions };
     }
   } catch {
     // Vite dev mode may run before the generated data manifest exists.
   }
-  return process.env.VITE_BUILD_VERSION || 'dev';
+  const fallback = process.env.VITE_BUILD_VERSION || 'dev';
+  return { catalogVersion: fallback, synopsisVersion: fallback, synopsisYearVersions: {} };
 }
 
-const dataVersion = archiveDataVersion();
+const dataVersions = archiveDataVersions();
 
 export default defineConfig({
   base: '/cinema-archive/',
   plugins: [svelte()],
   define: {
-    'import.meta.env.VITE_BUILD_VERSION': JSON.stringify(dataVersion)
+    'import.meta.env.VITE_CATALOG_VERSION': JSON.stringify(dataVersions.catalogVersion),
+    'import.meta.env.VITE_SYNOPSIS_VERSION': JSON.stringify(dataVersions.synopsisVersion),
+    'import.meta.env.VITE_SYNOPSIS_YEAR_VERSIONS': JSON.stringify(dataVersions.synopsisYearVersions)
   },
   publicDir: 'public',
   build: {
