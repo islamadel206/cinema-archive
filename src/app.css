@@ -4149,3 +4149,140 @@ dialog.synopsis-dialog .detail-info-item b {
   dialog.synopsis-dialog .detail-info-item span { font-size: 8px !important; }
   dialog.synopsis-dialog .detail-info-item b { font-size: 9px !important; }
 }
+
+
+/* CINÉMA ARCHIVE — one continuous technical information panel */
+/* The technical facts, extra facts and disclosure control all belong to one grid. */
+dialog.synopsis-dialog .synopsis-quick-info.detail-facts-unified {
+  display: grid !important;
+  width: calc(100% - 34px) !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-auto-rows: minmax(48px, auto) !important;
+  gap: 0 !important;
+  margin: 0 17px !important;
+  padding: 0 !important;
+  border: 1px solid rgba(139,151,169,.2) !important;
+  border-radius: 10px !important;
+  background: linear-gradient(145deg, #171d27, #141922) !important;
+  overflow: hidden !important;
+}
+dialog.synopsis-dialog .detail-facts-unified > .detail-fact-cell,
+dialog.synopsis-dialog .detail-facts-unified .detail-secondary-details > .detail-fact-cell {
+  display: grid !important;
+  align-content: center !important;
+  min-width: 0 !important;
+  min-height: 48px !important;
+  height: 100% !important;
+  gap: 3px !important;
+  margin: 0 !important;
+  padding: 7px 10px !important;
+  border: 0 !important;
+  border-inline-end: 1px solid rgba(139,151,169,.14) !important;
+  border-bottom: 1px solid rgba(139,151,169,.14) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+dialog.synopsis-dialog .detail-facts-unified .detail-fact-cell span {
+  display: block !important;
+  min-width: 0 !important;
+  color: #929eac !important;
+  font-size: 8.5px !important;
+  font-weight: 750 !important;
+  line-height: 1.3 !important;
+}
+dialog.synopsis-dialog .detail-facts-unified .detail-fact-cell b {
+  display: block !important;
+  min-width: 0 !important;
+  color: #e9e9eb !important;
+  font-size: 10px !important;
+  font-weight: 750 !important;
+  line-height: 1.45 !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+}
+dialog.synopsis-dialog .detail-secondary-details { display: none !important; }
+dialog.synopsis-dialog .detail-secondary-details.expanded { display: contents !important; }
+dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  align-self: stretch !important;
+  justify-self: stretch !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  min-height: 48px !important;
+  margin: 0 !important;
+  padding: 6px 8px !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(139,151,169,.14) !important;
+  border-radius: 0 !important;
+  background: rgba(200,166,109,.045) !important;
+  color: #c4ad84 !important;
+  font-size: 9px !important;
+  font-weight: 750 !important;
+  line-height: 1.25 !important;
+  white-space: normal !important;
+  box-shadow: none !important;
+  transition: background .16s ease, color .16s ease !important;
+}
+dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle:hover,
+dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle[aria-expanded="true"] {
+  background: rgba(200,166,109,.10) !important;
+  color: #eed6a8 !important;
+}
+dialog.synopsis-dialog .detail-inline-toggle small {
+  display: inline-grid !important;
+  place-items: center !important;
+  min-width: 16px !important;
+  height: 16px !important;
+  padding: 0 4px !important;
+  border: 1px solid rgba(200,166,109,.14) !important;
+  border-radius: 5px !important;
+  background: rgba(200,166,109,.055) !important;
+  color: #bda477 !important;
+  font-size: 8px !important;
+}
+dialog.synopsis-dialog .detail-inline-toggle b {
+  color: #a99572 !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+}
+@media (min-width: 561px) and (max-width: 899px) {
+  dialog.synopsis-dialog .synopsis-quick-info.detail-facts-unified {
+    width: calc(100% - 32px) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: minmax(50px, auto) !important;
+    margin-inline: 16px !important;
+  }
+  dialog.synopsis-dialog .detail-facts-unified > .detail-fact-cell,
+  dialog.synopsis-dialog .detail-facts-unified .detail-secondary-details > .detail-fact-cell,
+  dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle {
+    min-height: 50px !important;
+    padding: 7px 9px !important;
+  }
+}
+@media (max-width: 560px) {
+  dialog.synopsis-dialog .synopsis-quick-info.detail-facts-unified {
+    width: calc(100% - 26px) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: minmax(46px, auto) !important;
+    margin-inline: 13px !important;
+    border-radius: 8px !important;
+  }
+  dialog.synopsis-dialog .detail-facts-unified > .detail-fact-cell,
+  dialog.synopsis-dialog .detail-facts-unified .detail-secondary-details > .detail-fact-cell {
+    min-height: 46px !important;
+    padding: 6px 8px !important;
+    gap: 3px !important;
+  }
+  dialog.synopsis-dialog .detail-facts-unified .detail-fact-cell span { font-size: 8px !important; }
+  dialog.synopsis-dialog .detail-facts-unified .detail-fact-cell b { font-size: 9px !important; }
+  dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle {
+    min-height: 46px !important;
+    padding: 5px 6px !important;
+    gap: 4px !important;
+    font-size: 8px !important;
+  }
+  dialog.synopsis-dialog .detail-inline-toggle small { min-width: 14px !important; height: 14px !important; }
+}
