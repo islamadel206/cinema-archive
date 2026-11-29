@@ -89,9 +89,12 @@ export function posterSet(record: CatalogRecord): { src: string; srcset: string 
   const source = originalSourceUrl(poster?.u) || originalSourceUrl(record.poster_url);
   if (!source) return null;
   const fallback = originalSourceUrl(poster?.f) || source;
-  const small = deliveryUrl(source, 'card');
-  const large = deliveryUrl(fallback, 'retina');
-  return { src: small || source, srcset: small && large && small !== large ? `${small} 342w, ${large} 684w` : '' };
+  // The source CDN already provides card-sized posters. Avoid an extra image-Worker
+  // round trip for every visible poster so the browser can paint the first frame sooner.
+  return {
+    src: source,
+    srcset: fallback !== source ? `${source} 342w, ${fallback} 684w` : ''
+  };
 }
 
 function normalize(value: unknown): string {
