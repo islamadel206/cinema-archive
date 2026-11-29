@@ -1199,7 +1199,7 @@ try {
 
     // Sample 24 evenly spaced unique poster URLs so first-visit background
     // prewarming can be estimated from real transformed image response bodies.
-    const posterManifest = JSON.parse(await readFile(resolve(root, 'assets/data/posters.json'), 'utf8'));
+    const posterManifest = JSON.parse(await readFile(resolve('assets/data/posters.json'), 'utf8'));
     const uniquePosterSources = [...new Set(Object.values(posterManifest.posters || {})
       .map(poster => poster?.u).filter(Boolean))];
     const sampleCount = Math.min(24, uniquePosterSources.length);
