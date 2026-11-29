@@ -375,7 +375,8 @@ async function synopsisResponse(request) {
 
   const response = await fetch(request, { cache: 'force-cache' });
   let maintenance = Promise.resolve();
-  if (response.ok && /^application\\/(?:json|[^;]+\\+json)/i.test(response.headers.get('content-type') || '')) {
+  const contentType = (response.headers.get('content-type') || '').toLowerCase();
+  if (response.ok && (contentType.includes('application/json') || contentType.includes('+json'))) {
     const copy = response.clone();
     maintenance = (async () => {
       // Keep one content version per shard path, while preserving every other year.
@@ -404,8 +405,9 @@ self.addEventListener('fetch', event => {
 
   if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE_PATH)) return;
   const synopsisPath = url.pathname;
+  const synopsisRelativePath = synopsisPath.slice(SCOPE_PATH.length);
   if (synopsisPath === SCOPE_PATH + 'data/synopsis-index.json' ||
-      /^\\/data\\/synopsis\\/\\d{4}\\.json$/.test(synopsisPath.slice(SCOPE_PATH.length))) {
+      /^data\\/synopsis\\/\\d{4}\\.json$/.test(synopsisRelativePath)) {
     const task = synopsisResponse(request);
     event.respondWith(task.then(result => result.response).catch(() => Response.error()));
     event.waitUntil(task.then(result => result.maintenance).catch(() => undefined));
