@@ -429,12 +429,12 @@
     }
 
     let list = loaded.filter(record => record.catalogSection === mode);
-    const yearCounts: Record<string, number> = {};
+    const fastYearCounts: Record<string, number> = {};
     for (const record of list) {
       const key = String(record.year);
-      yearCounts[key] = (yearCounts[key] || 0) + 1;
+      fastYearCounts[key] = (fastYearCounts[key] || 0) + 1;
     }
-    const totalBeforeYear = list.length;
+    const fastTotalBeforeYear = list.length;
     if (year !== 'all') list = list.filter(record => record.year === year);
 
     const direction = sortDirection === 'desc' ? -1 : 1;
@@ -467,11 +467,10 @@
     });
 
     filteredIds = list.map(record => record.uid);
-    yearCounts;
-    totalBeforeYear;
-    yearCounts && (totalBeforeYear = totalBeforeYear);
-    yearCounts && (totalResults = list.length);
-    yearCounts && (initialFilterReady = true);
+    yearCounts = fastYearCounts;
+    totalBeforeYear = fastTotalBeforeYear;
+    totalResults = list.length;
+    initialFilterReady = true;
     return list.length > 0;
   }
 
