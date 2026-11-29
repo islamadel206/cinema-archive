@@ -542,7 +542,7 @@ try {
   const search = page.locator('.global-search input');
   await search.fill('Peaky Blinders');
   await page.waitForFunction(() => {
-    const cards = [...document.querySelectorAll('.poster-card h3')];
+    const cards = [...document.querySelectorAll('.poster-card h2')];
     return cards.some(card => card.textContent?.toLowerCase().includes('peaky blinders'));
   }, null, { timeout: 10000 });
   const legacyPoster = page.locator('.poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"] .poster-link img').first();
