@@ -217,17 +217,18 @@ async function storeCurrentData(cache, request, response) {
   await cache.put(request, response.clone());
 }
 
-function dataResponse(request, event) {
-  const cachePromise = caches.open(APP_CACHE);
-  const cachedPromise = cachePromise.then(cache => cache.match(request));
-  const networkPromise = cachePromise.then(cache =>
-    fetch(request, { cache: 'no-cache' }).then(async response => {
-      if (response.ok) await storeCurrentData(cache, request, response);
-      return response;
-    })
-  );
-  event.waitUntil(networkPromise.catch(() => undefined));
-  return cachedPromise.then(cached => cached || networkPromise);
+async function dataResponse(request) {
+  const cache = await caches.open(APP_CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+
+  // Catalog and synopsis URLs include the build's Git commit SHA. Their contents
+  // are immutable for that URL, so a cache hit needs no background revalidation.
+  // A new deployment changes the query string, misses this entry, and fetches
+  // the new version; storeCurrentData then removes the previous version.
+  const response = await fetch(request, { cache: 'no-cache' });
+  if (response.ok) await storeCurrentData(cache, request, response);
+  return response;
 }
 
 self.addEventListener('fetch', event => {
@@ -244,7 +245,7 @@ self.addEventListener('fetch', event => {
 
   if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE_PATH)) return;
   if (url.pathname.includes('/data/')) {
-    event.respondWith(dataResponse(request, event));
+    event.respondWith(dataResponse(request));
     return;
   }
 
