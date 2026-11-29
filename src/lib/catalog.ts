@@ -14,38 +14,32 @@ export async function loadCatalog(): Promise<CatalogRecord[]> {
   if (payload.schemaVersion !== 1 || !Array.isArray(payload.records) || payload.records.length < 100) {
     throw new Error('ملف الكتالوج غير صالح أو غير مكتمل');
   }
-  // Reuse poster URLs already resolved by the previous archive version.
-  // Successful legacy entries had no expiry; keep them unless the URL is invalid.
+  // Old versions stored poster fallbacks under one localStorage key per record.
+  // Only inspect entries for records that still lack a usable poster; scanning and
+  // parsing every saved key on every page load was unnecessary main-thread work.
   try {
     const prefix = 'cat-s1-p22:';
-    const legacy = new Map<string, { u: string; f?: string; src?: string; id?: string }>();
-    for (const key of Object.keys(localStorage)) {
-      if (!key.startsWith(prefix)) continue;
+    for (const record of payload.records) {
+      if (safeImageUrl(record.poster?.u) || safeImageUrl(record.poster_url)) continue;
+      const raw = localStorage.getItem(prefix + record.uid);
+      if (!raw) continue;
       try {
-        const entry = JSON.parse(localStorage.getItem(key) || 'null') as {
+        const saved = JSON.parse(raw) as {
           u?: unknown; f?: unknown; src?: unknown; id?: unknown; t?: unknown
         } | null;
-        const savedAt = Number(entry?.t || 0);
-        if (!safeImageUrl(entry?.u) || !Number.isFinite(savedAt) || savedAt <= 0 || Date.now() < savedAt) continue;
-        legacy.set(key.slice(prefix.length), {
-          u: entry.u,
-          ...(safeImageUrl(entry.f) ? { f: entry.f } : {}),
-          ...(typeof entry.src === 'string' ? { src: entry.src } : {}),
-          ...(typeof entry.id === 'string' ? { id: entry.id } : {})
-        });
+        const savedAt = Number(saved?.t || 0);
+        if (!safeImageUrl(saved?.u) || !Number.isFinite(savedAt) ||
+            savedAt <= 0 || Date.now() < savedAt) continue;
+        record.poster = {
+          ...(record.poster || {}),
+          u: saved.u,
+          ...(safeImageUrl(saved.f) ? { f: saved.f } : {}),
+          ...(typeof saved.src === 'string' ? { src: saved.src } : {}),
+          ...(typeof saved.id === 'string' ? { id: saved.id } : {})
+        };
       } catch {
-        // Ignore one damaged poster entry without affecting the rest of the catalog.
+        // Ignore one damaged legacy poster entry without affecting the catalog.
       }
-    }
-    for (const record of payload.records) {
-      const saved = legacy.get(record.uid);
-      if (!saved) continue;
-      const poster = { ...(record.poster || {}) };
-      if (!safeImageUrl(poster.u)) poster.u = saved.u;
-      if (!safeImageUrl(poster.f) && saved.f) poster.f = saved.f;
-      if (!poster.id && saved.id) poster.id = saved.id;
-      if (!poster.src && saved.src) poster.src = saved.src;
-      record.poster = poster;
     }
   } catch {
     // localStorage may be unavailable in private or restricted browsing modes.
