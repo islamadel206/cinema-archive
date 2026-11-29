@@ -465,37 +465,63 @@ async function dataResponse(request) {
   return { response, maintenance: Promise.resolve() };
 }
 
+function staleSynopsisResponse(response) {
+  const headers = new Headers(response.headers);
+  headers.set('X-Cinema-Archive-Stale-Data', '1');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
 async function synopsisResponse(request) {
   const cache = await caches.open(SYNOPSIS_CACHE);
   const cached = await cache.match(request);
   if (cached) return { response: cached, maintenance: Promise.resolve() };
 
-  // Migrate an exact matching response saved by the previous shared app-data cache.
+  // Keep a previous version available until the replacement is safely stored.
+  const previous = await cache.match(request, { ignoreSearch: true });
   const legacyCache = await caches.open(APP_CACHE);
   const legacy = await legacyCache.match(request);
-  if (legacy) {
+  const legacyPrevious = await legacyCache.match(request, { ignoreSearch: true });
+  const stale = previous || legacy || legacyPrevious;
+
+  const update = fetch(request, { cache: 'no-cache' }).then(async response => {
+    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+    if (response.ok && (contentType.includes('application/json') || contentType.includes('+json'))) {
+      try {
+        // Commit the new immutable version first; retire the old same-year copy only
+        // after Cache Storage confirms the replacement is present.
+        await cache.put(request, response.clone());
+        if (!(await cache.match(request))) {
+          throw new Error('The refreshed synopsis was not found in Cache Storage.');
+        }
+        const path = new URL(request.url).pathname;
+        const obsolete = (await cache.keys()).filter(key =>
+          new URL(key.url).pathname === path && key.url !== request.url
+        );
+        if (obsolete.length) await Promise.all(obsolete.map(key => cache.delete(key)));
+      } catch (error) {
+        console.warn('[CINÉMA ARCHIVE] Synopsis cache refresh could not be persisted.', error);
+      }
+    }
+    return response;
+  }).catch(error => {
+    console.warn('[CINÉMA ARCHIVE] Background synopsis refresh failed for ' + request.url, error);
+    return null;
+  });
+
+  if (stale) {
     return {
-      response: legacy,
-      maintenance: cache.put(request, legacy.clone()).catch(() => {})
+      response: staleSynopsisResponse(stale),
+      maintenance: update.then(() => undefined)
     };
   }
 
-  const response = await fetch(request, { cache: 'force-cache' });
-  let maintenance = Promise.resolve();
-  const contentType = (response.headers.get('content-type') || '').toLowerCase();
-  if (response.ok && (contentType.includes('application/json') || contentType.includes('+json'))) {
-    const copy = response.clone();
-    maintenance = (async () => {
-      // Keep one content version per shard path, while preserving every other year.
-      const path = new URL(request.url).pathname;
-      const obsolete = (await cache.keys()).filter(key =>
-        new URL(key.url).pathname === path && key.url !== request.url
-      );
-      if (obsolete.length) await Promise.all(obsolete.map(key => cache.delete(key)));
-      await cache.put(request, copy);
-    })().catch(() => {});
-  }
-  return { response, maintenance };
+  const response = await update;
+  if (!response) throw new Error('Synopsis data is unavailable and no cached copy exists.');
+  return { response, maintenance: Promise.resolve() };
 }
 
 self.addEventListener('fetch', event => {

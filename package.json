@@ -9,10 +9,11 @@
     "prebuild": "npm run build:data",
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json",
-    "test": "npm run check && npm run build",
+    "test": "npm run check && npm run test:worker && npm run build",
     "test:browser": "node scripts/svelte-smoke.mjs",
     "preview": "vite preview --host 0.0.0.0",
-    "postbuild": "node scripts/finalize-build.mjs"
+    "postbuild": "node scripts/finalize-build.mjs",
+    "test:worker": "node scripts/worker-security-test.mjs"
   },
   "engines": {
     "node": ">=22.12.0"

@@ -112,13 +112,11 @@ export async function createPosterArchive(
       rejectZip(error);
       return;
     }
+    // Keep one owned copy of each emitted chunk; avoid the second full-buffer
+    // ArrayBuffer copy that previously doubled the ZIP assembly peak memory.
     if (chunk?.byteLength) zipChunks.push(chunk.slice());
     if (final) {
-      const parts = zipChunks.map(chunk => chunk.buffer.slice(
-        chunk.byteOffset,
-        chunk.byteOffset + chunk.byteLength
-      ) as ArrayBuffer);
-      resolveZip(new Blob(parts, { type: 'application/zip' }));
+      resolveZip(new Blob(zipChunks as unknown as BlobPart[], { type: 'application/zip' }));
     }
   });
 

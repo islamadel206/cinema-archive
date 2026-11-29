@@ -1,7 +1,8 @@
 import type { CatalogRecord, SynopsisEntry } from './types';
 
 const base = import.meta.env.BASE_URL;
-const version = encodeURIComponent(import.meta.env.VITE_BUILD_VERSION || 'dev');
+const synopsisVersion = encodeURIComponent(import.meta.env.VITE_SYNOPSIS_VERSION || 'dev');
+const synopsisYearVersions = import.meta.env.VITE_SYNOPSIS_YEAR_VERSIONS as Record<string, string>;
 type SynopsisMap = Record<string, SynopsisEntry>;
 
 type SynopsisLoadJob = {
@@ -61,11 +62,13 @@ async function persistSynopsisResponse(url: string, response: Response): Promise
     const cache = await caches.open(SYNOPSIS_CACHE_NAME);
     const absoluteUrl = new URL(url, location.href).href;
     const path = new URL(absoluteUrl).pathname;
+    // Persist the new version before retiring an older shard at the same path.
+    await cache.put(absoluteUrl, response.clone());
+    if (!(await cache.match(absoluteUrl))) return;
     const obsolete = (await cache.keys()).filter(request =>
       new URL(request.url).pathname === path && request.url !== absoluteUrl
     );
     if (obsolete.length) await Promise.all(obsolete.map(request => cache.delete(request)));
-    await cache.put(absoluteUrl, response.clone());
   } catch {
     // Storage quotas/private browsing must never block story information.
   }
@@ -89,14 +92,18 @@ async function fetchJson(
   if (signal) init.signal = signal;
   const response = await fetch(url, init);
   if (!response.ok) throw new Error('تعذر تحميل ملف البيانات (' + response.status + ')');
-  if (isSynopsisShardUrl(url)) await persistSynopsisResponse(url, response);
+  // A stale offline fallback is intentionally served while the Service Worker
+  // refreshes it. Never relabel that old payload with the new content hash.
+  if (isSynopsisShardUrl(url) && response.headers.get('X-Cinema-Archive-Stale-Data') !== '1') {
+    await persistSynopsisResponse(url, response);
+  }
   return response.json() as Promise<unknown>;
 }
 
 function loadSynopsisIndex(): Promise<Record<string, string>> {
   if (!indexJob) {
     indexJob = (async () => {
-      const payload = await fetchJson(base + 'data/synopsis-index.json?v=' + version);
+      const payload = await fetchJson(base + 'data/synopsis-index.json?v=' + synopsisVersion);
       if (!isObject(payload) || !isObject(payload.files)) {
         throw new Error('فهرس تفاصيل الأعمال غير صالح');
       }
@@ -117,7 +124,7 @@ function loadSynopsisIndex(): Promise<Record<string, string>> {
 
 async function loadFullSynopsisCatalog(): Promise<SynopsisMap> {
   if (!fullCatalogJob) {
-    fullCatalogJob = fetchJson(base + 'assets/data/synopsis-catalog.json?v=' + version)
+    fullCatalogJob = fetchJson(base + 'assets/data/synopsis-catalog.json?v=' + synopsisVersion)
       .then(extractRecords)
       .catch(error => {
         fullCatalogJob = null;
@@ -132,6 +139,10 @@ async function fetchYearFile(
   priority: SynopsisLoadPriority = 'high',
   signal?: AbortSignal
 ): Promise<SynopsisMap> {
+  const year = /(?:^|\/)synopsis\/(\d{4})\.json$/.exec(path)?.[1];
+  const version = year
+    ? encodeURIComponent(synopsisYearVersions?.[year] || synopsisVersion)
+    : synopsisVersion;
   const payload = await fetchJson(base + 'data/' + path + '?v=' + version, priority, signal);
   return extractRecords(payload);
 }

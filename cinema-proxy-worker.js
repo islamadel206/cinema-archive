@@ -96,6 +96,38 @@ function imageOptions(size) {
     : { width: 342, height: 513, quality: 78 };
 }
 
+const MAX_IMAGE_REDIRECTS = 3;
+
+// Do not let fetch() follow a redirect before the next URL has passed the
+// same strict host/path allowlist as the original image URL.
+async function fetchAllowedImage(sourceUrl, init) {
+  let current = new URL(sourceUrl);
+  for (let redirects = 0; redirects <= MAX_IMAGE_REDIRECTS; redirects++) {
+    if (!allowedImageTarget(current)) {
+      throw new Error("image redirect target is not allowed");
+    }
+
+    const response = await fetch(current.toString(), { ...init, redirect: "manual" });
+    if (response.status < 300 || response.status >= 400) return response;
+
+    const location = response.headers.get("Location");
+    try { await response.body?.cancel(); } catch {}
+    if (!location || redirects >= MAX_IMAGE_REDIRECTS) {
+      throw new Error("image redirect limit exceeded");
+    }
+
+    let next;
+    try { next = new URL(location, current); } catch {
+      throw new Error("invalid image redirect");
+    }
+    if (!allowedImageTarget(next)) {
+      throw new Error("image redirect target is not allowed");
+    }
+    current = next;
+  }
+  throw new Error("image redirect limit exceeded");
+}
+
 function imageErrorResponse(message,status,headers){
   const responseHeaders=new Headers(headers);
   responseHeaders.set("Content-Type","text/plain; charset=utf-8");
@@ -109,7 +141,7 @@ async function imageResponse(sourceUrl,size,headers,accept){
   const options=imageOptions(size);
   const accepted=accept||"image/avif,image/webp,image/*,*/*;q=0.8";
   try{
-    const transformed=await fetch(sourceUrl.toString(),{
+    const transformed=await fetchAllowedImage(sourceUrl,{
       headers:{"Accept":accepted},
       cf:{
         image:{
@@ -137,9 +169,8 @@ async function imageResponse(sourceUrl,size,headers,accept){
 
   // Keep a poster available when transformations are unavailable or capped,
   // but never return an HTML/error body with an image cache lifetime.
-  const original=await fetch(sourceUrl.toString(),{
-    headers:{"Accept":accepted},
-    redirect:"follow"
+  const original=await fetchAllowedImage(sourceUrl,{
+    headers:{"Accept":accepted}
   });
   const originalType=original.headers.get("Content-Type")||"";
   if(!original.ok||!/^image\//i.test(originalType)){

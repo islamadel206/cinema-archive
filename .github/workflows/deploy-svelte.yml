@@ -16,6 +16,8 @@ on:
       - "scripts/publish-pages.sh"
       - "scripts/catalog-enrichment.mjs"
       - "package.json"
+      - "package-lock.json"
+      - "cinema-proxy-worker.js"
       - "vite.config.ts"
       - "tsconfig.json"
       - ".github/workflows/deploy-svelte.yml"

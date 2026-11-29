@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { gzipSync, brotliCompressSync } from 'node:zlib';
@@ -36,8 +37,17 @@ const publishedSynopsisIndex = JSON.parse(await readFile(resolve(root, 'data/syn
 const publishedBuildInfo = JSON.parse(await readFile(resolve(root, 'data/build-info.json'), 'utf8'));
 assert.ok(Array.isArray(publishedCatalog.records) && publishedCatalog.records.length >= 1200,
   'The published catalog must contain the full archive.');
-assert.match(publishedBuildInfo.dataVersion || '', /^[a-f0-9]{20}$/,
-  'The build must publish a stable content hash for catalog/synopsis cache keys.');
+assert.match(publishedBuildInfo.catalogVersion || '', /^[a-f0-9]{20}$/,
+  'The build must publish a stable catalog content hash.');
+assert.match(publishedBuildInfo.synopsisVersion || '', /^[a-f0-9]{20}$/,
+  'The build must publish a separate synopsis index content hash.');
+assert.equal(publishedBuildInfo.dataVersion, publishedBuildInfo.catalogVersion,
+  'The legacy dataVersion alias must remain equal to catalogVersion.');
+assert.deepEqual(
+  Object.keys(publishedBuildInfo.synopsisVersions || {}).sort(),
+  Object.keys(publishedSynopsisIndex.files || {}).sort(),
+  'Every synopsis year must publish exactly one independent cache version.'
+);
 const publishedHtml = await readFile(resolve(root, 'index.html'), 'utf8');
 const bootDataStartMarker = '<script id="cinema-boot-data" type="application/json">';
 const bootDataStart = publishedHtml.indexOf(bootDataStartMarker);
@@ -47,8 +57,10 @@ assert.ok(bootDataStart >= 0 && bootDataEnd > bootDataStart,
 const bootPayload = JSON.parse(publishedHtml.slice(bootDataStart + bootDataStartMarker.length, bootDataEnd));
 const bootSeries = bootPayload.modes?.series;
 assert.equal(bootPayload.schemaVersion, 1, 'The embedded first-screen snapshot must use the supported schema.');
-assert.equal(bootPayload.dataVersion, publishedBuildInfo.dataVersion,
+assert.equal(bootPayload.catalogVersion, publishedBuildInfo.catalogVersion,
   'The inline first-screen snapshot must match the published catalog content hash.');
+assert.equal(bootPayload.dataVersion, publishedBuildInfo.catalogVersion,
+  'The legacy first-screen version field must remain backward-compatible.');
 assert.ok(bootSeries && Array.isArray(bootSeries.records) && bootSeries.records.length === 14,
   'The inline first-screen snapshot must contain exactly fourteen ranked series records.');
 assert.equal(bootSeries.total, publishedCatalog.records.filter(record => record.catalogSection === 'series').length,
@@ -65,9 +77,31 @@ assert.ok((publishedHtml.match(/rel="preload" as="image"/g) || []).length >= 6,
 const mainScriptPath = publishedHtml.match(/<script[^>]+src="\/cinema-archive\/(assets\/[^"]+\.js)"/)?.[1];
 assert.ok(mainScriptPath, 'The production HTML must reference its main application bundle.');
 const mainScript = await readFile(resolve(root, mainScriptPath), 'utf8');
-assert.ok(mainScript.includes(publishedBuildInfo.dataVersion),
-  'Catalog and synopsis requests must use the content hash, not the current Git commit SHA.');
+assert.ok(mainScript.includes(publishedBuildInfo.catalogVersion) &&
+  mainScript.includes(publishedBuildInfo.synopsisVersion),
+  'Catalog and synopsis requests must use independent content hashes, not the current Git commit SHA.');
+for (const [year, hash] of Object.entries(publishedBuildInfo.synopsisVersions)) {
+  assert.match(hash, /^[a-f0-9]{16}$/,
+    'The synopsis year ' + year + ' must have an independent content hash.');
+  const shardPath = resolve(root, 'data', publishedSynopsisIndex.files[year]);
+  const shard = JSON.parse(await readFile(shardPath, 'utf8'));
+  const expected = createHash('sha256').update(JSON.stringify(shard.records)).digest('hex').slice(0, 16);
+  assert.equal(hash, expected, 'The synopsis year hash must match the exact year shard: ' + year);
+}
+const synopsisSourceForTests = await readFile(resolve('src/lib/synopsis.ts'), 'utf8');
+assert.ok(synopsisSourceForTests.includes('synopsisYearVersions?.[year]'),
+  'Each synopsis year request must use its own hash to avoid redownloading unchanged years.');
 const workerSource = await readFile(resolve(root, 'sw.js'), 'utf8');
+const rootWorkerMirror = await readFile(resolve('sw.js'), 'utf8');
+const publicWorkerMirror = await readFile(resolve('public/sw.js'), 'utf8');
+assert.equal(rootWorkerMirror, publicWorkerMirror,
+  'The deployment-root and source Service Worker copies must remain identical.');
+assert.ok(workerSource.includes("const previous = await cache.match(request, { ignoreSearch: true });") &&
+  workerSource.includes("headers.set('X-Cinema-Archive-Stale-Data', '1');") &&
+  workerSource.includes('await cache.put(request, response.clone());') &&
+  workerSource.includes('The refreshed synopsis was not found in Cache Storage.') &&
+  synopsisSourceForTests.includes("response.headers.get('X-Cinema-Archive-Stale-Data') !== '1'"),
+  'A stale synopsis must remain available offline but must never be stored under the new hash.');
 assert.ok(workerSource.includes("const SYNOPSIS_CACHE = 'cinema-archive-synopsis-v1';") &&
   workerSource.includes('async function synopsisResponse(request)') &&
   workerSource.includes("caches.open(SYNOPSIS_CACHE)"),

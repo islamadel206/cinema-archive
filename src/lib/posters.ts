@@ -118,28 +118,42 @@ function exactMeta(meta: any, record: CatalogRecord): boolean {
 
 async function resolveDirect(record: CatalogRecord): Promise<string | null> {
   const type = record.kind;
-  if (record.imdb_id && /^tt\d{5,12}$/.test(record.imdb_id)) {
-    try {
-      const response = await fetch(`https://v3-cinemeta.strem.io/meta/${type}/${record.imdb_id}.json`);
-      if (response.ok) {
-        const meta = (await response.json())?.meta;
-        if (exactMeta(meta, record) && safeImageUrl(meta?.poster)) return meta.poster;
-      }
-    } catch { /* Continue to the exact-title fallback. */ }
-  }
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 10000);
 
-  for (const query of [`${record.title} ${record.year}`, record.title]) {
-    try {
-      const url = `https://v3-cinemeta.strem.io/catalog/${type}/top/search=${encodeURIComponent(query)}.json`;
-      const response = await fetch(url);
-      if (!response.ok) continue;
-      const metas = (await response.json())?.metas;
-      if (!Array.isArray(metas)) continue;
-      const match = metas.find((meta: any) => exactMeta(meta, record) && safeImageUrl(meta?.poster));
-      if (match?.poster) return match.poster;
-    } catch { /* Try the next exact-title query. */ }
+  try {
+    if (record.imdb_id && /^tt\d{5,12}$/.test(record.imdb_id)) {
+      try {
+        const response = await fetch(`https://v3-cinemeta.strem.io/meta/${type}/${record.imdb_id}.json`, {
+          signal: controller.signal
+        });
+        if (response.ok) {
+          const meta = (await response.json())?.meta;
+          if (exactMeta(meta, record) && safeImageUrl(meta?.poster)) return meta.poster;
+        }
+      } catch {
+        // Continue to the exact-title fallback unless the shared deadline expires.
+      }
+    }
+
+    for (const query of [`${record.title} ${record.year}`, record.title]) {
+      if (controller.signal.aborted) break;
+      try {
+        const url = `https://v3-cinemeta.strem.io/catalog/${type}/top/search=${encodeURIComponent(query)}.json`;
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) continue;
+        const metas = (await response.json())?.metas;
+        if (!Array.isArray(metas)) continue;
+        const match = metas.find((meta: any) => exactMeta(meta, record) && safeImageUrl(meta?.poster));
+        if (match?.poster) return match.poster;
+      } catch {
+        // Try the next exact-title query unless the shared deadline expires.
+      }
+    }
+    return null;
+  } finally {
+    window.clearTimeout(timeout);
   }
-  return null;
 }
 
 export function resolvePoster(record: CatalogRecord): Promise<string | null> {
@@ -311,6 +325,16 @@ export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void>
 
   warmed = true;
   clearWarmupResume(window);
+  let lastScrollAt = 0;
+  const noteScroll = () => { lastScrollAt = Date.now(); };
+  window.addEventListener('scroll', noteScroll, { passive: true });
+  const waitForScrollIdle = async () => {
+    const idleWindow = 900;
+    while (Date.now() - lastScrollAt < idleWindow) {
+      const remaining = idleWindow - (Date.now() - lastScrollAt);
+      await new Promise(resolve => window.setTimeout(resolve, Math.min(200, remaining)));
+    }
+  };
 
   try {
     if (!('serviceWorker' in navigator)) {
@@ -336,15 +360,16 @@ export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void>
     jobs = jobs.filter(url => !cachedUrls.has(url));
     if (!jobs.length) return;
 
-    // The worker performs two low-priority downloads at a time. Smaller batches
-    // let us react promptly when the connection becomes constrained mid-warmup.
-    for (let offset = 0; offset < jobs.length; offset += 48) {
+    // Keep the complete offline archive warm, but yield between small batches
+    // whenever the visitor is actively scrolling through results.
+    for (let offset = 0; offset < jobs.length; offset += 24) {
+      await waitForScrollIdle();
       if (warmupIsRestricted(connection)) {
         warmed = false;
         waitForWarmupResume(records, connection);
         return;
       }
-      const batch = jobs.slice(offset, offset + 48);
+      const batch = jobs.slice(offset, offset + 24);
       const success = await cachePosterBatch(activeWorker, batch);
       if (!success) {
         warmed = false;
@@ -355,5 +380,7 @@ export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void>
   } catch {
     // Poster prewarming is progressive and must never block the visible archive.
     warmed = false;
+  } finally {
+    window.removeEventListener('scroll', noteScroll);
   }
 }
