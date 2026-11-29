@@ -127,7 +127,7 @@
 
 <article class="poster-card" data-record-id={record.uid} bind:this={shell}>
   <a class="poster-link" href={externalSearch} target="_blank" rel="noopener noreferrer"
-     referrerpolicy="no-referrer" aria-label="فتح {record.title} على IMDb">
+     referrerpolicy="no-referrer">
     <div class="poster-frame">
       {#if resolvedImageSource}
         <img
@@ -164,7 +164,7 @@
   </a>
 
   <div class="poster-caption">
-    <h3 dir="auto" translate="no" title={record.title}>{record.title}</h3>
+    <h2 dir="auto" translate="no" title={record.title}>{record.title}</h2>
     <div class="poster-meta">
       <span>{record.kind === 'movie' ? 'فيلم' : 'مسلسل'} · {record.year}</span>
       <span class="poster-votes">{record.imdb_votes && record.imdb_votes !== '—' ? record.imdb_votes : '—'} صوت</span>
