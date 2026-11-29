@@ -184,41 +184,54 @@ try {
     'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
 
   const exportControlLayout = await page.evaluate(() => {
-    const button = document.querySelector('.sort-group .sort-export-button');
+    const button = document.querySelector('.filter-bottomline > .sort-export-button');
+    const row = button?.parentElement;
+    const children = row ? [...row.children] : [];
     const rect = button?.getBoundingClientRect();
     return {
       count: document.querySelectorAll('.archive-export-button').length,
-      inSortGroup: !!button && !!button.closest('.sort-group'),
+      directChild: !!button && row?.classList.contains('filter-bottomline'),
+      followsWatchFilters: !!button && children.indexOf(button) === children.findIndex(child => child.classList.contains('watch-filters')) + 1,
       standaloneRows: document.querySelectorAll('.archive-export-row').length,
       width: rect?.width ?? 0,
       height: rect?.height ?? 0,
+      marginInlineStart: button ? getComputedStyle(button).marginInlineStart : '',
       label: button?.getAttribute('aria-label') || ''
     };
   });
   assert.ok(exportControlLayout.count === 1 &&
-    exportControlLayout.inSortGroup &&
+    exportControlLayout.directChild &&
+    exportControlLayout.followsWatchFilters &&
     exportControlLayout.standaloneRows === 0 &&
     exportControlLayout.width > 0 && exportControlLayout.width <= 90 &&
     exportControlLayout.height <= 34 &&
+    exportControlLayout.marginInlineStart === 'auto' &&
     exportControlLayout.label.includes('أرشيف البوسترات'),
-    `ZIP export should be a compact control inside the sorting row: ${JSON.stringify(exportControlLayout)}`);
+    `ZIP export should be the final compact action at the end of the filter row: ${JSON.stringify(exportControlLayout)}`);
 
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileExportLayout = await page.locator('.sort-export-button').evaluate(button => {
     const rect = button.getBoundingClientRect();
+    const row = button.parentElement;
+    const children = row ? [...row.children] : [];
     return {
       width: rect.width,
       height: rect.height,
+      left: rect.left,
       right: rect.right,
       viewportWidth: window.innerWidth,
-      inSortGroup: !!button.closest('.sort-group')
+      directChild: row?.classList.contains('filter-bottomline'),
+      followsWatchFilters: children.indexOf(button) === children.findIndex(child => child.classList.contains('watch-filters')) + 1,
+      marginInlineStart: getComputedStyle(button).marginInlineStart
     };
   });
-  assert.ok(mobileExportLayout.inSortGroup &&
+  assert.ok(mobileExportLayout.directChild &&
+    mobileExportLayout.followsWatchFilters &&
     mobileExportLayout.width > 0 && mobileExportLayout.width <= 90 &&
     mobileExportLayout.height <= 28 &&
-    mobileExportLayout.right <= mobileExportLayout.viewportWidth,
-    `Mobile ZIP export should stay compact and visible beside sorting: ${JSON.stringify(mobileExportLayout)}`);
+    mobileExportLayout.right <= mobileExportLayout.viewportWidth &&
+    mobileExportLayout.marginInlineStart === 'auto',
+    `Mobile ZIP export should remain the final compact action at the end of the filter row: ${JSON.stringify(mobileExportLayout)}`);
   await page.setViewportSize({ width: 1440, height: 980 });
 
   const initialPosterSequence = await page.evaluate(() => {
