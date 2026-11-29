@@ -47,6 +47,8 @@ assert.ok(mainScript.includes(publishedBuildInfo.dataVersion),
 const workerSource = await readFile(resolve(root, 'sw.js'), 'utf8');
 assert.ok(workerSource.includes('maintenance: fresh ? Promise.resolve() : update.then'),
   'The production Service Worker must revalidate the cached document in the background.');
+assert.ok(workerSource.includes('const previous = await cache.match(request, { ignoreSearch: true });'),
+  'A new data content hash must reuse the previous cached JSON while refreshing in the background.');
 assert.ok(workerSource.includes('cache.match(request, { ignoreSearch: true })') &&
   workerSource.includes('maintenance: update.then(() => undefined)'),
   'A changed content hash must be served from the previous cached data while the new copy downloads.');
