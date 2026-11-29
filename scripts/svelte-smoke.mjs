@@ -1047,7 +1047,7 @@ try {
     `Mobile story card should stay spacious and readable without horizontal overflow: ${JSON.stringify(mobileStoryMetrics)}`
   );
   await page.setViewportSize({ width:1440, height:980 });
-  const quickFacts = page.locator('dialog.synopsis-dialog .synopsis-quick-info .quick-info-item');
+  const quickFacts = page.locator('dialog.synopsis-dialog .synopsis-quick-info .detail-fact-cell');
   await quickFacts.first().waitFor({ state: 'visible', timeout: 7000 });
   assert.ok(await quickFacts.count() >= 2,
     'The story dialog should place the key work details directly under the title and poster.');
