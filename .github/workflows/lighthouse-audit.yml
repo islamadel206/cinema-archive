@@ -85,7 +85,7 @@ jobs:
         run: |
           npx --yes lighthouse@12 "https://islamadel206.github.io/cinema-archive/" \
             --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" \
-            --only-categories=performance \
+            --only-categories=performance,accessibility,best-practices,seo \
             --preset=desktop \
             --output=json \
             --output-path=./lighthouse-report.json
