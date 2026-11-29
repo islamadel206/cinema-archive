@@ -481,6 +481,7 @@ try {
     // A direct CDN image request should reuse this old response without network.
     const legacyMigrationSourceUrl = 'https://images.metahub.space/poster/small/tt1856011/img';
     const legacyMigration = await cachePage.evaluate(async sourceUrl => {
+      const cache = await caches.open('cinema-poster-cache-v3');
       const image = new Image();
       image.src = sourceUrl;
       document.body.appendChild(image);
