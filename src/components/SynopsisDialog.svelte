@@ -282,7 +282,7 @@
           <div class="awards-metric oscar-win">
             <span>فوز بالأوسكار</span>
             <b>{awards.oscars?.wins ?? 0}</b>
-            <small>جائزة أكاديمية</small>
+            <small>فوز تنافسي · {awards.oscars?.specialAwards ?? 0} تكريم خاص</small>
           </div>
           <div class="awards-metric oscar-nominations">
             <span>ترشيحات الأوسكار</span>
