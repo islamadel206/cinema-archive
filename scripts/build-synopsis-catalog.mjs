@@ -501,8 +501,7 @@ function wikidataYear(row) {
 function wikidataOrganization(row) {
   const text = [
     wikidataValue(row, "awardLabel"),
-    wikidataValue(row, "parentLabel"),
-    wikidataValue(row, "ceremonyLabel")
+    wikidataValue(row, "parentLabel")
   ].join(" ").toLowerCase();
   const known = [
     [/academy award|academy awards|oscar/, "Academy Awards", "oscars"],
@@ -561,6 +560,8 @@ function makeWikidataAwardsSummary(rows, record, imdbId) {
     const workUri = wikidataValue(row, "work");
     const ceremonyUri = wikidataValue(row, "ceremony");
     if (!awardUri || !awardLabel) continue;
+    // A country's official submission is not an Academy Award nomination for the film.
+    if (/submission to (?:the )?academy awards|international submission/i.test(awardLabel)) continue;
     if (workUri && !workUrl) workUrl = workUri;
     const organization = wikidataOrganization(row);
     const year = wikidataYear(row);
@@ -1105,6 +1106,19 @@ if (process.argv.includes("--check-wikidata")) {
   const byId = new Map(sampleIds.map(id => [id, rows.filter(row => wikidataValue(row, "imdb") === id)]));
   const summaries = [...byId].map(([id, items]) => ({ id, rows: items.length,
     summary: makeWikidataAwardsSummary(items, { title: id, year: 2020 }, id) }));
+  const expectedOscars = {
+    tt0167260: { wins: 11, nominations: 11 },
+    tt6751668: { wins: 4, nominations: 6 }
+  };
+  for (const item of summaries) {
+    const expected = expectedOscars[item.id];
+    if (!expected) continue;
+    if (item.summary?.oscars?.wins !== expected.wins ||
+        item.summary?.oscars?.nominations !== expected.nominations) {
+      throw new Error("Wikidata Oscar validation failed for " + item.id + ": " +
+        JSON.stringify(item.summary?.oscars) + " expected " + JSON.stringify(expected));
+    }
+  }
   console.log("Wikidata live smoke test OK: " + JSON.stringify(summaries.map(item => ({
     imdbId: item.id,
     awardRows: item.rows,
@@ -1164,6 +1178,10 @@ if (process.argv.includes("--check")) {
     { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
       award: { value: "http://www.wikidata.org/entity/Q12" }, awardLabel: { value: "Golden Globe Award for Best Motion Picture" },
       ceremony: { value: "http://www.wikidata.org/entity/Q102" }, year: { value: "2023" },
+      status: { value: "nomination" } },
+    { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
+      award: { value: "http://www.wikidata.org/entity/Q13" }, awardLabel: { value: "International Submission to the Academy Awards" },
+      ceremony: { value: "http://www.wikidata.org/entity/Q103" }, year: { value: "2023" },
       status: { value: "nomination" } }
   ], { title: "Fixture Awards Film", year: 2020 }, "tt1234567");
   if (!wikidataFixture || wikidataFixture.oscars?.wins !== 1 ||
