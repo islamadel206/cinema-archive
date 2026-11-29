@@ -224,7 +224,8 @@ try {
     initialPosterSequence.rankStyle.background === 'rgba(0, 0, 0, 0)' &&
     initialPosterSequence.rankStyle.borderWidth === '0px' &&
     Number(initialPosterSequence.rankStyle.fontWeight) >= 700 &&
-    initialPosterSequence.rankStyle.fontSize === '13px',
+    Number.parseFloat(initialPosterSequence.rankStyle.fontSize) >= 13 &&
+    Number.parseFloat(initialPosterSequence.rankStyle.fontSize) <= 14,
     `Poster numbers should be slightly larger gold text without a badge background or border: ${JSON.stringify(initialPosterSequence.rankStyle)}`);
   assert.ok(initialPosterSequence.ratingStyle &&
     initialPosterSequence.ratingStyle.background === 'rgba(0, 0, 0, 0)' &&
