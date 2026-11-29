@@ -1729,6 +1729,13 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   font-size: 9px;
   line-height: 1.7;
 }
+.awards-source-links {
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
 .awards-footnote a {
   flex: 0 0 auto;
   color: #d8b77f;
