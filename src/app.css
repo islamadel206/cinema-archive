@@ -3852,3 +3852,136 @@ dialog.synopsis-dialog .detail-footer .synopsis-source {
     gap: 7px !important;
   }
 }
+
+
+/* CINÉMA ARCHIVE — dense technical metadata layout */
+/* Keep key facts informative without giving long names their own full-width row. */
+@media (min-width: 900px) {
+  dialog.synopsis-dialog .synopsis-quick-info.detail-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    margin: 0 17px !important;
+    padding: 8px !important;
+    border-radius: 10px !important;
+  }
+  dialog.synopsis-dialog .quick-info-item.detail-fact,
+  dialog.synopsis-dialog .quick-info-item.detail-fact.wide {
+    grid-column: auto !important;
+    min-height: 46px !important;
+    gap: 3px !important;
+    padding: 6px 8px !important;
+    border-inline-start-width: 2px !important;
+    border-radius: 7px !important;
+  }
+  dialog.synopsis-dialog .quick-info-item.detail-fact span {
+    font-size: 8px !important;
+    line-height: 1.3 !important;
+  }
+  dialog.synopsis-dialog .quick-info-item.detail-fact b {
+    font-size: 9.5px !important;
+    line-height: 1.4 !important;
+  }
+  dialog.synopsis-dialog .detail-skeleton {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  dialog.synopsis-dialog .detail-skeleton span {
+    height: 44px !important;
+    border-radius: 7px !important;
+  }
+  dialog.synopsis-dialog .detail-info-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+    padding: 0 8px 8px !important;
+  }
+  dialog.synopsis-dialog .detail-info-item {
+    min-height: 42px !important;
+    gap: 2px !important;
+    padding: 6px 8px !important;
+    border-radius: 7px !important;
+  }
+  dialog.synopsis-dialog .detail-info-item span {
+    font-size: 8px !important;
+    line-height: 1.3 !important;
+  }
+  dialog.synopsis-dialog .detail-info-item b {
+    font-size: 9.5px !important;
+    line-height: 1.4 !important;
+  }
+}
+
+/* Two readable columns on tablets and compact displays. */
+@media (min-width: 561px) and (max-width: 899px) {
+  dialog.synopsis-dialog .synopsis-quick-info.detail-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    padding: 8px !important;
+  }
+  dialog.synopsis-dialog .quick-info-item.detail-fact,
+  dialog.synopsis-dialog .quick-info-item.detail-fact.wide {
+    grid-column: auto !important;
+    min-height: 48px !important;
+    gap: 3px !important;
+    padding: 7px 8px !important;
+  }
+  dialog.synopsis-dialog .quick-info-item.detail-fact span,
+  dialog.synopsis-dialog .detail-info-item span {
+    font-size: 8.5px !important;
+    line-height: 1.35 !important;
+  }
+  dialog.synopsis-dialog .quick-info-item.detail-fact b,
+  dialog.synopsis-dialog .detail-info-item b {
+    font-size: 10px !important;
+    line-height: 1.45 !important;
+  }
+  dialog.synopsis-dialog .detail-info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    padding: 0 9px 9px !important;
+  }
+  dialog.synopsis-dialog .detail-info-item {
+    min-height: 45px !important;
+    gap: 2px !important;
+    padding: 7px 9px !important;
+  }
+}
+
+/* Preserve the same compact hierarchy on phones without squeezing the text. */
+@media (max-width: 560px) {
+  dialog.synopsis-dialog .synopsis-quick-info.detail-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    margin-inline: 13px !important;
+    gap: 5px !important;
+    padding: 7px !important;
+  }
+  dialog.synopsis-dialog .quick-info-item.detail-fact,
+  dialog.synopsis-dialog .quick-info-item.detail-fact.wide {
+    grid-column: auto !important;
+    min-height: 46px !important;
+    gap: 3px !important;
+    padding: 6px 7px !important;
+    border-inline-start-width: 2px !important;
+    border-radius: 7px !important;
+  }
+  dialog.synopsis-dialog .quick-info-item.detail-fact span,
+  dialog.synopsis-dialog .detail-info-item span {
+    font-size: 8px !important;
+    line-height: 1.3 !important;
+  }
+  dialog.synopsis-dialog .quick-info-item.detail-fact b,
+  dialog.synopsis-dialog .detail-info-item b {
+    font-size: 9px !important;
+    line-height: 1.4 !important;
+  }
+  dialog.synopsis-dialog .detail-info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+    padding: 0 7px 7px !important;
+  }
+  dialog.synopsis-dialog .detail-info-item {
+    min-height: 40px !important;
+    gap: 2px !important;
+    padding: 6px 7px !important;
+    border-radius: 7px !important;
+  }
+}
