@@ -24,12 +24,12 @@ const contentTypes = {
 // Audit every published catalog record against its exact, year-partitioned detail file.
 function normalizeWorkTitle(value) {
   return String(value || '').normalize('NFKD')
-    .replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[’‘]/g, "'").toLowerCase()
-    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
-    .replace(/&/g, ' and ').replace(/[^a-z0-9\\u0600-\\u06FF]+/g, ' ')
-    .replace(/\\s+/g, ' ').trim();
+    .replace(/&/g, ' and ').replace(/[^a-z0-9\u0600-\u06FF]+/g, ' ')
+    .replace(/\s+/g, ' ').trim();
 }
 const publishedCatalog = JSON.parse(await readFile(resolve(root, 'data/catalog.json'), 'utf8'));
 const publishedSynopsisIndex = JSON.parse(await readFile(resolve(root, 'data/synopsis-index.json'), 'utf8'));
