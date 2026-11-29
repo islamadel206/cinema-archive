@@ -230,7 +230,7 @@ function posterWarmupUrl(record: CatalogRecord): string {
   const poster = posterSet(record);
   if (!poster) return '';
 
-  const candidates = poster.srcset.match(/^(\\S+) 342w, (\\S+) 684w$/);
+  const candidates = poster.srcset.match(/^(\S+) 342w, (\S+) 684w$/);
   if (!candidates) return poster.src;
 
   // Match the same sizes/DPR decision used by PosterCard's <img srcset>.
