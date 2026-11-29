@@ -205,7 +205,7 @@ try {
   });
   assert.equal(initialPosterSequence.cards, Number(initial.records));
   assert.ok(initialPosterSequence.badges.every(item =>
-    item.badge === String(item.position) && /^\\d+$/.test(item.badge) &&
+    item.badge === String(item.position) && /^\d+$/.test(item.badge) &&
     item.label === `الترتيب ${item.position}`
   ), 'The all-years grid must use one continuous ascending sequence across year boundaries.');
   assert.ok(initialPosterSequence.rankStyle &&
@@ -641,7 +641,7 @@ try {
     }))
   );
   assert.ok(searchPosterNumbers.length > 0 && searchPosterNumbers.every(item =>
-    item.actual === String(item.expected) && /^\\d+$/.test(item.actual)
+    item.actual === String(item.expected) && /^\d+$/.test(item.actual)
   ), `Global search grid numbering must also be continuously ascending: ${JSON.stringify(searchPosterNumbers)}`);
   const legacyPoster = page.locator('.poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"] .poster-link img').first();
   await legacyPoster.waitFor({ state: 'attached', timeout: 5000 });
