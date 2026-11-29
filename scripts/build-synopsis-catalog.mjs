@@ -14,7 +14,7 @@ const RETRY_TTL = 3 * 864e5;
 const AWARDS_REFRESH_TTL = 90 * 864e5;
 const DATA_PIPELINE_VERSION = "2026-11-quality-v3";
 const WIKIDATA_DETAILS_BATCH_SIZE = 24;
-const WIKIDATA_DETAILS_VERSION = 2;
+const WIKIDATA_DETAILS_VERSION = 3;
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const AWARDDB_BASE = "https://awarddb.com/api/v1/";
 const OSCARBASE_BASE = "https://api.oscarbase.com/api/";
@@ -887,13 +887,13 @@ function wikidataDetailsQueryForIds(imdbIds) {
   const values = imdbIds.map(id => '"' + id + '"').join(" ");
   return `PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 PREFIX bd: <http://www.bigdata.com/rdf#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?imdb ?work ?workLabel
   (SAMPLE(?releaseDateValue) AS ?releaseDate)
   (SAMPLE(?runtimeValue) AS ?runtime)
   (GROUP_CONCAT(DISTINCT ?countryLabel; separator="|") AS ?countries)
   (GROUP_CONCAT(DISTINCT ?languageLabel; separator="|") AS ?languages)
-  (GROUP_CONCAT(DISTINCT ?directorLabel; separator="|") AS ?directors)
-  (GROUP_CONCAT(DISTINCT ?castMemberLabel; separator="|") AS ?cast)
+  (GROUP_CONCAT(DISTINCT ?crewEntry; separator="|") AS ?crew)
 WHERE {
   VALUES ?imdb { ${values} }
   ?work wdt:P345 ?imdb .
@@ -901,8 +901,32 @@ WHERE {
   OPTIONAL { ?work wdt:P2047 ?runtimeValue . }
   OPTIONAL { ?work wdt:P495 ?country . }
   OPTIONAL { ?work wdt:P364 ?language . }
-  OPTIONAL { ?work wdt:P57 ?director . }
-  OPTIONAL { ?work wdt:P161 ?castMember . }
+  OPTIONAL {
+    {
+      ?work wdt:P57 ?crewPerson . BIND("directors" AS ?crewRole)
+    } UNION {
+      ?work wdt:P58 ?crewPerson . BIND("screenwriters" AS ?crewRole)
+    } UNION {
+      ?work wdt:P162 ?crewPerson . BIND("producers" AS ?crewRole)
+    } UNION {
+      ?work wdt:P344 ?crewPerson . BIND("cinematographers" AS ?crewRole)
+    } UNION {
+      ?work wdt:P1040 ?crewPerson . BIND("editors" AS ?crewRole)
+    } UNION {
+      ?work wdt:P86 ?crewPerson . BIND("composers" AS ?crewRole)
+    } UNION {
+      ?work wdt:P2554 ?crewPerson . BIND("productionDesigners" AS ?crewRole)
+    } UNION {
+      ?work wdt:P2515 ?crewPerson . BIND("costumeDesigners" AS ?crewRole)
+    } UNION {
+      ?work wdt:P4805 ?crewPerson . BIND("makeupArtists" AS ?crewRole)
+    } UNION {
+      ?work wdt:P5028 ?crewPerson . BIND("soundDesigners" AS ?crewRole)
+    }
+    ?crewPerson rdfs:label ?crewPersonLabel .
+    FILTER(LANG(?crewPersonLabel) = "en")
+    BIND(CONCAT(?crewRole, "=", STR(?crewPersonLabel)) AS ?crewEntry)
+  }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
 }
 GROUP BY ?imdb ?work ?workLabel`;
@@ -923,6 +947,19 @@ function makeWikidataDetails(rows, imdbId, record) {
   const split = key => [...new Set(rowsForWork.flatMap(item =>
     wikidataDetailsValue(item, key).split("|").map(value => value.trim()).filter(Boolean)
   ))].slice(0, key === "cast" ? 12 : 8);
+  const crewRoles = new Set([
+    "directors", "screenwriters", "producers", "cinematographers", "editors",
+    "composers", "productionDesigners", "costumeDesigners", "makeupArtists", "soundDesigners"
+  ]);
+  const crew = Object.fromEntries([...crewRoles].map(role => [role, []]));
+  for (const token of wikidataDetailsValue(row, "crew").split("|")) {
+    const separator = token.indexOf("=");
+    if (separator < 0) continue;
+    const role = token.slice(0, separator);
+    const name = token.slice(separator + 1).trim();
+    if (crewRoles.has(role) && name && !crew[role].includes(name)) crew[role].push(name);
+  }
+  for (const role of crewRoles) crew[role] = crew[role].slice(0, 12);
   const entityId = entities[0].split("/").pop();
   const releaseDate = wikidataDetailsValue(row, "releaseDate");
   const runtime = wikidataDetailsValue(row, "runtime");
@@ -939,8 +976,17 @@ function makeWikidataDetails(rows, imdbId, record) {
     runtime,
     countries: split("countries"),
     languages: split("languages"),
-    directors: split("directors"),
-    cast: split("cast"),
+    directors: crew.directors,
+    screenwriters: crew.screenwriters,
+    producers: crew.producers,
+    cinematographers: crew.cinematographers,
+    editors: crew.editors,
+    composers: crew.composers,
+    productionDesigners: crew.productionDesigners,
+    costumeDesigners: crew.costumeDesigners,
+    makeupArtists: crew.makeupArtists,
+    soundDesigners: crew.soundDesigners,
+    cast: [],
     checkedAt: now
   };
 }
