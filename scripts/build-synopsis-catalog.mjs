@@ -1595,6 +1595,15 @@ if (process.argv.includes("--check-wikidata")) {
     ).map(row => wikidataValue(row, "awardLabel"))) ] : []),
     otherAwards: item.summary?.other?.items?.length || 0
   }))));
+  const crewRows = await queryWikidataDetails(["tt15398776"]);
+  const crewFixture = makeWikidataDetails(crewRows, "tt15398776", { year: 2023 });
+  if (!crewFixture || !crewFixture.directors.includes("Christopher Nolan") ||
+      !crewFixture.screenwriters.includes("Christopher Nolan")) {
+    throw new Error("Wikidata film crew live validation failed: " +
+      JSON.stringify({ directors: crewFixture?.directors, screenwriters: crewFixture?.screenwriters }));
+  }
+  console.log("Wikidata film crew live smoke test OK: " +
+    JSON.stringify({ directors: crewFixture.directors, screenwriters: crewFixture.screenwriters }));
   process.exit(0);
 }
 if (process.argv.includes("--check")) {
