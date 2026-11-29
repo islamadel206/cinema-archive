@@ -183,6 +183,44 @@ try {
   assert.equal(initial.cards, Number(initial.records),
     'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
 
+  const exportControlLayout = await page.evaluate(() => {
+    const button = document.querySelector('.sort-group .sort-export-button');
+    const rect = button?.getBoundingClientRect();
+    return {
+      count: document.querySelectorAll('.archive-export-button').length,
+      inSortGroup: !!button && !!button.closest('.sort-group'),
+      standaloneRows: document.querySelectorAll('.archive-export-row').length,
+      width: rect?.width ?? 0,
+      height: rect?.height ?? 0,
+      label: button?.getAttribute('aria-label') || ''
+    };
+  });
+  assert.ok(exportControlLayout.count === 1 &&
+    exportControlLayout.inSortGroup &&
+    exportControlLayout.standaloneRows === 0 &&
+    exportControlLayout.width > 0 && exportControlLayout.width <= 90 &&
+    exportControlLayout.height <= 34 &&
+    exportControlLayout.label.includes('أرشيف البوسترات'),
+    `ZIP export should be a compact control inside the sorting row: ${JSON.stringify(exportControlLayout)}`);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileExportLayout = await page.locator('.sort-export-button').evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    return {
+      width: rect.width,
+      height: rect.height,
+      right: rect.right,
+      viewportWidth: window.innerWidth,
+      inSortGroup: !!button.closest('.sort-group')
+    };
+  });
+  assert.ok(mobileExportLayout.inSortGroup &&
+    mobileExportLayout.width > 0 && mobileExportLayout.width <= 90 &&
+    mobileExportLayout.height <= 28 &&
+    mobileExportLayout.right <= mobileExportLayout.viewportWidth,
+    `Mobile ZIP export should stay compact and visible beside sorting: ${JSON.stringify(mobileExportLayout)}`);
+  await page.setViewportSize({ width: 1440, height: 980 });
+
   const initialPosterSequence = await page.evaluate(() => {
     const cards = [...document.querySelectorAll('.results-grid .poster-card')];
     const rankElement = cards[0]?.querySelector('.poster-rank');
