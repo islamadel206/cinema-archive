@@ -319,7 +319,6 @@
         </div>
 
         {#if awards.oscars}
-          <OscarCategoryGuide nominations={awards.oscars.items || []} />
         {/if}
 
         {#if awards.other?.status === 'available' && awards.other.items?.length}
@@ -394,6 +393,7 @@
           </div>
         </div>
       {/if}
+      <OscarCategoryGuide nominations={awards?.oscars?.items || []} />
     </section>
 
     <section class="synopsis-extra story-details" aria-label="تفاصيل ومعلومات العمل">
