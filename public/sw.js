@@ -221,7 +221,7 @@ async function cachePosterBatch(urls) {
   const unique = [...new Set(urls.filter(trustedPosterUrl))];
   let next = 0;
   let cached = 0;
-  const parallel = 4;
+  const parallel = 2;
 
   await Promise.all(Array.from({ length: Math.min(parallel, unique.length) }, async () => {
     while (next < unique.length) {
@@ -323,13 +323,22 @@ async function appAssetResponse(request) {
 
 async function storeCurrentData(cache, request, response) {
   const currentUrl = new URL(request.url);
+  const currentKey = currentUrl.href;
+
+  // Commit the new immutable version first. Only remove the compatible stale
+  // version after the replacement is safely persisted.
+  await cache.put(currentKey, response.clone());
+
   const keys = await cache.keys();
   const obsolete = keys.filter(key => {
     const oldUrl = new URL(key.url);
-    return oldUrl.pathname === currentUrl.pathname && oldUrl.search !== currentUrl.search;
+    return oldUrl.pathname === currentUrl.pathname && key.url !== currentKey;
   });
   if (obsolete.length) await Promise.all(obsolete.map(key => cache.delete(key)));
-  await cache.put(request, response.clone());
+
+  if (!(await cache.match(currentKey))) {
+    throw new Error('The refreshed archive data was not found in Cache Storage.');
+  }
 }
 
 async function dataResponse(request) {
@@ -344,7 +353,10 @@ async function dataResponse(request) {
   const update = fetch(request, { cache: 'no-cache' }).then(async response => {
     if (response.ok) await storeCurrentData(cache, request, response);
     return response;
-  }).catch(() => null);
+  }).catch(error => {
+    console.warn('[CINÉMA ARCHIVE] Background data refresh failed for ' + request.url, error);
+    return null;
+  });
 
   if (previous) {
     return {

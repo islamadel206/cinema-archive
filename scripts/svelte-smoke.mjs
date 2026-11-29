@@ -72,6 +72,18 @@ assert.ok(workerSource.includes("const SYNOPSIS_CACHE = 'cinema-archive-synopsis
   workerSource.includes('async function synopsisResponse(request)') &&
   workerSource.includes("caches.open(SYNOPSIS_CACHE)"),
   'Synopsis year shards must use their own persistent Cache Storage bucket.');
+assert.ok(workerSource.includes('await cache.put(currentKey, response.clone());') &&
+  workerSource.includes("throw new Error('The refreshed archive data was not found in Cache Storage.')"),
+  'A new content-hash catalog must be persisted before the old cached version is removed.');
+const synopsisSource = await readFile(resolve('src/lib/synopsis.ts'), 'utf8');
+assert.ok(synopsisSource.includes("current.priority === 'low'") &&
+  synopsisSource.includes('current.controller?.abort()'),
+  'A story click must be able to preempt a low-priority synopsis shard request.');
+assert.ok(synopsisSource.includes("['slow-2g', '2g', '3g']") &&
+  synopsisSource.includes("connection?.addEventListener('change', onNetworkChange)"),
+  'Synopsis archive prefetch must pause on constrained networks and resume when conditions improve.');
+assert.ok(workerSource.includes('const parallel = 2;'),
+  'Poster archive warmup must use the shared low-priority concurrency budget.');
 assert.ok(workerSource.includes('maintenance: fresh ? Promise.resolve() : update.then'),
   'The production Service Worker must revalidate the cached document in the background.');
 assert.ok(workerSource.includes('const previous = await cache.match(request, { ignoreSearch: true });'),
@@ -833,16 +845,21 @@ try {
       'A cached catalog should render without waiting for the delayed new-version request: ' + JSON.stringify(staleFallbackMs));
     assert.equal(cacheTestCatalogHits, 2,
       'The updated catalog should revalidate exactly once in the background.');
+    const previousDataUrl = dataUrl;
     await cachePage.waitForFunction(async url => {
       const cache = await caches.open('cinema-archive-shell-v5');
       return !!(await cache.match(url));
     }, nextDataUrl, { timeout: 5000 });
-    const refreshedCatalogCached = await cachePage.evaluate(async url => {
+    const refreshedCatalogState = await cachePage.evaluate(async ({ nextUrl, previousUrl }) => {
       const cache = await caches.open('cinema-archive-shell-v5');
-      return !!(await cache.match(url));
-    }, nextDataUrl);
-    assert.equal(refreshedCatalogCached, true,
-      'The new content-hash catalog should replace the stale cached copy after background revalidation.');
+      return {
+        currentCached: !!(await cache.match(nextUrl)),
+        previousCached: !!(await cache.match(previousUrl))
+      };
+    }, { nextUrl: nextDataUrl, previousUrl: previousDataUrl });
+    assert.ok(refreshedCatalogState.currentCached && !refreshedCatalogState.previousCached,
+      'The refreshed content-hash catalog must be persisted and the previous cached version retired: ' +
+      JSON.stringify(refreshedCatalogState));
     dataUrl = nextDataUrl;
 
     // Finally, take the browser offline and reload. The document, catalog, and poster
@@ -854,6 +871,23 @@ try {
     assert.ok(offlineCache.controlled && offlineCache.posterCached && offlineCache.batchPosterCached &&
       offlineCache.directPosterCached && offlineCache.catalogCached && offlineCache.pageCached && offlineCache.imageWidth > 0,
       'The cached document, catalog, and poster must load while offline: ' + JSON.stringify(offlineCache));
+    const offlineSynopsis = await cachePage.evaluate(async url => {
+      try {
+        const response = await fetch(url);
+        const payload = await response.json();
+        const cache = await caches.open('cinema-archive-synopsis-v1');
+        return {
+          ok: response.ok,
+          records: Object.keys(payload.records || {}).length,
+          cached: !!(await cache.match(url))
+        };
+      } catch {
+        return { ok: false, records: 0, cached: false };
+      }
+    }, synopsisTestUrl);
+    assert.ok(offlineSynopsis.ok && offlineSynopsis.records >= 50 && offlineSynopsis.cached,
+      'A warmed story/detail shard must remain available from its dedicated cache while offline: ' +
+      JSON.stringify(offlineSynopsis));
     assert.equal(cacheTestFixtureHits, 1, 'Offline poster display must not attempt another image network request.');
     assert.equal(cacheTestCatalogHits, 2, 'Offline catalog display must not issue another network request.');
     console.log('Real Service Worker cache passed: ' + JSON.stringify({ firstCache, secondCache, offlineCache, fixtureNetworkRequests: cacheTestFixtureHits, catalogNetworkRequests: cacheTestCatalogHits }));

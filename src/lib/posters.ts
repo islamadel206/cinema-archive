@@ -229,6 +229,22 @@ function clearWarmupResume(windowRef: Window): void {
   resumeWarmupConnection = null;
 }
 
+function waitForWarmupResume(
+  records: CatalogRecord[],
+  connection?: PosterNetworkConnection | null
+): void {
+  if (resumeWarmupListener) return;
+  const resume = () => {
+    if (warmupIsRestricted(connection)) return;
+    clearWarmupResume(window);
+    void warmPosterCatalog(records);
+  };
+  resumeWarmupListener = resume;
+  resumeWarmupConnection = connection || null;
+  connection?.addEventListener('change', resume);
+  window.addEventListener('online', resume);
+}
+
 function posterWarmupUrl(record: CatalogRecord): string {
   const poster = posterSet(record);
   if (!poster) return '';
@@ -289,17 +305,7 @@ export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void>
   }).connection;
 
   if (warmupIsRestricted(connection)) {
-    if (!resumeWarmupListener) {
-      const resume = () => {
-        if (warmupIsRestricted(connection)) return;
-        clearWarmupResume(window);
-        void warmPosterCatalog(records);
-      };
-      resumeWarmupListener = resume;
-      resumeWarmupConnection = connection || null;
-      connection?.addEventListener('change', resume);
-      window.addEventListener('online', resume);
-    }
+    waitForWarmupResume(records, connection);
     return;
   }
 
@@ -330,15 +336,20 @@ export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void>
     jobs = jobs.filter(url => !cachedUrls.has(url));
     if (!jobs.length) return;
 
-    // A small queue starts immediately after the first result render. The worker
-    // performs four low-priority downloads at a time and stores each finished file.
-    for (let offset = 0; offset < jobs.length; offset += 96) {
-      if (!navigator.onLine || warmupIsRestricted(connection)) break;
-      const batch = jobs.slice(offset, offset + 96);
+    // The worker performs two low-priority downloads at a time. Smaller batches
+    // let us react promptly when the connection becomes constrained mid-warmup.
+    for (let offset = 0; offset < jobs.length; offset += 48) {
+      if (warmupIsRestricted(connection)) {
+        warmed = false;
+        waitForWarmupResume(records, connection);
+        return;
+      }
+      const batch = jobs.slice(offset, offset + 48);
       const success = await cachePosterBatch(activeWorker, batch);
       if (!success) {
         warmed = false;
-        break;
+        if (warmupIsRestricted(connection)) waitForWarmupResume(records, connection);
+        return;
       }
     }
   } catch {
