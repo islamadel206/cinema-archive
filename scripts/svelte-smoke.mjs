@@ -182,6 +182,35 @@ try {
   assert.ok(initial.cards > 48, 'The full result grid should mount all result cards immediately, not stop at the first 48.');
   assert.equal(initial.cards, Number(initial.records),
     'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
+
+  const initialPosterSequence = await page.evaluate(() => {
+    const counts = new Map();
+    const cards = [...document.querySelectorAll('.results-grid .poster-card')];
+    return {
+      cards: cards.length,
+      badges: cards.map(card => {
+        const year = card.dataset.recordYear || '';
+        const position = (counts.get(year) || 0) + 1;
+        counts.set(year, position);
+        return {
+          year,
+          position,
+          badge: card.querySelector('.poster-rank')?.textContent?.trim() || '',
+          label: card.querySelector('.poster-rank')?.getAttribute('aria-label') || ''
+        };
+      }),
+      watchedOverlays: document.querySelectorAll('.poster-watched').length
+    };
+  });
+  assert.equal(initialPosterSequence.cards, Number(initial.records));
+  assert.ok(initialPosterSequence.badges.every(item =>
+    item.year && item.badge === String(item.position) && /^\d+$/.test(item.badge) &&
+    item.label === `الترتيب ${item.position}`
+  ), 'Grid posters must be numbered 1..N within each year, in the current section order.');
+  assert.equal(initialPosterSequence.watchedOverlays, 0,
+    'Watched state must not add a check mark overlay to the poster.');
+  console.log('Year-scoped poster numbering and clean poster overlays passed.');
+
   const offscreenRendering = await page.evaluate(() => {
     const card = document.querySelector('.results-grid .poster-card');
     const style = card ? getComputedStyle(card) : null;
@@ -327,6 +356,17 @@ try {
     return expected > 0 && rendered === expected &&
       !document.querySelector('.shelf-placeholder');
   }, null, { timeout: 7000 });
+  const shelfPosterSequences = await page.evaluate(() => [...document.querySelectorAll('.year-shelf')].map(shelf => {
+    const cards = [...shelf.querySelectorAll('.poster-card')];
+    return {
+      year: shelf.querySelector('.shelf-title strong')?.textContent?.trim() || '',
+      numbers: cards.map(card => card.querySelector('.poster-rank')?.textContent?.trim() || '')
+    };
+  }));
+  assert.ok(shelfPosterSequences.length > 1 &&
+    shelfPosterSequences.every(shelf => shelf.numbers.every((value, index) => value === String(index + 1))),
+    `Each year shelf must restart poster numbering at 1: ${JSON.stringify(shelfPosterSequences.slice(0, 4))}`);
+  console.log('Per-year shelf numbering passed: ' + JSON.stringify(shelfPosterSequences.slice(0, 4)));
   await page.getByRole('button', { name: 'شبكة', exact: true }).click();
   await page.waitForFunction(() => {
     const expected = Number(document.querySelector('.result-count b')?.textContent || 0);
@@ -587,6 +627,22 @@ try {
     const cards = [...document.querySelectorAll('.poster-card h2')];
     return cards.some(card => card.textContent?.toLowerCase().includes('peaky blinders'));
   }, null, { timeout: 10000 });
+  const searchPosterNumbers = await page.evaluate(() => {
+    const counts = new Map();
+    return [...document.querySelectorAll('.results-grid .poster-card')].map(card => {
+      const year = card.dataset.recordYear || '';
+      const position = (counts.get(year) || 0) + 1;
+      counts.set(year, position);
+      return {
+        year,
+        expected: position,
+        actual: card.querySelector('.poster-rank')?.textContent?.trim() || ''
+      };
+    });
+  });
+  assert.ok(searchPosterNumbers.length > 0 && searchPosterNumbers.every(item =>
+    item.actual === String(item.expected) && /^\d+$/.test(item.actual)
+  ), `Global search must recalculate poster positions in its own results: ${JSON.stringify(searchPosterNumbers)}`);
   const legacyPoster = page.locator('.poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"] .poster-link img').first();
   await legacyPoster.waitFor({ state: 'attached', timeout: 5000 });
   await page.waitForFunction(id => {
@@ -622,6 +678,10 @@ try {
   const firstCard = page.locator(`.poster-card[data-record-id="${recordId}"]`).first();
   await firstCard.locator('.favorite-action').click();
   await firstCard.locator('.watched-action').click();
+  assert.equal(await firstCard.locator('.watched-action.active').count(), 1,
+    'The watched control must keep its active state when selected.');
+  assert.equal(await firstCard.locator('.poster-watched').count(), 0,
+    'Marking an item as watched must not restore the removed poster check overlay.');
   const saved = await page.evaluate(() => ({
     favorites: JSON.parse(localStorage.getItem('cinema-archive-favorites-v1') || '[]'),
     watched: JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]')
@@ -646,7 +706,9 @@ try {
     return !!card?.querySelector('.favorite-action.active') &&
       !!card?.querySelector('.watched-action.active');
   }, recordId, { timeout: 30000 });
-  console.log('Favorites and watched status survived a reload using the previous storage IDs.');
+  assert.equal(await restored.locator('.poster-watched').count(), 0,
+    'A watched item must remain clean after reload with no poster overlay.');
+  console.log('Favorites and watched status survived a reload without poster check overlays.');
 
   // The favorites collection must span all years and return to the previous year when closed.
   await years.first().click();

@@ -39,6 +39,7 @@
       <PosterCard
         {record}
         {index}
+        position={index + 1}
         favorite={favorites.includes(record.uid)}
         watched={watched.includes(record.uid)}
         onFavorite={() => onFavorite(record)}

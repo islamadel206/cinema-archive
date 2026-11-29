@@ -8,12 +8,13 @@
     favorite: boolean;
     watched: boolean;
     index?: number;
+    position: number;
     onFavorite: () => void;
     onWatched: () => void;
     onStory: () => void;
   }
 
-  let { record, favorite, watched, index = 0, onFavorite, onWatched, onStory }: Props = $props();
+  let { record, favorite, watched, index = 0, position, onFavorite, onWatched, onStory }: Props = $props();
   let shell: HTMLElement;
   let imageSource = $state('');
   let rawSource = $state('');
@@ -125,7 +126,7 @@
   }
 </script>
 
-<article class="poster-card" data-record-id={record.uid} bind:this={shell}>
+<article class="poster-card" data-record-id={record.uid} data-record-year={record.year} bind:this={shell}>
   <a class="poster-link" href={externalSearch} target="_blank" rel="noopener noreferrer"
      referrerpolicy="no-referrer">
     <div class="poster-frame">
@@ -154,12 +155,7 @@
       {#if rating}
         <span class="poster-rating">★ {rating}</span>
       {/if}
-      {#if record.rank && record.rank < 10000}
-        <span class="poster-rank">#{record.rank}</span>
-      {/if}
-      {#if watched}
-        <span class="poster-watched" title="تمت المشاهدة" aria-label="تمت المشاهدة">✓</span>
-      {/if}
+      <span class="poster-rank" aria-label="الترتيب {position}">{position}</span>
     </div>
   </a>
 
