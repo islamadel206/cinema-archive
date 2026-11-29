@@ -100,6 +100,7 @@ export interface SynopsisAwards {
   imdbId?: string;
   checkedAt: number;
   wikidataCheckedAt?: number;
+  wikidataSchemaVersion?: number;
   oscars?: { wins: number; nominations: number; specialAwards?: number };
   other?: {
     status?: 'available' | 'not_found';

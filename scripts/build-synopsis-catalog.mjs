@@ -16,6 +16,7 @@ const AWARDDB_BASE = "https://awarddb.com/api/v1/";
 const OSCARBASE_BASE = "https://api.oscarbase.com/api/";
 const WIKIDATA_SPARQL = "https://query.wikidata.org/sparql";
 const WIKIDATA_BATCH_SIZE = 24;
+const WIKIDATA_AWARDS_VERSION = 2;
 const now = Date.now();
 let tvmazeNextAt = 0;
 let awardDbNextAt = 0;
@@ -500,8 +501,7 @@ function wikidataYear(row) {
 function wikidataOrganization(row) {
   const text = [
     wikidataValue(row, "awardLabel"),
-    wikidataValue(row, "parentLabel"),
-    wikidataValue(row, "ceremonyLabel")
+    wikidataValue(row, "parentLabel")
   ].join(" ").toLowerCase();
   const known = [
     [/academy award|academy awards|oscar/, "Academy Awards", "oscars"],
@@ -524,6 +524,22 @@ function wikidataOrganization(row) {
     [/gotham award/, "Gotham Awards", "other"],
     [/peabody/, "Peabody Awards", "other"],
     [/aacta/, "AACTA Awards", "other"],
+    [/saturn award/, "Saturn Awards", "other"],
+    [/empire award/, "Empire Awards", "other"],
+    [/teen choice/, "Teen Choice Awards", "other"],
+    [/mtv movie|mtv television|mtv video music/, "MTV Movie & TV Awards", "other"],
+    [/the game award/, "The Game Awards", "other"],
+    [/hugo award/, "Hugo Awards", "other"],
+    [/black reel/, "Black Reel Awards", "other"],
+    [/satellite award/, "Satellite Awards", "other"],
+    [/people.?s choice/, "People Choice Awards", "other"],
+    [/television critics association|tca award/, "Television Critics Association Awards", "other"],
+    [/ficomic/, "FICOMIC Awards", "other"],
+    [/golden raspberry|razzie/, "Golden Raspberry Awards", "other"],
+    [/david di donatello/, "David di Donatello Awards", "other"],
+    [/australian film institute|australian film awards/, "Australian Film Institute Awards", "other"],
+    [/dorian award/, "Dorian Awards", "other"],
+    [/sundance/, "Sundance Film Festival Awards", "other"],
     [/japan academy/, "Japan Academy Film Prize", "other"],
     [/filmfare/, "Filmfare Awards", "other"],
     [/hong kong film award/, "Hong Kong Film Awards", "other"]
@@ -537,6 +553,12 @@ function wikidataOrganization(row) {
 function makeWikidataAwardsSummary(rows, record, imdbId) {
   if (!Array.isArray(rows)) return null;
   const grouped = new Map();
+  const ceremonyYears = new Map();
+  for (const row of rows) {
+    const ceremony = wikidataValue(row, "ceremony");
+    const year = wikidataYear(row);
+    if (ceremony && year && !ceremonyYears.has(ceremony)) ceremonyYears.set(ceremony, year);
+  }
   let workUrl = "";
   for (const row of rows) {
     const awardUri = wikidataValue(row, "award");
@@ -544,11 +566,13 @@ function makeWikidataAwardsSummary(rows, record, imdbId) {
     const workUri = wikidataValue(row, "work");
     const ceremonyUri = wikidataValue(row, "ceremony");
     if (!awardUri || !awardLabel) continue;
+    // A country's official submission is not an Academy Award nomination for the film.
+    if (/submission to (?:the )?academy awards|international submission/i.test(awardLabel)) continue;
     if (workUri && !workUrl) workUrl = workUri;
     const organization = wikidataOrganization(row);
-    const year = wikidataYear(row);
+    const year = wikidataYear(row) || ceremonyYears.get(ceremonyUri) || null;
     const status = wikidataValue(row, "status") === "win" ? "win" : "nomination";
-    const eventKey = ceremonyUri || String(year || "undated");
+    const eventKey = String(year || "undated");
     const key = awardUri + "|" + eventKey;
     const current = grouped.get(key);
     if (!current || (current.status !== "win" && status === "win")) {
@@ -569,7 +593,8 @@ function makeWikidataAwardsSummary(rows, record, imdbId) {
       source: "Wikidata",
       imdbId,
       checkedAt: now,
-      wikidataCheckedAt: now
+      wikidataCheckedAt: now,
+      wikidataSchemaVersion: WIKIDATA_AWARDS_VERSION
     };
   }
   const oscars = all.filter(item => item.group === "oscars");
@@ -579,6 +604,7 @@ function makeWikidataAwardsSummary(rows, record, imdbId) {
   return {
     status: "available",
     source: "Wikidata",
+    wikidataSchemaVersion: WIKIDATA_AWARDS_VERSION,
     sourceUrl: workUrl.startsWith("http://www.wikidata.org/entity/")
       ? "https://www.wikidata.org/wiki/" + workUrl.split("/").pop()
       : "",
@@ -698,7 +724,8 @@ async function preloadWikidataAwards(records, previousRecords) {
     const imdbId = savedImdbId(record, old);
     if (!imdbId) continue;
     const checkedAt = Number(old?.awards?.wikidataCheckedAt || 0);
-    if (checkedAt > 0 && now - checkedAt >= 0 && now - checkedAt < AWARDS_REFRESH_TTL) {
+    if (old?.awards?.wikidataSchemaVersion === WIKIDATA_AWARDS_VERSION &&
+        checkedAt > 0 && now - checkedAt >= 0 && now - checkedAt < AWARDS_REFRESH_TTL) {
       wikidataCheckedIds.add(imdbId);
       continue;
     }
@@ -855,8 +882,8 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
   const age = now - Number(previous?.awards?.checkedAt || 0);
   const fresh = previous?.awards && age >= 0 && age < AWARDS_REFRESH_TTL;
   const wikidataAge = now - Number(previous?.awards?.wikidataCheckedAt || 0);
-  const wikidataFresh = !!previous?.awards?.wikidataCheckedAt &&
-    wikidataAge >= 0 && wikidataAge < AWARDS_REFRESH_TTL;
+  const wikidataFresh = previous?.awards?.wikidataSchemaVersion === WIKIDATA_AWARDS_VERSION &&
+    !!previous?.awards?.wikidataCheckedAt && wikidataAge >= 0 && wikidataAge < AWARDS_REFRESH_TTL;
   if (wikidataFresh && (!apiKey || String(previous?.awards?.source || "").split("+").includes("AwardDB"))) {
     return previous.awards;
   }
@@ -873,12 +900,14 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
   const target = { ...record, imdb_id: imdbId };
   let publicOscars = null;
   if (record.kind === "movie") {
-    const cachedOscarBase = fresh && String(previous?.awards?.source || "").split("+").includes("OscarBase");
+    const priorSources = String(previous?.awards?.source || "").split("+");
+    const cachedOscarBase = fresh && priorSources.includes("OscarBase");
+    const cachedWikidata = fresh && priorSources.includes("Wikidata");
     if (cachedOscarBase) {
       publicOscars = previous.awards.status === "available"
         ? { status: "available", source: "OscarBase", oscars: previous.awards.oscars, sourceUrl: previous.awards.sourceUrl }
         : { status: "not_found", source: "OscarBase" };
-    } else {
+    } else if (!cachedWikidata) {
       try { publicOscars = await lookupOscarBase(target); } catch {}
     }
   }
@@ -915,6 +944,7 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
       imdbId,
       checkedAt: now,
       ...(wikidata?.wikidataCheckedAt ? { wikidataCheckedAt: wikidata.wikidataCheckedAt } : {}),
+      ...(wikidata ? { wikidataSchemaVersion: WIKIDATA_AWARDS_VERSION } : {}),
       ...(oscars ? { oscars } : {}),
       ...(other ? { other } : {})
     };
@@ -926,7 +956,8 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
       source: "Wikidata",
       imdbId,
       checkedAt: now,
-      wikidataCheckedAt: now
+      wikidataCheckedAt: now,
+      wikidataSchemaVersion: WIKIDATA_AWARDS_VERSION
     };
   }
   return previous?.awards || null;
@@ -1081,10 +1112,39 @@ if (process.argv.includes("--check-wikidata")) {
   const byId = new Map(sampleIds.map(id => [id, rows.filter(row => wikidataValue(row, "imdb") === id)]));
   const summaries = [...byId].map(([id, items]) => ({ id, rows: items.length,
     summary: makeWikidataAwardsSummary(items, { title: id, year: 2020 }, id) }));
+  const expectedOscars = {
+    tt0167260: { wins: 11, nominations: 11 },
+    tt6751668: { wins: 4, nominations: 6 }
+  };
+  for (const item of summaries) {
+    const expected = expectedOscars[item.id];
+    if (!expected) continue;
+    if (item.summary?.oscars?.wins !== expected.wins ||
+        item.summary?.oscars?.nominations !== expected.nominations) {
+      const detailRows = (byId.get(item.id) || []).filter(row =>
+        /academy award|oscar/i.test(wikidataValue(row, "awardLabel") + " " + wikidataValue(row, "parentLabel"))
+      ).map(row => ({
+        award: wikidataValue(row, "award"),
+        label: wikidataValue(row, "awardLabel"),
+        parent: wikidataValue(row, "parentLabel"),
+        ceremony: wikidataValue(row, "ceremonyLabel"),
+        ceremonyId: wikidataValue(row, "ceremony"),
+        status: wikidataValue(row, "status"),
+        year: wikidataValue(row, "year")
+      }));
+      throw new Error("Wikidata Oscar validation failed for " + item.id + ": " +
+        JSON.stringify(item.summary?.oscars) + " expected " + JSON.stringify(expected) +
+        " categories=" + JSON.stringify(detailRows));
+    }
+  }
   console.log("Wikidata live smoke test OK: " + JSON.stringify(summaries.map(item => ({
     imdbId: item.id,
     awardRows: item.rows,
     OscarNominations: item.summary?.oscars?.nominations || 0,
+    OscarCategories: (item.summary?.oscars ? [...new Set((byId.get(item.id) || []).filter(row =>
+      /academy award|oscar/i.test(wikidataValue(row, "awardLabel") + " " + wikidataValue(row, "parentLabel")) &&
+      !/submission to (?:the )?academy awards|international submission/i.test(wikidataValue(row, "awardLabel"))
+    ).map(row => wikidataValue(row, "awardLabel"))) ] : []),
     otherAwards: item.summary?.other?.items?.length || 0
   }))));
   process.exit(0);
@@ -1131,7 +1191,7 @@ if (process.argv.includes("--check")) {
       year: { value: "2023" }, status: { value: "win" } },
     { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
       award: { value: "http://www.wikidata.org/entity/Q10" }, awardLabel: { value: "Academy Award for Best Picture" },
-      ceremony: { value: "http://www.wikidata.org/entity/Q100" }, ceremonyLabel: { value: "95th Academy Awards" },
+      ceremony: { value: "http://www.wikidata.org/entity/Q109" }, ceremonyLabel: { value: "95th Academy Awards recipient row" },
       year: { value: "2023" }, status: { value: "nomination" } },
     { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
       award: { value: "http://www.wikidata.org/entity/Q11" }, awardLabel: { value: "BAFTA Award for Best Film" },
@@ -1140,6 +1200,10 @@ if (process.argv.includes("--check")) {
     { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
       award: { value: "http://www.wikidata.org/entity/Q12" }, awardLabel: { value: "Golden Globe Award for Best Motion Picture" },
       ceremony: { value: "http://www.wikidata.org/entity/Q102" }, year: { value: "2023" },
+      status: { value: "nomination" } },
+    { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
+      award: { value: "http://www.wikidata.org/entity/Q13" }, awardLabel: { value: "International Submission to the Academy Awards" },
+      ceremony: { value: "http://www.wikidata.org/entity/Q103" }, year: { value: "2023" },
       status: { value: "nomination" } }
   ], { title: "Fixture Awards Film", year: 2020 }, "tt1234567");
   if (!wikidataFixture || wikidataFixture.oscars?.wins !== 1 ||
@@ -1147,7 +1211,7 @@ if (process.argv.includes("--check")) {
       wikidataFixture.other?.nominations !== 1 || wikidataFixture.other?.items?.length !== 2) {
     throw new Error("Wikidata award aggregation check failed: " + JSON.stringify(wikidataFixture));
   }
-  console.log("Award coverage check OK: OscarBase and Wikidata counts are de-duplicated by award and ceremony.");
+  console.log("Award coverage check OK: OscarBase and Wikidata counts are de-duplicated by award and year.");
 
   process.exit(0);
 }
