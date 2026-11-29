@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { OSCAR_CATEGORIES, localizeOscarCategory, awardStatusArabic, type OscarRecognitionItem } from '../lib/award-categories';
+  import { OSCAR_CATEGORIES, localizeOscarCategory, awardStatusArabic, awardRecipientRole, type OscarRecognitionItem } from '../lib/award-categories';
 
   interface Props { nominations?: OscarRecognitionItem[] }
   let { nominations = [] }: Props = $props();
@@ -21,6 +21,21 @@
           <div class="oscar-record-copy">
             <b>{localized?.name || item.category}</b>
             {#if localized}<small>{item.category}</small>{/if}
+            {#if item.recipients?.length}
+              <div class="oscar-recipient-list">
+                {#each item.recipients as recipient, recipientIndex (recipient.id || recipient.name + recipientIndex)}
+                  <div class="oscar-recipient">
+                    <span class="oscar-recipient-role">{awardRecipientRole(item.category, recipient.type)}</span>
+                    <b>{recipient.name}</b>
+                    <span class="oscar-recipient-status" class:won={recipient.status === 'win' || recipient.status === 'award'}>
+                      {awardStatusArabic(recipient.status || item.status)}
+                    </span>
+                  </div>
+                {/each}
+              </div>
+            {:else}
+              <small class="oscar-recipient-missing">اسم الفائز أو المرشح غير مسجل في المصدر الحالي</small>
+            {/if}
           </div>
           {#if item.year}<time>{item.year}</time>{/if}
         </div>
@@ -63,6 +78,13 @@
   .oscar-record-copy { display:grid; gap:2px; min-width:0; }
   .oscar-record-copy b { color:#eee9e2; font-size:10px; line-height:1.45; }
   .oscar-record-copy small { color:#8f96a2; font-size:8px; overflow-wrap:anywhere; }
+  .oscar-recipient-list { display:grid; gap:4px; margin-top:4px; }
+  .oscar-recipient { display:flex; align-items:center; flex-wrap:wrap; gap:5px; min-width:0; }
+  .oscar-recipient-role { color:#bca47f; font-size:8px; }
+  .oscar-recipient b { color:#f2e7d5; font-size:10px; font-weight:850; overflow-wrap:anywhere; }
+  .oscar-recipient-status { padding:2px 5px; border:1px solid #45404a; border-radius:5px; color:#b9b3bd; font-size:8px; }
+  .oscar-recipient-status.won { border-color:#725a3a; color:#e6c28b; background:#30281e; }
+  .oscar-recipient-missing { display:block; margin-top:4px; color:#777f8b !important; font-size:8px !important; }
   .oscar-record time { color:#c1a477; font-size:10px; font-weight:850; font-variant-numeric:tabular-nums; }
   .oscar-no-categories { margin:0; padding:9px 11px; border:1px dashed #42404a; border-radius:8px; color:#aeb0b8; font-size:10px; line-height:1.7; }
   .oscar-guide { border:1px solid rgba(200,166,109,.25); border-radius:9px; background:rgba(17,20,27,.7); overflow:hidden; }
