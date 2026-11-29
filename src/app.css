@@ -3949,3 +3949,46 @@ dialog.synopsis-dialog .detail-inline-toggle b {
     line-height: 1.86 !important;
   }
 }
+
+
+/* Quiet first paint: reserve the same poster grid until the first complete filter result arrives. */
+.results-loading-grid {
+  pointer-events: none;
+}
+.results-loading-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.results-loading-poster,
+.results-loading-line {
+  background: linear-gradient(105deg, #171b24 18%, #252b36 38%, #171b24 62%);
+  background-size: 220% 100%;
+  animation: result-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+.results-loading-poster {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border: 1px solid #292f3a;
+  border-radius: 8px;
+}
+.results-loading-line {
+  width: 76%;
+  height: 8px;
+  border-radius: 5px;
+}
+.results-loading-line.short {
+  width: 48%;
+  opacity: .72;
+}
+@keyframes result-skeleton-shimmer {
+  to { background-position: -220% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .results-loading-poster,
+  .results-loading-line {
+    animation: none;
+  }
+}
