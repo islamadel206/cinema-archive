@@ -78,3 +78,21 @@ export function localizeOscarCategory(raw: string): OscarCategory | null {
 export function awardStatusArabic(status: string): string {
   return status === 'win' || status === 'award' ? 'فوز' : 'ترشيح';
 }
+
+export function awardRecipientRole(raw: string, type: 'person' | 'work' | undefined): string {
+  const category = localizeOscarCategory(raw);
+  if (type === 'work' || category?.key === 'picture' ||
+      category?.key === 'animated-feature' || category?.key === 'international-feature') return 'الفيلم';
+  const roles: Record<string, string> = {
+    'actor-leading': 'الممثل', 'actress-leading': 'الممثلة',
+    'actor-supporting': 'الممثل المساعد', 'actress-supporting': 'الممثلة المساعدة',
+    director: 'المخرج', 'original-screenplay': 'كاتب السيناريو',
+    'adapted-screenplay': 'كاتب السيناريو المقتبس', cinematography: 'مدير التصوير',
+    'film-editing': 'المونتير', 'production-design': 'مصمم الإنتاج',
+    'costume-design': 'مصمم الأزياء', 'makeup-hairstyling': 'فنان المكياج وتصفيف الشعر',
+    'visual-effects': 'مسؤول المؤثرات البصرية', sound: 'مسؤول الصوت',
+    'original-score': 'المؤلف الموسيقي', 'original-song': 'صاحب الأغنية',
+    casting: 'مسؤول اختيار الممثلين'
+  };
+  return category ? (roles[category.key] || 'الفائز أو المرشح') : 'الفائز أو المرشح';
+}
