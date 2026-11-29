@@ -407,7 +407,7 @@ self.addEventListener('fetch', event => {
   const synopsisPath = url.pathname;
   const synopsisRelativePath = synopsisPath.slice(SCOPE_PATH.length);
   if (synopsisPath === SCOPE_PATH + 'data/synopsis-index.json' ||
-      /^data\\/synopsis\\/\\d{4}\\.json$/.test(synopsisRelativePath)) {
+      /^data\/synopsis\/\d{4}\.json$/.test(synopsisRelativePath)) {
     const task = synopsisResponse(request);
     event.respondWith(task.then(result => result.response).catch(() => Response.error()));
     event.waitUntil(task.then(result => result.maintenance).catch(() => undefined));
