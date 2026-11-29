@@ -184,32 +184,39 @@ try {
     'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
 
   const initialPosterSequence = await page.evaluate(() => {
-    const counts = new Map();
     const cards = [...document.querySelectorAll('.results-grid .poster-card')];
+    const rankElement = cards[0]?.querySelector('.poster-rank');
+    const rankStyle = rankElement ? getComputedStyle(rankElement) : null;
     return {
       cards: cards.length,
-      badges: cards.map(card => {
-        const year = card.dataset.recordYear || '';
-        const position = (counts.get(year) || 0) + 1;
-        counts.set(year, position);
-        return {
-          year,
-          position,
-          badge: card.querySelector('.poster-rank')?.textContent?.trim() || '',
-          label: card.querySelector('.poster-rank')?.getAttribute('aria-label') || ''
-        };
-      }),
+      badges: cards.map((card, index) => ({
+        position: index + 1,
+        badge: card.querySelector('.poster-rank')?.textContent?.trim() || '',
+        label: card.querySelector('.poster-rank')?.getAttribute('aria-label') || ''
+      })),
+      rankStyle: rankStyle ? {
+        background: rankStyle.backgroundColor,
+        borderWidth: rankStyle.borderTopWidth,
+        fontWeight: rankStyle.fontWeight,
+        fontSize: rankStyle.fontSize
+      } : null,
       watchedOverlays: document.querySelectorAll('.poster-watched').length
     };
   });
   assert.equal(initialPosterSequence.cards, Number(initial.records));
   assert.ok(initialPosterSequence.badges.every(item =>
-    item.year && item.badge === String(item.position) && /^\d+$/.test(item.badge) &&
+    item.badge === String(item.position) && /^\\d+$/.test(item.badge) &&
     item.label === `الترتيب ${item.position}`
-  ), 'Grid posters must be numbered 1..N within each year, in the current section order.');
+  ), 'The all-years grid must use one continuous ascending sequence across year boundaries.');
+  assert.ok(initialPosterSequence.rankStyle &&
+    initialPosterSequence.rankStyle.background === 'rgba(0, 0, 0, 0)' &&
+    initialPosterSequence.rankStyle.borderWidth === '0px' &&
+    Number(initialPosterSequence.rankStyle.fontWeight) <= 600 &&
+    initialPosterSequence.rankStyle.fontSize === '11px',
+    `Poster numbers should be subtle text without a badge background or border: ${JSON.stringify(initialPosterSequence.rankStyle)}`);
   assert.equal(initialPosterSequence.watchedOverlays, 0,
     'Watched state must not add a check mark overlay to the poster.');
-  console.log('Year-scoped poster numbering and clean poster overlays passed.');
+  console.log('Continuous all-years poster numbering, subtle number styling, and clean poster overlays passed.');
 
   const offscreenRendering = await page.evaluate(() => {
     const card = document.querySelector('.results-grid .poster-card');
@@ -627,22 +634,15 @@ try {
     const cards = [...document.querySelectorAll('.poster-card h2')];
     return cards.some(card => card.textContent?.toLowerCase().includes('peaky blinders'));
   }, null, { timeout: 10000 });
-  const searchPosterNumbers = await page.evaluate(() => {
-    const counts = new Map();
-    return [...document.querySelectorAll('.results-grid .poster-card')].map(card => {
-      const year = card.dataset.recordYear || '';
-      const position = (counts.get(year) || 0) + 1;
-      counts.set(year, position);
-      return {
-        year,
-        expected: position,
-        actual: card.querySelector('.poster-rank')?.textContent?.trim() || ''
-      };
-    });
-  });
+  const searchPosterNumbers = await page.evaluate(() =>
+    [...document.querySelectorAll('.results-grid .poster-card')].map((card, index) => ({
+      expected: index + 1,
+      actual: card.querySelector('.poster-rank')?.textContent?.trim() || ''
+    }))
+  );
   assert.ok(searchPosterNumbers.length > 0 && searchPosterNumbers.every(item =>
-    item.actual === String(item.expected) && /^\d+$/.test(item.actual)
-  ), `Global search must recalculate poster positions in its own results: ${JSON.stringify(searchPosterNumbers)}`);
+    item.actual === String(item.expected) && /^\\d+$/.test(item.actual)
+  ), `Global search grid numbering must also be continuously ascending: ${JSON.stringify(searchPosterNumbers)}`);
   const legacyPoster = page.locator('.poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"] .poster-link img').first();
   await legacyPoster.waitFor({ state: 'attached', timeout: 5000 });
   await page.waitForFunction(id => {
