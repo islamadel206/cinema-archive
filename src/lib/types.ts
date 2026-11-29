@@ -94,14 +94,16 @@ export interface AwardRecognition {
 }
 export interface SynopsisAwards {
   status: 'available' | 'not_found';
-  source: 'AwardDB' | 'OscarBase';
+  source: 'AwardDB' | 'OscarBase' | 'Wikidata' | 'OscarBase+Wikidata';
   sourceUrl?: string;
+  wikidataUrl?: string;
   imdbId?: string;
   checkedAt: number;
+  wikidataCheckedAt?: number;
   oscars?: { wins: number; nominations: number; specialAwards?: number };
   other?: {
     status?: 'available' | 'not_found';
-    source?: 'AwardDB';
+    source?: 'AwardDB' | 'Wikidata';
     checkedAt?: number;
     wins?: number;
     nominations?: number;

@@ -14,16 +14,22 @@ const RETRY_TTL = 7 * 864e5;
 const AWARDS_REFRESH_TTL = 90 * 864e5;
 const AWARDDB_BASE = "https://awarddb.com/api/v1/";
 const OSCARBASE_BASE = "https://api.oscarbase.com/api/";
+const WIKIDATA_SPARQL = "https://query.wikidata.org/sparql";
+const WIKIDATA_BATCH_SIZE = 24;
 const now = Date.now();
 let tvmazeNextAt = 0;
 let awardDbNextAt = 0;
 let oscarBaseNextAt = 0;
+let wikidataNextAt = 0;
 let translationNextAt = 0;
 let completed = 0;
 const requestMemo = new Map();
 const tvmazeMemo = new Map();
 const awardDbMemo = new Map();
 const oscarBaseMemo = new Map();
+const wikidataMemo = new Map();
+const wikidataRowsByImdb = new Map();
+const wikidataCheckedIds = new Set();
 
 const NON_PLOT_SENTENCE = /\b(soundtrack|film score|original score|musical score|theme song|track listing|music supervisor|orchestral score|sound design)\b|\b(?:music|score) (?:for|in) the (?:film|movie|series)\b|\b(?:music|score|soundtrack) (?:was|is|has been) (?:composed|written|recorded|produced|released|performed|created|featured)\b|\b(?:composed|written|recorded|performed|produced) by [A-Z]\b|\b(album|soundtrack) (?:was|is|has been) released\b|\b(?:music|score) by [A-Z][\w-]+\b|\b(?:songs?) (?:were|are|was|is) (?:written|performed|recorded|released)\b/i;
 const EN_STORY_SIGNAL = /\b(follows?|cent(?:er|re)s? on|focuses? on|tells? the story|story of|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? to|seeks? to|investigates?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|after|when|while|as soon as|returns? to|escapes?|survives?|journey|mission|mystery|quest|family|alongside|in order to|set in)\b/i;
@@ -482,6 +488,262 @@ async function lookupOscarBase(record) {
     oscars: summary
   };
 }
+
+function wikidataValue(row, key) {
+  return String(row?.[key]?.value || "");
+}
+function wikidataYear(row) {
+  const fromDate = Number(wikidataValue(row, "year"));
+  if (Number.isInteger(fromDate) && fromDate >= 1900 && fromDate <= 2200) return fromDate;
+  return firstYear(wikidataValue(row, "ceremonyLabel")) || null;
+}
+function wikidataOrganization(row) {
+  const text = [
+    wikidataValue(row, "awardLabel"),
+    wikidataValue(row, "parentLabel"),
+    wikidataValue(row, "ceremonyLabel")
+  ].join(" ").toLowerCase();
+  const known = [
+    [/academy award|academy awards|oscar/, "Academy Awards", "oscars"],
+    [/bafta|british academy/, "BAFTA", "other"],
+    [/golden globe/, "Golden Globes", "other"],
+    [/emmy|television academy/, "Emmy Awards", "other"],
+    [/cannes|palme d'or|festival de cannes/, "Cannes Film Festival", "other"],
+    [/venice film festival|golden lion|mostra internazionale/, "Venice Film Festival", "other"],
+    [/berlinale|berlin international film festival|golden bear/, "Berlin International Film Festival", "other"],
+    [/screen actors guild|sag award|actor awards/, "Screen Actors Guild Awards", "other"],
+    [/critics.? choice/, "Critics' Choice Awards", "other"],
+    [/independent spirit/, "Independent Spirit Awards", "other"],
+    [/goya award/, "Goya Awards", "other"],
+    [/grammy/, "Grammy Awards", "other"],
+    [/tony award/, "Tony Awards", "other"],
+    [/annie award/, "Annie Awards", "other"],
+    [/european film award/, "European Film Awards", "other"],
+    [/cesar award|césar/, "César Awards", "other"],
+    [/national board of review/, "National Board of Review", "other"],
+    [/gotham award/, "Gotham Awards", "other"],
+    [/peabody/, "Peabody Awards", "other"],
+    [/aacta/, "AACTA Awards", "other"],
+    [/japan academy/, "Japan Academy Film Prize", "other"],
+    [/filmfare/, "Filmfare Awards", "other"],
+    [/hong kong film award/, "Hong Kong Film Awards", "other"]
+  ];
+  const match = known.find(([pattern]) => pattern.test(text));
+  if (match) return { name: match[1], group: match[2] };
+  const parent = wikidataValue(row, "parentLabel");
+  const ceremony = wikidataValue(row, "ceremonyLabel");
+  return { name: parent || ceremony || "جوائز أخرى", group: "other" };
+}
+function makeWikidataAwardsSummary(rows, record, imdbId) {
+  if (!Array.isArray(rows)) return null;
+  const grouped = new Map();
+  let workUrl = "";
+  for (const row of rows) {
+    const awardUri = wikidataValue(row, "award");
+    const awardLabel = wikidataValue(row, "awardLabel");
+    const workUri = wikidataValue(row, "work");
+    const ceremonyUri = wikidataValue(row, "ceremony");
+    if (!awardUri || !awardLabel) continue;
+    if (workUri && !workUrl) workUrl = workUri;
+    const organization = wikidataOrganization(row);
+    const year = wikidataYear(row);
+    const status = wikidataValue(row, "status") === "win" ? "win" : "nomination";
+    const eventKey = ceremonyUri || String(year || "undated");
+    const key = awardUri + "|" + eventKey;
+    const current = grouped.get(key);
+    if (!current || (current.status !== "win" && status === "win")) {
+      grouped.set(key, {
+        id: awardUri,
+        organization: organization.name,
+        group: organization.group,
+        category: awardLabel,
+        year,
+        status
+      });
+    }
+  }
+  const all = [...grouped.values()];
+  if (!all.length) {
+    return {
+      status: "not_found",
+      source: "Wikidata",
+      imdbId,
+      checkedAt: now,
+      wikidataCheckedAt: now
+    };
+  }
+  const oscars = all.filter(item => item.group === "oscars");
+  const other = all.filter(item => item.group !== "oscars");
+  const otherItems = other.slice().sort((a, b) => (b.year || 0) - (a.year || 0)).slice(0, 12)
+    .map(({ group, ...item }) => item);
+  return {
+    status: "available",
+    source: "Wikidata",
+    sourceUrl: workUrl.startsWith("http://www.wikidata.org/entity/")
+      ? "https://www.wikidata.org/wiki/" + workUrl.split("/").pop()
+      : "",
+    imdbId,
+    checkedAt: now,
+    wikidataCheckedAt: now,
+    ...(oscars.length ? {
+      oscars: {
+        wins: oscars.filter(item => item.status === "win").length,
+        nominations: oscars.length
+      }
+    } : {}),
+    other: other.length ? {
+      status: "available",
+      source: "Wikidata",
+      checkedAt: now,
+      wins: other.filter(item => item.status === "win").length,
+      nominations: other.filter(item => item.status === "nomination").length,
+      items: otherItems
+    } : {
+      status: "not_found",
+      source: "Wikidata",
+      checkedAt: now
+    }
+  };
+}
+function wikidataQueryForIds(imdbIds) {
+  const values = imdbIds.map(id => '"' + id + '"').join(" ");
+  return `PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX p: <http://www.wikidata.org/prop/>
+PREFIX ps: <http://www.wikidata.org/prop/statement/>
+PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT DISTINCT ?imdb ?work ?award ?awardLabel ?parentLabel ?ceremony ?ceremonyLabel ?year ?status WHERE {
+  VALUES ?imdb { ${values} }
+  {
+    { ?work wdt:P345 ?imdb . ?work p:P166 ?statement . ?statement ps:P166 ?award . BIND("win" AS ?status) }
+    UNION
+    { ?work wdt:P345 ?imdb . ?work p:P1411 ?statement . ?statement ps:P1411 ?award . BIND("nomination" AS ?status) }
+    UNION
+    { ?person p:P166 ?statement . ?statement ps:P166 ?award ; pq:P1686 ?work . ?work wdt:P345 ?imdb . BIND("win" AS ?status) }
+    UNION
+    { ?person p:P1411 ?statement . ?statement ps:P1411 ?award ; (pq:P1686|pq:P2553) ?work . ?work wdt:P345 ?imdb . BIND("nomination" AS ?status) }
+  }
+  OPTIONAL { ?statement pq:P585 ?date . BIND(YEAR(?date) AS ?year) }
+  OPTIONAL {
+    ?statement pq:P805 ?ceremony .
+    OPTIONAL { ?ceremony rdfs:label ?ceremonyLabel . FILTER(LANG(?ceremonyLabel) = "en") }
+  }
+  OPTIONAL {
+    ?award wdt:P361 ?parent .
+    OPTIONAL { ?parent rdfs:label ?parentLabel . FILTER(LANG(?parentLabel) = "en") }
+  }
+  OPTIONAL { ?award rdfs:label ?awardLabel . FILTER(LANG(?awardLabel) = "en") }
+}`;
+}
+async function queryWikidataAwards(imdbIds) {
+  const validIds = [...new Set(imdbIds.filter(id => /^tt\d{5,12}$/.test(String(id))))].sort();
+  if (!validIds.length) return null;
+  const key = validIds.join("|");
+  if (wikidataMemo.has(key)) return wikidataMemo.get(key);
+  const job = (async () => {
+    const wait = Math.max(0, wikidataNextAt - Date.now());
+    wikidataNextAt = Date.now() + wait + 1350;
+    if (wait) await sleep(wait);
+    const query = wikidataQueryForIds(validIds);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 25000);
+      try {
+        const response = await fetch(WIKIDATA_SPARQL, {
+          method: "POST",
+          signal: controller.signal,
+          headers: {
+            "User-Agent": "CinemaArchiveAwards/1.0 (https://github.com/islamadel206/cinema-archive; contact: project maintainer)",
+            "Accept": "application/sparql-results+json",
+            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+          },
+          body: "query=" + encodeURIComponent(query)
+        });
+        if (response.status === 429 || response.status >= 500) {
+          if (attempt === 0) {
+            const retry = Number(response.headers.get("retry-after"));
+            await sleep(Math.min(12000, Math.max(1800, retry * 1000 || 1800)));
+            continue;
+          }
+          return null;
+        }
+        if (!response.ok) return null;
+        const result = await response.json();
+        return Array.isArray(result?.results?.bindings) ? result.results.bindings : null;
+      } catch {
+        if (attempt === 1) return null;
+        await sleep(900);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    return null;
+  })();
+  wikidataMemo.set(key, job);
+  const result = await job;
+  if (!result) wikidataMemo.delete(key);
+  return result;
+}
+function savedImdbId(record, previous) {
+  const detailsId = previous?.details?.fields?.find(field => field?.label === "معرّف IMDb")?.value;
+  const candidates = [record.imdb_id, record.poster?.id, previous?.awards?.imdbId,
+    previous?.plot?.workId, detailsId];
+  return candidates.map(value => String(value || "").trim()).find(value => /^tt\d{5,12}$/.test(value)) || "";
+}
+async function preloadWikidataAwards(records, previousRecords) {
+  const ids = new Set();
+  for (const record of records) {
+    const old = previousRecords[recordUid(record)];
+    const imdbId = savedImdbId(record, old);
+    if (!imdbId) continue;
+    const checkedAt = Number(old?.awards?.wikidataCheckedAt || 0);
+    if (checkedAt > 0 && now - checkedAt >= 0 && now - checkedAt < AWARDS_REFRESH_TTL) {
+      wikidataCheckedIds.add(imdbId);
+      continue;
+    }
+    ids.add(imdbId);
+  }
+  const uniqueIds = [...ids];
+  console.log("Wikidata awards lookup: " + uniqueIds.length + " IMDb IDs in " +
+    Math.ceil(uniqueIds.length / WIKIDATA_BATCH_SIZE) + " batches.");
+  let successfulBatches = 0, failedBatches = 0, returnedRows = 0;
+  for (let offset = 0; offset < uniqueIds.length; offset += WIKIDATA_BATCH_SIZE) {
+    const batch = uniqueIds.slice(offset, offset + WIKIDATA_BATCH_SIZE);
+    const rows = await queryWikidataAwards(batch);
+    if (!rows) {
+      failedBatches++;
+      console.warn("Wikidata batch failed: " + (offset / WIKIDATA_BATCH_SIZE + 1));
+      continue;
+    }
+    successfulBatches++;
+    returnedRows += rows.length;
+    for (const id of batch) {
+      wikidataCheckedIds.add(id);
+      wikidataRowsByImdb.set(id, []);
+    }
+    for (const row of rows) {
+      const id = wikidataValue(row, "imdb");
+      if (wikidataRowsByImdb.has(id)) wikidataRowsByImdb.get(id).push(row);
+    }
+    if (successfulBatches % 5 === 0 || offset + batch.length >= uniqueIds.length) {
+      console.log("Wikidata batches: " + successfulBatches + " succeeded · " +
+        failedBatches + " failed · " + returnedRows + " award rows.");
+    }
+  }
+  console.log("Wikidata lookup complete: " + successfulBatches + "/" +
+    Math.ceil(uniqueIds.length / WIKIDATA_BATCH_SIZE) + " batches · " + returnedRows +
+    " raw award rows · " + failedBatches + " failed.");
+}
+async function lookupWikidataAwards(imdbId) {
+  if (wikidataCheckedIds.has(imdbId)) return wikidataRowsByImdb.get(imdbId) || [];
+  const rows = await queryWikidataAwards([imdbId]);
+  if (!rows) return null;
+  wikidataCheckedIds.add(imdbId);
+  wikidataRowsByImdb.set(imdbId, rows.filter(row => wikidataValue(row, "imdb") === imdbId));
+  return wikidataRowsByImdb.get(imdbId);
+}
+
 function awardWorkMatches(detail, hit, record) {
   const work = detail?.work;
   if (!work || !detail?.recognition || !Array.isArray(detail.recognition.units)) return false;
@@ -589,43 +851,84 @@ async function lookupAwardDB(record, apiKey) {
   };
 }
 async function refreshAwards(record, previous, resolvedImdbId = "") {
-  // Current public award coverage is film-focused. Do not attach movie awards to TV series.
-  if (record.kind !== "movie") return previous?.awards;
-
   const apiKey = String(process.env.AWARDDB_API_KEY || "").trim();
   const age = now - Number(previous?.awards?.checkedAt || 0);
   const fresh = previous?.awards && age >= 0 && age < AWARDS_REFRESH_TTL;
-  // A public OscarBase result can be enriched later when an AwardDB key becomes available.
-  if (fresh && (
-    (previous.awards.source === "AwardDB" && previous.awards.status === "available") ||
-    (!apiKey && previous.awards.source === "OscarBase") ||
-    (apiKey && previous.awards.source === "OscarBase" && previous.awards.other?.status === "not_found")
-  )) return previous.awards;
+  const wikidataAge = now - Number(previous?.awards?.wikidataCheckedAt || 0);
+  const wikidataFresh = !!previous?.awards?.wikidataCheckedAt &&
+    wikidataAge >= 0 && wikidataAge < AWARDS_REFRESH_TTL;
+  if (wikidataFresh && (!apiKey || String(previous?.awards?.source || "").split("+").includes("AwardDB"))) {
+    return previous.awards;
+  }
+  if (fresh && apiKey && String(previous?.awards?.source || "").split("+").includes("AwardDB") &&
+      previous?.awards?.other?.status === "available") return previous.awards;
 
-  let imdbId = String(resolvedImdbId || record.imdb_id || previous?.awards?.imdbId ||
-    previous?.plot?.workId || "").trim();
+  let imdbId = String(resolvedImdbId || savedImdbId(record, previous) || "").trim();
   if (!/^tt\d{5,12}$/.test(imdbId)) {
     const identity = await resolveCinemeta(record).catch(() => null);
     imdbId = String(identity?.id || "");
   }
+  if (!/^tt\d{5,12}$/.test(imdbId)) return previous?.awards || null;
+
   const target = { ...record, imdb_id: imdbId };
   let publicOscars = null;
-  try { publicOscars = await lookupOscarBase(target); } catch {}
-
-  // AwardDB adds Cannes and Academy honorary/technical recognitions when the account is verified.
-  if (apiKey) {
-    const awardDb = await lookupAwardDB(target, apiKey).catch(() => null);
-    if (awardDb?.status === "available") return awardDb;
-    if (publicOscars?.status === "available") {
-      return {
-        ...publicOscars,
-        other: { status: "not_found", source: "AwardDB", checkedAt: now }
-      };
+  if (record.kind === "movie") {
+    const cachedOscarBase = fresh && String(previous?.awards?.source || "").split("+").includes("OscarBase");
+    if (cachedOscarBase) {
+      publicOscars = previous.awards.status === "available"
+        ? { status: "available", source: "OscarBase", oscars: previous.awards.oscars, sourceUrl: previous.awards.sourceUrl }
+        : { status: "not_found", source: "OscarBase" };
+    } else {
+      try { publicOscars = await lookupOscarBase(target); } catch {}
     }
-    if (awardDb?.status === "not_found") return awardDb;
   }
 
-  if (publicOscars) return publicOscars;
+  if (apiKey && record.kind === "movie") {
+    const awardDb = await lookupAwardDB(target, apiKey).catch(() => null);
+    if (awardDb?.status === "available") return awardDb;
+  }
+
+  const wikidataRows = await lookupWikidataAwards(imdbId);
+  const wikidata = wikidataRows ? makeWikidataAwardsSummary(wikidataRows, record, imdbId) : null;
+  if (!wikidata && !publicOscars && previous?.awards) return previous.awards;
+
+  const oscars = publicOscars?.status === "available"
+    ? publicOscars.oscars
+    : wikidata?.oscars || previous?.awards?.oscars;
+  const other = wikidata?.other?.status === "available"
+    ? wikidata.other
+    : wikidata?.status === "not_found"
+      ? { status: "not_found", source: "Wikidata", checkedAt: now }
+      : previous?.awards?.other;
+
+  const sources = [];
+  if (publicOscars?.status === "available" || publicOscars?.status === "not_found") sources.push("OscarBase");
+  if (wikidata) sources.push("Wikidata");
+  const source = sources.join("+") || "Wikidata";
+
+  if (oscars || other?.status === "available" || publicOscars?.status === "available") {
+    return {
+      status: "available",
+      source,
+      ...(publicOscars?.sourceUrl ? { sourceUrl: publicOscars.sourceUrl } : {}),
+      ...(wikidata?.sourceUrl ? { wikidataUrl: wikidata.sourceUrl } : {}),
+      imdbId,
+      checkedAt: now,
+      ...(wikidata?.wikidataCheckedAt ? { wikidataCheckedAt: wikidata.wikidataCheckedAt } : {}),
+      ...(oscars ? { oscars } : {}),
+      ...(other ? { other } : {})
+    };
+  }
+
+  if (wikidata?.status === "not_found") {
+    return {
+      status: "not_found",
+      source: "Wikidata",
+      imdbId,
+      checkedAt: now,
+      wikidataCheckedAt: now
+    };
+  }
   return previous?.awards || null;
 }
 function makeDetails(record, identity, tvmaze) {
@@ -765,6 +1068,27 @@ async function buildRecord(record, previous) {
 const source = await readFile(DATA_PATH, "utf8");
 const records = parseRecords(source);
 const uniqueRecords = [...new Map(records.map(record => [recordUid(record), record])).values()];
+if (process.argv.includes("--check-wikidata")) {
+  const sampleIds = [...new Set([
+    "tt0167260", "tt6751668",
+    ...uniqueRecords.map(record => String(record.imdb_id || "")).filter(id => /^tt\d{5,12}$/.test(id))
+  ])].slice(0, 24);
+  const rows = await queryWikidataAwards(sampleIds);
+  if (!rows) throw new Error("Wikidata SPARQL endpoint did not return a valid response.");
+  if (!rows.some(row => ["tt0167260", "tt6751668"].includes(wikidataValue(row, "imdb")))) {
+    throw new Error("Wikidata SPARQL endpoint returned no awards for known award-winning test titles.");
+  }
+  const byId = new Map(sampleIds.map(id => [id, rows.filter(row => wikidataValue(row, "imdb") === id)]));
+  const summaries = [...byId].map(([id, items]) => ({ id, rows: items.length,
+    summary: makeWikidataAwardsSummary(items, { title: id, year: 2020 }, id) }));
+  console.log("Wikidata live smoke test OK: " + JSON.stringify(summaries.map(item => ({
+    imdbId: item.id,
+    awardRows: item.rows,
+    OscarNominations: item.summary?.oscars?.nominations || 0,
+    otherAwards: item.summary?.other?.items?.length || 0
+  }))));
+  process.exit(0);
+}
 if (process.argv.includes("--check")) {
   if (uniqueRecords.length < 500) throw new Error("Synopsis catalog parser returned too few records: " + uniqueRecords.length);
   const fixture = makeAwardsSummary({
@@ -800,6 +1124,30 @@ if (process.argv.includes("--check")) {
   }
   console.log("Synopsis catalog parser OK: " + uniqueRecords.length + " unique records.");
   console.log("Award summary check OK: AwardDB and OscarBase count official work-level award units.");
+  const wikidataFixture = makeWikidataAwardsSummary([
+    { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
+      award: { value: "http://www.wikidata.org/entity/Q10" }, awardLabel: { value: "Academy Award for Best Picture" },
+      ceremony: { value: "http://www.wikidata.org/entity/Q100" }, ceremonyLabel: { value: "95th Academy Awards" },
+      year: { value: "2023" }, status: { value: "win" } },
+    { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
+      award: { value: "http://www.wikidata.org/entity/Q10" }, awardLabel: { value: "Academy Award for Best Picture" },
+      ceremony: { value: "http://www.wikidata.org/entity/Q100" }, ceremonyLabel: { value: "95th Academy Awards" },
+      year: { value: "2023" }, status: { value: "nomination" } },
+    { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
+      award: { value: "http://www.wikidata.org/entity/Q11" }, awardLabel: { value: "BAFTA Award for Best Film" },
+      parentLabel: { value: "BAFTA Awards" }, ceremony: { value: "http://www.wikidata.org/entity/Q101" },
+      year: { value: "2023" }, status: { value: "win" } },
+    { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
+      award: { value: "http://www.wikidata.org/entity/Q12" }, awardLabel: { value: "Golden Globe Award for Best Motion Picture" },
+      ceremony: { value: "http://www.wikidata.org/entity/Q102" }, year: { value: "2023" },
+      status: { value: "nomination" } }
+  ], { title: "Fixture Awards Film", year: 2020 }, "tt1234567");
+  if (!wikidataFixture || wikidataFixture.oscars?.wins !== 1 ||
+      wikidataFixture.oscars?.nominations !== 1 || wikidataFixture.other?.wins !== 1 ||
+      wikidataFixture.other?.nominations !== 1 || wikidataFixture.other?.items?.length !== 2) {
+    throw new Error("Wikidata award aggregation check failed: " + JSON.stringify(wikidataFixture));
+  }
+  console.log("Award coverage check OK: OscarBase and Wikidata counts are de-duplicated by award and ceremony.");
 
   process.exit(0);
 }
@@ -809,7 +1157,8 @@ try {
   if (!previous || typeof previous.records !== "object") previous = { records: {} };
 } catch {}
 const previousRecords = previous.records || {};
-let plotCount = 0, detailsCount = 0, reusedCount = 0, oscarCount = 0, awardDbCount = 0;
+await preloadWikidataAwards(uniqueRecords, previousRecords);
+let plotCount = 0, detailsCount = 0, reusedCount = 0, oscarCount = 0, awardDbCount = 0, wikidataCount = 0, otherAwardCount = 0;
 const entries = await mapLimit(uniqueRecords, WORKERS, async record => {
   const key = recordUid(record);
   const old = previousRecords[key];
@@ -827,6 +1176,8 @@ const entries = await mapLimit(uniqueRecords, WORKERS, async record => {
   if (entry.details?.fields?.length) detailsCount++;
   if (entry.awards?.oscars) oscarCount++;
   if (entry.awards?.source === "AwardDB" && entry.awards?.other?.status === "available") awardDbCount++;
+  if (String(entry.awards?.source || "").includes("Wikidata")) wikidataCount++;
+  if (entry.awards?.other?.status === "available") otherAwardCount++;
   if (old && entry.lastAttemptAt === old.lastAttemptAt) reusedCount++;
   if (completed % 25 === 0 || completed === uniqueRecords.length) {
     console.log("Processed " + completed + "/" + uniqueRecords.length + " · stories " + plotCount + " · details " + detailsCount + " · Oscar records " + oscarCount + " · full award records " + awardDbCount);
@@ -844,4 +1195,4 @@ const output = {
 await mkdir(path.dirname(OUT_PATH), { recursive: true });
 await writeFile(OUT_PATH, JSON.stringify(output));
 console.log("Wrote " + OUT_PATH);
-console.log("Records: " + entries.length + " · stories: " + plotCount + " · details: " + detailsCount + " · Oscar records: " + oscarCount + " · full award records: " + awardDbCount + " · reused: " + reusedCount);
+console.log("Records: " + entries.length + " · stories: " + plotCount + " · details: " + detailsCount + " · Oscar records: " + oscarCount + " · Wikidata records: " + wikidataCount + " · works with other awards: " + otherAwardCount + " · AwardDB full records: " + awardDbCount + " · reused: " + reusedCount);
