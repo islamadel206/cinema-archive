@@ -400,7 +400,7 @@
     const source = String(value ?? '').toLowerCase().trim();
     if (!source || source === '—' || source === '-') return 0;
     const multiplier = /مليون|million|m$/.test(source) ? 1e6 : /ألف|الف|k$/.test(source) ? 1e3 : 1;
-    let raw = (source.match(/[0-9][0-9.,\\s]*/) || [''])[0].replace(/\\s/g, '');
+    let raw = (source.match(/[0-9][0-9.,\s]*/) || [''])[0].replace(/\s/g, '');
     if (raw.includes(',') && raw.includes('.')) raw = raw.replace(/,/g, '');
     else if (raw.includes(',')) {
       const tail = raw.split(',').pop() || '';
