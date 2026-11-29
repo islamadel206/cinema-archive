@@ -109,7 +109,7 @@ export function awardRecipientRole(raw: string, type: 'person' | 'work' | undefi
     'costume-design': 'مصمم الأزياء', 'makeup-hairstyling': 'فنان المكياج وتصفيف الشعر',
     'visual-effects': 'مسؤول المؤثرات البصرية', sound: 'مسؤول الصوت',
     'original-score': 'المؤلف الموسيقي', 'original-song': 'صاحب الأغنية',
-    'original-musical': 'صاحب العمل الموسيقي', casting: 'مسؤول اختيار الممثلين'
+    'original-musical': 'صاحب العمل الموسيقي', picture: 'المنتج', casting: 'مسؤول اختيار الممثلين'
   };
   return category ? (roles[category.key] || 'الفائز أو المرشح') : 'الفائز أو المرشح';
 }
