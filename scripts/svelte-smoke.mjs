@@ -995,10 +995,21 @@ try {
     `Mobile story card should stay spacious and readable without horizontal overflow: ${JSON.stringify(mobileStoryMetrics)}`
   );
   await page.setViewportSize({ width:1440, height:980 });
-  const primaryDetail = page.locator('dialog.synopsis-dialog .synopsis-extra .extra-item').first();
-  await primaryDetail.waitFor({ state: 'visible', timeout: 7000 });
-  assert.ok(await page.locator('dialog.synopsis-dialog .synopsis-extra .extra-item').count() >= 2,
-    'The story dialog should show the ordered primary work details.');
+  const quickFacts = page.locator('dialog.synopsis-dialog .synopsis-quick-info .quick-info-item');
+  await quickFacts.first().waitFor({ state: 'visible', timeout: 7000 });
+  assert.ok(await quickFacts.count() >= 2,
+    'The story dialog should place the key work details directly under the title and poster.');
+  const detailsToggle = page.locator('dialog.synopsis-dialog .details-mini-toggle');
+  if (await detailsToggle.count()) {
+    await detailsToggle.click();
+    const expandedDetails = page.locator('dialog.synopsis-dialog .synopsis-extra .extra-item');
+    await expandedDetails.first().waitFor({ state: 'visible', timeout: 3000 });
+    assert.ok(await expandedDetails.count() > 0,
+      'The compact more-information control should reveal the remaining work details.');
+    await detailsToggle.click();
+    assert.equal(await page.locator('dialog.synopsis-dialog .synopsis-extra').isVisible(), false,
+      'The more-information control should collapse the secondary details again.');
+  }
   const awardsCard = page.locator('dialog.synopsis-dialog .synopsis-awards');
   if (await awardsCard.count()) {
     await awardsCard.first().waitFor({ state: 'visible', timeout: 3000 });
