@@ -881,7 +881,7 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
   const apiKey = String(process.env.AWARDDB_API_KEY || "").trim();
   if (apiKey && record.kind === "movie") {
     const awardDb = await lookupAwardDB(target, apiKey).catch(() => null);
-    if (awardDb?.status === "available") return { ...awardDb, wikidataCheckedAt: now };
+    if (awardDb?.status === "available") return awardDb;
   }
 
   const wikidataRows = await lookupWikidataAwards(imdbId);
@@ -910,7 +910,7 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
       ...(wikidata?.sourceUrl ? { wikidataUrl: wikidata.sourceUrl } : {}),
       imdbId,
       checkedAt: now,
-      wikidataCheckedAt: wikidata?.wikidataCheckedAt || now,
+      ...(wikidata?.wikidataCheckedAt ? { wikidataCheckedAt: wikidata.wikidataCheckedAt } : {}),
       ...(oscars ? { oscars } : {}),
       ...(other ? { other } : {})
     };
