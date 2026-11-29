@@ -451,7 +451,7 @@ async function requestOscarBaseJson(url) {
 }
 async function lookupOscarBase(record) {
   const imdbId = String(record.imdb_id || "").trim();
-  if (!/^tt\\d{5,12}$/.test(imdbId)) return null;
+  if (!/^tt\d{5,12}$/.test(imdbId)) return null;
   const params = new URLSearchParams({ imdb_id: imdbId, limit: "100" });
   const search = await requestOscarBaseJson(OSCARBASE_BASE + "movies?" + params.toString());
   if (!search || !Array.isArray(search.data)) return null;
@@ -597,7 +597,7 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
 
   let imdbId = String(resolvedImdbId || record.imdb_id || previous?.awards?.imdbId ||
     previous?.plot?.workId || "").trim();
-  if (!/^tt\\d{5,12}$/.test(imdbId)) {
+  if (!/^tt\d{5,12}$/.test(imdbId)) {
     const identity = await resolveCinemeta(record).catch(() => null);
     imdbId = String(identity?.id || "");
   }
