@@ -94,7 +94,8 @@ export interface AwardRecognition {
 }
 export interface SynopsisAwards {
   status: 'available' | 'not_found';
-  source: 'AwardDB' | 'OscarBase' | 'Wikidata' | 'OscarBase+Wikidata';
+  source: string;
+  schemaVersion?: number;
   sourceUrl?: string;
   wikidataUrl?: string;
   imdbId?: string;
