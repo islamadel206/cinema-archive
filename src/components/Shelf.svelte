@@ -5,6 +5,7 @@
   interface Props {
     year: number;
     records: CatalogRecord[];
+    priorityOffset?: number;
     favorites: string[];
     watched: string[];
     onFavorite: (record: CatalogRecord) => void;
@@ -13,7 +14,7 @@
     onSelectYear: (year: number) => void;
   }
 
-  let { year, records, favorites, watched, onFavorite, onWatched, onStory, onSelectYear }: Props = $props();
+  let { year, records, priorityOffset = 0, favorites, watched, onFavorite, onWatched, onStory, onSelectYear }: Props = $props();
   let track = $state<HTMLElement | null>(null);
 
   function move(direction: -1 | 1) {
@@ -38,7 +39,7 @@
     {#each records as record, index (record.uid)}
       <PosterCard
         {record}
-        {index}
+        index={priorityOffset + index}
         position={index + 1}
         favorite={favorites.includes(record.uid)}
         watched={watched.includes(record.uid)}
