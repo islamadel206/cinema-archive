@@ -318,9 +318,6 @@
           </div>
         </div>
 
-        {#if awards.oscars}
-        {/if}
-
         {#if awards.other?.status === 'available' && awards.other.items?.length}
           <div class="awards-list">
             <div class="awards-list-title">
