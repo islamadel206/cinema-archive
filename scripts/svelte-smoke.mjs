@@ -97,9 +97,11 @@ const publicWorkerMirror = await readFile(resolve('public/sw.js'), 'utf8');
 assert.equal(rootWorkerMirror, publicWorkerMirror,
   'The deployment-root and source Service Worker copies must remain identical.');
 assert.ok(workerSource.includes("const previous = await cache.match(request, { ignoreSearch: true });") &&
+  workerSource.includes("headers.set('X-Cinema-Archive-Stale-Data', '1');") &&
   workerSource.includes('await cache.put(request, response.clone());') &&
-  workerSource.includes('The refreshed synopsis was not found in Cache Storage.'),
-  'A new synopsis shard must be persisted and verified before the stale shard is retired.');
+  workerSource.includes('The refreshed synopsis was not found in Cache Storage.') &&
+  synopsisSourceForTests.includes("response.headers.get('X-Cinema-Archive-Stale-Data') !== '1'"),
+  'A stale synopsis must remain available offline but must never be stored under the new hash.');
 assert.ok(workerSource.includes("const SYNOPSIS_CACHE = 'cinema-archive-synopsis-v1';") &&
   workerSource.includes('async function synopsisResponse(request)') &&
   workerSource.includes("caches.open(SYNOPSIS_CACHE)"),
