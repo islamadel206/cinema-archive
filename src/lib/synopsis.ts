@@ -92,7 +92,11 @@ async function fetchJson(
   if (signal) init.signal = signal;
   const response = await fetch(url, init);
   if (!response.ok) throw new Error('تعذر تحميل ملف البيانات (' + response.status + ')');
-  if (isSynopsisShardUrl(url)) await persistSynopsisResponse(url, response);
+  // A stale offline fallback is intentionally served while the Service Worker
+  // refreshes it. Never relabel that old payload with the new content hash.
+  if (isSynopsisShardUrl(url) && response.headers.get('X-Cinema-Archive-Stale-Data') !== '1') {
+    await persistSynopsisResponse(url, response);
+  }
   return response.json() as Promise<unknown>;
 }
 
