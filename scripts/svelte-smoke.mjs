@@ -489,31 +489,38 @@ try {
   assert.equal(initial.cards, Number(initial.records),
     'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
 
-  // The visible/nearby shard must be warmed first, then every remaining year
-  // should be progressively persisted in the dedicated cache without opening a story.
-  await page.waitForFunction(async () => {
-    const cache = await caches.open('cinema-archive-synopsis-v1');
-    const keys = await cache.keys();
-    return keys.filter(key => {
-      const path = new URL(key.url).pathname;
-      const file = path.slice(path.lastIndexOf('/') + 1);
-      return path.includes('/data/synopsis/') && file.length === 9 && file.endsWith('.json');
-    }).length >= 36;
-  }, null, { timeout: 30000 });
-  const warmedSynopsisMetrics = await page.evaluate(async () => {
-    const cache = await caches.open('cinema-archive-synopsis-v1');
-    const keys = await cache.keys();
-    return {
-      cachedYearFiles: keys.filter(key => {
+  // Wait for the authoritative initial filter pass before auditing the idle warm queue.
+  await page.waitForFunction(() =>
+    document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true',
+    null, { timeout: 10000 }
+  );
+  const nearestVisibleYear = await page.locator('.results-grid .poster-card:not([hidden])').first()
+    .getAttribute('data-record-year');
+  let warmedSynopsisMetrics = { cachedYearFiles: 0, cachedMiB: 0, nearestYearCached: false };
+  for (let attempt = 0; attempt < 120; attempt++) {
+    warmedSynopsisMetrics = await page.evaluate(async year => {
+      const cache = await caches.open('cinema-archive-synopsis-v1');
+      const keys = await cache.keys();
+      const yearKeys = keys.filter(key => {
         const path = new URL(key.url).pathname;
         const file = path.slice(path.lastIndexOf('/') + 1);
         return path.includes('/data/synopsis/') && file.length === 9 && file.endsWith('.json');
-      }).length,
-      cachedMiB: Number((await Promise.all(keys.map(async key =>
-        (await cache.match(key))?.clone().arrayBuffer().then(buffer => buffer.byteLength) || 0
-      )).then(values => values.reduce((sum, value) => sum + value, 0) / 1048576)).toFixed(2))
-    };
-  });
+      });
+      const bytes = await Promise.all(yearKeys.map(async key => {
+        const response = await cache.match(key);
+        return response ? (await response.arrayBuffer()).byteLength : 0;
+      }));
+      return {
+        cachedYearFiles: yearKeys.length,
+        cachedMiB: Number((bytes.reduce((sum, value) => sum + value, 0) / 1048576).toFixed(2)),
+        nearestYearCached: yearKeys.some(key => new URL(key.url).pathname.endsWith('/synopsis/' + year + '.json'))
+      };
+    }, nearestVisibleYear);
+    if (warmedSynopsisMetrics.cachedYearFiles >= 36 && warmedSynopsisMetrics.nearestYearCached) break;
+    await page.waitForTimeout(250);
+  }
+  assert.ok(warmedSynopsisMetrics.nearestYearCached,
+    'The synopsis shard for the first visible work should enter the cache before distant background work.');
   assert.equal(warmedSynopsisMetrics.cachedYearFiles, 36,
     'The progressive synopsis warmer should eventually cache every year shard.');
   console.log('Progressive full-archive synopsis warmup passed: ' + JSON.stringify(warmedSynopsisMetrics));
