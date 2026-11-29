@@ -192,6 +192,24 @@ await writeFile(output('missing-posters.json'), JSON.stringify({
 
 const synopsis = JSON.parse(await read('assets/data/synopsis-catalog.json'));
 if (synopsis.schemaVersion !== 1 || !synopsis.records) throw new Error('Synopsis catalog is invalid.');
+
+// Refuse to publish a catalog whose records cannot resolve their own details.
+// This catches stale UIDs and partially refreshed synopsis data before deployment.
+const unmatchedSynopsis = records.filter(record => {
+  const entry = synopsis.records[record.uid];
+  return !entry ||
+    Number(entry.year) !== Number(record.year) ||
+    String(entry.kind || '').toLowerCase() !== String(record.kind || '').toLowerCase();
+});
+if (unmatchedSynopsis.length) {
+  const sample = unmatchedSynopsis.slice(0, 12)
+    .map(record => record.uid + ' (' + record.title + ')').join('\\n');
+  throw new Error(
+    'Synopsis integrity check failed: ' + unmatchedSynopsis.length +
+    ' catalog records have no matching year/type detail record.\\n' + sample
+  );
+}
+
 const grouped = new Map();
 for (const [key, entry] of Object.entries(synopsis.records)) {
   const year = Number(entry?.year);
