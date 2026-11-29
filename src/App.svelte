@@ -160,6 +160,15 @@
     if (hideWatched && onlyWatched) onlyWatched = false;
     restoreRoute();
 
+    // Register the worker before the catalog request so returning visits are
+    // controlled early and can read their cached document/data without delay.
+    if ('serviceWorker' in navigator) {
+      void navigator.serviceWorker.register(`${BASE}sw.js`, {
+        scope: BASE,
+        updateViaCache: 'none'
+      }).catch(() => {});
+    }
+
     const updateBottomNavigation = () => {
       if (scrollUpdateFrame) return;
       scrollUpdateFrame = requestAnimationFrame(() => {
@@ -256,7 +265,6 @@
           errorMessage = 'تعذر قراءة رسالة محرك البحث.';
         };
         worker.postMessage({ type: 'INIT', records: loaded });
-        void navigator.serviceWorker?.register(`${BASE}sw.js`, { scope: BASE }).catch(() => {});
       } catch (error) {
         status = 'error';
         errorMessage = error instanceof Error ? error.message : 'تعذر فتح المكتبة.';
