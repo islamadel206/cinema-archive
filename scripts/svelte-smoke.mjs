@@ -92,6 +92,14 @@ const synopsisSourceForTests = await readFile(resolve('src/lib/synopsis.ts'), 'u
 assert.ok(synopsisSourceForTests.includes('synopsisYearVersions?.[year]'),
   'Each synopsis year request must use its own hash to avoid redownloading unchanged years.');
 const workerSource = await readFile(resolve(root, 'sw.js'), 'utf8');
+const rootWorkerMirror = await readFile(resolve('sw.js'), 'utf8');
+const publicWorkerMirror = await readFile(resolve('public/sw.js'), 'utf8');
+assert.equal(rootWorkerMirror, publicWorkerMirror,
+  'The deployment-root and source Service Worker copies must remain identical.');
+assert.ok(workerSource.includes("const previous = await cache.match(request, { ignoreSearch: true });") &&
+  workerSource.includes('await cache.put(request, response.clone());') &&
+  workerSource.includes('The refreshed synopsis was not found in Cache Storage.'),
+  'A new synopsis shard must be persisted and verified before the stale shard is retired.');
 assert.ok(workerSource.includes("const SYNOPSIS_CACHE = 'cinema-archive-synopsis-v1';") &&
   workerSource.includes('async function synopsisResponse(request)') &&
   workerSource.includes("caches.open(SYNOPSIS_CACHE)"),
