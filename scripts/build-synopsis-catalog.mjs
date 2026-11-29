@@ -1684,6 +1684,30 @@ if (process.argv.includes("--check")) {
     throw new Error("Wikidata award aggregation check failed: " + JSON.stringify(wikidataFixture));
   }
   console.log("Award coverage check OK: OscarBase and Wikidata counts are de-duplicated by award and year.");
+  const wikidataDetailsFixture = makeWikidataDetails([{
+    imdb: { value: "tt1234567" },
+    work: { value: "http://www.wikidata.org/entity/Q1" },
+    workLabel: { value: "Fixture Awards Film" },
+    releaseDate: { value: "2020-11-01T00:00:00Z" },
+    crew: { value: [
+      "directors=Fixture Director",
+      "screenwriters=Fixture Writer",
+      "cinematographers=Fixture Cinematographer",
+      "editors=Fixture Editor",
+      "composers=Fixture Composer",
+      "producers=Fixture Producer"
+    ].join("|") }
+  }], "tt1234567", { year: 2020 });
+  if (!wikidataDetailsFixture ||
+      !wikidataDetailsFixture.directors.includes("Fixture Director") ||
+      !wikidataDetailsFixture.screenwriters.includes("Fixture Writer") ||
+      !wikidataDetailsFixture.cinematographers.includes("Fixture Cinematographer") ||
+      !wikidataDetailsFixture.editors.includes("Fixture Editor") ||
+      !wikidataDetailsFixture.composers.includes("Fixture Composer") ||
+      !wikidataDetailsFixture.producers.includes("Fixture Producer")) {
+    throw new Error("Wikidata film crew extraction check failed: " + JSON.stringify(wikidataDetailsFixture));
+  }
+  console.log("Wikidata film crew check OK: director, writer and technical roles are extracted.");
 
   process.exit(0);
 }
