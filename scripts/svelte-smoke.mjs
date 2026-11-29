@@ -470,6 +470,37 @@ try {
     console.log('Service Worker batch poster persistence passed: ' +
       JSON.stringify({ batchResult, batchCacheState: batchCacheState.batchPosterCached, batchHits: cacheTestBatchPosterHits }));
 
+    // Migrate bytes stored by the previous app under its image-Worker URL.
+    // A direct CDN image request should reuse this old response without network.
+    const legacyMigrationSourceUrl = 'https://images.metahub.space/poster/small/tt1856011/img';
+    const legacyMigration = await cachePage.evaluate(async sourceUrl => {
+      const cache = await caches.open('cinema-poster-cache-v3');
+      const legacyUrl = new URL('https://cinema-archive.islamnew2040.workers.dev/image');
+      legacyUrl.searchParams.set('url', sourceUrl);
+      legacyUrl.searchParams.set('size', 'retina');
+      await cache.put(legacyUrl.href, new Response(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="684" height="1026"><rect width="684" height="1026" fill="#c8a66d"/></svg>',
+        { headers: { 'content-type': 'image/svg+xml' } }
+      ));
+      const image = new Image();
+      image.src = sourceUrl;
+      document.body.appendChild(image);
+      await image.decode();
+      const promoted = await cache.match(sourceUrl);
+      return {
+        width: image.naturalWidth,
+        cached: !!promoted,
+        type: promoted?.headers.get('content-type') || '',
+        bytes: promoted ? (await promoted.clone().arrayBuffer()).byteLength : 0
+      };
+    }, legacyMigrationSourceUrl);
+    assert.ok(legacyMigration.width === 684 && legacyMigration.cached &&
+      legacyMigration.type.startsWith('image/') && legacyMigration.bytes > 100 &&
+      cacheTestDirectPosterHits === 0,
+      'A previous proxy-cached poster must be promoted to its direct CDN URL without a network request: ' +
+      JSON.stringify({ legacyMigration, directHits: cacheTestDirectPosterHits }));
+    console.log('Legacy proxy poster promotion passed: ' + JSON.stringify(legacyMigration));
+
     // Real poster CDNs often omit CORS headers. The SW must still cache their
     // trusted opaque image responses, so subsequent visits can paint from disk.
     const directBatchResult = await cachePage.evaluate(url => new Promise((resolve, reject) => {
