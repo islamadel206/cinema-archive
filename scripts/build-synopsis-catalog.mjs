@@ -853,6 +853,14 @@ function awardsBelongToRecord(record, previous, awards) {
   const expectedId = savedImdbId(record, previous);
   return !!expectedId && String(awards?.imdbId || "").trim() === expectedId;
 }
+function awardEntryPatch(record, previous, refreshedAwards) {
+  if (refreshedAwards && /^tt\d{5,12}$/.test(String(refreshedAwards.imdbId || ""))) {
+    return { awards: refreshedAwards };
+  }
+  return awardsBelongToRecord(record, previous, previous?.awards)
+    ? { awards: previous.awards }
+    : { awards: undefined };
+}
 async function preloadWikidataAwards(records, previousRecords) {
   const ids = new Set();
   for (const record of records) {
@@ -1207,7 +1215,7 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
   const apiKey = String(process.env.AWARDDB_API_KEY || "").trim();
 
   // Establish this work's identity before touching any cached award data.
-  let imdbId = String(resolvedImdbId || savedImdbId(record, old) || "").trim();
+  let imdbId = String(resolvedImdbId || savedImdbId(record, previous) || "").trim();
   if (!/^tt\d{5,12}$/.test(imdbId)) {
     const identity = await resolveCinemeta(record).catch(() => null);
     imdbId = String(identity?.id || "").trim();
@@ -1509,12 +1517,12 @@ async function buildRecord(record, previous) {
   if (!metadataNeedsRefresh && validReusable(previous, record) && previous.plot?.verified === true &&
       typeof previous.plot.text === "string" && usefulCoreDetailsCount(previous) >= 4 &&
       age >= 0 && age < SUCCESS_TTL) {
-    const awards = await refreshAwards(record, previous).catch(() => previous.awards);
-    return { ...previous, ...(awards ? { awards } : {}), details: { ...previous.details, savedAt: now }, lastAttemptAt: previous.lastAttemptAt || now };
+    const awards = await refreshAwards(record, previous).catch(() => null);
+    return { ...previous, ...awardEntryPatch(record, previous, awards), details: { ...previous.details, savedAt: now }, lastAttemptAt: previous.lastAttemptAt || now };
   }
   if (!metadataNeedsRefresh && validReusable(previous, record) && age >= 0 && age < RETRY_TTL) {
-    const awards = await refreshAwards(record, previous).catch(() => previous.awards);
-    return { ...previous, ...(awards ? { awards } : {}), details: { ...previous.details, savedAt: now } };
+    const awards = await refreshAwards(record, previous).catch(() => null);
+    return { ...previous, ...awardEntryPatch(record, previous, awards), details: { ...previous.details, savedAt: now } };
   }
 
   const identity = await resolveCinemeta(record).catch(() => null);
@@ -1770,7 +1778,7 @@ const entries = await mapLimit(uniqueRecords, WORKERS, async record => {
   let entry;
   try { entry = await buildRecord(record, old); }
   catch (error) {
-    entry = validReusable(old, record) ? { ...old, details: { ...old.details, savedAt: now }, lastAttemptAt: now } : {
+    entry = validReusable(old, record) ? { ...old, ...awardEntryPatch(record, old, null), details: { ...old.details, savedAt: now }, lastAttemptAt: now } : {
       signature: signature(record), title: normalize(record.title), year: Number(record.year), kind: record.kind,
       lastAttemptAt: now, details: { title: normalize(record.title), year: Number(record.year), kind: record.kind, savedAt: now, fields: makeDetails(record, null, null) },
       plot: null
