@@ -473,34 +473,38 @@
     }
     const sticky = document.getElementById('sticky-dock');
     const offset = sticky?.getBoundingClientRect().height || 0;
-    const targetTop = Math.max(0, window.scrollY + heading.getBoundingClientRect().top - offset - 12);
     const view = document.getElementById('archive-view');
     // Release the old full-list height reservation before measuring the short result.
     // Otherwise the spacer is calculated against the previous long page, then the
     // reservation disappears at scrollend and clamps the final position again.
     if (view) view.style.minHeight = '';
-    // A short selected year may leave too little document height to align its heading
-    // beneath the sticky dock. Calculate the missing range using the final page height.
-    if (view) {
+
+    // Content-visibility can settle intrinsic placeholder sizes over the next frame.
+    // Measure after layout has had a chance to stabilize, then reserve any missing
+    // scroll range so short year lists still align beneath the sticky dock.
+    let targetTop = Math.max(0, window.scrollY + heading.getBoundingClientRect().top - offset - 12);
+    let expandedMaxScroll = 0;
+    for (let pass = 0; pass < 3; pass++) {
       const documentHeight = document.documentElement.scrollHeight;
-      const currentMaxScroll = Math.max(0, documentHeight - window.innerHeight);
-      // When a short year makes the whole document shorter than the viewport,
-      // added spacer pixels first fill the unused viewport before they create
-      // scroll range. Include that deficit or the selected heading gets clamped.
+      expandedMaxScroll = Math.max(0, documentHeight - window.innerHeight);
+      if (!view || expandedMaxScroll >= targetTop) break;
+
       const viewportDeficit = Math.max(0, window.innerHeight - documentHeight);
-      const extraScroll = Math.max(0, targetTop - currentMaxScroll + viewportDeficit + 24);
-      if (extraScroll > 0) view.style.setProperty('--year-scroll-spacer', `${extraScroll}px`);
-    }
-    // Force the pseudo-element spacer into layout before requesting the scroll.
-    let expandedMaxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    // Re-check the actual scroll range after layout. Very short pages can clamp
-    // scrollHeight to the viewport before the pseudo-element has expanded fully.
-    if (view && expandedMaxScroll < targetTop) {
       const currentSpacer = Number.parseFloat(getComputedStyle(view, '::after').height) || 0;
-      const additionalSpacer = targetTop - expandedMaxScroll + 24;
+      const additionalSpacer = targetTop - expandedMaxScroll + viewportDeficit + 24;
       view.style.setProperty('--year-scroll-spacer', `${currentSpacer + additionalSpacer}px`);
+
+      await new Promise<void>(resolve => requestAnimationFrame(() =>
+        requestAnimationFrame(() => resolve())
+      ));
+      if (sequence !== yearScrollSequence) return;
+
+      // Recalculate both values: layout may have changed as off-screen cards
+      // switched between intrinsic placeholders and rendered content.
+      targetTop = Math.max(0, window.scrollY + heading.getBoundingClientRect().top - offset - 12);
       expandedMaxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     }
+
     const top = Math.min(targetTop, expandedMaxScroll);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     finishYearScroll();

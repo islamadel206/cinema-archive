@@ -165,57 +165,180 @@ export function resolvePoster(record: CatalogRecord): Promise<string | null> {
 }
 
 let warmed = false;
+type PosterNetworkConnection = EventTarget & {
+  saveData?: boolean;
+  effectiveType?: string;
+};
+
+let resumeWarmupListener: (() => void) | null = null;
+let resumeWarmupConnection: PosterNetworkConnection | null = null;
+
+function warmupIsRestricted(connection?: PosterNetworkConnection | null): boolean {
+  return !navigator.onLine ||
+    !!connection?.saveData ||
+    ['slow-2g', '2g', '3g'].includes(connection?.effectiveType || '');
+}
+
+function clearWarmupResume(windowRef: Window): void {
+  if (!resumeWarmupListener) return;
+  resumeWarmupConnection?.removeEventListener('change', resumeWarmupListener);
+  windowRef.removeEventListener('online', resumeWarmupListener);
+  resumeWarmupListener = null;
+  resumeWarmupConnection = null;
+}
+
+let posterResolutionObserver: IntersectionObserver | null = null;
+const deferredPosterResolutions = new Map<Element, () => void>();
+
+/** One shared observer keeps unresolved, off-screen poster cards inexpensive. */
+export function observePosterResolution(target: HTMLElement, onVisible: () => void): () => void {
+  if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+    onVisible();
+    return () => {};
+  }
+
+  if (!posterResolutionObserver) {
+    posterResolutionObserver = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const resolve = deferredPosterResolutions.get(entry.target);
+        deferredPosterResolutions.delete(entry.target);
+        posterResolutionObserver?.unobserve(entry.target);
+        resolve?.();
+      }
+      if (deferredPosterResolutions.size === 0) {
+        posterResolutionObserver?.disconnect();
+        posterResolutionObserver = null;
+      }
+    }, { rootMargin: '900px 0px' });
+  }
+
+  deferredPosterResolutions.set(target, onVisible);
+  posterResolutionObserver.observe(target);
+
+  return () => {
+    deferredPosterResolutions.delete(target);
+    posterResolutionObserver?.unobserve(target);
+    if (deferredPosterResolutions.size === 0) {
+      posterResolutionObserver?.disconnect();
+      posterResolutionObserver = null;
+    }
+  };
+}
+
+/**
+ * Gradually pre-warms the complete poster set after the page is idle.
+ * It never competes with active scrolling and pauses on constrained networks,
+ * data-saver mode, offline state, hidden tabs, and low-memory devices.
+ */
 export function warmPosterCatalog(records: CatalogRecord[]): void {
   if (warmed || typeof window === 'undefined') return;
+
+  const connection = (navigator as Navigator & {
+    connection?: PosterNetworkConnection;
+  }).connection;
+
+  if (warmupIsRestricted(connection)) {
+    if (!resumeWarmupListener) {
+      const resume = () => {
+        if (warmupIsRestricted(connection)) return;
+        clearWarmupResume(window);
+        warmPosterCatalog(records);
+      };
+      resumeWarmupListener = resume;
+      resumeWarmupConnection = connection || null;
+      connection?.addEventListener('change', resume);
+      window.addEventListener('online', resume);
+    }
+    return;
+  }
+
   warmed = true;
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  if (connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType || '')) return;
+  clearWarmupResume(window);
 
   const jobs = [...new Set(records.map(record => posterSet(record)?.src || '').filter(Boolean))];
-  const parallel = matchMedia('(max-width: 680px)').matches ? 2 : 4;
+  if (jobs.length === 0) return;
+
+  const mobile = matchMedia('(max-width: 680px)').matches;
+  const device = navigator as Navigator & { deviceMemory?: number };
+  const memory = Number(device.deviceMemory || 0);
+  const cores = Number(navigator.hardwareConcurrency || 0);
+  const fastConnection = connection?.effectiveType === '4g';
+  let parallel = mobile ? (fastConnection ? 2 : 1) : (fastConnection ? 3 : 2);
+  if ((memory > 0 && memory <= 2) || (cores > 0 && cores <= 2)) parallel = 1;
+
   let index = 0;
   let activeJobs = 0;
   let pausedUntil = 0;
-  let visibilityHandler: (() => void) | null = null;
+  let scheduled = false;
+  let finished = false;
 
-  const scrollPause = () => { pausedUntil = Date.now() + 1100; };
-  window.addEventListener('scroll', scrollPause, { passive: true });
-  const cleanup = () => {
-    window.removeEventListener('scroll', scrollPause);
-    if (visibilityHandler) document.removeEventListener('visibilitychange', visibilityHandler);
-  };
-  const pump = () => {
-    if (document.hidden) {
-      if (!visibilityHandler) {
-        visibilityHandler = () => {
-          if (!document.hidden) {
-            document.removeEventListener('visibilitychange', visibilityHandler!);
-            visibilityHandler = null;
-            pump();
-          }
-        };
-        document.addEventListener('visibilitychange', visibilityHandler);
+  const schedulePump = (delay = 0) => {
+    if (scheduled || finished) return;
+    scheduled = true;
+    window.setTimeout(() => {
+      scheduled = false;
+      const idleWindow = window as Window & {
+        requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+      };
+      if (idleWindow.requestIdleCallback) {
+        idleWindow.requestIdleCallback(() => pump(), { timeout: 1600 });
+      } else {
+        pump();
       }
-      return;
-    }
+    }, delay);
+  };
+
+  const onScroll = () => { pausedUntil = Date.now() + 1100; };
+  const onVisibility = () => { if (!document.hidden) schedulePump(120); };
+  const onNetworkChange = () => { if (!warmupIsRestricted(connection)) schedulePump(120); };
+
+  const cleanup = () => {
+    if (finished) return;
+    finished = true;
+    window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('online', onNetworkChange);
+    window.removeEventListener('offline', onNetworkChange);
+    document.removeEventListener('visibilitychange', onVisibility);
+    connection?.removeEventListener('change', onNetworkChange);
+  };
+
+  function pump(): void {
+    if (finished || document.hidden || warmupIsRestricted(connection)) return;
+
     if (Date.now() < pausedUntil) {
-      window.setTimeout(pump, Math.max(120, pausedUntil - Date.now()));
+      schedulePump(Math.max(180, pausedUntil - Date.now()));
       return;
     }
+
     while (activeJobs < parallel && index < jobs.length) {
-      const img = new Image();
-      img.decoding = 'async';
-      if ('fetchPriority' in img) img.fetchPriority = 'low';
+      const image = new Image();
+      let settled = false;
       activeJobs++;
+      image.decoding = 'async';
+      if ('fetchPriority' in image) image.fetchPriority = 'low';
+
       const finish = () => {
+        if (settled) return;
+        settled = true;
         activeJobs--;
         if (index >= jobs.length && activeJobs === 0) cleanup();
-        else window.setTimeout(pump, 100);
+        else schedulePump(140);
       };
-      img.onload = finish;
-      img.onerror = finish;
-      img.src = jobs[index++];
+
+      image.onload = finish;
+      image.onerror = finish;
+      image.src = jobs[index++];
     }
-  };
-  window.setTimeout(pump, 2800);
+
+    if (index >= jobs.length && activeJobs === 0) cleanup();
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('online', onNetworkChange);
+  window.addEventListener('offline', onNetworkChange);
+  document.addEventListener('visibilitychange', onVisibility);
+  connection?.addEventListener('change', onNetworkChange);
+
+  schedulePump(2800);
 }

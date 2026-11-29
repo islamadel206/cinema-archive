@@ -129,6 +129,32 @@ for (const [groupIndex, group] of sourceGroups.entries()) {
 }
 
 if (records.length < 1200) throw new Error(`Unexpectedly small export: ${records.length} records`);
+
+const trustedPosterHosts = new Set([
+  'images.metahub.space',
+  'image.tmdb.org',
+  'm.media-amazon.com',
+  'images-na.ssl-images-amazon.com',
+  'static.tvmaze.com',
+  'upload.wikimedia.org',
+  'images.contentstack.io',
+  'd32qys9a6wm9no.cloudfront.net'
+]);
+function isSafePosterSource(value) {
+  if (typeof value !== 'string' || value.length > 4096) return false;
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    return url.protocol === 'https:' && !url.username && !url.password && !url.port && !url.hash &&
+      (trustedPosterHosts.has(host) || host.endsWith('.mzstatic.com') || host.endsWith('.contentstack.io'));
+  } catch {
+    return false;
+  }
+}
+
+const missingPosterRecords = records.filter(record =>
+  !isSafePosterSource(record.poster?.u) && !isSafePosterSource(record.poster_url)
+);
 const counts = {
   total: records.length,
   series: records.filter(r => !r.collectionKey && !r.netflix && r.kind === 'series').length,
@@ -137,15 +163,31 @@ const counts = {
   netflixMovies: records.filter(r => r.netflix && r.kind === 'movie').length,
   popularitySeries: records.filter(r => r.catalogSection === 'popularity-series').length,
   popularityMovies: records.filter(r => r.catalogSection === 'popularity-movie').length,
-  withPoster: records.filter(r => r.poster?.u).length
+  withPoster: records.length - missingPosterRecords.length,
+  missingPosters: missingPosterRecords.length
 };
 
 await mkdir(output(''), { recursive: true });
+const generatedAt = new Date().toISOString();
 await writeFile(output('catalog.json'), JSON.stringify({
   schemaVersion: 1,
-  generatedAt: new Date().toISOString(),
+  generatedAt,
   counts,
   records
+}));
+await writeFile(output('missing-posters.json'), JSON.stringify({
+  schemaVersion: 1,
+  generatedAt,
+  count: missingPosterRecords.length,
+  records: missingPosterRecords.map(record => ({
+    uid: record.uid,
+    title: record.title,
+    year: record.year,
+    kind: record.kind,
+    catalogSection: record.catalogSection,
+    ...(record.imdb_id ? { imdb_id: record.imdb_id } : {}),
+    ...(record.genres ? { genres: record.genres } : {})
+  }))
 }));
 
 const synopsis = JSON.parse(await read('assets/data/synopsis-catalog.json'));
@@ -183,9 +225,16 @@ await writeFile(output('build-info.json'), JSON.stringify({
   generatedAt: new Date().toISOString(),
   catalogRecords: records.length,
   posterRecords: counts.withPoster,
+  missingPosters: counts.missingPosters,
   synopsisRecords: synopsisRecordCount,
   synopsisYears: Object.keys(files).length
 }));
 
 console.log('CINÉMA catalog export complete');
 console.log(JSON.stringify({ ...counts, synopsisRecords: synopsisRecordCount, synopsisYears: Object.keys(files).length }, null, 2));
+if (missingPosterRecords.length) {
+  console.log('Missing poster review list:');
+  for (const record of missingPosterRecords) {
+    console.log(`- ${record.title} (${record.year}, ${record.kind}) [${record.uid}]`);
+  }
+}

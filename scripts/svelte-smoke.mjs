@@ -83,7 +83,7 @@ try {
   });
 
   await page.addInitScript(() => {
-    window.__cinemaMetrics = { cls: 0, firstResultAt: 0 };
+    window.__cinemaMetrics = { cls: 0, firstResultAt: 0, longTaskMs: 0, maxLongTaskMs: 0 };
     // Simulate a poster URL saved by the previous production archive.
     localStorage.setItem('cat-s1-p22:ca-archive-series-2013-peaky-blinders', JSON.stringify({
       u: 'https://images.metahub.space/legacy-cache.jpg',
@@ -97,6 +97,15 @@ try {
         }
       });
       observer.observe({ type: 'layout-shift', buffered: true });
+      const longTaskObserver = new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) {
+          window.__cinemaMetrics.longTaskMs += entry.duration;
+          window.__cinemaMetrics.maxLongTaskMs = Math.max(
+            window.__cinemaMetrics.maxLongTaskMs, entry.duration
+          );
+        }
+      });
+      longTaskObserver.observe({ type: 'longtask', buffered: true });
     } catch {}
   });
 
@@ -173,6 +182,60 @@ try {
   assert.ok(initial.cards > 48, 'The full result grid should mount all result cards immediately, not stop at the first 48.');
   assert.equal(initial.cards, Number(initial.records),
     'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
+  const offscreenRendering = await page.evaluate(() => {
+    const card = document.querySelector('.results-grid .poster-card');
+    const style = card ? getComputedStyle(card) : null;
+    return {
+      contentVisibility: style?.contentVisibility,
+      intrinsicSize: style?.containIntrinsicSize,
+      documentHeight: document.documentElement.scrollHeight,
+      viewportHeight: window.innerHeight
+    };
+  });
+  assert.equal(offscreenRendering.contentVisibility, 'auto',
+    'Off-screen poster cards should skip rendering work without being removed from the DOM.');
+  assert.ok(offscreenRendering.intrinsicSize?.includes('410px'),
+    'Off-screen cards must reserve a stable intrinsic height for the full-page scrollbar.');
+  assert.ok(offscreenRendering.documentHeight > offscreenRendering.viewportHeight,
+    'The complete archive must contribute to the page scrollbar before scrolling.');
+  console.log('Off-screen rendering containment passed: ' + JSON.stringify(offscreenRendering));
+
+  // The generated report must list only records without a safe, supported poster source.
+  const posterReportResponse = await page.request.get(origin + 'data/missing-posters.json');
+  assert.equal(posterReportResponse.status(), 200, 'The missing-poster audit report must ship with the build.');
+  const posterReport = await posterReportResponse.json();
+  assert.equal(posterReport.schemaVersion, 1);
+  assert.equal(posterReport.count, posterReport.records.length);
+  assert.equal(new Set(posterReport.records.map(record => record.uid)).size, posterReport.count,
+    'Missing-poster report IDs must be unique.');
+  assert.ok(posterReport.records.every(record =>
+    record.uid && record.title && Number.isInteger(record.year) &&
+    ['movie', 'series'].includes(record.kind)
+  ), 'Every missing-poster report row must include its identity, type, and year.');
+  console.log(`Missing-poster audit report passed: ${posterReport.count} records.`);
+
+  // The app keeps keyboard focus visible and honors reduced-motion preferences.
+  await page.keyboard.press('Tab');
+  const accessibilityBasics = await page.evaluate(() => {
+    const active = document.activeElement;
+    const style = active ? getComputedStyle(active) : null;
+    return {
+      mainLandmarks: document.querySelectorAll('main').length,
+      headerLandmarks: document.querySelectorAll('header.site-header').length,
+      focusVisible: !!active?.matches(':focus-visible'),
+      outlineStyle: style?.outlineStyle,
+      outlineWidth: style?.outlineWidth,
+      scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior
+    };
+  });
+  assert.equal(accessibilityBasics.mainLandmarks, 1);
+  assert.equal(accessibilityBasics.headerLandmarks, 1);
+  assert.ok(accessibilityBasics.focusVisible && accessibilityBasics.outlineStyle !== 'none' &&
+    Number.parseFloat(accessibilityBasics.outlineWidth || '0') >= 2,
+    `Keyboard navigation must show a visible focus indicator: ${JSON.stringify(accessibilityBasics)}`);
+  assert.equal(accessibilityBasics.scrollBehavior, 'auto',
+    'Reduced-motion users must not be forced into smooth document scrolling.');
+  console.log('Keyboard focus and reduced-motion checks passed.');
 
   // Both display modes should mount their complete result sets before the user scrolls.
   await page.getByRole('button', { name: 'رفوف', exact: true }).click();
@@ -690,8 +753,15 @@ try {
   console.log('Poster ZIP export and all three manifest files passed.');
 
   await page.waitForTimeout(800);
-  const cls = await page.evaluate(() => window.__cinemaMetrics.cls);
-  console.log(`Observed cumulative layout shift during smoke journey: ${cls.toFixed(3)}`);
+  const browserMetrics = await page.evaluate(() => ({
+    cls: window.__cinemaMetrics.cls,
+    longTaskMs: window.__cinemaMetrics.longTaskMs,
+    maxLongTaskMs: window.__cinemaMetrics.maxLongTaskMs,
+    usedHeapBytes: performance.memory?.usedJSHeapSize ?? null
+  }));
+  console.log('Browser stability and resource diagnostics: ' + JSON.stringify(browserMetrics));
+  assert.ok(browserMetrics.cls < 0.1,
+    `Cumulative layout shift should remain below the "good" 0.1 budget: ${browserMetrics.cls.toFixed(3)}`);
   assert.deepEqual(pageErrors, [], `Browser runtime errors: ${pageErrors.join(' | ')}`);
 
   console.log('Svelte browser smoke tests passed.');

@@ -14,7 +14,11 @@ const metrics = [
 
 console.log("Live Lighthouse performance audit");
 console.log(`URL: ${report.finalDisplayedUrl || report.finalUrl || "unknown"}`);
-console.log(`Performance score: ${Number.isFinite(performanceScore) ? Math.round(performanceScore * 100) + "/100" : "unavailable"}`);
+for (const category of ["performance", "accessibility", "best-practices", "seo"]) {
+  const score = report.categories?.[category]?.score;
+  const label = category.replaceAll("-", " ");
+  console.log(`${label[0].toUpperCase() + label.slice(1)} score: ${Number.isFinite(score) ? Math.round(score * 100) + "/100" : "unavailable"}`);
+}
 for (const [label, id, unit] of metrics) {
   const audit = audits[id];
   if (!audit || !Number.isFinite(audit.numericValue)) continue;

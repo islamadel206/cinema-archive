@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { CatalogRecord } from '../lib/types';
-  import { cachePosterIfUncontrolled, deliveryUrl, originalSourceUrl, posterSet, resolvePoster, safeImageUrl } from '../lib/posters';
+  import { cachePosterIfUncontrolled, deliveryUrl, observePosterResolution, originalSourceUrl, posterSet, resolvePoster, safeImageUrl } from '../lib/posters';
 
   interface Props {
     record: CatalogRecord;
@@ -61,14 +61,9 @@
       if (!resolvedImageSource) void resolveWhenVisible();
       return;
     }
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) {
-        observer.disconnect();
-        void resolveWhenVisible();
-      }
-    }, { rootMargin: '900px 0px' });
-    observer.observe(shell);
-    return () => observer.disconnect();
+    return observePosterResolution(shell, () => {
+      void resolveWhenVisible();
+    });
   });
 
   async function resolveWhenVisible() {
