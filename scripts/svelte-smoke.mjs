@@ -367,19 +367,30 @@ try {
     serviceWorkers: 'allow',
     reducedMotion: 'reduce'
   });
+  await cacheContext.route('https://images.metahub.space/**', async route => {
+    cacheTestDirectPosterHits++;
+    await route.fulfill({
+      status: 200,
+      contentType: 'image/svg+xml',
+      headers: { 'cache-control': 'public, max-age=3600' },
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513"><rect width="342" height="513" fill="#171a22"/></svg>'
+    });
+  });
   const cachePage = await cacheContext.newPage();
   try {
     await cachePage.goto(origin + '__cache_test__/index.html', { waitUntil: 'domcontentloaded', timeout: 15000 });
     await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
     const cacheUrl = origin + '__cache_test__/poster.svg';
     const batchCacheUrl = origin + '__cache_test__/batch-poster.svg';
+    const directPosterCacheUrl = 'https://images.metahub.space/poster/small/tt1856010/img';
     let dataUrl = origin + 'data/catalog.json?v=sw-cache-test';
-    const inspectCache = () => cachePage.evaluate(async ({ cacheUrl, dataUrl, batchCacheUrl }) => {
+    const inspectCache = () => cachePage.evaluate(async ({ cacheUrl, dataUrl, batchCacheUrl, directPosterCacheUrl }) => {
       const posterCache = await caches.open('cinema-poster-cache-v3');
       const metaCache = await caches.open('cinema-poster-meta-v3');
       const appCache = await caches.open('cinema-archive-shell-v5');
       const poster = await posterCache.match(cacheUrl);
       const batchPoster = await posterCache.match(batchCacheUrl);
+      const directPoster = await posterCache.match(directPosterCacheUrl);
       const data = await appCache.match(dataUrl);
       const pageResponse = await appCache.match(location.href);
       return {
@@ -388,13 +399,15 @@ try {
         posterType: poster?.headers.get('content-type') || '',
         posterBytes: poster ? (await poster.clone().arrayBuffer()).byteLength : 0,
         batchPosterCached: !!batchPoster,
+        directPosterCached: !!directPoster,
+        directPosterType: directPoster?.type || '',
         posterMetaEntries: (await metaCache.keys()).length,
         catalogCached: !!data,
         pageCached: !!pageResponse,
         imageWidth: document.querySelector('#poster')?.naturalWidth || 0,
         status: document.querySelector('#status')?.dataset.cacheStatus
       };
-    }, { cacheUrl, dataUrl, batchCacheUrl });
+    }, { cacheUrl, dataUrl, batchCacheUrl, directPosterCacheUrl });
 
     const firstCache = await inspectCache();
     assert.ok(firstCache.controlled && firstCache.posterCached && firstCache.posterType.startsWith('image/') &&
@@ -421,6 +434,24 @@ try {
     console.log('Service Worker batch poster persistence passed: ' +
       JSON.stringify({ batchResult, batchCacheState: batchCacheState.batchPosterCached, batchHits: cacheTestBatchPosterHits }));
 
+    // Real poster CDNs often omit CORS headers. The SW must still cache their
+    // trusted opaque image responses, so subsequent visits can paint from disk.
+    const directBatchResult = await cachePage.evaluate(url => new Promise((resolve, reject) => {
+      const channel = new MessageChannel();
+      const timer = setTimeout(() => reject(new Error('Direct CDN poster cache timed out')), 10000);
+      channel.port1.onmessage = event => { clearTimeout(timer); resolve(event.data); };
+      channel.port1.onmessageerror = () => { clearTimeout(timer); reject(new Error('Direct CDN poster cache reply failed')); };
+      navigator.serviceWorker.controller.postMessage({ type: 'CACHE_POSTERS', urls: [url] }, [channel.port2]);
+    }), directPosterCacheUrl);
+    const directCacheState = await inspectCache();
+    assert.ok(directBatchResult?.ok && directBatchResult.total === 1 && directBatchResult.cached === 1 &&
+      directCacheState.directPosterCached && directCacheState.directPosterType === 'opaque' &&
+      cacheTestDirectPosterHits === 1,
+      'Trusted direct CDN poster responses, including opaque no-CORS files, must persist in Cache Storage: ' +
+      JSON.stringify({ directBatchResult, directCacheState, directHits: cacheTestDirectPosterHits }));
+    console.log('Direct CDN opaque poster cache passed: ' +
+      JSON.stringify({ directBatchResult, cached: directCacheState.directPosterCached, directHits: cacheTestDirectPosterHits }));
+
     // The next controlled navigation must reuse the poster response from Cache Storage.
     await cachePage.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
     await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
@@ -431,6 +462,8 @@ try {
       'The second visit must be served from the poster cache without another image network request.');
     assert.equal(cacheTestBatchPosterHits, 1,
       'A poster fetched through CACHE_POSTERS must also be served from Cache Storage on repeat visits.');
+    assert.equal(cacheTestDirectPosterHits, 1,
+      'A direct CDN poster must be served from Cache Storage on repeat visits without a second CDN request.');
     assert.equal(cacheTestCatalogHits, 1,
       'A repeat visit to the same immutable build must not revalidate or redownload the catalog.');
 
@@ -467,7 +500,7 @@ try {
     await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
     const offlineCache = await inspectCache();
     assert.ok(offlineCache.controlled && offlineCache.posterCached && offlineCache.batchPosterCached &&
-      offlineCache.catalogCached && offlineCache.pageCached && offlineCache.imageWidth > 0,
+      offlineCache.directPosterCached && offlineCache.catalogCached && offlineCache.pageCached && offlineCache.imageWidth > 0,
       'The cached document, catalog, and poster must load while offline: ' + JSON.stringify(offlineCache));
     assert.equal(cacheTestFixtureHits, 1, 'Offline poster display must not attempt another image network request.');
     assert.equal(cacheTestCatalogHits, 2, 'Offline catalog display must not issue another network request.');
