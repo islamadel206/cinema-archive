@@ -1115,8 +1115,19 @@ if (process.argv.includes("--check-wikidata")) {
     if (!expected) continue;
     if (item.summary?.oscars?.wins !== expected.wins ||
         item.summary?.oscars?.nominations !== expected.nominations) {
+      const detailRows = (byId.get(item.id) || []).filter(row =>
+        /academy award|oscar/i.test(wikidataValue(row, "awardLabel") + " " + wikidataValue(row, "parentLabel"))
+      ).map(row => ({
+        award: wikidataValue(row, "award"),
+        label: wikidataValue(row, "awardLabel"),
+        parent: wikidataValue(row, "parentLabel"),
+        ceremony: wikidataValue(row, "ceremonyLabel"),
+        status: wikidataValue(row, "status"),
+        year: wikidataValue(row, "year")
+      }));
       throw new Error("Wikidata Oscar validation failed for " + item.id + ": " +
-        JSON.stringify(item.summary?.oscars) + " expected " + JSON.stringify(expected));
+        JSON.stringify(item.summary?.oscars) + " expected " + JSON.stringify(expected) +
+        " categories=" + JSON.stringify(detailRows));
     }
   }
   console.log("Wikidata live smoke test OK: " + JSON.stringify(summaries.map(item => ({
