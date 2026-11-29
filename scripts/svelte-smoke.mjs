@@ -225,6 +225,47 @@ try {
   const address = server.address();
   const origin = `http://127.0.0.1:${address.port}${prefix}`;
   browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+
+  // Cold HTML-first check: with JavaScript completely disabled, real poster
+  // images must already be present and start decoding from the document itself.
+  const noJsContext = await browser.newContext({
+    viewport: { width: 1440, height: 980 },
+    javaScriptEnabled: false,
+    serviceWorkers: 'block'
+  });
+  const noJsPage = await noJsContext.newPage();
+  await noJsPage.route(/^https?:\\/\\/(?!127\\.0\\.0\\.1(?::|\\/))/, route => {
+    if (route.request().resourceType() === 'image') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513"><rect width="342" height="513" fill="#171a22"/></svg>'
+      });
+    }
+    return route.abort();
+  });
+  const noJsStart = Date.now();
+  await noJsPage.goto(origin, { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await noJsPage.waitForFunction(() => [...document.querySelectorAll('.boot-poster-card img')].filter(image =>
+    image.complete && image.naturalWidth > 0
+  ).length >= 8, null, { timeout: 1000 });
+  const noJsFirstPaint = await noJsPage.evaluate(() => ({
+    cards: document.querySelectorAll('.boot-poster-card').length,
+    loadedImages: [...document.querySelectorAll('.boot-poster-card img')].filter(image =>
+      image.complete && image.naturalWidth > 0
+    ).length,
+    title: document.querySelector('.results-heading h1')?.textContent?.trim(),
+    hasBootJson: !!document.getElementById('cinema-boot-data')
+  }));
+  const noJsElapsedMs = Date.now() - noJsStart;
+  assert.ok(noJsFirstPaint.cards === 14 && noJsFirstPaint.loadedImages >= 8 &&
+    noJsFirstPaint.title === 'أرشيف المسلسلات' && noJsElapsedMs < 1000,
+    'The first real poster screen must be delivered in HTML in under one second, without JavaScript: ' +
+    JSON.stringify({ ...noJsFirstPaint, elapsedMs: noJsElapsedMs }));
+  console.log('HTML-only first paint under one second passed: ' +
+    JSON.stringify({ ...noJsFirstPaint, elapsedMs: noJsElapsedMs }));
+  await noJsContext.close();
+
   const context = await browser.newContext({
     viewport: { width: 1440, height: 980 },
     serviceWorkers: 'block',
@@ -285,9 +326,19 @@ try {
     });
   });
 
+  // Hold the full 1,273-record catalog behind a gate. The first screen must
+  // paint from the inline HTML snapshot before this large background request completes.
+  let catalogRequestHits = 0;
+  let catalogRequestReleased = false;
+  let releaseCatalogRequest = () => {};
+  const catalogRequestGate = new Promise<void>(resolveGate => { releaseCatalogRequest = resolveGate; });
+
   // Force one catalog row to lack a manifest URL so the legacy localStorage
-  // poster entry must be adopted by the new catalog loader.
+  // poster entry must still be adopted by the new catalog loader.
   await page.route(url => new URL(url).pathname.endsWith('/data/catalog.json'), async route => {
+    catalogRequestHits++;
+    await catalogRequestGate;
+    catalogRequestReleased = true;
     const response = await route.fetch();
     const payload = await response.json();
     const legacyRecord = payload.records.find(record =>
@@ -350,6 +401,31 @@ try {
     throw error;
   }
   await page.locator('.poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
+  await page.waitForFunction(() => [...document.querySelectorAll('.poster-card img')].filter(image => {
+    const rect = image.getBoundingClientRect();
+    return rect.bottom > 0 && rect.top < innerHeight && image.complete && image.naturalWidth > 0;
+  }).length >= 8, null, { timeout: 1000 });
+  const catalogIndependentStartup = await page.evaluate(() => ({
+    cards: document.querySelectorAll('.poster-card').length,
+    count: document.querySelector('.result-count b')?.textContent?.trim(),
+    loadedVisibleImages: [...document.querySelectorAll('.poster-card img')].filter(image => {
+      const rect = image.getBoundingClientRect();
+      return rect.bottom > 0 && rect.top < innerHeight && image.complete && image.naturalWidth > 0;
+    }).length
+  }));
+  assert.ok(catalogRequestHits === 1 && !catalogRequestReleased &&
+    catalogIndependentStartup.cards === 14 && Number(catalogIndependentStartup.count) > 100 &&
+    catalogIndependentStartup.loadedVisibleImages >= 8,
+    'The first fourteen posters and full result count must appear while the full catalog network request is still blocked: ' +
+    JSON.stringify({ ...catalogIndependentStartup, catalogRequestHits, catalogRequestReleased }));
+  console.log('Inline snapshot before full catalog download passed: ' +
+    JSON.stringify({ ...catalogIndependentStartup, fullCatalogBlocked: true }));
+  releaseCatalogRequest();
+
+  await page.waitForFunction(() => document.querySelectorAll('.year-pill:not(.all-years)').length >= 8, null,
+    { timeout: 20000 });
+  await page.locator('.poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
+  await page.waitForFunction(() => document.querySelectorAll('.poster-card').length > 48, null, { timeout: 20000 });
   assert.equal(delayedSearchWorkerHits, 1,
     'The browser test must intercept and delay the production search worker asset.');
   assert.equal(searchWorkerDelayReleased, false,
