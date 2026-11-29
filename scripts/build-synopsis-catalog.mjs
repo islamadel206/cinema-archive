@@ -828,24 +828,36 @@ async function queryWikidataAwards(imdbIds) {
   if (!result) wikidataMemo.delete(key);
   return result;
 }
-function savedImdbId(record) {
+function savedImdbId(record, previous) {
   const declaredId = String(record?.imdb_id || "").trim();
   const posterId = String(record?.poster?.id || "").trim();
   const validDeclared = /^tt\d{5,12}$/.test(declaredId) ? declaredId : "";
   const validPoster = /^tt\d{5,12}$/.test(posterId) ? posterId : "";
   // A conflicting catalog ID and poster ID is an identity error: fail closed.
   if (validDeclared && validPoster && validDeclared !== validPoster) return "";
-  return validDeclared || validPoster;
+  if (validDeclared || validPoster) return validDeclared || validPoster;
+
+  // The catalogue source does not carry poster IDs for every record. A previous
+  // cached ID can be reused only when the cached entry itself belongs to the
+  // exact normalized title, release year and work type currently being rebuilt.
+  const sameWork = previous?.title === normalize(record?.title) &&
+    Number(previous?.year) === Number(record?.year) && previous?.kind === record?.kind;
+  if (!sameWork) return "";
+  const detailsId = previous?.details?.fields?.find(field => field?.label === "معرّف IMDb")?.value;
+  const candidates = [previous?.awards?.imdbId, previous?.plot?.workId, detailsId]
+    .map(value => String(value || "").trim()).filter(value => /^tt\d{5,12}$/.test(value));
+  const ids = [...new Set(candidates)];
+  return ids.length === 1 ? ids[0] : "";
 }
-function awardsBelongToRecord(record, awards) {
-  const expectedId = savedImdbId(record);
+function awardsBelongToRecord(record, previous, awards) {
+  const expectedId = savedImdbId(record, previous);
   return !!expectedId && String(awards?.imdbId || "").trim() === expectedId;
 }
 async function preloadWikidataAwards(records, previousRecords) {
   const ids = new Set();
   for (const record of records) {
     const old = previousRecords[recordUid(record)];
-    const imdbId = savedImdbId(record);
+    const imdbId = savedImdbId(record, old);
     if (!imdbId) continue;
     const checkedAt = Number(old?.awards?.wikidataCheckedAt || 0);
     if (old?.awards?.wikidataSchemaVersion === WIKIDATA_AWARDS_VERSION &&
@@ -1051,7 +1063,7 @@ async function preloadWikidataDetails(records, previousRecords) {
   const ids = new Set();
   for (const record of records) {
     const old = previousRecords[recordUid(record)];
-    const imdbId = savedImdbId(record);
+    const imdbId = savedImdbId(record, old);
     if (!imdbId) continue;
     const cached = old?.details?.wikidata;
     const age = now - Number(cached?.checkedAt || 0);
@@ -1195,13 +1207,13 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
   const apiKey = String(process.env.AWARDDB_API_KEY || "").trim();
 
   // Establish this work's identity before touching any cached award data.
-  let imdbId = String(resolvedImdbId || savedImdbId(record) || "").trim();
+  let imdbId = String(resolvedImdbId || savedImdbId(record, old) || "").trim();
   if (!/^tt\d{5,12}$/.test(imdbId)) {
     const identity = await resolveCinemeta(record).catch(() => null);
     imdbId = String(identity?.id || "").trim();
   }
   if (!/^tt\d{5,12}$/.test(imdbId)) {
-    return awardsBelongToRecord(record, previous?.awards) ? previous.awards : null;
+    return awardsBelongToRecord(record, previous, previous?.awards) ? previous.awards : null;
   }
 
   // Discard old data completely when its stored IMDb key is not this work's key.
@@ -1479,7 +1491,7 @@ function mergeDetailsFields(freshFields, previousFields) {
 }
 
 function signature(record) {
-  return [DATA_PIPELINE_VERSION, record.title, record.year, record.kind, record.premiere_date, record.imdb_id, record.poster?.id,
+  return [DATA_PIPELINE_VERSION, record.title, record.year, record.kind, record.premiere_date, record.imdb_id,
     record.netflix ? "netflix" : "", record.collectionKey, record.popCategory, record.popMetricContext,
     record.popNote, record.popOrigin].map(value => String(value ?? "")).join("|");
 }
@@ -1491,7 +1503,7 @@ function validReusable(entry, record) {
 async function buildRecord(record, previous) {
   const mark = signature(record);
   const age = now - Number(previous?.lastAttemptAt || 0);
-  const hasSavedImdbId = !!savedImdbId(record);
+  const hasSavedImdbId = !!savedImdbId(record, previous);
   const metadataNeedsRefresh = hasSavedImdbId &&
     previous?.details?.wikidata?.schemaVersion !== WIKIDATA_DETAILS_VERSION;
   if (!metadataNeedsRefresh && validReusable(previous, record) && previous.plot?.verified === true &&
@@ -1507,7 +1519,7 @@ async function buildRecord(record, previous) {
 
   const identity = await resolveCinemeta(record).catch(() => null);
   const tvmaze = await getTvmazeShow(record).catch(() => null);
-  const resolvedImdbId = String(identity?.id || savedImdbId(record) || "");
+  const resolvedImdbId = String(identity?.id || savedImdbId(record, previous) || "");
   const [wikidata, tmdb] = await Promise.all([
     Promise.resolve(resolvedImdbId ? wikidataDetailsByImdb.get(resolvedImdbId) || null : null),
     getTmdbWork(record, resolvedImdbId).catch(() => null)
