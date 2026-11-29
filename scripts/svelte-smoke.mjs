@@ -1267,6 +1267,29 @@ try {
   } finally {
     clearTimeout(liveWorkerTimer);
   }
+
+  // Check whether the deployed static catalog supports a body-free 304 revalidation.
+  try {
+    const catalogUrl = 'https://islamadel206.github.io/cinema-archive/data/catalog.json?v=cache-audit';
+    const catalogHead = await fetch(catalogUrl, { method: 'HEAD' });
+    const etag = catalogHead.headers.get('etag');
+    const conditional = etag
+      ? await fetch(catalogUrl, { headers: { 'If-None-Match': etag } })
+      : null;
+    const conditionalBodyBytes = conditional ? (await conditional.arrayBuffer()).byteLength : null;
+    console.log('Live catalog cache revalidation: ' + JSON.stringify({
+      headStatus: catalogHead.status,
+      etagPresent: !!etag,
+      cacheControl: catalogHead.headers.get('cache-control'),
+      contentLength: catalogHead.headers.get('content-length'),
+      contentEncoding: catalogHead.headers.get('content-encoding'),
+      conditionalStatus: conditional?.status ?? null,
+      conditionalBodyBytes
+    }));
+  } catch (error) {
+    console.log('Live catalog cache revalidation unavailable: ' +
+      (error instanceof Error ? error.message : String(error)));
+  }
 } finally {
   if (browser) await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
