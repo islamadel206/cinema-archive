@@ -1900,10 +1900,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .poster-actions { gap: 12px !important; }
 
 
-/* Keep ZIP export beside sorting as a compact archive utility. */
+/* Keep ZIP export as the final compact action in the full filter row. */
 .sort-group { gap: 8px; }
 .sort-export-button {
   flex: 0 0 auto;
+  align-self: center;
+  margin-inline-start: auto;
   width: auto;
   min-width: 0;
   min-height: 31px;
@@ -1913,9 +1915,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   line-height: 1;
 }
 @media (max-width:760px) {
-  .sort-group { gap: 3px; }
   .sort-export-button {
     min-height: 25px;
+    margin-inline-start: auto;
     padding: 2px 7px;
     font-size: 8.5px;
   }
