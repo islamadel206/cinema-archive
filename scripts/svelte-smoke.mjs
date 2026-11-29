@@ -68,6 +68,10 @@ const mainScript = await readFile(resolve(root, mainScriptPath), 'utf8');
 assert.ok(mainScript.includes(publishedBuildInfo.dataVersion),
   'Catalog and synopsis requests must use the content hash, not the current Git commit SHA.');
 const workerSource = await readFile(resolve(root, 'sw.js'), 'utf8');
+assert.ok(workerSource.includes("const SYNOPSIS_CACHE = 'cinema-archive-synopsis-v1';") &&
+  workerSource.includes('async function synopsisResponse(request)') &&
+  workerSource.includes("caches.open(SYNOPSIS_CACHE)"),
+  'Synopsis year shards must use their own persistent Cache Storage bucket.');
 assert.ok(workerSource.includes('maintenance: fresh ? Promise.resolve() : update.then'),
   'The production Service Worker must revalidate the cached document in the background.');
 assert.ok(workerSource.includes('const previous = await cache.match(request, { ignoreSearch: true });'),
@@ -117,6 +121,7 @@ let cacheTestFixtureHits = 0;
 let cacheTestBatchPosterHits = 0;
 let cacheTestDirectPosterHits = 0;
 let cacheTestCatalogHits = 0;
+let cacheTestSynopsisHits = 0;
 let cacheTestWorkerSource = '';
 
 const server = createServer(async (request, response) => {
@@ -173,6 +178,9 @@ const server = createServer(async (request, response) => {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       response.end(html);
       return;
+    }
+    if (cacheTestMode && url.pathname === prefix + 'data/synopsis/2016.json') {
+      cacheTestSynopsisHits++;
     }
     if (cacheTestMode && url.pathname === prefix + 'data/catalog.json') {
       cacheTestCatalogHits++;
@@ -481,6 +489,35 @@ try {
   assert.equal(initial.cards, Number(initial.records),
     'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
 
+  // The visible/nearby shard must be warmed first, then every remaining year
+  // should be progressively persisted in the dedicated cache without opening a story.
+  await page.waitForFunction(async () => {
+    const cache = await caches.open('cinema-archive-synopsis-v1');
+    const keys = await cache.keys();
+    return keys.filter(key => {
+      const path = new URL(key.url).pathname;
+      const file = path.slice(path.lastIndexOf('/') + 1);
+      return path.includes('/data/synopsis/') && file.length === 9 && file.endsWith('.json');
+    }).length >= 36;
+  }, null, { timeout: 30000 });
+  const warmedSynopsisMetrics = await page.evaluate(async () => {
+    const cache = await caches.open('cinema-archive-synopsis-v1');
+    const keys = await cache.keys();
+    return {
+      cachedYearFiles: keys.filter(key => {
+        const path = new URL(key.url).pathname;
+        const file = path.slice(path.lastIndexOf('/') + 1);
+        return path.includes('/data/synopsis/') && file.length === 9 && file.endsWith('.json');
+      }).length,
+      cachedMiB: Number((await Promise.all(keys.map(async key =>
+        (await cache.match(key))?.clone().arrayBuffer().then(buffer => buffer.byteLength) || 0
+      )).then(values => values.reduce((sum, value) => sum + value, 0) / 1048576)).toFixed(2))
+    };
+  });
+  assert.equal(warmedSynopsisMetrics.cachedYearFiles, 36,
+    'The progressive synopsis warmer should eventually cache every year shard.');
+  console.log('Progressive full-archive synopsis warmup passed: ' + JSON.stringify(warmedSynopsisMetrics));
+
   // Switching years must hide cards rather than unmount their already-loaded
   // image elements. Retain one decoded poster node, visit another year, then
   // return and assert it is the exact same DOM/image object.
@@ -637,6 +674,26 @@ try {
       firstCache.posterBytes > 100 && firstCache.posterMetaEntries >= 1 && firstCache.catalogCached &&
       firstCache.imageWidth > 0,
       'The active Service Worker must store a readable poster, LRU metadata, and catalog data: ' + JSON.stringify(firstCache));
+
+    const synopsisTestUrl = origin + 'data/synopsis/2016.json?v=sw-synopsis-test';
+    const synopsisFirstCache = await cachePage.evaluate(async url => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Synopsis shard request failed: ' + response.status);
+      const payload = await response.json();
+      const synopsisCache = await caches.open('cinema-archive-synopsis-v1');
+      const appCache = await caches.open('cinema-archive-shell-v5');
+      return {
+        records: Object.keys(payload.records || {}).length,
+        dedicatedCacheHit: !!(await synopsisCache.match(url)),
+        storedSeparately: !(await appCache.match(url))
+      };
+    }, synopsisTestUrl);
+    assert.ok(synopsisFirstCache.records >= 50 && synopsisFirstCache.dedicatedCacheHit &&
+      synopsisFirstCache.storedSeparately && cacheTestSynopsisHits === 1,
+      'A synopsis year shard must be stored once in its dedicated cache, not the shared app-data cache: ' +
+      JSON.stringify({ synopsisFirstCache, networkHits: cacheTestSynopsisHits }));
+    console.log('Dedicated synopsis cache write passed: ' + JSON.stringify(synopsisFirstCache));
+
     assert.equal(cacheTestFixtureHits, 1, 'The first poster display should make exactly one fixture network request.');
     assert.equal(cacheTestCatalogHits, 1, 'The first catalog load should make exactly one network request.');
 
@@ -713,6 +770,16 @@ try {
       'A direct CDN poster must be served from Cache Storage on repeat visits without a second CDN request.');
     assert.equal(cacheTestCatalogHits, 1,
       'A repeat visit to the same immutable build must not revalidate or redownload the catalog.');
+    const synopsisRepeat = await cachePage.evaluate(async url => {
+      const response = await fetch(url);
+      const payload = await response.json();
+      const cache = await caches.open('cinema-archive-synopsis-v1');
+      return { records: Object.keys(payload.records || {}).length, cached: !!(await cache.match(url)) };
+    }, synopsisTestUrl);
+    assert.ok(synopsisRepeat.records >= 50 && synopsisRepeat.cached && cacheTestSynopsisHits === 1,
+      'A repeated synopsis request must be served from the dedicated persistent cache: ' +
+      JSON.stringify({ synopsisRepeat, networkHits: cacheTestSynopsisHits }));
+    console.log('Dedicated synopsis cache repeat visit passed: ' + JSON.stringify(synopsisRepeat));
 
     // A new data hash must display the prior compatible catalog immediately while
     // the Service Worker refreshes the new version in the background.
