@@ -1356,7 +1356,7 @@ try {
     await cachePage.goto(origin + '__cache_test__/index.html', { waitUntil: 'domcontentloaded', timeout: 15000 });
     await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
     const cacheUrl = origin + '__cache_test__/poster.svg';
-    const dataUrl = origin + 'data/catalog.json?v=sw-cache-test';
+    let dataUrl = origin + 'data/catalog.json?v=sw-cache-test';
     const inspectCache = () => cachePage.evaluate(async ({ cacheUrl, dataUrl }) => {
       const posterCache = await caches.open('cinema-poster-cache-v3');
       const metaCache = await caches.open('cinema-poster-meta-v3');
@@ -1417,6 +1417,7 @@ try {
     }, nextDataUrl);
     assert.equal(refreshedCatalogCached, true,
       'The new content-hash catalog should replace the stale cached copy after background revalidation.');
+    dataUrl = nextDataUrl;
 
     // Finally, take the browser offline and reload. The document, catalog, and poster
     // must all remain available from the existing Service Worker caches.
