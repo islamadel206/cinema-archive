@@ -119,7 +119,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(self.clients.claim());
 });
 
-async function cacheLoadedPoster(url) {
+async function cacheLoadedPoster(url, deferTrim = false) {
   if (!trustedPosterUrl(url)) return false;
   const cache = await caches.open(POSTER_CACHE);
   const metaCache = await caches.open(META_CACHE);
@@ -128,22 +128,72 @@ async function cacheLoadedPoster(url) {
     await savePosterMeta(metaCache, url);
     return true;
   }
+
   const workerImage = new URL(url).hostname.toLowerCase().endsWith('.workers.dev');
-  const response = await fetch(url, {
-    mode: workerImage ? 'cors' : 'no-cors',
-    credentials: 'omit',
-    cache: 'force-cache'
-  });
+  const controller = new AbortController();
+  const timeoutId = self.setTimeout(() => controller.abort(), 30000);
+  let response;
+  try {
+    response = await fetch(url, {
+      mode: workerImage ? 'cors' : 'no-cors',
+      credentials: 'omit',
+      cache: 'force-cache',
+      priority: 'low',
+      signal: controller.signal
+    });
+  } catch {
+    return false;
+  } finally {
+    self.clearTimeout(timeoutId);
+  }
+
   if (!cacheablePosterResponse(response)) return false;
-  await cache.put(url, response.clone());
-  await savePosterMeta(metaCache, url);
+  try {
+    await cache.put(url, response.clone());
+    await savePosterMeta(metaCache, url);
+    if (!deferTrim) await trimPosterCache(cache, metaCache);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function cachePosterBatch(urls) {
+  const unique = [...new Set(urls.filter(trustedPosterUrl))];
+  let next = 0;
+  let cached = 0;
+  const parallel = 4;
+
+  await Promise.all(Array.from({ length: Math.min(parallel, unique.length) }, async () => {
+    while (next < unique.length) {
+      const url = unique[next++];
+      if (await cacheLoadedPoster(url, true)) cached++;
+    }
+  }));
+
+  const cache = await caches.open(POSTER_CACHE);
+  const metaCache = await caches.open(META_CACHE);
   await trimPosterCache(cache, metaCache);
-  return true;
+  return { total: unique.length, cached };
 }
 
 self.addEventListener('message', event => {
   const data = event.data;
-  if (!data || !trustedPosterUrl(data.url)) return;
+  if (!data) return;
+
+  // A returning visitor may be on the first page load, before this worker
+  // controls the document. Batch messages let the active worker persist the
+  // entire poster catalog directly into Cache Storage anyway.
+  if (data.type === 'CACHE_POSTERS' && Array.isArray(data.urls)) {
+    const port = event.ports?.[0];
+    const task = cachePosterBatch(data.urls.slice(0, 96))
+      .then(result => { port?.postMessage({ ok: true, ...result }); })
+      .catch(() => { port?.postMessage({ ok: false }); });
+    event.waitUntil(task);
+    return;
+  }
+
+  if (!trustedPosterUrl(data.url)) return;
   if (data.type === 'INVALIDATE_POSTER') {
     event.waitUntil((async () => {
       const cache = await caches.open(POSTER_CACHE);
