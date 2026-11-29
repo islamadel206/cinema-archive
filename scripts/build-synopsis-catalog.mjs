@@ -392,7 +392,8 @@ function makeAwardsSummary(detail, record, publicId) {
     imdbId: String(record.imdb_id || ""),
     checkedAt: now,
     oscars: {
-      wins: oscars.filter(wins).length,
+      wins: oscars.filter(unit => awardStatus(unit) === "win").length,
+      specialAwards: oscars.filter(unit => awardStatus(unit) === "award").length,
       // Winning nominations are included in the total, while also shown separately as wins.
       nominations: oscars.filter(unit => ["win", "nomination"].includes(awardStatus(unit))).length
     },
@@ -674,13 +675,15 @@ if (process.argv.includes("--check")) {
       { id: "g-1", status: "win", org_id: "oscars", event: { event_year: 2021 }, category: { name_exact: "BEST PICTURE" } },
       { id: "g-2", status: "nomination", org_id: "oscars", event: { event_year: 2021 }, category: { name_exact: "BEST DIRECTOR" } },
       { id: "g-3", status: "nomination", org_id: "oscars", event: { event_year: 2021 }, category: { name_exact: "BEST EDITING" } },
+      { id: "g-7", status: "award", org_id: "oscars", event: { event_year: 2021 }, category: { name_exact: "SCIENTIFIC AND TECHNICAL AWARD" } },
       { id: "g-4", status: "award", org_id: "cannes", event: { event_year: 2020 }, category: { name_exact: "PALME D'OR" } },
       { id: "g-5", status: "nomination", org_id: "cannes", event: { event_year: 2020 }, category: { name_exact: "CAMERA D'OR" } },
       { id: "g-6", status: "selection", org_id: "cannes", event: { event_year: 2020 }, section: { name: "Official Selection" } }
     ] }
   }, { title: "Fixture Awards Film", year: 2020, imdb_id: "tt1234567" }, "fixture-film");
-  if (!fixture || fixture.oscars.wins !== 1 || fixture.oscars.nominations !== 3 ||
-      fixture.other.wins !== 1 || fixture.other.nominations !== 1 || fixture.other.items.length !== 2) {
+  if (!fixture || fixture.oscars.wins !== 1 || fixture.oscars.specialAwards !== 1 ||
+      fixture.oscars.nominations !== 3 || fixture.other.wins !== 1 ||
+      fixture.other.nominations !== 1 || fixture.other.items.length !== 2) {
     throw new Error("Award summary check failed: " + JSON.stringify(fixture));
   }
   console.log("Synopsis catalog parser OK: " + uniqueRecords.length + " unique records.");
