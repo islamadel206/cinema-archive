@@ -215,30 +215,31 @@ try {
 
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight * 0.48, behavior: 'instant' }));
   await page.waitForTimeout(160);
-  const visibleRowGeometry = await page.evaluate(() => {
+  const visibleCardGeometry = await page.evaluate(() => {
     const cards = [...document.querySelectorAll('.results-grid .poster-card')];
-    const rows = new Map();
-    for (const card of cards) {
-      const rect = card.getBoundingClientRect();
-      if (rect.top < -900 || rect.top > innerHeight + 900) continue;
-      const key = Math.round(rect.top);
-      const action = card.querySelector('.poster-actions')?.getBoundingClientRect();
-      const row = rows.get(key) || { top: rect.top, actionsBottom: 0, cards: 0 };
-      if (action) row.actionsBottom = Math.max(row.actionsBottom, action.bottom);
-      row.cards++;
-      rows.set(key, row);
-    }
-    const ordered = [...rows.values()].sort((a, b) => a.top - b.top);
-    const gaps = ordered.slice(0, -1).map((row, index) =>
-      ordered[index + 1].top - row.actionsBottom
-    );
-    return { rows: ordered.length, minimumInterRowGap: gaps.length ? Math.min(...gaps) : null };
+    const measured = cards.flatMap(card => {
+      const cardRect = card.getBoundingClientRect();
+      if (cardRect.top < -900 || cardRect.top > innerHeight + 900) return [];
+      const actionRect = card.querySelector('.poster-actions')?.getBoundingClientRect();
+      if (!actionRect || actionRect.height === 0) return [];
+      return [{
+        top: cardRect.top,
+        cardBottom: cardRect.bottom,
+        actionsBottom: actionRect.bottom,
+        clearance: cardRect.bottom - actionRect.bottom
+      }];
+    });
+    return {
+      measuredCards: measured.length,
+      minimumActionClearance: measured.length ? Math.min(...measured.map(item => item.clearance)) : null,
+      maximumActionOverflow: measured.length ? Math.max(...measured.map(item => -item.clearance)) : null
+    };
   });
-  assert.ok(visibleRowGeometry.rows >= 2,
-    `The overlap check should inspect at least two nearby rows: ${JSON.stringify(visibleRowGeometry)}`);
-  assert.ok(visibleRowGeometry.minimumInterRowGap >= 0,
-    `Off-screen card rendering must not overlap controls and the next row: ${JSON.stringify(visibleRowGeometry)}`);
-  console.log('Responsive card spacing passed: ' + JSON.stringify({ tabletIntrinsicSize, mobileIntrinsicSize, ...visibleRowGeometry }));
+  assert.ok(visibleCardGeometry.measuredCards >= 8,
+    `The layout check should inspect multiple rendered cards: ${JSON.stringify(visibleCardGeometry)}`);
+  assert.ok(visibleCardGeometry.minimumActionClearance >= 0,
+    `Poster actions must stay inside their reserved card height: ${JSON.stringify(visibleCardGeometry)}`);
+  console.log('Responsive card spacing passed: ' + JSON.stringify({ tabletIntrinsicSize, mobileIntrinsicSize, ...visibleCardGeometry }));
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
 
   // The generated report must list only records without a safe, supported poster source.
