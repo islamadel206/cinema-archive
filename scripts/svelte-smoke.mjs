@@ -664,6 +664,36 @@ try {
   assert.ok(trustedSourceGuard.test(serviceWorkerSource), 'The production Service Worker trust guard changed; update the isolated cache fixture safely.');
   serviceWorkerSource = serviceWorkerSource.replace(trustedSourceGuard, trustedSourceTestGuard);
   assert.ok(serviceWorkerSource.includes(trustedSourceTestGuard), 'The localhost-only cache fixture trust rule was not applied.');
+
+  // Surface background data-refresh outcomes from the isolated test worker so a
+  // cache regression reports the actual fetch/store result, not only a timeout.
+  const refreshStoreMarker = "    if (response.ok) await storeCurrentData(cache, request, response);\\n    return response;";
+  const refreshStoreDiagnostic = [
+    "    if (response.ok) await storeCurrentData(cache, request, response);",
+    "    const refreshClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });",
+    "    const cacheKeys = (await cache.keys()).map(key => key.url);",
+    "    refreshClients.forEach(client => client.postMessage({",
+    "      type: 'CACHE_TEST_REFRESH_DIAGNOSTIC', url: request.url, status: response.status,",
+    "      ok: response.ok, cacheKeys",
+    "    }));",
+    "    return response;"
+  ].join("\\n");
+  assert.ok(serviceWorkerSource.includes(refreshStoreMarker), 'The data refresh test hook could not find the production cache path.');
+  serviceWorkerSource = serviceWorkerSource.replace(refreshStoreMarker, refreshStoreDiagnostic);
+  const refreshCatchMarker = "  }).catch(error => {\\n    console.warn('[CINÉMA ARCHIVE] Background data refresh failed for ' + request.url, error);\\n    return null;\\n  });";
+  const refreshCatchDiagnostic = [
+    "  }).catch(async error => {",
+    "    const refreshClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });",
+    "    refreshClients.forEach(client => client.postMessage({",
+    "      type: 'CACHE_TEST_REFRESH_DIAGNOSTIC', url: request.url, ok: false,",
+    "      error: String(error), stack: error && error.stack ? error.stack : ''",
+    "    }));",
+    "    console.warn('[CINÉMA ARCHIVE] Background data refresh failed for ' + request.url, error);",
+    "    return null;",
+    "  });"
+  ].join("\\n");
+  assert.ok(serviceWorkerSource.includes(refreshCatchMarker), 'The data refresh error test hook could not find the production catch path.');
+  serviceWorkerSource = serviceWorkerSource.replace(refreshCatchMarker, refreshCatchDiagnostic);
   const imageRequestGuard = "if (request.destination === 'image' && url.protocol === 'https:' && trustedPosterUrl(request.url)) {";
   const imageRequestTestGuard = "if (request.destination === 'image' && (url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname === '127.0.0.1' && url.port === '" + localPort + "')) && trustedPosterUrl(request.url)) {";
   assert.ok(serviceWorkerSource.includes(imageRequestGuard), 'The production Service Worker image interception guard changed unexpectedly.');
@@ -833,6 +863,14 @@ try {
 
     // A new data hash must display the prior compatible catalog immediately while
     // the Service Worker refreshes the new version in the background.
+    await cachePage.evaluate(() => {
+      window.__cacheTestRefreshDiagnostics = [];
+      navigator.serviceWorker.addEventListener('message', event => {
+        if (event.data?.type === 'CACHE_TEST_REFRESH_DIAGNOSTIC') {
+          window.__cacheTestRefreshDiagnostics.push(event.data);
+        }
+      });
+    });
     const nextDataUrl = origin + 'data/catalog.json?v=sw-cache-new-version';
     const staleFallbackMs = await cachePage.evaluate(async url => {
       const started = performance.now();
@@ -846,6 +884,13 @@ try {
     assert.equal(cacheTestCatalogHits, 2,
       'The updated catalog should revalidate exactly once in the background.');
     const previousDataUrl = dataUrl;
+    await cachePage.waitForFunction(url => {
+      return (window.__cacheTestRefreshDiagnostics || []).some(item => item.url === url);
+    }, nextDataUrl, { timeout: 5000 });
+    const refreshDiagnostic = await cachePage.evaluate(url =>
+      (window.__cacheTestRefreshDiagnostics || []).find(item => item.url === url) || null,
+      nextDataUrl
+    );
     await cachePage.waitForFunction(async ({ nextUrl, previousUrl }) => {
       const cache = await caches.open('cinema-archive-shell-v5');
       return !!(await cache.match(nextUrl)) && !(await cache.match(previousUrl));
@@ -854,9 +899,13 @@ try {
       const cache = await caches.open('cinema-archive-shell-v5');
       return {
         currentCached: !!(await cache.match(nextUrl)),
-        previousCached: !!(await cache.match(previousUrl))
+        previousCached: !!(await cache.match(previousUrl)),
+        keys: (await cache.keys()).map(key => key.url)
       };
     }, { nextUrl: nextDataUrl, previousUrl: previousDataUrl });
+    assert.ok(refreshDiagnostic?.ok && refreshDiagnostic.status === 200,
+      'The Service Worker must report a successful background refresh: ' +
+      JSON.stringify({ refreshDiagnostic, refreshedCatalogState }));
     assert.ok(refreshedCatalogState.currentCached && !refreshedCatalogState.previousCached,
       'The refreshed content-hash catalog must be persisted and the previous cached version retired: ' +
       JSON.stringify(refreshedCatalogState));
