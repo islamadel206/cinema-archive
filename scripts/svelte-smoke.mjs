@@ -234,7 +234,7 @@ try {
     serviceWorkers: 'block'
   });
   const noJsPage = await noJsContext.newPage();
-  await noJsPage.route(/^https?:\\/\\/(?!127\\.0\\.0\\.1(?::|\\/))/, route => {
+  await noJsPage.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => {
     if (route.request().resourceType() === 'image') {
       return route.fulfill({
         status: 200,
@@ -331,7 +331,7 @@ try {
   let catalogRequestHits = 0;
   let catalogRequestReleased = false;
   let releaseCatalogRequest = () => {};
-  const catalogRequestGate = new Promise<void>(resolveGate => { releaseCatalogRequest = resolveGate; });
+  const catalogRequestGate = new Promise(resolveGate => { releaseCatalogRequest = resolveGate; });
 
   // Force one catalog row to lack a manifest URL so the legacy localStorage
   // poster entry must still be adopted by the new catalog loader.
