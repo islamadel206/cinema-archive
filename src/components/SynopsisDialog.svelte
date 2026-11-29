@@ -30,7 +30,23 @@
   let mainPosterDirectFallback = false;
 
   const story = $derived(verifiedStory(entry || undefined));
-  const awards = $derived(entry?.awards || null);
+  function normalizeIdentityTitle(value: unknown): string {
+    return String(value || '').normalize('NFKC').toLocaleLowerCase()
+      .replace(/[’‘]/g, "'").replace(/[–—]/g, '-')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ');
+  }
+  const awardsIdentityVerified = $derived.by(() => {
+    if (!entry?.awards) return true;
+    const expectedId = String(record.imdb_id || record.poster?.id || '').trim();
+    const awardsId = String(entry.awards.imdbId || '').trim();
+    const titleMatches = !!entry.title &&
+      normalizeIdentityTitle(entry.title) === normalizeIdentityTitle(record.title);
+    return !!expectedId && /^tt\d{5,12}$/.test(expectedId) &&
+      awardsId === expectedId && titleMatches &&
+      Number(entry.year) === Number(record.year) && entry.kind === record.kind;
+  });
+  const awardsIdentityMismatch = $derived(!!entry?.awards && !awardsIdentityVerified);
+  const awards = $derived(awardsIdentityVerified ? entry?.awards || null : null);
   const details = $derived(entry?.details?.fields || []);
   const usefulDetails = $derived(details.filter(isUsefulDetail));
   const primaryLabels = $derived(record.kind === 'movie'
@@ -310,7 +326,7 @@
       {/if}
     </section>
 
-    <section class="synopsis-awards" aria-label="الجوائز والترشيحات">
+    <section class="synopsis-awards" aria-label="الجوائز والترشيحات الخاصة بـ {record.title}">
       {#if loading}
         <div class="awards-heading">
           <span class="awards-symbol" aria-hidden="true">✦</span>
@@ -324,12 +340,20 @@
           <span class="loading-spinner" aria-hidden="true"></span>
           <span>جارٍ تحميل بيانات الجوائز المحفوظة…</span>
         </div>
+      {:else if awardsIdentityMismatch}
+        <div class="awards-empty-content">
+          <span class="awards-symbol" aria-hidden="true">✦</span>
+          <div>
+            <b>تم إخفاء سجل الجوائز لعدم تطابق هوية العمل</b>
+            <p>المعرّف أو عنوان سجل الجوائز لا يطابق الفيلم أو المسلسل المفتوح حاليًا. أوقفنا عرضه بدلًا من إظهار أسماء أو ترشيحات قد تخص عملًا آخر.</p>
+          </div>
+        </div>
       {:else if awards?.status === 'available'}
         <div class="awards-heading">
           <span class="awards-symbol" aria-hidden="true">✦</span>
           <div>
             <h3>الجوائز والترشيحات</h3>
-            <p>سجل موثق للجوائز الرئيسية المتاحة</p>
+            <p>سجل موثق للجوائز الرئيسية الخاصة بـ {record.title}</p>
           </div>
           <span class="awards-source-tag">AWARDS</span>
         </div>
