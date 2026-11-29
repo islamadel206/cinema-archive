@@ -197,12 +197,12 @@ if (synopsis.schemaVersion !== 1 || !synopsis.records) throw new Error('Synopsis
 // Normalize titles exactly like the synopsis builder to catch stale IDs and accidental cross-links.
 function normalizeWorkTitle(value) {
   return String(value || '').normalize('NFKD')
-    .replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[’‘]/g, "'").toLowerCase()
-    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
-    .replace(/&/g, ' and ').replace(/[^a-z0-9\\u0600-\\u06FF]+/g, ' ')
-    .replace(/\\s+/g, ' ').trim();
+    .replace(/&/g, ' and ').replace(/[^a-z0-9\u0600-\u06FF]+/g, ' ')
+    .replace(/\s+/g, ' ').trim();
 }
 const unmatchedSynopsis = records.filter(record => {
   const entry = synopsis.records[record.uid];
