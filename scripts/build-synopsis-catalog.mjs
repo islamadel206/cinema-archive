@@ -15,6 +15,7 @@ const AWARDS_REFRESH_TTL = 90 * 864e5;
 const DATA_PIPELINE_VERSION = "2026-11-quality-v2";
 const WIKIDATA_DETAILS_BATCH_SIZE = 24;
 const WIKIDATA_DETAILS_VERSION = 1;
+const TMDB_BASE = "https://api.themoviedb.org/3";
 const AWARDDB_BASE = "https://awarddb.com/api/v1/";
 const OSCARBASE_BASE = "https://api.oscarbase.com/api/";
 const WIKIDATA_SPARQL = "https://query.wikidata.org/sparql";
@@ -298,27 +299,69 @@ async function translatePlot(text) {
   const joined = translated.join(" ").replace(/\s+/g, " ").trim();
   return /[\u0600-\u06FF]/.test(joined) ? joined : null;
 }
-function choosePlot(record, identity, tvmaze) {
-  if (!identity?.id) return null;
+async function getTmdbWork(record, imdbId) {
+  const apiKey = String(process.env.TMDB_API_KEY || "").trim();
+  const id = String(imdbId || "").trim();
+  if (!apiKey || !/^tt\d{5,12}$/.test(id)) return null;
+
+  const params = new URLSearchParams({
+    api_key: apiKey,
+    external_source: "imdb_id",
+    language: "en-US"
+  });
+  const found = await requestJson(TMDB_BASE + "/find/" + encodeURIComponent(id) + "?" + params.toString());
+  const matches = record.kind === "movie"
+    ? (Array.isArray(found?.movie_results) ? found.movie_results : [])
+    : (Array.isArray(found?.tv_results) ? found.tv_results : []);
+  const candidate = matches.find(item => {
+    const year = firstYear(record.kind === "movie" ? item.release_date : item.first_air_date);
+    return !year || year === Number(record.year);
+  });
+  if (!candidate?.id) return null;
+
+  const detailParams = new URLSearchParams({
+    api_key: apiKey,
+    language: "en-US",
+    append_to_response: "credits,external_ids"
+  });
+  const endpoint = record.kind === "movie" ? "/movie/" : "/tv/";
+  const detail = await requestJson(TMDB_BASE + endpoint + candidate.id + "?" + detailParams.toString());
+  if (!detail) return null;
+  const returnedImdbId = String(record.kind === "movie"
+    ? detail.imdb_id || ""
+    : detail.external_ids?.imdb_id || "").trim();
+  if (returnedImdbId !== id) return null;
+
+  const year = firstYear(record.kind === "movie" ? detail.release_date : detail.first_air_date);
+  if (year && year !== Number(record.year)) return null;
+  return {
+    id: candidate.id,
+    kind: record.kind,
+    detail,
+    url: "https://www.themoviedb.org/" + (record.kind === "movie" ? "movie/" : "tv/") + candidate.id
+  };
+}
+
+function choosePlot(record, identity, tvmaze, tmdb) {
+  if (!identity?.id && !tvmaze?.show && !tmdb?.id) return null;
   const candidates = [];
-  const cinemetaText = decodeHtml(identity.meta?.description || "");
+  const cinemetaText = decodeHtml(identity?.meta?.description || "");
   if (cinemetaText) candidates.push({
-    text: cinemetaText,
-    source: "Cinemeta",
-    url: identity.url
+    text: cinemetaText, source: "Cinemeta", url: identity.url
+  });
+  const tmdbText = decodeHtml(tmdb?.detail?.overview || "");
+  if (tmdbText) candidates.push({
+    text: tmdbText, source: "TMDB", url: tmdb.url
   });
   if (tvmaze?.show?.summary) candidates.push({
-    text: decodeHtml(tvmaze.show.summary),
-    source: "TVmaze",
-    url: tvmaze.url
+    text: decodeHtml(tvmaze.show.summary), source: "TVmaze", url: tvmaze.url
   });
   for (const candidate of candidates) {
     const english = premiseOnly(removeNonPlotSentences(candidate.text), 1900, EN_SPOILER_CUES);
     if (isNarrativePlot(english)) return { ...candidate, english };
   }
   return null;
-}
-function toPeople(value) {
+}function toPeople(value) {
   const pick = item => typeof item === "string" ? item : (item?.name || item?.person?.name || item?.title || "");
   if (Array.isArray(value)) return [...new Set(value.map(pick).map(item => String(item || "").trim()).filter(Boolean))].slice(0, 8).join("، ");
   if (value && typeof value === "object") return pick(value);
@@ -1131,32 +1174,61 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
   }
   return previous?.awards || null;
 }
-function makeDetails(record, identity, tvmaze, wikidata) {
+function makeDetails(record, identity, tvmaze, wikidata, tmdb) {
   const meta = identity?.meta || {};
   const show = tvmaze?.show || {};
+  const tmdbDetail = tmdb?.detail || {};
+  const tmdbCredits = tmdbDetail.credits || {};
+  const tmdbCast = Array.isArray(tmdbCredits.cast) ? tmdbCredits.cast.map(item => item?.name).filter(Boolean) : [];
+  const tmdbDirectors = Array.isArray(tmdbCredits.crew)
+    ? tmdbCredits.crew.filter(item => /director/i.test(String(item?.job || ""))).map(item => item?.name).filter(Boolean)
+    : [];
+  const tmdbCountries = record.kind === "movie"
+    ? (Array.isArray(tmdbDetail.production_countries) ? tmdbDetail.production_countries.map(item => item?.name).filter(Boolean) : [])
+    : (Array.isArray(tmdbDetail.origin_country) ? tmdbDetail.origin_country : []);
+  const tmdbProduction = Array.isArray(tmdbDetail.production_companies)
+    ? tmdbDetail.production_companies.map(item => item?.name).filter(Boolean) : [];
   const embedded = show._embedded || {};
   const seasons = Array.isArray(embedded.seasons) ? embedded.seasons : null;
   const cast = Array.isArray(embedded.cast) ? embedded.cast.map(item => item?.person?.name).filter(Boolean) : [];
   const crew = Array.isArray(embedded.crew) ? embedded.crew : [];
   const directors = crew.filter(item => /director/i.test(String(item?.type || ""))).map(item => item?.person?.name).filter(Boolean);
-  const statusMap = { Ended: "منتهٍ", Running: "مستمر", "In Development": "قيد التطوير", "To Be Determined": "لم يُحدد بعد", Canceled: "ملغي" };
-  const release = normalizeReleaseDate(firstValue(record.premiere_date, meta.released, meta.releaseInfo, show.premiered, wikidata?.releaseDate), record.year);
+  const statusMap = {
+    Ended: "منتهٍ", Running: "مستمر", "In Development": "قيد التطوير",
+    "To Be Determined": "لم يُحدد بعد", Canceled: "ملغي",
+    "Returning Series": "مستمر", "In Production": "قيد الإنتاج",
+    Planned: "مخطط له", "Pilot": "حلقة تجريبية"
+  };
+  const tmdbRelease = record.kind === "movie" ? tmdbDetail.release_date : tmdbDetail.first_air_date;
+  const release = normalizeReleaseDate(firstValue(record.premiere_date, meta.released, meta.releaseInfo, show.premiered, tmdbRelease, wikidata?.releaseDate), record.year);
+  const tmdbRuntime = record.kind === "movie"
+    ? tmdbDetail.runtime
+    : (Array.isArray(tmdbDetail.episode_run_time) ? tmdbDetail.episode_run_time[0] : null);
   const runtime = record.kind === "movie"
-    ? formatRuntime(firstValue(meta.runtime, meta.duration, meta.runtimeMinutes, wikidata?.runtime))
-    : formatRuntime(firstValue(show.averageRuntime, show.runtime, meta.averageRuntime, meta.runtime, meta.episodeRuntime));
+    ? formatRuntime(firstValue(meta.runtime, meta.duration, meta.runtimeMinutes, tmdbRuntime, wikidata?.runtime))
+    : formatRuntime(firstValue(show.averageRuntime, show.runtime, meta.averageRuntime, meta.runtime, meta.episodeRuntime, tmdbRuntime));
+  const tmdbSeasonCount = record.kind === "series" ? tmdbDetail.number_of_seasons : null;
   const seasonCount = record.kind === "movie" ? "لا ينطبق على الأفلام" :
-    (seasons ? String(seasons.length) : firstValue(meta.numberOfSeasons, meta.seasonsCount, meta.seasonCount));
-  const status = record.kind === "movie" ? "لا ينطبق على الأفلام" : firstValue(statusMap[show.status], show.status, meta.status, meta.statusText);
-  const director = firstValue(toPeople(directors), toPeople(meta.director), toPeople(meta.directors), toPeople(wikidata?.directors || []));
-  const actors = firstValue(toPeople(cast), toPeople(meta.cast), toPeople(meta.starring), toPeople(meta.actors), toPeople(wikidata?.cast || []));
+    firstValue(seasons ? String(seasons.length) : "", meta.numberOfSeasons, meta.seasonsCount, meta.seasonCount, tmdbSeasonCount);
+  const status = record.kind === "movie" ? "لا ينطبق على الأفلام" :
+    firstValue(statusMap[show.status], statusMap[tmdbDetail.status], show.status, tmdbDetail.status, meta.status, meta.statusText);
+  const director = firstValue(toPeople(directors), toPeople(meta.director), toPeople(meta.directors), toPeople(tmdbDirectors), toPeople(wikidata?.directors || []));
+  const actors = firstValue(toPeople(cast), toPeople(meta.cast), toPeople(meta.starring), toPeople(meta.actors), toPeople(tmdbCast), toPeople(wikidata?.cast || []));
   const country = firstValue(toPeople(meta.country), show.network?.country?.name, show.webChannel?.country?.name,
-    show.webChannel?.country?.code, toPeople(wikidata?.countries || []),
+    toPeople(tmdbCountries), toPeople(wikidata?.countries || []),
     record.collectionKey === "popularity" ? record.popOrigin : null);
-  const language = firstValue(toPeople(meta.language || meta.languages), show.language, toPeople(wikidata?.languages || []));
-  const network = firstValue(toPeople(meta.network || meta.networks), show.network?.name, show.webChannel?.name, record.netflix ? "Netflix" : null);
+  const language = firstValue(toPeople(meta.language || meta.languages), show.language,
+    toPeople(wikidata?.languages || []), tmdbDetail.original_language);
+  const network = firstValue(toPeople(meta.network || meta.networks), show.network?.name, show.webChannel?.name,
+    toPeople(tmdbDetail.networks || []), record.netflix ? "Netflix" : null);
   const id = identity?.id || record.imdb_id || record.poster?.id || "";
   const unavailable = "غير متاح في المصدر حاليًا";
-  const sources = [identity ? "Cinemeta / IMDb ID" : "", tvmaze ? "TVmaze" : "", wikidata ? "Wikidata" : ""].filter(Boolean);
+  const sources = [
+    identity ? "Cinemeta / IMDb ID" : "",
+    tvmaze ? "TVmaze" : "",
+    tmdb ? "TMDB / IMDb ID" : "",
+    wikidata ? "Wikidata" : ""
+  ].filter(Boolean);
   const fields = [
     { label: "تاريخ العرض الأول", value: release || unavailable },
     { label: "نوع العمل", value: record.kind === "movie" ? "فيلم" : (record.limitedSeries ? "مسلسل قصير / محدود" : "مسلسل") },
@@ -1168,6 +1240,7 @@ function makeDetails(record, identity, tvmaze, wikidata) {
     { label: "بلد الإنتاج / المنشأ", value: country || unavailable },
     { label: "اللغة الأصلية", value: language || unavailable },
     { label: "الشبكة / منصة العرض", value: network || unavailable },
+    { label: "شركة الإنتاج", value: toPeople(tmdbProduction) || unavailable },
     { label: "وضع Netflix", value: record.netflix ? "مدرج ضمن مكتبة Netflix؛ نوع حقوق الإنتاج/التوزيع يختلف حسب العمل" : "ليس ضمن قسم Netflix في هذا الأرشيف" },
     { label: "معرّف IMDb", value: id || unavailable },
     { label: "مصدر التقييم والأصوات", value: record.rating_source || "IMDb — لقطة محفوظة في الأرشيف" },
@@ -1184,8 +1257,7 @@ function makeDetails(record, identity, tvmaze, wikidata) {
     );
   }
   return fields;
-}
-async function mapLimit(items, limit, fn) {
+}async function mapLimit(items, limit, fn) {
   let cursor = 0;
   const results = new Array(items.length);
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
@@ -1250,9 +1322,12 @@ function signature(record) {
   const identity = await resolveCinemeta(record).catch(() => null);
   const tvmaze = await getTvmazeShow(record).catch(() => null);
   const resolvedImdbId = String(identity?.id || savedImdbId(record, previous) || "");
-  const wikidata = resolvedImdbId ? wikidataDetailsByImdb.get(resolvedImdbId) || null : null;
+  const [wikidata, tmdb] = await Promise.all([
+    Promise.resolve(resolvedImdbId ? wikidataDetailsByImdb.get(resolvedImdbId) || null : null),
+    getTmdbWork(record, resolvedImdbId).catch(() => null)
+  ]);
   let plot = null;
-  const candidate = choosePlot(record, identity, tvmaze);
+  const candidate = choosePlot(record, identity, tvmaze, tmdb);
   if (candidate) {
     const translated = await translatePlot(candidate.english).catch(() => null);
     if (translated) {
@@ -1277,7 +1352,7 @@ function signature(record) {
   const sameWork = previous?.title === normalize(record.title) &&
     Number(previous?.year) === Number(record.year) && previous?.kind === record.kind;
   if (!plot && sameWork && previous?.plot?.verified === true) plot = previous.plot;
-  const freshFields = makeDetails(record, identity, tvmaze, wikidata);
+  const freshFields = makeDetails(record, identity, tvmaze, wikidata, tmdb);
   const fields = mergeDetailsFields(freshFields, sameWork ? previous?.details?.fields : []);
   const details = {
     title: normalize(record.title),
