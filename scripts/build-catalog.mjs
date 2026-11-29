@@ -234,17 +234,23 @@ for (const [key, entry] of Object.entries(synopsis.records)) {
 const synopsisDir = output('synopsis');
 await mkdir(synopsisDir, { recursive: true });
 const files = {};
+const synopsisVersions = {};
 let synopsisRecordCount = 0;
 for (const [year, entries] of [...grouped.entries()].sort((a,b) => a[0]-b[0])) {
   const file = `synopsis/${year}.json`;
   files[String(year)] = file;
   synopsisRecordCount += Object.keys(entries).length;
-  await writeFile(output(file), JSON.stringify({
+  const shard = {
     schemaVersion: 1,
     generatedAt: synopsis.generatedAt,
     recordCount: Object.keys(entries).length,
     records: entries
-  }));
+  };
+  await writeFile(output(file), JSON.stringify(shard));
+  synopsisVersions[String(year)] = createHash('sha256')
+    .update(JSON.stringify(entries))
+    .digest('hex')
+    .slice(0, 16);
 }
 await writeFile(output('synopsis-index.json'), JSON.stringify({
   schemaVersion: 1,
@@ -252,16 +258,24 @@ await writeFile(output('synopsis-index.json'), JSON.stringify({
   recordCount: synopsisRecordCount,
   files
 }));
-// The data cache version must change only when published catalog or synopsis
-// content changes, not whenever the application source code is redeployed.
-const dataVersion = createHash('sha256')
-  .update(JSON.stringify({ schemaVersion: 1, catalog: records, synopsis: synopsis.records }))
+// Keep catalog and story cache keys independent. A catalog edit must not
+// invalidate story shards; each story year changes only its own cache key.
+const catalogVersion = createHash('sha256')
+  .update(JSON.stringify({ schemaVersion: 1, catalog: records }))
+  .digest('hex')
+  .slice(0, 20);
+const synopsisVersion = createHash('sha256')
+  .update(JSON.stringify({ schemaVersion: 1, synopsisVersions }))
   .digest('hex')
   .slice(0, 20);
 
 await writeFile(output('build-info.json'), JSON.stringify({
   generatedAt: new Date().toISOString(),
-  dataVersion,
+  // Keep dataVersion as a compatibility alias for the first-paint snapshot.
+  dataVersion: catalogVersion,
+  catalogVersion,
+  synopsisVersion,
+  synopsisVersions,
   catalogRecords: records.length,
   posterRecords: counts.withPoster,
   missingPosters: counts.missingPosters,
