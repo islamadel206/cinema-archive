@@ -16,6 +16,7 @@ const AWARDDB_BASE = "https://awarddb.com/api/v1/";
 const OSCARBASE_BASE = "https://api.oscarbase.com/api/";
 const WIKIDATA_SPARQL = "https://query.wikidata.org/sparql";
 const WIKIDATA_BATCH_SIZE = 24;
+const WIKIDATA_AWARDS_VERSION = 2;
 const now = Date.now();
 let tvmazeNextAt = 0;
 let awardDbNextAt = 0;
@@ -524,6 +525,22 @@ function wikidataOrganization(row) {
     [/gotham award/, "Gotham Awards", "other"],
     [/peabody/, "Peabody Awards", "other"],
     [/aacta/, "AACTA Awards", "other"],
+    [/saturn award/, "Saturn Awards", "other"],
+    [/empire award/, "Empire Awards", "other"],
+    [/teen choice/, "Teen Choice Awards", "other"],
+    [/mtv movie|mtv television|mtv video music/, "MTV Movie & TV Awards", "other"],
+    [/the game award/, "The Game Awards", "other"],
+    [/hugo award/, "Hugo Awards", "other"],
+    [/black reel/, "Black Reel Awards", "other"],
+    [/satellite award/, "Satellite Awards", "other"],
+    [/people.?s choice/, "People Choice Awards", "other"],
+    [/television critics association|tca award/, "Television Critics Association Awards", "other"],
+    [/ficomic/, "FICOMIC Awards", "other"],
+    [/golden raspberry|razzie/, "Golden Raspberry Awards", "other"],
+    [/david di donatello/, "David di Donatello Awards", "other"],
+    [/australian film institute|australian film awards/, "Australian Film Institute Awards", "other"],
+    [/dorian award/, "Dorian Awards", "other"],
+    [/sundance/, "Sundance Film Festival Awards", "other"],
     [/japan academy/, "Japan Academy Film Prize", "other"],
     [/filmfare/, "Filmfare Awards", "other"],
     [/hong kong film award/, "Hong Kong Film Awards", "other"]
@@ -548,7 +565,7 @@ function makeWikidataAwardsSummary(rows, record, imdbId) {
     const organization = wikidataOrganization(row);
     const year = wikidataYear(row);
     const status = wikidataValue(row, "status") === "win" ? "win" : "nomination";
-    const eventKey = ceremonyUri || String(year || "undated");
+    const eventKey = String(year || "undated");
     const key = awardUri + "|" + eventKey;
     const current = grouped.get(key);
     if (!current || (current.status !== "win" && status === "win")) {
@@ -569,7 +586,8 @@ function makeWikidataAwardsSummary(rows, record, imdbId) {
       source: "Wikidata",
       imdbId,
       checkedAt: now,
-      wikidataCheckedAt: now
+      wikidataCheckedAt: now,
+      wikidataSchemaVersion: WIKIDATA_AWARDS_VERSION
     };
   }
   const oscars = all.filter(item => item.group === "oscars");
@@ -579,6 +597,7 @@ function makeWikidataAwardsSummary(rows, record, imdbId) {
   return {
     status: "available",
     source: "Wikidata",
+    wikidataSchemaVersion: WIKIDATA_AWARDS_VERSION,
     sourceUrl: workUrl.startsWith("http://www.wikidata.org/entity/")
       ? "https://www.wikidata.org/wiki/" + workUrl.split("/").pop()
       : "",
@@ -698,7 +717,8 @@ async function preloadWikidataAwards(records, previousRecords) {
     const imdbId = savedImdbId(record, old);
     if (!imdbId) continue;
     const checkedAt = Number(old?.awards?.wikidataCheckedAt || 0);
-    if (checkedAt > 0 && now - checkedAt >= 0 && now - checkedAt < AWARDS_REFRESH_TTL) {
+    if (old?.awards?.wikidataSchemaVersion === WIKIDATA_AWARDS_VERSION &&
+        checkedAt > 0 && now - checkedAt >= 0 && now - checkedAt < AWARDS_REFRESH_TTL) {
       wikidataCheckedIds.add(imdbId);
       continue;
     }
@@ -855,8 +875,8 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
   const age = now - Number(previous?.awards?.checkedAt || 0);
   const fresh = previous?.awards && age >= 0 && age < AWARDS_REFRESH_TTL;
   const wikidataAge = now - Number(previous?.awards?.wikidataCheckedAt || 0);
-  const wikidataFresh = !!previous?.awards?.wikidataCheckedAt &&
-    wikidataAge >= 0 && wikidataAge < AWARDS_REFRESH_TTL;
+  const wikidataFresh = previous?.awards?.wikidataSchemaVersion === WIKIDATA_AWARDS_VERSION &&
+    !!previous?.awards?.wikidataCheckedAt && wikidataAge >= 0 && wikidataAge < AWARDS_REFRESH_TTL;
   if (wikidataFresh && (!apiKey || String(previous?.awards?.source || "").split("+").includes("AwardDB"))) {
     return previous.awards;
   }
@@ -873,12 +893,14 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
   const target = { ...record, imdb_id: imdbId };
   let publicOscars = null;
   if (record.kind === "movie") {
-    const cachedOscarBase = fresh && String(previous?.awards?.source || "").split("+").includes("OscarBase");
+    const priorSources = String(previous?.awards?.source || "").split("+");
+    const cachedOscarBase = fresh && priorSources.includes("OscarBase");
+    const cachedWikidata = fresh && priorSources.includes("Wikidata");
     if (cachedOscarBase) {
       publicOscars = previous.awards.status === "available"
         ? { status: "available", source: "OscarBase", oscars: previous.awards.oscars, sourceUrl: previous.awards.sourceUrl }
         : { status: "not_found", source: "OscarBase" };
-    } else {
+    } else if (!cachedWikidata) {
       try { publicOscars = await lookupOscarBase(target); } catch {}
     }
   }
@@ -915,6 +937,7 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
       imdbId,
       checkedAt: now,
       ...(wikidata?.wikidataCheckedAt ? { wikidataCheckedAt: wikidata.wikidataCheckedAt } : {}),
+      ...(wikidata ? { wikidataSchemaVersion: WIKIDATA_AWARDS_VERSION } : {}),
       ...(oscars ? { oscars } : {}),
       ...(other ? { other } : {})
     };
@@ -926,7 +949,8 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
       source: "Wikidata",
       imdbId,
       checkedAt: now,
-      wikidataCheckedAt: now
+      wikidataCheckedAt: now,
+      wikidataSchemaVersion: WIKIDATA_AWARDS_VERSION
     };
   }
   return previous?.awards || null;
@@ -1131,7 +1155,7 @@ if (process.argv.includes("--check")) {
       year: { value: "2023" }, status: { value: "win" } },
     { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
       award: { value: "http://www.wikidata.org/entity/Q10" }, awardLabel: { value: "Academy Award for Best Picture" },
-      ceremony: { value: "http://www.wikidata.org/entity/Q100" }, ceremonyLabel: { value: "95th Academy Awards" },
+      ceremony: { value: "http://www.wikidata.org/entity/Q109" }, ceremonyLabel: { value: "95th Academy Awards recipient row" },
       year: { value: "2023" }, status: { value: "nomination" } },
     { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
       award: { value: "http://www.wikidata.org/entity/Q11" }, awardLabel: { value: "BAFTA Award for Best Film" },
