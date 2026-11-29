@@ -1123,6 +1123,41 @@ try {
     await cacheContext.close();
     cacheTestMode = false;
   }
+
+  // Probe the deployed Cloudflare image Worker against a real known poster URL.
+  // This is diagnostic (not a hard gate) because third-party availability can vary.
+  const liveWorkerUrl = new URL('https://cinema-archive.islamnew2040.workers.dev/image');
+  liveWorkerUrl.searchParams.set('url', 'https://images.metahub.space/poster/small/tt2442560/img');
+  liveWorkerUrl.searchParams.set('size', 'card');
+  const liveWorkerAbort = new AbortController();
+  const liveWorkerTimer = setTimeout(() => liveWorkerAbort.abort(), 15000);
+  try {
+    const liveWorkerResponse = await fetch(liveWorkerUrl, {
+      headers: {
+        Origin: 'https://islamadel206.github.io',
+        Accept: 'image/avif,image/webp,image/*,*/*;q=0.8'
+      },
+      signal: liveWorkerAbort.signal
+    });
+    const liveWorkerType = liveWorkerResponse.headers.get('content-type') || '';
+    const liveWorkerBytes = await liveWorkerResponse.arrayBuffer();
+    const liveWorkerResult = {
+      status: liveWorkerResponse.status,
+      contentType: liveWorkerType,
+      bytes: liveWorkerBytes.byteLength,
+      corsOrigin: liveWorkerResponse.headers.get('access-control-allow-origin'),
+      cacheControl: liveWorkerResponse.headers.get('cache-control'),
+      passed: liveWorkerResponse.ok && /^image\\//i.test(liveWorkerType) &&
+        liveWorkerBytes.byteLength > 500 &&
+        liveWorkerResponse.headers.get('access-control-allow-origin') === 'https://islamadel206.github.io'
+    };
+    console.log('Live Cloudflare image Worker probe: ' + JSON.stringify(liveWorkerResult));
+  } catch (error) {
+    console.log('Live Cloudflare image Worker probe unavailable: ' +
+      (error instanceof Error ? error.message : String(error)));
+  } finally {
+    clearTimeout(liveWorkerTimer);
+  }
 } finally {
   if (browser) await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
