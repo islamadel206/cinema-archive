@@ -525,6 +525,37 @@ try {
     'The progressive synopsis warmer should eventually cache every year shard.');
   console.log('Progressive full-archive synopsis warmup passed: ' + JSON.stringify(warmedSynopsisMetrics));
 
+  // A story opened after the warmup should render its plot, technical facts and
+  // awards from memory/cache without making another synopsis network request.
+  const warmedStoryCard = page.locator('.results-grid .poster-card:not([hidden])').first();
+  const warmedStoryTitle = (await warmedStoryCard.locator('h2').innerText()).trim();
+  const warmedStoryStartedAt = Date.now();
+  await warmedStoryCard.locator('.story-action').click();
+  const warmedDialog = page.locator('dialog.synopsis-dialog[open]');
+  await warmedDialog.waitFor({ state: 'visible', timeout: 7000 });
+  await warmedDialog.locator('.synopsis-story .story-text').waitFor({ state: 'visible', timeout: 5000 });
+  await warmedDialog.locator('.synopsis-quick-info .detail-fact-cell').first()
+    .waitFor({ state: 'visible', timeout: 5000 });
+  await warmedDialog.locator('.synopsis-awards .awards-metric').first()
+    .waitFor({ state: 'visible', timeout: 5000 });
+  const warmedStoryMetrics = await warmedDialog.evaluate(dialog => ({
+    title: dialog.querySelector('.synopsis-panel h2')?.textContent?.trim() || '',
+    storyLength: dialog.querySelector('.synopsis-story .story-text')?.textContent?.trim().length || 0,
+    detailCount: dialog.querySelectorAll('.synopsis-quick-info .detail-fact-cell').length,
+    awardMetricCount: dialog.querySelectorAll('.synopsis-awards .awards-metric').length
+  }));
+  const warmedStoryElapsedMs = Date.now() - warmedStoryStartedAt;
+  assert.equal(warmedStoryMetrics.title, warmedStoryTitle,
+    'The cached story dialog must remain bound to the selected work.');
+  assert.ok(warmedStoryMetrics.storyLength >= 80 && warmedStoryMetrics.detailCount >= 3 &&
+    warmedStoryMetrics.awardMetricCount === 3 && warmedStoryElapsedMs < 1000,
+    'A warmed story must display its plot, core facts and award metrics promptly: ' +
+    JSON.stringify({ ...warmedStoryMetrics, elapsedMs: warmedStoryElapsedMs }));
+  await warmedDialog.locator('.modal-close').click();
+  await page.locator('dialog.synopsis-dialog[open]').waitFor({ state: 'detached', timeout: 5000 });
+  console.log('Warmed story, details and awards render passed: ' +
+    JSON.stringify({ ...warmedStoryMetrics, elapsedMs: warmedStoryElapsedMs }));
+
   // Switching years must hide cards rather than unmount their already-loaded
   // image elements. Retain one decoded poster node, visit another year, then
   // return and assert it is the exact same DOM/image object.
