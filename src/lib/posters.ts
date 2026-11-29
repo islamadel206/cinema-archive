@@ -164,6 +164,45 @@ export function resolvePoster(record: CatalogRecord): Promise<string | null> {
   return job;
 }
 
+let posterResolutionObserver: IntersectionObserver | null = null;
+const deferredPosterResolutions = new Map<Element, () => void>();
+
+/** One shared observer keeps unresolved, off-screen poster cards inexpensive. */
+export function observePosterResolution(target: HTMLElement, onVisible: () => void): () => void {
+  if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+    onVisible();
+    return () => {};
+  }
+
+  if (!posterResolutionObserver) {
+    posterResolutionObserver = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const resolve = deferredPosterResolutions.get(entry.target);
+        deferredPosterResolutions.delete(entry.target);
+        posterResolutionObserver?.unobserve(entry.target);
+        resolve?.();
+      }
+      if (deferredPosterResolutions.size === 0) {
+        posterResolutionObserver?.disconnect();
+        posterResolutionObserver = null;
+      }
+    }, { rootMargin: '900px 0px' });
+  }
+
+  deferredPosterResolutions.set(target, onVisible);
+  posterResolutionObserver.observe(target);
+
+  return () => {
+    deferredPosterResolutions.delete(target);
+    posterResolutionObserver?.unobserve(target);
+    if (deferredPosterResolutions.size === 0) {
+      posterResolutionObserver?.disconnect();
+      posterResolutionObserver = null;
+    }
+  };
+}
+
 let warmed = false;
 type PosterNetworkConnection = EventTarget & {
   saveData?: boolean;
