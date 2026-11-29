@@ -1059,16 +1059,17 @@ try {
       parentWidth: el.parentElement?.getBoundingClientRect().width || 0,
       parentGrid: getComputedStyle(el.parentElement).display,
       gridColumn: getComputedStyle(el).gridColumn,
-      lastGridRowHeight: Number.parseFloat(getComputedStyle(el.parentElement).gridTemplateRows.split(' ').at(-1) || '0')
+      top: el.getBoundingClientRect().top,
+      left: el.getBoundingClientRect().left,
+      row: getComputedStyle(el).gridRow,
+      column: getComputedStyle(el).gridColumn
     }));
     assert.ok(
       toggleMetrics.width > 0 &&
       toggleMetrics.width < toggleMetrics.parentWidth * 0.5 &&
       toggleMetrics.height <= 26 &&
-      toggleMetrics.lastGridRowHeight > 0 &&
-      toggleMetrics.lastGridRowHeight <= 26 &&
       toggleMetrics.parentGrid === 'grid' &&
-      toggleMetrics.gridColumn.includes('1 / -1'),
+      toggleMetrics.gridColumn === 'auto',
       `The technical-details control should be a tiny inline action at the end of the same grid. ${JSON.stringify(toggleMetrics)}`
     );
     await detailsToggle.click();
@@ -1076,6 +1077,19 @@ try {
     await expandedDetails.first().waitFor({ state: 'visible', timeout: 3000 });
     assert.ok(await expandedDetails.count() > 0,
       'The in-grid control should reveal the additional technical details.');
+    const expandedToggleMetrics = await detailsToggle.evaluate(el => ({
+      top: el.getBoundingClientRect().top,
+      left: el.getBoundingClientRect().left,
+      row: getComputedStyle(el).gridRow,
+      column: getComputedStyle(el).gridColumn
+    }));
+    assert.ok(
+      Math.abs(expandedToggleMetrics.top - toggleMetrics.top) <= 1 &&
+      Math.abs(expandedToggleMetrics.left - toggleMetrics.left) <= 1 &&
+      expandedToggleMetrics.row === toggleMetrics.row &&
+      expandedToggleMetrics.column === 'auto',
+      `The disclosure must stay beside the fifth primary fact after opening. Before: ${JSON.stringify(toggleMetrics)} After: ${JSON.stringify(expandedToggleMetrics)}`
+    );
     const unifiedGridMetrics = await page.locator('dialog.synopsis-dialog .detail-facts-unified').evaluate(grid => {
       const style = getComputedStyle(grid);
       const cells = [...grid.querySelectorAll('.detail-fact-cell')];
