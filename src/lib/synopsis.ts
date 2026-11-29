@@ -1,7 +1,8 @@
 import type { CatalogRecord, SynopsisEntry } from './types';
 
 const base = import.meta.env.BASE_URL;
-const version = encodeURIComponent(import.meta.env.VITE_BUILD_VERSION || 'dev');
+const synopsisVersion = encodeURIComponent(import.meta.env.VITE_SYNOPSIS_VERSION || 'dev');
+const synopsisYearVersions = import.meta.env.VITE_SYNOPSIS_YEAR_VERSIONS as Record<string, string>;
 type SynopsisMap = Record<string, SynopsisEntry>;
 
 type SynopsisLoadJob = {
@@ -96,7 +97,7 @@ async function fetchJson(
 function loadSynopsisIndex(): Promise<Record<string, string>> {
   if (!indexJob) {
     indexJob = (async () => {
-      const payload = await fetchJson(base + 'data/synopsis-index.json?v=' + version);
+      const payload = await fetchJson(base + 'data/synopsis-index.json?v=' + synopsisVersion);
       if (!isObject(payload) || !isObject(payload.files)) {
         throw new Error('فهرس تفاصيل الأعمال غير صالح');
       }
@@ -132,6 +133,10 @@ async function fetchYearFile(
   priority: SynopsisLoadPriority = 'high',
   signal?: AbortSignal
 ): Promise<SynopsisMap> {
+  const year = /(?:^|\\/)synopsis\\/(\\d{4})\\.json$/.exec(path)?.[1];
+  const version = year
+    ? encodeURIComponent(synopsisYearVersions?.[year] || synopsisVersion)
+    : synopsisVersion;
   const payload = await fetchJson(base + 'data/' + path + '?v=' + version, priority, signal);
   return extractRecords(payload);
 }
