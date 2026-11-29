@@ -235,6 +235,45 @@ try {
     `Keyboard navigation must show a visible focus indicator: ${JSON.stringify(accessibilityBasics)}`);
   assert.equal(accessibilityBasics.scrollBehavior, 'auto',
     'Reduced-motion users must not be forced into smooth document scrolling.');
+
+  const cardAccessibility = await page.evaluate(() => {
+    const firstCard = document.querySelector('.poster-card');
+    const posterLink = firstCard?.querySelector('.poster-link');
+    const posterImage = posterLink?.querySelector('img');
+    const actionRow = firstCard?.querySelector('.poster-actions');
+    const direction = document.querySelector('.year-direction');
+    const buttons = [...(actionRow?.querySelectorAll('button') || [])];
+    const sizes = buttons.map(button => {
+      const rect = button.getBoundingClientRect();
+      return { width: rect.width, height: rect.height };
+    });
+    const directionText = (direction?.textContent || '').trim().replace(/[↓↑]/g, '').trim();
+    return {
+      posterTitleTag: firstCard?.querySelector('.poster-caption h2')?.tagName,
+      posterLinkHasAriaLabel: posterLink?.hasAttribute('aria-label') ?? false,
+      posterImageAlt: posterImage?.getAttribute('alt') || '',
+      brandHasAriaLabel: document.querySelector('.brand')?.hasAttribute('aria-label') ?? false,
+      directionText,
+      directionLabel: direction?.getAttribute('aria-label') || '',
+      actionGap: Number.parseFloat(actionRow ? getComputedStyle(actionRow).columnGap : '0'),
+      actionSizes: sizes
+    };
+  });
+  assert.equal(cardAccessibility.posterTitleTag, 'H2',
+    'Poster titles should follow the page H1 with a semantic H2.');
+  assert.equal(cardAccessibility.posterLinkHasAriaLabel, false,
+    'Poster links should derive their names from the image alt text and visible rating/rank labels.');
+  assert.ok(cardAccessibility.posterImageAlt.includes('بوستر'),
+    'Every poster image must retain a descriptive Arabic alt text.');
+  assert.equal(cardAccessibility.brandHasAriaLabel, false,
+    'The brand link accessible name should match its visible brand text.');
+  assert.ok(cardAccessibility.directionLabel.includes(cardAccessibility.directionText),
+    `The year-direction accessible name must include the visible label: ${JSON.stringify(cardAccessibility)}`);
+  assert.ok(cardAccessibility.actionGap >= 12,
+    `Poster actions need sufficient spacing for comfortable touch targets: ${JSON.stringify(cardAccessibility)}`);
+  assert.ok(cardAccessibility.actionSizes.every(size => size.width >= 24 && size.height >= 28),
+    `Poster action buttons must remain large enough to tap: ${JSON.stringify(cardAccessibility)}`);
+  console.log('Poster heading, link names, and touch-target accessibility passed: ' + JSON.stringify(cardAccessibility));
   console.log('Keyboard focus and reduced-motion checks passed.');
 
   // Both display modes should mount their complete result sets before the user scrolls.
@@ -258,7 +297,7 @@ try {
   const readableSizes = await page.evaluate(() => ({
     genre: Number.parseFloat(getComputedStyle(document.querySelector('.genre-chip')).fontSize),
     year: Number.parseFloat(getComputedStyle(document.querySelector('.year-pill b')).fontSize),
-    posterTitle: Number.parseFloat(getComputedStyle(document.querySelector('.poster-caption h3')).fontSize),
+    posterTitle: Number.parseFloat(getComputedStyle(document.querySelector('.poster-caption h2')).fontSize),
     posterMeta: Number.parseFloat(getComputedStyle(document.querySelector('.poster-meta')).fontSize)
   }));
   assert.ok(readableSizes.genre >= 12 && readableSizes.year >= 13 &&
@@ -503,7 +542,7 @@ try {
   const search = page.locator('.global-search input');
   await search.fill('Peaky Blinders');
   await page.waitForFunction(() => {
-    const cards = [...document.querySelectorAll('.poster-card h3')];
+    const cards = [...document.querySelectorAll('.poster-card h2')];
     return cards.some(card => card.textContent?.toLowerCase().includes('peaky blinders'));
   }, null, { timeout: 10000 });
   const legacyPoster = page.locator('.poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"] .poster-link img').first();

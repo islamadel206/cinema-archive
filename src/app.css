@@ -334,7 +334,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .poster-rank { left: 7px; color: #f1c5c8; }
 .poster-watched { top: auto; bottom: 7px; left: 7px; width: 24px; min-height: 24px; padding: 0; border-color: #5c8e70; background: rgba(17,50,35,.92); color: #b5edc7; font-size: 13px; }
 .poster-caption { min-width: 0; display: grid; gap: 4px; padding: 0 2px; }
-.poster-caption h3 { display: -webkit-box; min-height: 2.7em; margin: 0; overflow: hidden; color: #f1f0f3; font-size: 12px; font-weight: 800; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.poster-caption h2 { display: -webkit-box; min-height: 2.7em; margin: 0; overflow: hidden; color: #f1f0f3; font-size: 12px; font-weight: 800; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .poster-meta { min-height: 16px; display: flex; align-items: center; justify-content: space-between; gap: 5px; color: #a0a5af; font-family: Arial,sans-serif; font-size: 9px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .poster-votes { color: #d0b17d; }
 .poster-genres { min-height: 2.65em; margin: 0; overflow: hidden; color: #a77880; font-size: 9px; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -444,7 +444,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   .shelf-track { gap: 12px; }
   .shelf-track .poster-card, .shelf-placeholder div { width: 39vw; flex-basis: 39vw; max-width: 172px; }
   .poster-card { gap: 6px; }
-  .poster-caption h3 { min-height: 2.65em; font-size: 10px; }
+  .poster-caption h2 { min-height: 2.65em; font-size: 10px; }
   .poster-meta { font-size: 8px; }
   .poster-genres { font-size: 8px; }
   .poster-actions { min-height: 29px; gap: 4px; }
@@ -456,7 +456,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   .mode-tabs button { padding-inline: 7px; }
   .mode-tabs button:last-child { max-width: 105px; overflow: hidden; }
   .results-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 19px 12px; }
-  .poster-caption h3 { font-size: 11px; }
+  .poster-caption h2 { font-size: 11px; }
   .poster-meta { font-size: 9px; }
   .poster-genres { font-size: 9px; }
   .filter-bottomline { column-gap: 13px; }
@@ -627,7 +627,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .results-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px 15px; }
 .poster-card { gap: 6px; }
 .poster-caption { gap: 5px; }
-.poster-caption h3 { min-height: 2.55em; font-size: 13.5px; line-height: 1.4; }
+.poster-caption h2 { min-height: 2.55em; font-size: 13.5px; line-height: 1.4; }
 .poster-meta { min-height: 18px; font-size: 10.5px; }
 .poster-genres { min-height: 2.5em; font-size: 10.5px; line-height: 1.5; }
 .poster-actions { min-height: 34px; gap: 6px; }
@@ -762,7 +762,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   .results-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 17px 10px; }
   .shelf-track { gap: 11px; }
   .shelf-track .poster-card, .shelf-placeholder div { width: 39vw; flex-basis: 39vw; max-width: 180px; }
-  .poster-caption h3 { min-height: 2.6em; font-size: 11.5px; }
+  .poster-caption h2 { min-height: 2.6em; font-size: 11.5px; }
   .poster-meta { font-size: 9.5px; }
   .poster-genres { font-size: 9.5px; }
   .story-action { min-height: 30px; font-size: 10.5px; }
@@ -785,7 +785,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   .mode-tabs button { padding-inline: 8px; font-size: 10.5px; }
   .mode-tabs button:last-child { max-width: none; }
   .results-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 17px 12px; }
-  .poster-caption h3 { font-size: 12px; }
+  .poster-caption h2 { font-size: 12px; }
   .poster-meta, .poster-genres { font-size: 9.5px; }
   .bottom-year-step { font-size: 8.5px; }
   .bottom-year-pill { min-width: 44px; }
@@ -1883,3 +1883,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Accessible poster controls: maintain clear spacing without changing card layout. */
+.poster-actions { gap: 12px !important; }

@@ -672,7 +672,7 @@
 </svelte:head>
 
 <header class="site-header">
-  <a class="brand" href={BASE} aria-label="CINÉMA ARCHIVE — الرئيسية" onclick={(event) => { event.preventDefault(); mode = 'series'; year = 'all'; query = ''; favoritesOnly = false; genres = []; ratingFloor = 0; runFilter(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+  <a class="brand" href={BASE} onclick={(event) => { event.preventDefault(); mode = 'series'; year = 'all'; query = ''; favoritesOnly = false; genres = []; ratingFloor = 0; runFilter(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
     <span class="brand-mark" aria-hidden="true">
       <svg viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="11"/><rect class="inner" x="9" y="8.5" width="30" height="31" rx="3.5"/><path class="holes" d="M12 12h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4zm20-20h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4z"/><path class="play" d="M20 16.5 32 24 20 31.5z"/></svg>
     </span>
@@ -731,7 +731,8 @@
           onclick={() => selectYear(item.year)}><b>{item.year}</b><small>{item.count}</small></button>
       {/each}
     </div>
-    <button class="year-direction" type="button" aria-label="عكس ترتيب السنوات"
+    <button class="year-direction" type="button"
+      aria-label={sortDirection === 'desc' ? 'الأحدث — عكس ترتيب السنوات' : 'الأقدم — عكس ترتيب السنوات'}
       onclick={() => { sortDirection = sortDirection === 'desc' ? 'asc' : 'desc'; runFilter(); }}>
       {sortDirection === 'desc' ? 'الأحدث ↓' : 'الأقدم ↑'}
     </button>
