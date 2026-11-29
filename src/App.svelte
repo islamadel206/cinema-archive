@@ -10,7 +10,7 @@
   import PosterCard from './components/PosterCard.svelte';
   import Shelf from './components/Shelf.svelte';
   import GridResults from './components/GridResults.svelte';
-  import SynopsisDialog from './components/SynopsisDialog.svelte';
+  let SynopsisDialogComponent = $state<any>(null);
 
   const FAVORITES_KEY = 'cinema-archive-favorites-v1';
   const WATCHED_KEY = 'cinema-archive-watched-v1';
@@ -737,6 +737,18 @@
     runFilter();
   }
 
+  async function openStory(record: CatalogRecord) {
+    activeRecord = record;
+    if (SynopsisDialogComponent) return;
+    try {
+      const module = await import('./components/SynopsisDialog.svelte');
+      SynopsisDialogComponent = module.default;
+    } catch {
+      activeRecord = null;
+      errorMessage = 'تعذر تحميل نافذة القصة. حاول مرة أخرى.';
+    }
+  }
+
   function closeSynopsis(record: CatalogRecord) {
     if (activeRecord?.uid === record.uid) activeRecord = null;
   }
@@ -998,7 +1010,7 @@
             {watched}
             onFavorite={toggleFavorite}
             onWatched={toggleWatched}
-            onStory={(record) => activeRecord = record}
+            onStory={openStory}
             onSelectYear={selectYear}
           />
         {/each}
@@ -1035,10 +1047,11 @@
   </button>
 {/if}
 
-{#if activeRecord}
+{#if activeRecord && SynopsisDialogComponent}
   {#key activeRecord.uid}
     {@const dialogRecord = activeRecord}
-    <SynopsisDialog
+    <svelte:component
+      this={SynopsisDialogComponent}
       record={dialogRecord}
       {records}
       onClose={() => closeSynopsis(dialogRecord)}
