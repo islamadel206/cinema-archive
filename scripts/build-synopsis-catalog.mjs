@@ -34,6 +34,8 @@ const oscarBaseMemo = new Map();
 const wikidataMemo = new Map();
 const wikidataRowsByImdb = new Map();
 const wikidataCheckedIds = new Set();
+const wikidataDetailsByImdb = new Map();
+let wikidataDetailsNextAt = 0;
 
 const NON_PLOT_SENTENCE = /\b(soundtrack|film score|original score|musical score|theme song|track listing|music supervisor|orchestral score|sound design)\b|\b(?:music|score) (?:for|in) the (?:film|movie|series)\b|\b(?:music|score|soundtrack) (?:was|is|has been) (?:composed|written|recorded|produced|released|performed|created|featured)\b|\b(?:composed|written|recorded|performed|produced) by [A-Z]\b|\b(album|soundtrack) (?:was|is|has been) released\b|\b(?:music|score) by [A-Z][\w-]+\b|\b(?:songs?) (?:were|are|was|is) (?:written|performed|recorded|released)\b/i;
 const EN_STORY_SIGNAL = /\b(follows?|cent(?:er|re)s? on|focuses? on|tells? the story|story of|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? to|seeks? to|investigates?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|after|when|while|as soon as|returns? to|escapes?|survives?|journey|mission|mystery|quest|family|alongside|in order to|set in)\b/i;
@@ -188,10 +190,18 @@ async function getTvmazeShow(record) {
   const key = normalize(record.title) + "|" + record.year;
   if (tvmazeMemo.has(key)) return tvmazeMemo.get(key);
   const job = (async () => {
-    const search = await requestJson("https://api.tvmaze.com/search/shows?q=" + encodeURIComponent(record.title), "tvmaze");
-    const matches = (Array.isArray(search) ? search : []).map(item => item?.show).filter(show => exactTvmaze(show, record));
-    const exact = matches.filter(show => normalize(show.name) === normalize(record.title));
-    const selected = exact.length === 1 ? exact[0] : matches.length === 1 ? matches[0] : null;
+    let selected = null;
+    const imdbId = String(record.imdb_id || record.poster?.id || "").trim();
+    if (/^tt\d{5,12}$/.test(imdbId)) {
+      const byImdb = await requestJson("https://api.tvmaze.com/lookup/shows?imdb=" + encodeURIComponent(imdbId), "tvmaze");
+      if (exactTvmaze(byImdb, record)) selected = byImdb;
+    }
+    if (!selected) {
+      const search = await requestJson("https://api.tvmaze.com/search/shows?q=" + encodeURIComponent(record.title), "tvmaze");
+      const matches = (Array.isArray(search) ? search : []).map(item => item?.show).filter(show => exactTvmaze(show, record));
+      const exact = matches.filter(show => normalize(show.name) === normalize(record.title));
+      selected = exact.length === 1 ? exact[0] : matches.length === 1 ? matches[0] : null;
+    }
     if (!selected?.id) return null;
     const detailUrl = "https://api.tvmaze.com/shows/" + selected.id +
       "?embed[]=cast&embed[]=crew&embed[]=seasons";
@@ -788,6 +798,148 @@ async function lookupWikidataAwards(imdbId) {
   return wikidataRowsByImdb.get(imdbId);
 }
 
+function wikidataDetailsQueryForIds(imdbIds) {
+  const values = imdbIds.map(id => '"' + id + '"').join(" ");
+  return `PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX bd: <http://www.bigdata.com/rdf#>
+SELECT ?imdb ?work ?workLabel
+  (SAMPLE(?releaseDateValue) AS ?releaseDate)
+  (SAMPLE(?runtimeValue) AS ?runtime)
+  (GROUP_CONCAT(DISTINCT ?countryLabel; separator="|") AS ?countries)
+  (GROUP_CONCAT(DISTINCT ?languageLabel; separator="|") AS ?languages)
+  (GROUP_CONCAT(DISTINCT ?directorLabel; separator="|") AS ?directors)
+  (GROUP_CONCAT(DISTINCT ?castLabel; separator="|") AS ?cast)
+WHERE {
+  VALUES ?imdb { ${values} }
+  ?work wdt:P345 ?imdb .
+  OPTIONAL { ?work wdt:P577 ?releaseDateValue . }
+  OPTIONAL { ?work wdt:P2047 ?runtimeValue . }
+  OPTIONAL { ?work wdt:P495 ?country . }
+  OPTIONAL { ?work wdt:P364 ?language . }
+  OPTIONAL { ?work wdt:P57 ?director . }
+  OPTIONAL { ?work wdt:P161 ?castMember . }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+}
+GROUP BY ?imdb ?work ?workLabel`;
+}
+
+function wikidataDetailsValue(row, key) {
+  return String(row?.[key]?.value || "");
+}
+
+function makeWikidataDetails(rows, imdbId, record) {
+  if (!Array.isArray(rows) || !rows.length) return null;
+  const matches = rows.filter(row => wikidataDetailsValue(row, "imdb") === imdbId);
+  if (!matches.length) return null;
+  const entities = [...new Set(matches.map(row => wikidataDetailsValue(row, "work")).filter(Boolean))];
+  if (entities.length !== 1) return null;
+  const rowsForWork = matches.filter(row => wikidataDetailsValue(row, "work") === entities[0]);
+  const row = rowsForWork[0];
+  const split = key => [...new Set(rowsForWork.flatMap(item =>
+    wikidataDetailsValue(item, key).split("|").map(value => value.trim()).filter(Boolean)
+  ))].slice(0, key === "cast" ? 12 : 8);
+  const entityId = entities[0].split("/").pop();
+  const releaseDate = wikidataDetailsValue(row, "releaseDate");
+  const runtime = wikidataDetailsValue(row, "runtime");
+  const title = wikidataDetailsValue(row, "workLabel");
+  const year = firstYear(releaseDate);
+  if (record && year && year !== Number(record.year)) return null;
+  return {
+    schemaVersion: WIKIDATA_DETAILS_VERSION,
+    source: "Wikidata",
+    sourceUrl: entityId ? "https://www.wikidata.org/wiki/" + entityId : "",
+    entityId,
+    title,
+    releaseDate,
+    runtime,
+    countries: split("countries"),
+    languages: split("languages"),
+    directors: split("directors"),
+    cast: split("cast"),
+    checkedAt: now
+  };
+}
+
+async function queryWikidataDetails(imdbIds) {
+  const validIds = [...new Set(imdbIds.filter(id => /^tt\d{5,12}$/.test(String(id))))].sort();
+  if (!validIds.length) return null;
+  const query = wikidataDetailsQueryForIds(validIds);
+  const wait = Math.max(0, wikidataDetailsNextAt - Date.now());
+  wikidataDetailsNextAt = Date.now() + wait + 1350;
+  if (wait) await sleep(wait);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+    try {
+      const response = await fetch(WIKIDATA_SPARQL, {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "User-Agent": "CinemaArchiveMetadata/1.0 (https://github.com/islamadel206/cinema-archive)",
+          "Accept": "application/sparql-results+json",
+          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+        },
+        body: "query=" + encodeURIComponent(query)
+      });
+      if (response.status === 429 || response.status >= 500) {
+        if (attempt === 0) {
+          const retry = Number(response.headers.get("retry-after"));
+          await sleep(Math.min(12000, Math.max(1800, retry * 1000 || 1800)));
+          continue;
+        }
+        return null;
+      }
+      if (!response.ok) return null;
+      const result = await response.json();
+      return Array.isArray(result?.results?.bindings) ? result.results.bindings : null;
+    } catch {
+      if (attempt === 1) return null;
+      await sleep(900);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return null;
+}
+
+async function preloadWikidataDetails(records, previousRecords) {
+  const ids = new Set();
+  for (const record of records) {
+    const old = previousRecords[recordUid(record)];
+    const imdbId = savedImdbId(record, old);
+    if (!imdbId) continue;
+    const cached = old?.details?.wikidata;
+    const age = now - Number(cached?.checkedAt || 0);
+    if (cached?.schemaVersion === WIKIDATA_DETAILS_VERSION && age >= 0 && age < AWARDS_REFRESH_TTL) {
+      wikidataDetailsByImdb.set(imdbId, cached);
+      continue;
+    }
+    if (usefulCoreDetailsCount(old) >= 5) continue;
+    ids.add(imdbId);
+  }
+  const uniqueIds = [...ids];
+  console.log("Wikidata details lookup: " + uniqueIds.length + " IMDb IDs in " +
+    Math.ceil(uniqueIds.length / WIKIDATA_DETAILS_BATCH_SIZE) + " batches.");
+  let succeeded = 0, failed = 0, rowsCount = 0;
+  for (let offset = 0; offset < uniqueIds.length; offset += WIKIDATA_DETAILS_BATCH_SIZE) {
+    const batch = uniqueIds.slice(offset, offset + WIKIDATA_DETAILS_BATCH_SIZE);
+    const rows = await queryWikidataDetails(batch);
+    if (!rows) { failed++; continue; }
+    succeeded++;
+    rowsCount += rows.length;
+    for (const id of batch) {
+      const record = records.find(item => savedImdbId(item, previousRecords[recordUid(item)]) === id);
+      const details = makeWikidataDetails(rows, id, record);
+      if (details) wikidataDetailsByImdb.set(id, details);
+    }
+    if (succeeded % 5 === 0 || offset + batch.length >= uniqueIds.length) {
+      console.log("Wikidata details batches: " + succeeded + " succeeded · " + failed + " failed · " + rowsCount + " rows.");
+    }
+  }
+  console.log("Wikidata details lookup complete: " + succeeded + "/" +
+    Math.ceil(uniqueIds.length / WIKIDATA_DETAILS_BATCH_SIZE) + " batches · " + rowsCount + " rows · " + failed + " failed.");
+}
+
 function awardWorkMatches(detail, hit, record) {
   const work = detail?.work;
   if (!work || !detail?.recognition || !Array.isArray(detail.recognition.units)) return false;
@@ -979,7 +1131,7 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
   }
   return previous?.awards || null;
 }
-function makeDetails(record, identity, tvmaze) {
+function makeDetails(record, identity, tvmaze, wikidata) {
   const meta = identity?.meta || {};
   const show = tvmaze?.show || {};
   const embedded = show._embedded || {};
@@ -988,22 +1140,23 @@ function makeDetails(record, identity, tvmaze) {
   const crew = Array.isArray(embedded.crew) ? embedded.crew : [];
   const directors = crew.filter(item => /director/i.test(String(item?.type || ""))).map(item => item?.person?.name).filter(Boolean);
   const statusMap = { Ended: "منتهٍ", Running: "مستمر", "In Development": "قيد التطوير", "To Be Determined": "لم يُحدد بعد", Canceled: "ملغي" };
-  const kind = record.kind === "movie" ? "فيلم" : "مسلسل";
-  const release = normalizeReleaseDate(firstValue(record.premiere_date, meta.released, meta.releaseInfo, show.premiered), record.year);
+  const release = normalizeReleaseDate(firstValue(record.premiere_date, meta.released, meta.releaseInfo, show.premiered, wikidata?.releaseDate), record.year);
   const runtime = record.kind === "movie"
-    ? formatRuntime(firstValue(meta.runtime, meta.duration, meta.runtimeMinutes))
+    ? formatRuntime(firstValue(meta.runtime, meta.duration, meta.runtimeMinutes, wikidata?.runtime))
     : formatRuntime(firstValue(show.averageRuntime, show.runtime, meta.averageRuntime, meta.runtime, meta.episodeRuntime));
   const seasonCount = record.kind === "movie" ? "لا ينطبق على الأفلام" :
     (seasons ? String(seasons.length) : firstValue(meta.numberOfSeasons, meta.seasonsCount, meta.seasonCount));
   const status = record.kind === "movie" ? "لا ينطبق على الأفلام" : firstValue(statusMap[show.status], show.status, meta.status, meta.statusText);
-  const director = firstValue(toPeople(directors), toPeople(meta.director), toPeople(meta.directors));
-  const actors = firstValue(toPeople(cast), toPeople(meta.cast), toPeople(meta.starring), toPeople(meta.actors));
+  const director = firstValue(toPeople(directors), toPeople(meta.director), toPeople(meta.directors), toPeople(wikidata?.directors || []));
+  const actors = firstValue(toPeople(cast), toPeople(meta.cast), toPeople(meta.starring), toPeople(meta.actors), toPeople(wikidata?.cast || []));
   const country = firstValue(toPeople(meta.country), show.network?.country?.name, show.webChannel?.country?.name,
-    show.webChannel?.country?.code, record.collectionKey === "popularity" ? record.popOrigin : null);
-  const language = firstValue(toPeople(meta.language || meta.languages), show.language);
+    show.webChannel?.country?.code, toPeople(wikidata?.countries || []),
+    record.collectionKey === "popularity" ? record.popOrigin : null);
+  const language = firstValue(toPeople(meta.language || meta.languages), show.language, toPeople(wikidata?.languages || []));
   const network = firstValue(toPeople(meta.network || meta.networks), show.network?.name, show.webChannel?.name, record.netflix ? "Netflix" : null);
-  const id = identity?.id || record.imdb_id || "";
+  const id = identity?.id || record.imdb_id || record.poster?.id || "";
   const unavailable = "غير متاح في المصدر حاليًا";
+  const sources = [identity ? "Cinemeta / IMDb ID" : "", tvmaze ? "TVmaze" : "", wikidata ? "Wikidata" : ""].filter(Boolean);
   const fields = [
     { label: "تاريخ العرض الأول", value: release || unavailable },
     { label: "نوع العمل", value: record.kind === "movie" ? "فيلم" : (record.limitedSeries ? "مسلسل قصير / محدود" : "مسلسل") },
@@ -1020,7 +1173,7 @@ function makeDetails(record, identity, tvmaze) {
     { label: "مصدر التقييم والأصوات", value: record.rating_source || "IMDb — لقطة محفوظة في الأرشيف" },
     { label: "تاريخ تدقيق التقييم", value: record.data_checked_on || "غير محدد في السجل الأصلي" },
     { label: "تنبيه جودة البيانات", value: record.vote_status === "unusual_activity" ? "نشاط تصويت غير معتاد؛ يُفضّل قراءة التقييم بحذر" : "لا يوجد تنبيه مسجل" },
-    { label: "مصادر التفاصيل", value: [identity ? "Cinemeta / IMDb ID" : "Cinemeta غير متاح", tvmaze ? "TVmaze" : "لا يوجد مصدر تلفزيوني إضافي"].join(" · ") }
+    { label: "مصادر التفاصيل", value: sources.join(" · ") || "لا يوجد مصدر تفاصيل خارجي مطابق حتى الآن" }
   ];
   if (record.collectionKey === "popularity") {
     fields.push(
@@ -1081,7 +1234,6 @@ function signature(record) {
     entry.details?.fields?.length && Array.isArray(entry.details.fields) &&
     entry.details.fields.every(field => typeof field?.label === "string" && typeof field?.value === "string");
 }async function buildRecord(record, previous) {
-  const id = recordUid(record);
   const mark = signature(record);
   const age = now - Number(previous?.lastAttemptAt || 0);
   if (validReusable(previous, record) && previous.plot?.verified === true &&
@@ -1092,11 +1244,13 @@ function signature(record) {
   }
   if (validReusable(previous, record) && age >= 0 && age < RETRY_TTL) {
     const awards = await refreshAwards(record, previous).catch(() => previous.awards);
-    return { ...previous, ...(awards ? { awards } : {}), signature: mark, details: { ...previous.details, savedAt: now } };
+    return { ...previous, ...(awards ? { awards } : {}), details: { ...previous.details, savedAt: now } };
   }
 
   const identity = await resolveCinemeta(record).catch(() => null);
   const tvmaze = await getTvmazeShow(record).catch(() => null);
+  const resolvedImdbId = String(identity?.id || savedImdbId(record, previous) || "");
+  const wikidata = resolvedImdbId ? wikidataDetailsByImdb.get(resolvedImdbId) || null : null;
   let plot = null;
   const candidate = choosePlot(record, identity, tvmaze);
   if (candidate) {
@@ -1115,14 +1269,15 @@ function signature(record) {
           workTitle: normalize(record.title),
           workYear: Number(record.year),
           workKind: record.kind,
-          workId: identity.id
+          workId: identity?.id || ""
         };
       }
     }
   }
-  const freshFields = makeDetails(record, identity, tvmaze);
   const sameWork = previous?.title === normalize(record.title) &&
     Number(previous?.year) === Number(record.year) && previous?.kind === record.kind;
+  if (!plot && sameWork && previous?.plot?.verified === true) plot = previous.plot;
+  const freshFields = makeDetails(record, identity, tvmaze, wikidata);
   const fields = mergeDetailsFields(freshFields, sameWork ? previous?.details?.fields : []);
   const details = {
     title: normalize(record.title),
@@ -1135,7 +1290,8 @@ function signature(record) {
       totalCoreFields: CORE_DETAIL_LABELS.size,
       refreshedAt: now,
       pipeline: DATA_PIPELINE_VERSION
-    }
+    },
+    ...(wikidata ? { wikidata } : (sameWork && previous?.details?.wikidata ? { wikidata: previous.details.wikidata } : {}))
   };
   const awards = await refreshAwards(record, previous, identity?.id).catch(() => previous?.awards);
   return {
@@ -1276,7 +1432,8 @@ try {
 } catch {}
 const previousRecords = previous.records || {};
 await preloadWikidataAwards(uniqueRecords, previousRecords);
-let plotCount = 0, detailsCount = 0, reusedCount = 0, oscarCount = 0, awardDbCount = 0, wikidataCount = 0, otherAwardCount = 0;
+await preloadWikidataDetails(uniqueRecords, previousRecords);
+let plotCount = 0, detailsCount = 0, completeDetailsCount = 0, reusedCount = 0, oscarCount = 0, awardDbCount = 0, wikidataCount = 0, otherAwardCount = 0;
 const entries = await mapLimit(uniqueRecords, WORKERS, async record => {
   const key = recordUid(record);
   const old = previousRecords[key];
@@ -1292,13 +1449,14 @@ const entries = await mapLimit(uniqueRecords, WORKERS, async record => {
   completed++;
   if (entry.plot?.verified) plotCount++;
   if (entry.details?.fields?.length) detailsCount++;
+  if (usefulCoreDetailsCount(entry) >= 4) completeDetailsCount++;
   if (entry.awards?.oscars) oscarCount++;
   if (entry.awards?.source === "AwardDB" && entry.awards?.other?.status === "available") awardDbCount++;
   if (String(entry.awards?.source || "").includes("Wikidata")) wikidataCount++;
   if (entry.awards?.other?.status === "available") otherAwardCount++;
   if (old && entry.lastAttemptAt === old.lastAttemptAt) reusedCount++;
   if (completed % 25 === 0 || completed === uniqueRecords.length) {
-    console.log("Processed " + completed + "/" + uniqueRecords.length + " · stories " + plotCount + " · details " + detailsCount + " · Oscar records " + oscarCount + " · full award records " + awardDbCount);
+    console.log("Processed " + completed + "/" + uniqueRecords.length + " · stories " + plotCount + " · detail rows " + detailsCount + " · quality-passed details " + completeDetailsCount + " · Oscar records " + oscarCount + " · full award records " + awardDbCount);
   }
   return [key, entry];
 });
@@ -1313,4 +1471,4 @@ const output = {
 await mkdir(path.dirname(OUT_PATH), { recursive: true });
 await writeFile(OUT_PATH, JSON.stringify(output));
 console.log("Wrote " + OUT_PATH);
-console.log("Records: " + entries.length + " · stories: " + plotCount + " · details: " + detailsCount + " · Oscar records: " + oscarCount + " · Wikidata records: " + wikidataCount + " · works with other awards: " + otherAwardCount + " · AwardDB full records: " + awardDbCount + " · reused: " + reusedCount);
+console.log("Records: " + entries.length + " · stories: " + plotCount + " · detail rows: " + detailsCount + " · quality-passed details: " + completeDetailsCount + " · Oscar records: " + oscarCount + " · Wikidata records: " + wikidataCount + " · works with other awards: " + otherAwardCount + " · AwardDB full records: " + awardDbCount + " · reused: " + reusedCount);
