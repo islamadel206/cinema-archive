@@ -1064,6 +1064,22 @@ async function buildRecord(record, previous) {
 const source = await readFile(DATA_PATH, "utf8");
 const records = parseRecords(source);
 const uniqueRecords = [...new Map(records.map(record => [recordUid(record), record])).values()];
+if (process.argv.includes("--check-wikidata")) {
+  const sampleIds = ["tt0167260", "tt6751668"];
+  const rows = await queryWikidataAwards(sampleIds);
+  if (!rows) throw new Error("Wikidata SPARQL endpoint did not return a valid response.");
+  if (!rows.length) throw new Error("Wikidata SPARQL endpoint returned no awards for known award-winning test titles.");
+  const byId = new Map(sampleIds.map(id => [id, rows.filter(row => wikidataValue(row, "imdb") === id)]));
+  const summaries = [...byId].map(([id, items]) => ({ id, rows: items.length,
+    summary: makeWikidataAwardsSummary(items, { title: id, year: 2020 }, id) }));
+  console.log("Wikidata live smoke test OK: " + JSON.stringify(summaries.map(item => ({
+    imdbId: item.id,
+    awardRows: item.rows,
+    OscarNominations: item.summary?.oscars?.nominations || 0,
+    otherAwards: item.summary?.other?.items?.length || 0
+  }))));
+  process.exit(0);
+}
 if (process.argv.includes("--check")) {
   if (uniqueRecords.length < 500) throw new Error("Synopsis catalog parser returned too few records: " + uniqueRecords.length);
   const fixture = makeAwardsSummary({
