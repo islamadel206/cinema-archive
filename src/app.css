@@ -343,8 +343,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .icon-action { width: 31px; height: 30px; flex: 0 0 31px; display: grid; place-items: center; border: 1px solid #343b47; border-radius: 7px; background: #171c25; color: #9ca4b0; font-size: 15px; line-height: 1; }
 .icon-action.active { border-color: #9a3148; background: #451d2a; color: #f5c5cf; }
 .watched-action.active { border-color: #487457; background: #1b3428; color: #b8ebc8; }
-.grid-sentinel { min-height: 48px; display: grid; place-items: center; color: #858c98; font-size: 10px; }
-.grid-sentinel[hidden] { display: none; }
 
 .results-footer { min-height: 38px; margin-top: 25px; padding-top: 12px; border-top: 1px solid #20252e; display: flex; justify-content: space-between; gap: 12px; color: #69727f; font-size: 9px; }
 .loading-state, .empty-state { min-height: 250px; display: grid; place-content: center; justify-items: center; gap: 10px; border: 1px solid #252b35; border-radius: 14px; background: #11151c; color: #9da4ae; text-align: center; }
@@ -630,7 +628,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .poster-rating, .poster-rank { min-height: 26px; font-size: 12px; }
 .poster-placeholder span { font-size: 12px; }
 .poster-placeholder small { font-size: 10px; }
-.grid-sentinel { font-size: 11px; }
 .results-footer { margin-top: 18px; padding-top: 9px; font-size: 10px; }
 .site-footer { padding-top: 16px; font-size: 10px; }
 .footer-brand span { font-size: 8px; }
@@ -887,7 +884,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* Finish the results at the year controls: no redundant counters/footer or hidden sentinel gap. */
 .archive-shell { padding-bottom: 6px !important; }
-.grid-sentinel[hidden] { display: none !important; }
 .results-year-navigation {
   width: max-content;
   max-width: 100%;
