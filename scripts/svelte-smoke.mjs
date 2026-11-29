@@ -997,6 +997,18 @@ try {
     `Mobile ZIP export should remain the final compact action at the end of the filter row: ${JSON.stringify(mobileExportLayout)}`);
   await page.setViewportSize({ width: 1440, height: 980 });
 
+  // The previous DOM-retention check intentionally leaves a specific year
+  // selected. Restore "all years" before asserting a single continuous rank
+  // sequence; off-year cards stay mounted but are intentionally hidden.
+  await page.locator('.year-pill.all-years').click();
+  await page.waitForFunction(() => {
+    const cards = [...document.querySelectorAll('.results-grid .poster-card')];
+    const visibleCards = document.querySelectorAll('.results-grid .poster-card:not([hidden])').length;
+    return document.querySelector('.year-pill.all-years')?.getAttribute('aria-pressed') === 'true' &&
+      cards.length > 0 && visibleCards === cards.length &&
+      document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true';
+  }, null, { timeout: 10000 });
+
   const initialPosterSequence = await page.evaluate(() => {
     const cards = [...document.querySelectorAll('.results-grid .poster-card')];
     const rankElement = cards[0]?.querySelector('.poster-rank');
