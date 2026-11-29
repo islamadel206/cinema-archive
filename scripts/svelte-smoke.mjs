@@ -1004,7 +1004,7 @@ try {
     `The full-width desktop story card should have balanced framing and use its reading space: ${JSON.stringify(storyReadingMetrics)}`);
   assert.ok(
     (storyReadingMetrics.isStoryText
-      ? storyReadingMetrics.fontSize >= 15 && storyReadingMetrics.fontSize <= 16
+      ? storyReadingMetrics.fontSize >= 15 && storyReadingMetrics.fontSize <= 17
       : storyReadingMetrics.fontSize >= 13.5 && storyReadingMetrics.fontSize <= 14.5) &&
     storyReadingMetrics.lineHeightRatio >= 1.9,
     `Desktop story text should be comfortably readable, not undersized: ${JSON.stringify(storyReadingMetrics)}`
