@@ -637,7 +637,7 @@ SELECT DISTINCT ?imdb ?work ?award ?awardLabel ?parentLabel ?ceremony ?ceremonyL
 }`;
 }
 async function queryWikidataAwards(imdbIds) {
-  const validIds = [...new Set(imdbIds.filter(id => /^tt\\d{5,12}$/.test(String(id))))].sort();
+  const validIds = [...new Set(imdbIds.filter(id => /^tt\d{5,12}$/.test(String(id))))].sort();
   if (!validIds.length) return null;
   const key = validIds.join("|");
   if (wikidataMemo.has(key)) return wikidataMemo.get(key);
@@ -689,7 +689,7 @@ function savedImdbId(record, previous) {
   const detailsId = previous?.details?.fields?.find(field => field?.label === "معرّف IMDb")?.value;
   const candidates = [record.imdb_id, record.poster?.id, previous?.awards?.imdbId,
     previous?.plot?.workId, detailsId];
-  return candidates.map(value => String(value || "").trim()).find(value => /^tt\\d{5,12}$/.test(value)) || "";
+  return candidates.map(value => String(value || "").trim()).find(value => /^tt\d{5,12}$/.test(value)) || "";
 }
 async function preloadWikidataAwards(records, previousRecords) {
   const ids = new Set();
@@ -851,43 +851,80 @@ async function lookupAwardDB(record, apiKey) {
   };
 }
 async function refreshAwards(record, previous, resolvedImdbId = "") {
-  // Current public award coverage is film-focused. Do not attach movie awards to TV series.
-  if (record.kind !== "movie") return previous?.awards;
-
-  const apiKey = String(process.env.AWARDDB_API_KEY || "").trim();
   const age = now - Number(previous?.awards?.checkedAt || 0);
   const fresh = previous?.awards && age >= 0 && age < AWARDS_REFRESH_TTL;
-  // A public OscarBase result can be enriched later when an AwardDB key becomes available.
-  if (fresh && (
-    (previous.awards.source === "AwardDB" && previous.awards.status === "available") ||
-    (!apiKey && previous.awards.source === "OscarBase") ||
-    (apiKey && previous.awards.source === "OscarBase" && previous.awards.other?.status === "not_found")
-  )) return previous.awards;
+  const wikidataAge = now - Number(previous?.awards?.wikidataCheckedAt || 0);
+  if (previous?.awards?.wikidataCheckedAt && wikidataAge >= 0 && wikidataAge < AWARDS_REFRESH_TTL) {
+    return previous.awards;
+  }
 
-  let imdbId = String(resolvedImdbId || record.imdb_id || previous?.awards?.imdbId ||
-    previous?.plot?.workId || "").trim();
+  let imdbId = String(resolvedImdbId || savedImdbId(record, previous) || "").trim();
   if (!/^tt\d{5,12}$/.test(imdbId)) {
     const identity = await resolveCinemeta(record).catch(() => null);
     imdbId = String(identity?.id || "");
   }
+  if (!/^tt\d{5,12}$/.test(imdbId)) return previous?.awards || null;
+
   const target = { ...record, imdb_id: imdbId };
   let publicOscars = null;
-  try { publicOscars = await lookupOscarBase(target); } catch {}
-
-  // AwardDB adds Cannes and Academy honorary/technical recognitions when the account is verified.
-  if (apiKey) {
-    const awardDb = await lookupAwardDB(target, apiKey).catch(() => null);
-    if (awardDb?.status === "available") return awardDb;
-    if (publicOscars?.status === "available") {
-      return {
-        ...publicOscars,
-        other: { status: "not_found", source: "AwardDB", checkedAt: now }
-      };
+  if (record.kind === "movie") {
+    const cachedOscarBase = fresh && String(previous?.awards?.source || "").split("+").includes("OscarBase");
+    if (cachedOscarBase) {
+      publicOscars = previous.awards.status === "available"
+        ? { status: "available", source: "OscarBase", oscars: previous.awards.oscars, sourceUrl: previous.awards.sourceUrl }
+        : { status: "not_found", source: "OscarBase" };
+    } else {
+      try { publicOscars = await lookupOscarBase(target); } catch {}
     }
-    if (awardDb?.status === "not_found") return awardDb;
   }
 
-  if (publicOscars) return publicOscars;
+  const apiKey = String(process.env.AWARDDB_API_KEY || "").trim();
+  if (apiKey && record.kind === "movie") {
+    const awardDb = await lookupAwardDB(target, apiKey).catch(() => null);
+    if (awardDb?.status === "available") return { ...awardDb, wikidataCheckedAt: now };
+  }
+
+  const wikidataRows = await lookupWikidataAwards(imdbId);
+  const wikidata = wikidataRows ? makeWikidataAwardsSummary(wikidataRows, record, imdbId) : null;
+  if (!wikidata && !publicOscars && previous?.awards) return previous.awards;
+
+  const oscars = publicOscars?.status === "available"
+    ? publicOscars.oscars
+    : wikidata?.oscars || previous?.awards?.oscars;
+  const other = wikidata?.other?.status === "available"
+    ? wikidata.other
+    : wikidata?.status === "not_found"
+      ? { status: "not_found", source: "Wikidata", checkedAt: now }
+      : previous?.awards?.other;
+
+  const sources = [];
+  if (publicOscars?.status === "available" || publicOscars?.status === "not_found") sources.push("OscarBase");
+  if (wikidata) sources.push("Wikidata");
+  const source = sources.join("+") || "Wikidata";
+
+  if (oscars || other?.status === "available" || publicOscars?.status === "available") {
+    return {
+      status: "available",
+      source,
+      ...(publicOscars?.sourceUrl ? { sourceUrl: publicOscars.sourceUrl } : {}),
+      ...(wikidata?.sourceUrl ? { wikidataUrl: wikidata.sourceUrl } : {}),
+      imdbId,
+      checkedAt: now,
+      wikidataCheckedAt: wikidata?.wikidataCheckedAt || now,
+      ...(oscars ? { oscars } : {}),
+      ...(other ? { other } : {})
+    };
+  }
+
+  if (wikidata?.status === "not_found") {
+    return {
+      status: "not_found",
+      source: "Wikidata",
+      imdbId,
+      checkedAt: now,
+      wikidataCheckedAt: now
+    };
+  }
   return previous?.awards || null;
 }
 function makeDetails(record, identity, tvmaze) {
