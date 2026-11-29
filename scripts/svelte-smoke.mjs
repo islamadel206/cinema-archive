@@ -33,8 +33,20 @@ function normalizeWorkTitle(value) {
 }
 const publishedCatalog = JSON.parse(await readFile(resolve(root, 'data/catalog.json'), 'utf8'));
 const publishedSynopsisIndex = JSON.parse(await readFile(resolve(root, 'data/synopsis-index.json'), 'utf8'));
+const publishedBuildInfo = JSON.parse(await readFile(resolve(root, 'data/build-info.json'), 'utf8'));
 assert.ok(Array.isArray(publishedCatalog.records) && publishedCatalog.records.length >= 1200,
   'The published catalog must contain the full archive.');
+assert.match(publishedBuildInfo.dataVersion || '', /^[a-f0-9]{20}$/,
+  'The build must publish a stable content hash for catalog/synopsis cache keys.');
+const publishedHtml = await readFile(resolve(root, 'index.html'), 'utf8');
+const mainScriptPath = publishedHtml.match(/<script[^>]+src="\\/cinema-archive\\/(assets\\/[^"]+\\.js)"/)?.[1];
+assert.ok(mainScriptPath, 'The production HTML must reference its main application bundle.');
+const mainScript = await readFile(resolve(root, mainScriptPath), 'utf8');
+assert.ok(mainScript.includes(publishedBuildInfo.dataVersion),
+  'Catalog and synopsis requests must use the content hash, not the current Git commit SHA.');
+const workerSource = await readFile(resolve(root, 'sw.js'), 'utf8');
+assert.ok(workerSource.includes('maintenance: fresh ? Promise.resolve() : update.then'),
+  'The production Service Worker must revalidate the cached document in the background.');
 const synopsisShards = new Map();
 let recordsWithStories = 0;
 let recordsWithAwards = 0;
