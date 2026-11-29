@@ -87,8 +87,19 @@ export function awardStatusArabic(status: string): string {
 
 export function awardRecipientRole(raw: string, type: 'person' | 'work' | undefined): string {
   const category = localizeOscarCategory(raw);
-  if (type === 'work' || category?.key === 'picture' ||
-      category?.key === 'animated-feature' || category?.key === 'international-feature') return 'الفيلم';
+  if (type === 'work') {
+    const workRoles: Record<string, string> = {
+      'original-song': 'الأغنية',
+      'original-musical': 'العمل الموسيقي',
+      'animated-short': 'الفيلم القصير',
+      'documentary-short': 'الفيلم الوثائقي القصير',
+      'live-action-short': 'الفيلم القصير',
+      'documentary-feature': 'الفيلم الوثائقي',
+      'animated-feature': 'فيلم الرسوم المتحركة',
+      'international-feature': 'الفيلم الدولي'
+    };
+    return category ? (workRoles[category.key] || 'الفيلم') : 'العمل';
+  }
   const roles: Record<string, string> = {
     'actor-leading': 'الممثل', 'actress-leading': 'الممثلة',
     'actor-supporting': 'الممثل المساعد', 'actress-supporting': 'الممثلة المساعدة',
@@ -98,7 +109,7 @@ export function awardRecipientRole(raw: string, type: 'person' | 'work' | undefi
     'costume-design': 'مصمم الأزياء', 'makeup-hairstyling': 'فنان المكياج وتصفيف الشعر',
     'visual-effects': 'مسؤول المؤثرات البصرية', sound: 'مسؤول الصوت',
     'original-score': 'المؤلف الموسيقي', 'original-song': 'صاحب الأغنية',
-    casting: 'مسؤول اختيار الممثلين'
+    'original-musical': 'صاحب العمل الموسيقي', casting: 'مسؤول اختيار الممثلين'
   };
   return category ? (roles[category.key] || 'الفائز أو المرشح') : 'الفائز أو المرشح';
 }
