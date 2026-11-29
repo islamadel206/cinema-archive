@@ -28,6 +28,8 @@
   let relatedPosterUrls = $state<Record<string, string>>({});
   let relatedPosterFailed = $state<Record<string, boolean>>({});
   let mainPosterDirectFallback = false;
+  let mainPosterProxyFallbackUsed = false;
+  let relatedPosterProxyFallbackUsed = $state<Record<string, boolean>>({});
 
   const story = $derived(verifiedStory(entry || undefined));
   function normalizeIdentityTitle(value: unknown): string {
@@ -176,6 +178,13 @@
 
   function handleMainPosterError(): void {
     const direct = originalSourceUrl(mainPoster);
+    if (direct && direct === mainPoster && !mainPosterProxyFallbackUsed) {
+      // Keep direct CDN as primary, but preserve the Cloudflare image route as
+      // a recovery path for a source CDN that fails for this visitor.
+      mainPosterProxyFallbackUsed = true;
+      mainPoster = deliveredPoster(direct);
+      return;
+    }
     if (!mainPosterDirectFallback && direct && direct !== mainPoster) {
       mainPosterDirectFallback = true;
       mainPoster = direct;
@@ -187,7 +196,13 @@
   function handleRelatedPosterError(item: CatalogRecord): void {
     const current = relatedPosterUrls[item.uid] || '';
     const direct = originalSourceUrl(current);
+    if (direct && direct === current && !relatedPosterProxyFallbackUsed[item.uid]) {
+      relatedPosterProxyFallbackUsed = { ...relatedPosterProxyFallbackUsed, [item.uid]: true };
+      relatedPosterUrls = { ...relatedPosterUrls, [item.uid]: deliveredPoster(direct) };
+      return;
+    }
     if (direct && direct !== current) {
+      relatedPosterProxyFallbackUsed = { ...relatedPosterProxyFallbackUsed, [item.uid]: true };
       relatedPosterUrls = { ...relatedPosterUrls, [item.uid]: direct };
       return;
     }
@@ -199,6 +214,7 @@
     mainPoster = known?.src || '';
     mainPosterFailed = false;
     mainPosterDirectFallback = false;
+    mainPosterProxyFallbackUsed = false;
     if (mainPoster) return;
 
     const found = await resolvePoster(record);
@@ -209,6 +225,9 @@
   }
 
   function prepareRelatedPosters(): void {
+    relatedPosterProxyFallbackUsed = {};
+    relatedPosterFailed = {};
+    relatedPosterUrls = {};
     for (const item of related) {
       const known = posterSet(item);
       if (known?.src) {
