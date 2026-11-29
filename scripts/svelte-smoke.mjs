@@ -1145,6 +1145,7 @@ try {
       unifiedGridMetrics.rowGap === 0 &&
       unifiedGridMetrics.borderRadius === '0px' &&
       unifiedGridMetrics.buttonIsDirectGridItem &&
+      (!unifiedGridMetrics.hasOpenSlot || unifiedGridMetrics.buttonFillsAdjacentSlot) &&
       unifiedGridMetrics.gridAutoFlow.includes('dense'),
       `Facts and the disclosure should form one continuous grid, with the control using a free grid slot. ${JSON.stringify(unifiedGridMetrics)}`
     );
