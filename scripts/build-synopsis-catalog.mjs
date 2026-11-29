@@ -1123,6 +1123,10 @@ if (process.argv.includes("--check-wikidata")) {
     imdbId: item.id,
     awardRows: item.rows,
     OscarNominations: item.summary?.oscars?.nominations || 0,
+    OscarCategories: (item.summary?.oscars ? [...new Set((byId.get(item.id) || []).filter(row =>
+      /academy award|oscar/i.test(wikidataValue(row, "awardLabel") + " " + wikidataValue(row, "parentLabel")) &&
+      !/submission to (?:the )?academy awards|international submission/i.test(wikidataValue(row, "awardLabel"))
+    ).map(row => wikidataValue(row, "awardLabel"))) ] : []),
     otherAwards: item.summary?.other?.items?.length || 0
   }))));
   process.exit(0);
