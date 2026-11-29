@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import type { CatalogRecord } from '../lib/types';
   import PosterCard from './PosterCard.svelte';
 
@@ -15,24 +14,7 @@
   }
 
   let { year, records, favorites, watched, onFavorite, onWatched, onStory, onSelectYear }: Props = $props();
-  let root: HTMLElement;
   let track = $state<HTMLElement | null>(null);
-  let ready = $state(false);
-
-  onMount(() => {
-    if (!('IntersectionObserver' in window)) {
-      ready = true;
-      return;
-    }
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) {
-        ready = true;
-        observer.disconnect();
-      }
-    }, { rootMargin: '1100px 0px' });
-    observer.observe(root);
-    return () => observer.disconnect();
-  });
 
   function move(direction: -1 | 1) {
     if (!track) return;
@@ -40,7 +22,7 @@
   }
 </script>
 
-<section class="year-shelf" bind:this={root} aria-labelledby="shelf-{year}">
+<section class="year-shelf" aria-labelledby="shelf-{year}">
   <div class="shelf-heading">
     <button class="shelf-title" type="button" onclick={() => onSelectYear(year)} aria-label="عرض كل نتائج سنة {year}">
       <strong id="shelf-{year}">{year}</strong>
@@ -52,25 +34,17 @@
     </div>
   </div>
 
-  {#if ready}
-    <div class="shelf-track" bind:this={track}>
-      {#each records as record, index (record.uid)}
-        <PosterCard
-          {record}
-          {index}
-          favorite={favorites.includes(record.uid)}
-          watched={watched.includes(record.uid)}
-          onFavorite={() => onFavorite(record)}
-          onWatched={() => onWatched(record)}
-          onStory={() => onStory(record)}
-        />
-      {/each}
-    </div>
-  {:else}
-    <div class="shelf-placeholder" aria-hidden="true">
-      {#each Array.from({ length: Math.min(8, records.length) }) as _}
-        <div></div>
-      {/each}
-    </div>
-  {/if}
+  <div class="shelf-track" bind:this={track}>
+    {#each records as record, index (record.uid)}
+      <PosterCard
+        {record}
+        {index}
+        favorite={favorites.includes(record.uid)}
+        watched={watched.includes(record.uid)}
+        onFavorite={() => onFavorite(record)}
+        onWatched={() => onWatched(record)}
+        onStory={() => onStory(record)}
+      />
+    {/each}
+  </div>
 </section>
