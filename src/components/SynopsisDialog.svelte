@@ -267,8 +267,21 @@
       {/if}
     </section>
 
-    {#if awards?.status === 'available'}
-      <section class="synopsis-awards" aria-label="جوائز وترشيحات العمل">
+    <section class="synopsis-awards" aria-label="الجوائز والترشيحات">
+      {#if loading}
+        <div class="awards-heading">
+          <span class="awards-symbol" aria-hidden="true">✦</span>
+          <div>
+            <h3>الجوائز والترشيحات</h3>
+            <p>الأوسكار والجوائز الأخرى</p>
+          </div>
+          <span class="awards-source-tag">AWARDS</span>
+        </div>
+        <div class="awards-loading" role="status" aria-live="polite">
+          <span class="loading-spinner" aria-hidden="true"></span>
+          <span>جارٍ تحميل بيانات الجوائز المحفوظة…</span>
+        </div>
+      {:else if awards?.status === 'available'}
         <div class="awards-heading">
           <span class="awards-symbol" aria-hidden="true">✦</span>
           <div>
@@ -340,32 +353,34 @@
         <div class="awards-attribution">{awards.source === 'AwardDB'
           ? 'المصدر: AwardDB · الأوسكار ومهرجان كان · بيانات محفوظة مسبقًا'
           : 'المصدر: OscarBase · الترشيحات والفوز التنافسي بالأوسكار · بيانات محفوظة مسبقًا'}</div>
-      </section>
-    {:else if awards?.status === 'not_found'}
-      <section class="synopsis-awards awards-empty" aria-label="بيانات الجوائز">
-        <span class="awards-symbol" aria-hidden="true">✦</span>
-        <div>
-          <b>بيانات الجوائز غير متاحة لهذا العمل</b>
-          <p>لم نعثر على سجل مطابق في مصدر الجوائز المتصل. هذا لا يعني بالضرورة أن العمل لم يحصل على جوائز.</p>
+      {:else if awards?.status === 'not_found'}
+        <div class="awards-empty-content">
+          <span class="awards-symbol" aria-hidden="true">✦</span>
+          <div>
+            <b>بيانات الجوائز غير متاحة لهذا العمل</b>
+            <p>لم نعثر على سجل مطابق في مصدر الجوائز المتصل. هذا لا يعني بالضرورة أن العمل لم يحصل على جوائز.</p>
+          </div>
         </div>
-      </section>
-    {:else if record.kind === 'series'}
-      <section class="synopsis-awards awards-empty" aria-label="تغطية جوائز المسلسلات">
-        <span class="awards-symbol" aria-hidden="true">✦</span>
-        <div>
-          <b>جوائز المسلسلات</b>
-          <p>مصادر الجوائز المتاحة حاليًا تركز على جوائز الأفلام؛ لم تُربط بعد بيانات Emmy وGolden Globes وبقية جوائز التلفزيون.</p>
+      {:else if record.kind === 'series'}
+        <div class="awards-empty-content">
+          <span class="awards-symbol" aria-hidden="true">✦</span>
+          <div>
+            <b>جوائز المسلسلات</b>
+            <p>مصادر الجوائز المتاحة حاليًا تركز على جوائز الأفلام؛ لم تُربط بعد بيانات Emmy وGolden Globes وبقية جوائز التلفزيون.</p>
+          </div>
         </div>
-      </section>
-    {:else if !loading}
-      <section class="synopsis-awards awards-empty" aria-label="بيانات الجوائز قيد الإعداد">
-        <span class="awards-symbol" aria-hidden="true">✦</span>
-        <div>
-          <b>بيانات الجوائز قيد الإعداد</b>
-          <p>لم تُجهّز بيانات موثقة لهذا الفيلم بعد. عند تفعيل مصدر الجوائز وتحديث سجل البيانات ستظهر الأرقام هنا تلقائيًا.</p>
+      {:else}
+        <div class="awards-empty-content">
+          <span class="awards-symbol" aria-hidden="true">✦</span>
+          <div>
+            <b>{error ? 'تعذر تحميل سجل الجوائز' : 'بيانات الجوائز غير جاهزة لهذا الفيلم بعد'}</b>
+            <p>{error
+              ? 'تعذر تحميل ملف تفاصيل العمل. أعد فتح التفاصيل بعد التأكد من الاتصال.'
+              : 'لا يوجد سجل جوائز موثق محفوظ لهذا الفيلم حتى الآن. لن نعرض أرقامًا تقديرية أو نعتبر البيانات المفقودة صفرًا.'}</p>
+          </div>
         </div>
-      </section>
-    {/if}
+      {/if}
+    </section>
 
     <section class="synopsis-extra story-details" aria-label="تفاصيل ومعلومات العمل">
       <div class="extra-section-title">
