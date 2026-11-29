@@ -335,6 +335,143 @@ try {
   assert.equal(initial.cards, Number(initial.records),
     'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
 
+  // Exercise the real production Service Worker with a deterministic same-origin
+  // image fixture. Only the trusted-host guard is extended for this localhost test.
+  const serviceWorkerPath = resolve(root, 'sw.js');
+  let serviceWorkerSource = await readFile(serviceWorkerPath, 'utf8');
+  const trustedSourceGuard = /return url\.protocol === 'https:' && !url\.username && !url\.password && !url\.port && !url\.hash &&\s+\(TRUSTED_HOSTS\.has\(host\) \|\| host\.endsWith\('\.mzstatic\.com'\) \|\| host\.endsWith\('\.contentstack\.io'\)\);/;
+  const localPort = String(address.port);
+  const trustedSourceTestGuard = [
+    "const localCacheFixture = url.protocol === 'http:' && host === '127.0.0.1' && url.port === '" + localPort + "';",
+    "return (localCacheFixture || (url.protocol === 'https:' && !url.port)) &&",
+    "!url.username && !url.password && !url.hash &&",
+    "(localCacheFixture || TRUSTED_HOSTS.has(host) || host.endsWith('.mzstatic.com') || host.endsWith('.contentstack.io'));"
+  ].join('\n');
+  assert.ok(trustedSourceGuard.test(serviceWorkerSource), 'The production Service Worker trust guard changed; update the isolated cache fixture safely.');
+  serviceWorkerSource = serviceWorkerSource.replace(trustedSourceGuard, trustedSourceTestGuard);
+  assert.ok(serviceWorkerSource.includes(trustedSourceTestGuard), 'The localhost-only cache fixture trust rule was not applied.');
+  const imageRequestGuard = "if (request.destination === 'image' && url.protocol === 'https:' && trustedPosterUrl(request.url)) {";
+  const imageRequestTestGuard = "if (request.destination === 'image' && (url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname === '127.0.0.1' && url.port === '" + localPort + "')) && trustedPosterUrl(request.url)) {";
+  assert.ok(serviceWorkerSource.includes(imageRequestGuard), 'The production Service Worker image interception guard changed unexpectedly.');
+  serviceWorkerSource = serviceWorkerSource.replace(imageRequestGuard, imageRequestTestGuard);
+  assert.ok(serviceWorkerSource.includes(imageRequestTestGuard), 'The localhost-only image interception rule was not applied.');
+  cacheTestWorkerSource = serviceWorkerSource;
+  cacheTestMode = true;
+
+  const cacheContext = await browser.newContext({
+    viewport: { width: 800, height: 700 },
+    serviceWorkers: 'allow',
+    reducedMotion: 'reduce'
+  });
+  const cachePage = await cacheContext.newPage();
+  try {
+    await cachePage.goto(origin + '__cache_test__/index.html', { waitUntil: 'domcontentloaded', timeout: 15000 });
+    await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
+    const cacheUrl = origin + '__cache_test__/poster.svg';
+    const batchCacheUrl = origin + '__cache_test__/batch-poster.svg';
+    let dataUrl = origin + 'data/catalog.json?v=sw-cache-test';
+    const inspectCache = () => cachePage.evaluate(async ({ cacheUrl, dataUrl, batchCacheUrl }) => {
+      const posterCache = await caches.open('cinema-poster-cache-v3');
+      const metaCache = await caches.open('cinema-poster-meta-v3');
+      const appCache = await caches.open('cinema-archive-shell-v5');
+      const poster = await posterCache.match(cacheUrl);
+      const batchPoster = await posterCache.match(batchCacheUrl);
+      const data = await appCache.match(dataUrl);
+      const pageResponse = await appCache.match(location.href);
+      return {
+        controlled: !!navigator.serviceWorker.controller,
+        posterCached: !!poster,
+        posterType: poster?.headers.get('content-type') || '',
+        posterBytes: poster ? (await poster.clone().arrayBuffer()).byteLength : 0,
+        batchPosterCached: !!batchPoster,
+        posterMetaEntries: (await metaCache.keys()).length,
+        catalogCached: !!data,
+        pageCached: !!pageResponse,
+        imageWidth: document.querySelector('#poster')?.naturalWidth || 0,
+        status: document.querySelector('#status')?.dataset.cacheStatus
+      };
+    }, { cacheUrl, dataUrl, batchCacheUrl });
+
+    const firstCache = await inspectCache();
+    assert.ok(firstCache.controlled && firstCache.posterCached && firstCache.posterType.startsWith('image/') &&
+      firstCache.posterBytes > 100 && firstCache.posterMetaEntries >= 1 && firstCache.catalogCached &&
+      firstCache.imageWidth > 0,
+      'The active Service Worker must store a readable poster, LRU metadata, and catalog data: ' + JSON.stringify(firstCache));
+    assert.equal(cacheTestFixtureHits, 1, 'The first poster display should make exactly one fixture network request.');
+    assert.equal(cacheTestCatalogHits, 1, 'The first catalog load should make exactly one network request.');
+
+    // Cache a poster explicitly through the message API while the page is already
+    // controlled; this is the same path used on first visits before controllerchange.
+    const batchResult = await cachePage.evaluate(url => new Promise((resolve, reject) => {
+      const channel = new MessageChannel();
+      const timer = setTimeout(() => reject(new Error('Poster batch cache timed out')), 10000);
+      channel.port1.onmessage = event => { clearTimeout(timer); resolve(event.data); };
+      channel.port1.onmessageerror = () => { clearTimeout(timer); reject(new Error('Poster batch cache reply failed')); };
+      navigator.serviceWorker.controller.postMessage({ type: 'CACHE_POSTERS', urls: [url] }, [channel.port2]);
+    }), batchCacheUrl);
+    const batchCacheState = await inspectCache();
+    assert.ok(batchResult?.ok && batchResult.total === 1 && batchResult.cached === 1 &&
+      batchCacheState.batchPosterCached && cacheTestBatchPosterHits === 1,
+      'The worker batch API must download and persist a poster without a page <img> request: ' +
+      JSON.stringify({ batchResult, batchCacheState, batchHits: cacheTestBatchPosterHits }));
+
+    // The next controlled navigation must reuse the poster response from Cache Storage.
+    await cachePage.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
+    await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
+    const secondCache = await inspectCache();
+    assert.ok(secondCache.posterCached && secondCache.imageWidth > 0 && secondCache.pageCached,
+      'A second controlled visit must display the poster and cache the page document: ' + JSON.stringify(secondCache));
+    assert.equal(cacheTestFixtureHits, 1,
+      'The second visit must be served from the poster cache without another image network request.');
+    assert.equal(cacheTestBatchPosterHits, 1,
+      'A poster fetched through CACHE_POSTERS must also be served from Cache Storage on repeat visits.');
+    assert.equal(cacheTestCatalogHits, 1,
+      'A repeat visit to the same immutable build must not revalidate or redownload the catalog.');
+
+    // A new data hash must display the prior compatible catalog immediately while
+    // the Service Worker refreshes the new version in the background.
+    const nextDataUrl = origin + 'data/catalog.json?v=sw-cache-new-version';
+    const staleFallbackMs = await cachePage.evaluate(async url => {
+      const started = performance.now();
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Stale catalog fallback failed: ' + response.status);
+      const payload = await response.json();
+      return { elapsed: performance.now() - started, count: payload.records?.length || 0 };
+    }, nextDataUrl);
+    assert.ok(staleFallbackMs.count >= 100 && staleFallbackMs.elapsed < 250,
+      'A cached catalog should render without waiting for the delayed new-version request: ' + JSON.stringify(staleFallbackMs));
+    assert.equal(cacheTestCatalogHits, 2,
+      'The updated catalog should revalidate exactly once in the background.');
+    await cachePage.waitForFunction(async url => {
+      const cache = await caches.open('cinema-archive-shell-v5');
+      return !!(await cache.match(url));
+    }, nextDataUrl, { timeout: 5000 });
+    const refreshedCatalogCached = await cachePage.evaluate(async url => {
+      const cache = await caches.open('cinema-archive-shell-v5');
+      return !!(await cache.match(url));
+    }, nextDataUrl);
+    assert.equal(refreshedCatalogCached, true,
+      'The new content-hash catalog should replace the stale cached copy after background revalidation.');
+    dataUrl = nextDataUrl;
+
+    // Finally, take the browser offline and reload. The document, catalog, and poster
+    // must all remain available from the existing Service Worker caches.
+    await cacheContext.setOffline(true);
+    await cachePage.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
+    await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
+    const offlineCache = await inspectCache();
+    assert.ok(offlineCache.controlled && offlineCache.posterCached && offlineCache.batchPosterCached &&
+      offlineCache.catalogCached && offlineCache.pageCached && offlineCache.imageWidth > 0,
+      'The cached document, catalog, and poster must load while offline: ' + JSON.stringify(offlineCache));
+    assert.equal(cacheTestFixtureHits, 1, 'Offline poster display must not attempt another image network request.');
+    assert.equal(cacheTestCatalogHits, 2, 'Offline catalog display must not issue another network request.');
+    console.log('Real Service Worker cache passed: ' + JSON.stringify({ firstCache, secondCache, offlineCache, fixtureNetworkRequests: cacheTestFixtureHits, catalogNetworkRequests: cacheTestCatalogHits }));
+  } finally {
+    await cacheContext.close();
+    cacheTestMode = false;
+  }
+
+
   const exportControlLayout = await page.evaluate(() => {
     const button = document.querySelector('.filter-bottomline > .sort-export-button');
     const row = button?.parentElement;
@@ -1353,142 +1490,6 @@ try {
       brotliMiB: Number((firstLoadTotals.brotliBytes / 1048576).toFixed(3))
     }));
 
-
-  // Exercise the real production Service Worker with a deterministic same-origin
-  // image fixture. Only the trusted-host guard is extended for this localhost test.
-  const serviceWorkerPath = resolve(root, 'sw.js');
-  let serviceWorkerSource = await readFile(serviceWorkerPath, 'utf8');
-  const trustedSourceGuard = /return url\.protocol === 'https:' && !url\.username && !url\.password && !url\.port && !url\.hash &&\s+\(TRUSTED_HOSTS\.has\(host\) \|\| host\.endsWith\('\.mzstatic\.com'\) \|\| host\.endsWith\('\.contentstack\.io'\)\);/;
-  const localPort = String(address.port);
-  const trustedSourceTestGuard = [
-    "const localCacheFixture = url.protocol === 'http:' && host === '127.0.0.1' && url.port === '" + localPort + "';",
-    "return (localCacheFixture || (url.protocol === 'https:' && !url.port)) &&",
-    "!url.username && !url.password && !url.hash &&",
-    "(localCacheFixture || TRUSTED_HOSTS.has(host) || host.endsWith('.mzstatic.com') || host.endsWith('.contentstack.io'));"
-  ].join('\n');
-  assert.ok(trustedSourceGuard.test(serviceWorkerSource), 'The production Service Worker trust guard changed; update the isolated cache fixture safely.');
-  serviceWorkerSource = serviceWorkerSource.replace(trustedSourceGuard, trustedSourceTestGuard);
-  assert.ok(serviceWorkerSource.includes(trustedSourceTestGuard), 'The localhost-only cache fixture trust rule was not applied.');
-  const imageRequestGuard = "if (request.destination === 'image' && url.protocol === 'https:' && trustedPosterUrl(request.url)) {";
-  const imageRequestTestGuard = "if (request.destination === 'image' && (url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname === '127.0.0.1' && url.port === '" + localPort + "')) && trustedPosterUrl(request.url)) {";
-  assert.ok(serviceWorkerSource.includes(imageRequestGuard), 'The production Service Worker image interception guard changed unexpectedly.');
-  serviceWorkerSource = serviceWorkerSource.replace(imageRequestGuard, imageRequestTestGuard);
-  assert.ok(serviceWorkerSource.includes(imageRequestTestGuard), 'The localhost-only image interception rule was not applied.');
-  cacheTestWorkerSource = serviceWorkerSource;
-  cacheTestMode = true;
-
-  const cacheContext = await browser.newContext({
-    viewport: { width: 800, height: 700 },
-    serviceWorkers: 'allow',
-    reducedMotion: 'reduce'
-  });
-  const cachePage = await cacheContext.newPage();
-  try {
-    await cachePage.goto(origin + '__cache_test__/index.html', { waitUntil: 'domcontentloaded', timeout: 15000 });
-    await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
-    const cacheUrl = origin + '__cache_test__/poster.svg';
-    const batchCacheUrl = origin + '__cache_test__/batch-poster.svg';
-    let dataUrl = origin + 'data/catalog.json?v=sw-cache-test';
-    const inspectCache = () => cachePage.evaluate(async ({ cacheUrl, dataUrl, batchCacheUrl }) => {
-      const posterCache = await caches.open('cinema-poster-cache-v3');
-      const metaCache = await caches.open('cinema-poster-meta-v3');
-      const appCache = await caches.open('cinema-archive-shell-v5');
-      const poster = await posterCache.match(cacheUrl);
-      const batchPoster = await posterCache.match(batchCacheUrl);
-      const data = await appCache.match(dataUrl);
-      const pageResponse = await appCache.match(location.href);
-      return {
-        controlled: !!navigator.serviceWorker.controller,
-        posterCached: !!poster,
-        posterType: poster?.headers.get('content-type') || '',
-        posterBytes: poster ? (await poster.clone().arrayBuffer()).byteLength : 0,
-        batchPosterCached: !!batchPoster,
-        posterMetaEntries: (await metaCache.keys()).length,
-        catalogCached: !!data,
-        pageCached: !!pageResponse,
-        imageWidth: document.querySelector('#poster')?.naturalWidth || 0,
-        status: document.querySelector('#status')?.dataset.cacheStatus
-      };
-    }, { cacheUrl, dataUrl, batchCacheUrl });
-
-    const firstCache = await inspectCache();
-    assert.ok(firstCache.controlled && firstCache.posterCached && firstCache.posterType.startsWith('image/') &&
-      firstCache.posterBytes > 100 && firstCache.posterMetaEntries >= 1 && firstCache.catalogCached &&
-      firstCache.imageWidth > 0,
-      'The active Service Worker must store a readable poster, LRU metadata, and catalog data: ' + JSON.stringify(firstCache));
-    assert.equal(cacheTestFixtureHits, 1, 'The first poster display should make exactly one fixture network request.');
-    assert.equal(cacheTestCatalogHits, 1, 'The first catalog load should make exactly one network request.');
-
-    // Cache a poster explicitly through the message API while the page is already
-    // controlled; this is the same path used on first visits before controllerchange.
-    const batchResult = await cachePage.evaluate(url => new Promise((resolve, reject) => {
-      const channel = new MessageChannel();
-      const timer = setTimeout(() => reject(new Error('Poster batch cache timed out')), 10000);
-      channel.port1.onmessage = event => { clearTimeout(timer); resolve(event.data); };
-      channel.port1.onmessageerror = () => { clearTimeout(timer); reject(new Error('Poster batch cache reply failed')); };
-      navigator.serviceWorker.controller.postMessage({ type: 'CACHE_POSTERS', urls: [url] }, [channel.port2]);
-    }), batchCacheUrl);
-    const batchCacheState = await inspectCache();
-    assert.ok(batchResult?.ok && batchResult.total === 1 && batchResult.cached === 1 &&
-      batchCacheState.batchPosterCached && cacheTestBatchPosterHits === 1,
-      'The worker batch API must download and persist a poster without a page <img> request: ' +
-      JSON.stringify({ batchResult, batchCacheState, batchHits: cacheTestBatchPosterHits }));
-
-    // The next controlled navigation must reuse the poster response from Cache Storage.
-    await cachePage.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
-    await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
-    const secondCache = await inspectCache();
-    assert.ok(secondCache.posterCached && secondCache.imageWidth > 0 && secondCache.pageCached,
-      'A second controlled visit must display the poster and cache the page document: ' + JSON.stringify(secondCache));
-    assert.equal(cacheTestFixtureHits, 1,
-      'The second visit must be served from the poster cache without another image network request.');
-    assert.equal(cacheTestBatchPosterHits, 1,
-      'A poster fetched through CACHE_POSTERS must also be served from Cache Storage on repeat visits.');
-    assert.equal(cacheTestCatalogHits, 1,
-      'A repeat visit to the same immutable build must not revalidate or redownload the catalog.');
-
-    // A new data hash must display the prior compatible catalog immediately while
-    // the Service Worker refreshes the new version in the background.
-    const nextDataUrl = origin + 'data/catalog.json?v=sw-cache-new-version';
-    const staleFallbackMs = await cachePage.evaluate(async url => {
-      const started = performance.now();
-      const response = await fetch(url);
-      if (!response.ok) throw new Error('Stale catalog fallback failed: ' + response.status);
-      const payload = await response.json();
-      return { elapsed: performance.now() - started, count: payload.records?.length || 0 };
-    }, nextDataUrl);
-    assert.ok(staleFallbackMs.count >= 100 && staleFallbackMs.elapsed < 250,
-      'A cached catalog should render without waiting for the delayed new-version request: ' + JSON.stringify(staleFallbackMs));
-    assert.equal(cacheTestCatalogHits, 2,
-      'The updated catalog should revalidate exactly once in the background.');
-    await cachePage.waitForFunction(async url => {
-      const cache = await caches.open('cinema-archive-shell-v5');
-      return !!(await cache.match(url));
-    }, nextDataUrl, { timeout: 5000 });
-    const refreshedCatalogCached = await cachePage.evaluate(async url => {
-      const cache = await caches.open('cinema-archive-shell-v5');
-      return !!(await cache.match(url));
-    }, nextDataUrl);
-    assert.equal(refreshedCatalogCached, true,
-      'The new content-hash catalog should replace the stale cached copy after background revalidation.');
-    dataUrl = nextDataUrl;
-
-    // Finally, take the browser offline and reload. The document, catalog, and poster
-    // must all remain available from the existing Service Worker caches.
-    await cacheContext.setOffline(true);
-    await cachePage.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
-    await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
-    const offlineCache = await inspectCache();
-    assert.ok(offlineCache.controlled && offlineCache.posterCached && offlineCache.batchPosterCached &&
-      offlineCache.catalogCached && offlineCache.pageCached && offlineCache.imageWidth > 0,
-      'The cached document, catalog, and poster must load while offline: ' + JSON.stringify(offlineCache));
-    assert.equal(cacheTestFixtureHits, 1, 'Offline poster display must not attempt another image network request.');
-    assert.equal(cacheTestCatalogHits, 2, 'Offline catalog display must not issue another network request.');
-    console.log('Real Service Worker cache passed: ' + JSON.stringify({ firstCache, secondCache, offlineCache, fixtureNetworkRequests: cacheTestFixtureHits, catalogNetworkRequests: cacheTestCatalogHits }));
-  } finally {
-    await cacheContext.close();
-    cacheTestMode = false;
-  }
 
   // Probe the deployed Cloudflare image Worker against a real known poster URL.
   // This is diagnostic (not a hard gate) because third-party availability can vary.
