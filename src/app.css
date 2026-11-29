@@ -4344,3 +4344,19 @@ dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle b {
     line-height: 1.86 !important;
   }
 }
+
+
+/* Let the disclosure row size to the tiny control, not to a data cell. */
+dialog.synopsis-dialog .synopsis-quick-info.detail-facts-unified {
+  grid-auto-rows: auto !important;
+}
+@media (min-width: 561px) and (max-width: 899px) {
+  dialog.synopsis-dialog .synopsis-quick-info.detail-facts-unified {
+    grid-auto-rows: auto !important;
+  }
+}
+@media (max-width: 560px) {
+  dialog.synopsis-dialog .synopsis-quick-info.detail-facts-unified {
+    grid-auto-rows: auto !important;
+  }
+}
