@@ -1048,12 +1048,12 @@ try {
   // separately from poster prewarming, which is measured against the live Worker below.
   const html = await readFile(resolve(root, 'index.html'), 'utf8');
   const activeAssetPaths = new Set(['index.html', 'sw.js', 'data/catalog.json']);
-  for (const match of html.matchAll(/<script[^>]+src="\\/cinema-archive\\/([^"?]+)"|<link[^>]+href="\\/cinema-archive\\/([^"?]+)"/g)) {
+  for (const match of html.matchAll(/<script[^>]+src="\/cinema-archive\/([^"?]+)"|<link[^>]+href="\/cinema-archive\/([^"?]+)"/g)) {
     const relative = match[1] || match[2];
-    if (relative && (relative.startsWith('assets/') && /\\.(?:js|css)$/.test(relative))) activeAssetPaths.add(relative);
+    if (relative && (relative.startsWith('assets/') && /\.(?:js|css)$/.test(relative))) activeAssetPaths.add(relative);
   }
   const assetNames = await readdir(resolve(root, 'assets'));
-  const searchWorker = assetNames.find(name => /^search\\.worker-.*\\.js$/.test(name));
+  const searchWorker = assetNames.find(name => /^search\.worker-.*\.js$/.test(name));
   if (searchWorker) activeAssetPaths.add('assets/' + searchWorker);
   const firstLoadAssets = [];
   for (const relative of activeAssetPaths) {
@@ -1223,7 +1223,7 @@ try {
           });
           const contentType = response.headers.get('content-type') || '';
           const bytes = await response.arrayBuffer();
-          if (!response.ok || !/^image\\//i.test(contentType) || bytes.byteLength === 0) {
+          if (!response.ok || !/^image\//i.test(contentType) || bytes.byteLength === 0) {
             return { error: 'HTTP ' + response.status + ' ' + contentType };
           }
           return { bytes: bytes.byteLength, type: contentType };
