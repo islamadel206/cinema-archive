@@ -1069,6 +1069,29 @@ try {
     await expandedDetails.first().waitFor({ state: 'visible', timeout: 3000 });
     assert.ok(await expandedDetails.count() > 0,
       'The compact more-information control should reveal the remaining work details.');
+    const expandedGridMetrics = await page.locator('dialog.synopsis-dialog .detail-info-grid').evaluate(grid => {
+      const style = getComputedStyle(grid);
+      const panel = grid.parentElement;
+      const cells = [...grid.querySelectorAll('.detail-info-item')];
+      const firstRowTop = cells[0]?.getBoundingClientRect().top ?? 0;
+      const firstRow = cells.filter(cell => Math.abs(cell.getBoundingClientRect().top - firstRowTop) < 2);
+      const heights = firstRow.map(cell => cell.getBoundingClientRect().height);
+      return {
+        widthRatio: panel?.clientWidth ? grid.getBoundingClientRect().width / panel.clientWidth : 0,
+        columnGap: Number.parseFloat(style.columnGap) || 0,
+        rowGap: Number.parseFloat(style.rowGap) || 0,
+        cellRadius: cells[0] ? getComputedStyle(cells[0]).borderRadius : '',
+        firstRowHeightSpread: heights.length ? Math.max(...heights) - Math.min(...heights) : 999
+      };
+    });
+    assert.ok(
+      expandedGridMetrics.widthRatio >= 0.95 &&
+      expandedGridMetrics.columnGap <= 1 &&
+      expandedGridMetrics.rowGap <= 1 &&
+      expandedGridMetrics.cellRadius === '0px' &&
+      expandedGridMetrics.firstRowHeightSpread <= 1,
+      `The expanded technical details should form one aligned, full-width group. ${JSON.stringify(expandedGridMetrics)}`
+    );
     await detailsToggle.click();
     assert.equal(await page.locator('dialog.synopsis-dialog .synopsis-extra').isVisible(), false,
       'The more-information control should collapse the secondary details again.');
