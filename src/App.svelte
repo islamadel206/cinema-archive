@@ -121,6 +121,14 @@
       sortDirection === 'desc' ? b[0] - a[0] : a[0] - b[0]
     );
   });
+  const shelfRows = $derived.by(() => {
+    let priorityOffset = 0;
+    return shelves.map(([shelfYear, shelfRecords]) => {
+      const row = { year: shelfYear, records: shelfRecords, priorityOffset };
+      priorityOffset += shelfRecords.length;
+      return row;
+    });
+  });
   const visibleGenres = $derived(showAllGenres ? GENRES : GENRES.slice(0, 14));
   const hasFilters = $derived(genres.length > 0 || ratingFloor > 0 || hideWatched || onlyWatched || favoritesOnly || netflixOnly || (isPopularity && popularityCategory !== 'all'));
   const currentSectionWatched = $derived(new Set(watched
@@ -887,10 +895,11 @@
       </div>
     {:else if viewMode === 'shelves' && year === 'all' && !isSearching}
       <div class="shelves-list">
-        {#each shelves as [shelfYear, shelfRecords] (shelfYear)}
+        {#each shelfRows as shelf (shelf.year)}
           <Shelf
-            year={shelfYear}
-            records={shelfRecords}
+            year={shelf.year}
+            records={shelf.records}
+            priorityOffset={shelf.priorityOffset}
             {favorites}
             {watched}
             onFavorite={toggleFavorite}
