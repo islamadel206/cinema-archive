@@ -99,11 +99,12 @@ Svelte 5 state arrays are proxies. Values crossing the Worker structured-clone b
 - Only HTTPS poster URLs from the explicitly trusted image-provider allowlist are accepted.
 - The poster manifest is preferred over title discovery.
 - Pending poster resolution is shared by record ID to avoid duplicate upstream calls.
+- Each metadata/title-discovery sequence has a 10-second AbortController deadline so stalled upstream requests cannot occupy a resolver slot indefinitely.
 - Cloudflare Worker variants provide a 342-pixel card rendition and a 684-pixel retina rendition; the original safe URL remains available as fallback.
 
 ### Scheduling
 - Visible and near-viewport cards receive priority over catalog warm-up.
-- Background warm-up is bounded and paused during active scrolling or when Save-Data / slow-connection signals make it unsuitable.
+- Full-catalog poster warm-up remains enabled for offline reuse, runs in small batches, and waits for 900 ms of scroll inactivity between batches. It also pauses for Save-Data, offline, and slow-network signals.
 - Image cards use browser-native lazy loading and async decoding.
 - ZIP export uses a separate bounded four-request queue so it does not create an unbounded burst of downloads.
 
@@ -114,7 +115,13 @@ Svelte 5 state arrays are proxies. Values crossing the Worker structured-clone b
 - `cinema-poster-meta-v3` for the existing LRU timestamps;
 - a bounded poster cache (2,000 entries, trimmed to 1,850 by last use).
 
-Data requests return a cached response immediately when present and refresh it in the background. Poster requests use cache-first behavior, then fetch and store a validated successful image response. Activation does not delete prior poster, metadata, synopsis, or shell cache generations. The legacy `cat-s1-p22:` poster URL entries are read into the catalog as fallbacks, and old synopsis/IMDb localStorage keys remain untouched.
+Catalog, synopsis-index, and individual synopsis-year shards use independent content hashes. A catalog-only edit does not invalidate story caches, and changing one year's stories does not invalidate any other year. Data requests return a cached response immediately when present and refresh it in the background. Poster requests use cache-first behavior, then fetch and store a validated successful image response. During activation, compatible data migrates from previous shell caches before those shell generations are retired; poster, metadata, and dedicated synopsis caches remain untouched. The legacy `cat-s1-p22:` poster URL entries are read into the catalog as fallbacks, and old synopsis/IMDb localStorage keys remain untouched.
+
+## 7.1. Cloudflare image proxy security
+
+The image Worker validates the original image URL and every redirect destination before issuing the next upstream request. Redirects are manual, HTTPS-only, constrained by the same host/path allowlist, and limited to three hops. This prevents an approved CDN URL from redirecting the proxy to an unapproved host.
+
+CORS and Referer checks are browser-origin controls, not authentication. A Cloudflare WAF Rate Limiting rule should also be configured for the Worker's `/image` route, scoped per source IP and tuned against real traffic. This dashboard setting is not provisioned by the repository.
 
 ## 8. Synopsis and story details
 
