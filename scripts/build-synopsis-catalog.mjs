@@ -410,7 +410,7 @@ function awardWorkMatches(detail, hit, record) {
   if (!exactTitle(title, record)) return false;
 
   const serializedWork = JSON.stringify(work);
-  const imdbIds = [...new Set(serializedWork.match(/tt\\d{5,12}/g) || [])];
+  const imdbIds = [...new Set(serializedWork.match(/tt\d{5,12}/g) || [])];
   const expectedId = String(record.imdb_id || "");
   if (expectedId && imdbIds.length && !imdbIds.includes(expectedId)) return false;
 
@@ -512,7 +512,7 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
 
   let imdbId = String(resolvedImdbId || record.imdb_id || previous?.awards?.imdbId ||
     previous?.plot?.workId || "").trim();
-  if (!/^tt\\d{5,12}$/.test(imdbId)) {
+  if (!/^tt\d{5,12}$/.test(imdbId)) {
     const identity = await resolveCinemeta(record).catch(() => null);
     imdbId = String(identity?.id || "");
   }
