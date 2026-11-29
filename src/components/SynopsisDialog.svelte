@@ -37,11 +37,15 @@
   }
   const awardsIdentityVerified = $derived.by(() => {
     if (!entry?.awards) return true;
-    const expectedId = String(record.imdb_id || record.poster?.id || '').trim();
+    const declaredId = String(record.imdb_id || '').trim();
+    const posterId = String(record.poster?.id || '').trim();
+    const expectedId = declaredId || posterId;
+    const idsConflict = /^tt\d{5,12}$/.test(declaredId) &&
+      /^tt\d{5,12}$/.test(posterId) && declaredId !== posterId;
     const awardsId = String(entry.awards.imdbId || '').trim();
     const titleMatches = !!entry.title &&
       normalizeIdentityTitle(entry.title) === normalizeIdentityTitle(record.title);
-    return !!expectedId && /^tt\d{5,12}$/.test(expectedId) &&
+    return !idsConflict && !!expectedId && /^tt\d{5,12}$/.test(expectedId) &&
       awardsId === expectedId && titleMatches &&
       Number(entry.year) === Number(record.year) && entry.kind === record.kind;
   });
