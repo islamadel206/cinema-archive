@@ -39,9 +39,12 @@ assert.ok(Array.isArray(publishedCatalog.records) && publishedCatalog.records.le
 assert.match(publishedBuildInfo.dataVersion || '', /^[a-f0-9]{20}$/,
   'The build must publish a stable content hash for catalog/synopsis cache keys.');
 const publishedHtml = await readFile(resolve(root, 'index.html'), 'utf8');
-const bootDataMatch = publishedHtml.match(/<script id="cinema-boot-data" type="application\/json">([\\s\\S]*?)<\\/script>/);
-assert.ok(bootDataMatch, 'The HTML must embed a compact first-screen catalog snapshot.');
-const bootPayload = JSON.parse(bootDataMatch[1]);
+const bootDataStartMarker = '<script id="cinema-boot-data" type="application/json">';
+const bootDataStart = publishedHtml.indexOf(bootDataStartMarker);
+const bootDataEnd = publishedHtml.indexOf('</script>', bootDataStart);
+assert.ok(bootDataStart >= 0 && bootDataEnd > bootDataStart,
+  'The HTML must embed a compact first-screen catalog snapshot.');
+const bootPayload = JSON.parse(publishedHtml.slice(bootDataStart + bootDataStartMarker.length, bootDataEnd));
 const bootSeries = bootPayload.modes?.series;
 assert.equal(bootPayload.schemaVersion, 1, 'The embedded first-screen snapshot must use the supported schema.');
 assert.equal(bootPayload.dataVersion, publishedBuildInfo.dataVersion,
