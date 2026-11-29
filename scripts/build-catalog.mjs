@@ -194,19 +194,31 @@ const synopsis = JSON.parse(await read('assets/data/synopsis-catalog.json'));
 if (synopsis.schemaVersion !== 1 || !synopsis.records) throw new Error('Synopsis catalog is invalid.');
 
 // Refuse to publish a catalog whose records cannot resolve their own details.
-// This catches stale UIDs and partially refreshed synopsis data before deployment.
+// Normalize titles exactly like the synopsis builder to catch stale IDs and accidental cross-links.
+function normalizeWorkTitle(value) {
+  return String(value || '').normalize('NFKD')
+    .replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/[’‘]/g, "'").toLowerCase()
+    .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    .replace(/&/g, ' and ').replace(/[^a-z0-9\\u0600-\\u06FF]+/g, ' ')
+    .replace(/\\s+/g, ' ').trim();
+}
 const unmatchedSynopsis = records.filter(record => {
   const entry = synopsis.records[record.uid];
+  const fields = entry?.details?.fields;
   return !entry ||
     Number(entry.year) !== Number(record.year) ||
-    String(entry.kind || '').toLowerCase() !== String(record.kind || '').toLowerCase();
+    String(entry.kind || '').toLowerCase() !== String(record.kind || '').toLowerCase() ||
+    normalizeWorkTitle(entry.title) !== normalizeWorkTitle(record.title) ||
+    !Array.isArray(fields) || fields.length < 5;
 });
 if (unmatchedSynopsis.length) {
   const sample = unmatchedSynopsis.slice(0, 12)
     .map(record => record.uid + ' (' + record.title + ')').join('\\n');
   throw new Error(
     'Synopsis integrity check failed: ' + unmatchedSynopsis.length +
-    ' catalog records have no matching year/type detail record.\\n' + sample
+    ' catalog records have no matching title/year/type record or have incomplete detail fields.\\n' + sample
   );
 }
 
