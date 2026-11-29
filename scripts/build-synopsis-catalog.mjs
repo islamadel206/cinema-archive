@@ -808,7 +808,7 @@ SELECT ?imdb ?work ?workLabel
   (GROUP_CONCAT(DISTINCT ?countryLabel; separator="|") AS ?countries)
   (GROUP_CONCAT(DISTINCT ?languageLabel; separator="|") AS ?languages)
   (GROUP_CONCAT(DISTINCT ?directorLabel; separator="|") AS ?directors)
-  (GROUP_CONCAT(DISTINCT ?castLabel; separator="|") AS ?cast)
+  (GROUP_CONCAT(DISTINCT ?castMemberLabel; separator="|") AS ?cast)
 WHERE {
   VALUES ?imdb { ${values} }
   ?work wdt:P345 ?imdb .
@@ -1229,11 +1229,11 @@ function signature(record) {
   return [DATA_PIPELINE_VERSION, record.title, record.year, record.kind, record.premiere_date, record.imdb_id,
     record.netflix ? "netflix" : "", record.collectionKey, record.popCategory, record.popMetricContext,
     record.popNote, record.popOrigin].map(value => String(value ?? "")).join("|");
-}function validReusable(entry, record) {
+}\nfunction validReusable(entry, record) {
   return entry && entry.signature === signature(record) &&
     entry.details?.fields?.length && Array.isArray(entry.details.fields) &&
     entry.details.fields.every(field => typeof field?.label === "string" && typeof field?.value === "string");
-}async function buildRecord(record, previous) {
+}\nasync function buildRecord(record, previous) {
   const mark = signature(record);
   const age = now - Number(previous?.lastAttemptAt || 0);
   if (validReusable(previous, record) && previous.plot?.verified === true &&
@@ -1389,7 +1389,8 @@ if (process.argv.includes("--check")) {
       { id: 3, ceremony_id: 93, ceremony_year: 2021, category_id: 2, category: "Best Director", winner: false, nominee_id: 12 }
     ]
   }, { title: "Fixture Awards Film", year: 2020, imdb_id: "tt1234567" });
-  if (!oscarBaseFixture || oscarBaseFixture.wins !== 1 || oscarBaseFixture.nominations !== 2) {
+  if (!oscarBaseFixture || oscarBaseFixture.wins !== 1 || oscarBaseFixture.nominations !== 2 ||
+      oscarBaseFixture.items?.length !== 2 || !oscarBaseFixture.items.some(item => /Best Picture/i.test(item.category))) {
     throw new Error("OscarBase official nomination de-duplication check failed: " + JSON.stringify(oscarBaseFixture));
   }
   console.log("Synopsis catalog parser OK: " + uniqueRecords.length + " unique records.");
@@ -1417,8 +1418,10 @@ if (process.argv.includes("--check")) {
       status: { value: "nomination" } }
   ], { title: "Fixture Awards Film", year: 2020 }, "tt1234567");
   if (!wikidataFixture || wikidataFixture.oscars?.wins !== 1 ||
-      wikidataFixture.oscars?.nominations !== 1 || wikidataFixture.other?.wins !== 1 ||
-      wikidataFixture.other?.nominations !== 1 || wikidataFixture.other?.items?.length !== 2) {
+      wikidataFixture.oscars?.nominations !== 1 || wikidataFixture.oscars?.items?.length !== 1 ||
+      !/Best Picture/i.test(wikidataFixture.oscars.items[0].category) ||
+      wikidataFixture.other?.wins !== 1 || wikidataFixture.other?.nominations !== 1 ||
+      wikidataFixture.other?.items?.length !== 2) {
     throw new Error("Wikidata award aggregation check failed: " + JSON.stringify(wikidataFixture));
   }
   console.log("Award coverage check OK: OscarBase and Wikidata counts are de-duplicated by award and year.");
