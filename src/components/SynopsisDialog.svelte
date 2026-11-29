@@ -336,7 +336,7 @@
                 aria-controls="synopsis-extra-details" onclick={() => expanded = !expanded}>
           <span class="detail-toggle-icon">⌁</span>
           <span class="detail-toggle-copy">
-            <b>{expanded ? 'إخفاء التفاصيل الإضافية' : 'كل المعلومات الفنية'}</b>
+            <b>{expanded ? 'إخفاء التفاصيل' : 'تفاصيل إضافية'}</b>
             <small>بلد الإنتاج واللغة والمنصة وتفاصيل أخرى</small>
           </span>
           <small class="detail-count">{secondaryDetails.length}</small>
