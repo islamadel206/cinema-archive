@@ -31,9 +31,14 @@
 
   const story = $derived(verifiedStory(entry || undefined));
   function normalizeIdentityTitle(value: unknown): string {
-    return String(value || '').normalize('NFKC').toLocaleLowerCase()
-      .replace(/[’‘]/g, "'").replace(/[–—]/g, '-')
-      .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ');
+    return String(value || '').normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[’‘]/g, "'").toLocaleLowerCase()
+      .replace(/[\u064b-\u065f\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+      .replace(/&/g, ' and ')
+      .replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ')
+      .replace(/\s+/g, ' ').trim();
   }
   const awardsIdentityVerified = $derived.by(() => {
     if (!entry?.awards) return true;
