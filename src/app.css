@@ -2305,7 +2305,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-radius: 8px;
   background: rgba(26, 31, 41, .76);
 }
-.quick-info-item.wide { grid-column: span 1; }
+.quick-info-item.wide { grid-column: span 2; }
 .quick-info-item span {
   color: #969eaa;
   font-size: 8px;
