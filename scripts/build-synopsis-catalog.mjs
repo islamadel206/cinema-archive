@@ -806,7 +806,7 @@ try {
   if (!previous || typeof previous.records !== "object") previous = { records: {} };
 } catch {}
 const previousRecords = previous.records || {};
-let plotCount = 0, detailsCount = 0, reusedCount = 0;
+let plotCount = 0, detailsCount = 0, reusedCount = 0, oscarCount = 0, awardDbCount = 0;
 const entries = await mapLimit(uniqueRecords, WORKERS, async record => {
   const key = recordUid(record);
   const old = previousRecords[key];
@@ -822,9 +822,11 @@ const entries = await mapLimit(uniqueRecords, WORKERS, async record => {
   completed++;
   if (entry.plot?.verified) plotCount++;
   if (entry.details?.fields?.length) detailsCount++;
+  if (entry.awards?.oscars) oscarCount++;
+  if (entry.awards?.source === "AwardDB" && entry.awards?.other?.status === "available") awardDbCount++;
   if (old && entry.lastAttemptAt === old.lastAttemptAt) reusedCount++;
   if (completed % 25 === 0 || completed === uniqueRecords.length) {
-    console.log("Processed " + completed + "/" + uniqueRecords.length + " · stories " + plotCount + " · details " + detailsCount);
+    console.log("Processed " + completed + "/" + uniqueRecords.length + " · stories " + plotCount + " · details " + detailsCount + " · Oscar records " + oscarCount + " · full award records " + awardDbCount);
   }
   return [key, entry];
 });
@@ -839,4 +841,4 @@ const output = {
 await mkdir(path.dirname(OUT_PATH), { recursive: true });
 await writeFile(OUT_PATH, JSON.stringify(output));
 console.log("Wrote " + OUT_PATH);
-console.log("Records: " + entries.length + " · stories: " + plotCount + " · details: " + detailsCount + " · reused: " + reusedCount);
+console.log("Records: " + entries.length + " · stories: " + plotCount + " · details: " + detailsCount + " · Oscar records: " + oscarCount + " · full award records: " + awardDbCount + " · reused: " + reusedCount);
