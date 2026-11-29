@@ -92,6 +92,7 @@ console.log('Complete synopsis coverage passed: ' + recordsWithDetailFields + '/
 let cacheTestMode = false;
 let cacheTestFixtureHits = 0;
 let cacheTestBatchPosterHits = 0;
+let cacheTestDirectPosterHits = 0;
 let cacheTestCatalogHits = 0;
 let cacheTestWorkerSource = '';
 
@@ -326,12 +327,15 @@ try {
     cards: document.querySelectorAll('.poster-card').length,
     eagerPosters: document.querySelectorAll('.results-grid .poster-card img[loading="eager"]').length,
     highPriorityPosters: document.querySelectorAll('.results-grid .poster-card img[fetchpriority="high"]').length,
+    workerProxyPosters: document.querySelectorAll('.results-grid .poster-card img[src*=".workers.dev/image"], .results-grid .poster-card img[srcset*=".workers.dev/image"]').length,
     title: document.querySelector('.results-heading h1')?.textContent?.trim(),
     records: document.querySelector('.result-count b')?.textContent?.trim()
   }));
   assert.ok(initial.cards > 48, 'The full result grid should mount all result cards immediately, not stop at the first 48.');
   assert.ok(initial.eagerPosters >= 14 && initial.highPriorityPosters >= 8,
     'All fourteen desktop first-screen posters must be eager, with the first eight prioritized.');
+  assert.equal(initial.workerProxyPosters, 0,
+    'Poster elements must request their source CDN directly rather than wait for an image-Worker round trip.');
   assert.equal(initial.cards, Number(initial.records),
     'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
 
@@ -749,7 +753,14 @@ try {
   assert.ok(shelfPosterSequences.length > 1 &&
     shelfPosterSequences.every(shelf => shelf.numbers.every((value, index) => value === String(index + 1))),
     `Each year shelf must restart poster numbering at 1: ${JSON.stringify(shelfPosterSequences.slice(0, 4))}`);
-  console.log('Per-year shelf numbering passed: ' + JSON.stringify(shelfPosterSequences.slice(0, 4)));
+  const shelfPriority = await page.evaluate(() => ({
+    eager: document.querySelectorAll('.year-shelf .poster-card img[loading="eager"]').length,
+    high: document.querySelectorAll('.year-shelf .poster-card img[fetchpriority="high"]').length
+  }));
+  assert.ok(shelfPriority.eager <= 14 && shelfPriority.high <= 8,
+    `Only the first page-wide poster set may compete for urgent image bandwidth across all shelves: ${JSON.stringify(shelfPriority)}`);
+  console.log('Per-year shelf numbering and page-wide image priority passed: ' +
+    JSON.stringify({ shelves: shelfPosterSequences.slice(0, 4), shelfPriority }));
   await page.getByRole('button', { name: 'شبكة', exact: true }).click();
   await page.waitForFunction(() => {
     const expected = Number(document.querySelector('.result-count b')?.textContent || 0);
