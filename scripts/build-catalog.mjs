@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { dirname, resolve } from 'node:path';
@@ -251,8 +252,16 @@ await writeFile(output('synopsis-index.json'), JSON.stringify({
   recordCount: synopsisRecordCount,
   files
 }));
+// The data cache version must change only when published catalog or synopsis
+// content changes, not whenever the application source code is redeployed.
+const dataVersion = createHash('sha256')
+  .update(JSON.stringify({ schemaVersion: 1, catalog: records, synopsis: synopsis.records }))
+  .digest('hex')
+  .slice(0, 20);
+
 await writeFile(output('build-info.json'), JSON.stringify({
   generatedAt: new Date().toISOString(),
+  dataVersion,
   catalogRecords: records.length,
   posterRecords: counts.withPoster,
   missingPosters: counts.missingPosters,
