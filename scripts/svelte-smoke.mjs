@@ -238,7 +238,7 @@ try {
         window.__cinemaMetrics.emptyStateFlash = true;
       }
     });
-    startupStateObserver.observe(document.documentElement, {
+    startupStateObserver.observe(document, {
       subtree: true, childList: true, characterData: true
     });
   });
