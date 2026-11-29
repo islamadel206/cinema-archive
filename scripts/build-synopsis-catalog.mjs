@@ -13,14 +13,17 @@ const SUCCESS_TTL = 30 * 864e5;
 const RETRY_TTL = 7 * 864e5;
 const AWARDS_REFRESH_TTL = 90 * 864e5;
 const AWARDDB_BASE = "https://awarddb.com/api/v1/";
+const OSCARBASE_BASE = "https://api.oscarbase.com/api/";
 const now = Date.now();
 let tvmazeNextAt = 0;
 let awardDbNextAt = 0;
+let oscarBaseNextAt = 0;
 let translationNextAt = 0;
 let completed = 0;
 const requestMemo = new Map();
 const tvmazeMemo = new Map();
 const awardDbMemo = new Map();
+const oscarBaseMemo = new Map();
 
 const NON_PLOT_SENTENCE = /\b(soundtrack|film score|original score|musical score|theme song|track listing|music supervisor|orchestral score|sound design)\b|\b(?:music|score) (?:for|in) the (?:film|movie|series)\b|\b(?:music|score|soundtrack) (?:was|is|has been) (?:composed|written|recorded|produced|released|performed|created|featured)\b|\b(?:composed|written|recorded|performed|produced) by [A-Z]\b|\b(album|soundtrack) (?:was|is|has been) released\b|\b(?:music|score) by [A-Z][\w-]+\b|\b(?:songs?) (?:were|are|was|is) (?:written|performed|recorded|released)\b/i;
 const EN_STORY_SIGNAL = /\b(follows?|cent(?:er|re)s? on|focuses? on|tells? the story|story of|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? to|seeks? to|investigates?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|after|when|while|as soon as|returns? to|escapes?|survives?|journey|mission|mystery|quest|family|alongside|in order to|set in)\b/i;
@@ -398,10 +401,85 @@ function makeAwardsSummary(detail, record, publicId) {
       nominations: oscars.filter(unit => ["win", "nomination"].includes(awardStatus(unit))).length
     },
     other: {
+      status: "available",
+      source: "AwardDB",
+      checkedAt: now,
       wins: other.filter(wins).length,
       nominations: other.filter(nominations).length,
       items
     }
+  };
+}
+function makeOscarBaseSummary(movie, record) {
+  const expectedId = String(record.imdb_id || "");
+  const actualId = String(movie?.imdb_id || movie?.imdb || "");
+  if (!expectedId || !actualId || actualId !== expectedId) return null;
+  if (movie?.title && !exactTitle(movie.title, record)) return null;
+
+  const releaseYear = firstYear(movie.release_date || movie.release_year);
+  if (releaseYear && releaseYear !== Number(record.year)) return null;
+  const nominations = Array.isArray(movie.nominations)
+    ? movie.nominations
+    : Array.isArray(movie?.data?.nominations) ? movie.data.nominations : [];
+  const official = nominations.filter(item => item && item.category_id != null &&
+    (item.ceremony_id != null || item.ceremony_year != null || item.ceremony?.id != null));
+  const groups = new Map();
+
+  for (const item of official) {
+    const ceremony = item.ceremony_id ?? item.ceremony?.id ?? item.ceremony_year;
+    const category = item.category_id ?? item.category?.id ?? item.category;
+    const key = String(ceremony) + "|" + String(category);
+    const current = groups.get(key) || { winner: false };
+    current.winner ||= item.winner === true || item.is_winner === true || item.winner === 1 || item.is_winner === 1;
+    groups.set(key, current);
+  }
+  const units = [...groups.values()];
+  return {
+    wins: units.filter(item => item.winner).length,
+    nominations: units.length
+  };
+}
+async function requestOscarBaseJson(url) {
+  if (oscarBaseMemo.has(url)) return oscarBaseMemo.get(url);
+  const job = (async () => {
+    const wait = Math.max(0, oscarBaseNextAt - Date.now());
+    oscarBaseNextAt = Date.now() + wait + 750;
+    if (wait) await sleep(wait);
+    return await requestJson(url);
+  })();
+  oscarBaseMemo.set(url, job);
+  const result = await job;
+  if (!result) oscarBaseMemo.delete(url);
+  return result;
+}
+async function lookupOscarBase(record) {
+  const imdbId = String(record.imdb_id || "").trim();
+  if (!/^tt\d{5,12}$/.test(imdbId)) return null;
+  const params = new URLSearchParams({ imdb_id: imdbId, limit: "100" });
+  const search = await requestOscarBaseJson(OSCARBASE_BASE + "movies?" + params.toString());
+  if (!search || !Array.isArray(search.data)) return null;
+
+  const matches = search.data.filter(movie => String(movie?.imdb_id || "") === imdbId &&
+    typeof movie?.id !== "undefined" && exactTitle(movie.title, record));
+  if (matches.length !== 1) {
+    return search.data.length === 0
+      ? { status: "not_found", source: "OscarBase", checkedAt: now, imdbId }
+      : null;
+  }
+
+  const detail = await requestOscarBaseJson(OSCARBASE_BASE + "movies/" + encodeURIComponent(matches[0].id));
+  if (!detail) return null;
+  const movie = detail.movie || detail.data?.movie || detail.data || detail;
+  const summary = makeOscarBaseSummary(movie, record);
+  if (!summary) return null;
+
+  return {
+    status: "available",
+    source: "OscarBase",
+    sourceUrl: "https://api.oscarbase.com/api/movies/" + encodeURIComponent(matches[0].id),
+    imdbId,
+    checkedAt: now,
+    oscars: summary
   };
 }
 function awardWorkMatches(detail, hit, record) {
@@ -511,14 +589,18 @@ async function lookupAwardDB(record, apiKey) {
   };
 }
 async function refreshAwards(record, previous, resolvedImdbId = "") {
-  // AwardDB currently publishes film awards for the Academy Awards and Cannes only.
+  // Current public award coverage is film-focused. Do not attach movie awards to TV series.
   if (record.kind !== "movie") return previous?.awards;
-  const apiKey = String(process.env.AWARDDB_API_KEY || "").trim();
-  if (!apiKey) return previous?.awards;
 
-  const checkedAt = Number(previous?.awards?.checkedAt || 0);
-  if (previous?.awards && checkedAt > 0 && now >= checkedAt &&
-      now - checkedAt < AWARDS_REFRESH_TTL) return previous.awards;
+  const apiKey = String(process.env.AWARDDB_API_KEY || "").trim();
+  const age = now - Number(previous?.awards?.checkedAt || 0);
+  const fresh = previous?.awards && age >= 0 && age < AWARDS_REFRESH_TTL;
+  // A public OscarBase result can be enriched later when an AwardDB key becomes available.
+  if (fresh && (
+    (previous.awards.source === "AwardDB" && previous.awards.status === "available") ||
+    (!apiKey && previous.awards.source === "OscarBase") ||
+    (apiKey && previous.awards.source === "OscarBase" && previous.awards.other?.status === "not_found")
+  )) return previous.awards;
 
   let imdbId = String(resolvedImdbId || record.imdb_id || previous?.awards?.imdbId ||
     previous?.plot?.workId || "").trim();
@@ -526,10 +608,26 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
     const identity = await resolveCinemeta(record).catch(() => null);
     imdbId = String(identity?.id || "");
   }
-  const result = await lookupAwardDB({ ...record, imdb_id: imdbId }, apiKey);
-  return result || previous?.awards;
-}
+  const target = { ...record, imdb_id: imdbId };
+  let publicOscars = null;
+  try { publicOscars = await lookupOscarBase(target); } catch {}
 
+  // AwardDB adds Cannes and Academy honorary/technical recognitions when the account is verified.
+  if (apiKey) {
+    const awardDb = await lookupAwardDB(target, apiKey).catch(() => null);
+    if (awardDb?.status === "available") return awardDb;
+    if (publicOscars?.status === "available") {
+      return {
+        ...publicOscars,
+        other: { status: "not_found", source: "AwardDB", checkedAt: now }
+      };
+    }
+    if (awardDb?.status === "not_found") return awardDb;
+  }
+
+  if (publicOscars) return publicOscars;
+  return previous?.awards || null;
+}
 function makeDetails(record, identity, tvmaze) {
   const meta = identity?.meta || {};
   const show = tvmaze?.show || {};
@@ -683,11 +781,26 @@ if (process.argv.includes("--check")) {
   }, { title: "Fixture Awards Film", year: 2020, imdb_id: "tt1234567" }, "fixture-film");
   if (!fixture || fixture.oscars.wins !== 1 || fixture.oscars.specialAwards !== 1 ||
       fixture.oscars.nominations !== 3 || fixture.other.wins !== 1 ||
-      fixture.other.nominations !== 1 || fixture.other.items.length !== 2) {
+      fixture.other.status !== "available" || fixture.other.nominations !== 1 || fixture.other.items.length !== 2) {
     throw new Error("Award summary check failed: " + JSON.stringify(fixture));
   }
+  const oscarBaseFixture = makeOscarBaseSummary({
+    id: 77,
+    title: "Fixture Awards Film",
+    imdb_id: "tt1234567",
+    release_date: "2020-10-01",
+    nominations: [
+      { id: 1, ceremony_id: 93, ceremony_year: 2021, category_id: 1, category: "Best Picture", winner: true, nominee_id: 10 },
+      { id: 2, ceremony_id: 93, ceremony_year: 2021, category_id: 1, category: "Best Picture", winner: true, nominee_id: 11 },
+      { id: 3, ceremony_id: 93, ceremony_year: 2021, category_id: 2, category: "Best Director", winner: false, nominee_id: 12 }
+    ]
+  }, { title: "Fixture Awards Film", year: 2020, imdb_id: "tt1234567" });
+  if (!oscarBaseFixture || oscarBaseFixture.wins !== 1 || oscarBaseFixture.nominations !== 2) {
+    throw new Error("OscarBase official nomination de-duplication check failed: " + JSON.stringify(oscarBaseFixture));
+  }
   console.log("Synopsis catalog parser OK: " + uniqueRecords.length + " unique records.");
-  console.log("Award summary check OK: Oscars and other award units are counted without selections or duplicate credits.");
+  console.log("Award summary check OK: AwardDB and OscarBase count official work-level award units.");
+
   process.exit(0);
 }
 let previous = { records: {} };
@@ -696,7 +809,7 @@ try {
   if (!previous || typeof previous.records !== "object") previous = { records: {} };
 } catch {}
 const previousRecords = previous.records || {};
-let plotCount = 0, detailsCount = 0, reusedCount = 0;
+let plotCount = 0, detailsCount = 0, reusedCount = 0, oscarCount = 0, awardDbCount = 0;
 const entries = await mapLimit(uniqueRecords, WORKERS, async record => {
   const key = recordUid(record);
   const old = previousRecords[key];
@@ -712,9 +825,11 @@ const entries = await mapLimit(uniqueRecords, WORKERS, async record => {
   completed++;
   if (entry.plot?.verified) plotCount++;
   if (entry.details?.fields?.length) detailsCount++;
+  if (entry.awards?.oscars) oscarCount++;
+  if (entry.awards?.source === "AwardDB" && entry.awards?.other?.status === "available") awardDbCount++;
   if (old && entry.lastAttemptAt === old.lastAttemptAt) reusedCount++;
   if (completed % 25 === 0 || completed === uniqueRecords.length) {
-    console.log("Processed " + completed + "/" + uniqueRecords.length + " · stories " + plotCount + " · details " + detailsCount);
+    console.log("Processed " + completed + "/" + uniqueRecords.length + " · stories " + plotCount + " · details " + detailsCount + " · Oscar records " + oscarCount + " · full award records " + awardDbCount);
   }
   return [key, entry];
 });
@@ -729,4 +844,4 @@ const output = {
 await mkdir(path.dirname(OUT_PATH), { recursive: true });
 await writeFile(OUT_PATH, JSON.stringify(output));
 console.log("Wrote " + OUT_PATH);
-console.log("Records: " + entries.length + " · stories: " + plotCount + " · details: " + detailsCount + " · reused: " + reusedCount);
+console.log("Records: " + entries.length + " · stories: " + plotCount + " · details: " + detailsCount + " · Oscar records: " + oscarCount + " · full award records: " + awardDbCount + " · reused: " + reusedCount);

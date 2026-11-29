@@ -129,7 +129,7 @@ When a user opens a story:
 
 The currently selected year chunk stays in memory for reuse during the session.
 
-Film award summaries follow the same prebuilt, versioned year-chunk path. The synopsis builder optionally reads the AwardDB API key from the GitHub Actions secret `AWARDDB_API_KEY`, refreshes Oscar and other currently supported film recognitions on an independent 90-day TTL, and persists official recognition units (not individual recipient rows) in each work's synopsis entry. The browser never calls AwardDB: the selected year JSON is reused in memory and by the Service Worker cache, including offline reads. The current connected AwardDB organizations are the Academy Awards and Cannes Film Festival; television award coverage is not yet available.
+Film award summaries follow the same prebuilt, versioned year-chunk path. Competitive Oscar nominations and wins are enriched from OscarBase's public, no-key read API; work/category/ceremony identifiers are used to collapse multiple credited nominee rows into one official nomination. When the private GitHub Actions secret `AWARDDB_API_KEY` is configured, AwardDB enriches the record with cross-organization film recognitions, including Cannes and the Academy's honorary/technical awards. The builder keeps the two sources optional and never sends API credentials to the browser. Award data has an independent 90-day TTL and is persisted in the same synopsis year file, reused in memory and through the Service Worker cache, including offline reads. Television award organizations such as Emmy are not yet covered by these connected sources.
 
 ## 9. User data compatibility
 

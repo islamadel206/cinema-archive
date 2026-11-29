@@ -94,12 +94,19 @@ export interface AwardRecognition {
 }
 export interface SynopsisAwards {
   status: 'available' | 'not_found';
-  source: 'AwardDB';
+  source: 'AwardDB' | 'OscarBase';
   sourceUrl?: string;
   imdbId?: string;
   checkedAt: number;
   oscars?: { wins: number; nominations: number; specialAwards?: number };
-  other?: { wins: number; nominations: number; items: AwardRecognition[] };
+  other?: {
+    status?: 'available' | 'not_found';
+    source?: 'AwardDB';
+    checkedAt?: number;
+    wins?: number;
+    nominations?: number;
+    items?: AwardRecognition[];
+  };
 }
 export interface SynopsisEntry {
   title?: string;
