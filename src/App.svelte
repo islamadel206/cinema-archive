@@ -1055,7 +1055,7 @@
       record={dialogRecord}
       {records}
       onClose={() => closeSynopsis(dialogRecord)}
-      onSelectRecord={record => activeRecord = record}
+      onSelectRecord={(record: CatalogRecord) => activeRecord = record}
     />
   {/key}
 {/if}
