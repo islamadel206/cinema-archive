@@ -1412,7 +1412,10 @@ try {
       'A cached catalog should render without waiting for the delayed new-version request: ' + JSON.stringify(staleFallbackMs));
     assert.equal(cacheTestCatalogHits, 2,
       'The updated catalog should revalidate exactly once in the background.');
-    await cachePage.waitForTimeout(450);
+    await cachePage.waitForFunction(async url => {
+      const cache = await caches.open('cinema-archive-shell-v5');
+      return !!(await cache.match(url));
+    }, nextDataUrl, { timeout: 5000 });
     const refreshedCatalogCached = await cachePage.evaluate(async url => {
       const cache = await caches.open('cinema-archive-shell-v5');
       return !!(await cache.match(url));
