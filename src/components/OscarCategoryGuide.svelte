@@ -119,7 +119,6 @@
   .oscar-guide[open] summary::after { content:'−'; }
   .oscar-guide summary small { margin-inline-start:auto; color:#9c8a70; font-size:9px; font-weight:700; }
   .oscar-guide-intro { margin:0; padding:0 12px 10px; color:#9fa5af; font-size:9px; line-height:1.8; }
-  .oscar-guide-intro a { display:inline-block; margin-inline-start:5px; color:#d1b17e; text-decoration:none; font-weight:800; }
   .oscar-guide-work-heading { margin-top:3px; color:#c3a779; font-size:8px; font-weight:850; }
   .oscar-guide-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; padding:0 9px 9px; }
   .oscar-guide-item { display:grid; align-content:start; gap:5px; min-width:0; padding:9px; border:1px solid #303641; border-radius:7px; background:#1a1e26; }
