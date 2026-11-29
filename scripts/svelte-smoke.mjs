@@ -206,7 +206,7 @@ try {
   });
 
   await page.addInitScript(() => {
-    window.__cinemaMetrics = { cls: 0, firstResultAt: 0, longTaskMs: 0, maxLongTaskMs: 0 };
+    window.__cinemaMetrics = { cls: 0, firstResultAt: 0, longTaskMs: 0, maxLongTaskMs: 0, emptyStateFlash: false };
     // Simulate a poster URL saved by the previous production archive.
     localStorage.setItem('cat-s1-p22:ca-archive-series-2013-peaky-blinders', JSON.stringify({
       u: 'https://images.metahub.space/legacy-cache.jpg',
@@ -230,6 +230,17 @@ try {
       });
       longTaskObserver.observe({ type: 'longtask', buffered: true });
     } catch {}
+    // Catch the false "no matching results" state that used to flash between
+    // catalog loading and the first completed worker filter.
+    const startupStateObserver = new MutationObserver(() => {
+      const emptyTitle = document.querySelector('.empty-state b')?.textContent?.trim();
+      if (emptyTitle === 'لا توجد نتائج مطابقة' && !document.querySelector('.poster-card')) {
+        window.__cinemaMetrics.emptyStateFlash = true;
+      }
+    });
+    startupStateObserver.observe(document.documentElement, {
+      subtree: true, childList: true, characterData: true
+    });
   });
 
   // Force one catalog row to lack a manifest URL so the legacy localStorage
@@ -292,9 +303,12 @@ try {
     body: document.body.innerText.slice(0, 1800),
     heading: document.querySelector('.results-heading h1')?.textContent?.trim(),
     yearPills: document.querySelectorAll('.year-pill:not(.all-years)').length,
-    busy: document.querySelector('#archive-view')?.getAttribute('aria-busy')
+    busy: document.querySelector('#archive-view')?.getAttribute('aria-busy'),
+    emptyStateFlash: window.__cinemaMetrics.emptyStateFlash
   }));
   console.log('Startup diagnostics: ' + JSON.stringify(startupDiagnostics));
+  assert.equal(startupDiagnostics.emptyStateFlash, false,
+    'The initial catalog/worker handoff must never flash a false "no matching results" message.');
   await page.locator('.poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
   await page.waitForFunction(() => document.querySelectorAll('.year-pill:not(.all-years)').length >= 8);
   const initial = await page.evaluate(() => ({
