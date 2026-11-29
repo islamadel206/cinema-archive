@@ -118,7 +118,7 @@ function loadSynopsisIndex(): Promise<Record<string, string>> {
 
 async function loadFullSynopsisCatalog(): Promise<SynopsisMap> {
   if (!fullCatalogJob) {
-    fullCatalogJob = fetchJson(base + 'assets/data/synopsis-catalog.json?v=' + version)
+    fullCatalogJob = fetchJson(base + 'assets/data/synopsis-catalog.json?v=' + synopsisVersion)
       .then(extractRecords)
       .catch(error => {
         fullCatalogJob = null;
@@ -133,7 +133,7 @@ async function fetchYearFile(
   priority: SynopsisLoadPriority = 'high',
   signal?: AbortSignal
 ): Promise<SynopsisMap> {
-  const year = /(?:^|\\/)synopsis\\/(\\d{4})\\.json$/.exec(path)?.[1];
+  const year = /(?:^|\/)synopsis\/(\d{4})\.json$/.exec(path)?.[1];
   const version = year
     ? encodeURIComponent(synopsisYearVersions?.[year] || synopsisVersion)
     : synopsisVersion;
