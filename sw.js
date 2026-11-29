@@ -465,6 +465,16 @@ async function dataResponse(request) {
   return { response, maintenance: Promise.resolve() };
 }
 
+function staleSynopsisResponse(response) {
+  const headers = new Headers(response.headers);
+  headers.set('X-Cinema-Archive-Stale-Data', '1');
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
 async function synopsisResponse(request) {
   const cache = await caches.open(SYNOPSIS_CACHE);
   const cached = await cache.match(request);
@@ -503,7 +513,10 @@ async function synopsisResponse(request) {
   });
 
   if (stale) {
-    return { response: stale, maintenance: update.then(() => undefined) };
+    return {
+      response: staleSynopsisResponse(stale),
+      maintenance: update.then(() => undefined)
+    };
   }
 
   const response = await update;
