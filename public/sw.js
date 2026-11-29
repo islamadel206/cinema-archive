@@ -274,7 +274,7 @@ self.addEventListener('fetch', event => {
       // Otherwise render the cached app immediately and finish revalidation in
       // the background; hashed JS/CSS assets remain independently cacheable.
       let timeoutId = 0;
-      const timeout = new Promise<null>(resolve => {
+      const timeout = new Promise(resolve => {
         timeoutId = self.setTimeout(() => resolve(null), 120);
       });
       const fresh = await Promise.race([update, timeout]);
