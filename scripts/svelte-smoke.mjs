@@ -1105,8 +1105,8 @@ try {
         rowGap: Number.parseFloat(style.rowGap) || 0,
         borderRadius: cells[0] ? getComputedStyle(cells[0]).borderRadius : '',
         firstRowHeightSpread: heights.length ? Math.max(...heights) - Math.min(...heights) : 999,
-        buttonInsideGrid: !!toggle && toggle.parentElement === grid,
-        };
+        buttonInsideGrid: !!toggle && toggle.parentElement === grid
+      };
     });
     assert.ok(
       unifiedGridMetrics.columnGap === 0 &&
