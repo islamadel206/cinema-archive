@@ -1099,6 +1099,30 @@ if (process.argv.includes("--check")) {
   }
   console.log("Synopsis catalog parser OK: " + uniqueRecords.length + " unique records.");
   console.log("Award summary check OK: AwardDB and OscarBase count official work-level award units.");
+  const wikidataFixture = makeWikidataAwardsSummary([
+    { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
+      award: { value: "http://www.wikidata.org/entity/Q10" }, awardLabel: { value: "Academy Award for Best Picture" },
+      ceremony: { value: "http://www.wikidata.org/entity/Q100" }, ceremonyLabel: { value: "95th Academy Awards" },
+      year: { value: "2023" }, status: { value: "win" } },
+    { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
+      award: { value: "http://www.wikidata.org/entity/Q10" }, awardLabel: { value: "Academy Award for Best Picture" },
+      ceremony: { value: "http://www.wikidata.org/entity/Q100" }, ceremonyLabel: { value: "95th Academy Awards" },
+      year: { value: "2023" }, status: { value: "nomination" } },
+    { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
+      award: { value: "http://www.wikidata.org/entity/Q11" }, awardLabel: { value: "BAFTA Award for Best Film" },
+      parentLabel: { value: "BAFTA Awards" }, ceremony: { value: "http://www.wikidata.org/entity/Q101" },
+      year: { value: "2023" }, status: { value: "win" } },
+    { imdb: { value: "tt1234567" }, work: { value: "http://www.wikidata.org/entity/Q1" },
+      award: { value: "http://www.wikidata.org/entity/Q12" }, awardLabel: { value: "Golden Globe Award for Best Motion Picture" },
+      ceremony: { value: "http://www.wikidata.org/entity/Q102" }, year: { value: "2023" },
+      status: { value: "nomination" } }
+  ], { title: "Fixture Awards Film", year: 2020 }, "tt1234567");
+  if (!wikidataFixture || wikidataFixture.oscars?.wins !== 1 ||
+      wikidataFixture.oscars?.nominations !== 1 || wikidataFixture.other?.wins !== 1 ||
+      wikidataFixture.other?.nominations !== 1 || wikidataFixture.other?.items?.length !== 2) {
+    throw new Error("Wikidata award aggregation check failed: " + JSON.stringify(wikidataFixture));
+  }
+  console.log("Award coverage check OK: OscarBase and Wikidata counts are de-duplicated by award and ceremony.");
 
   process.exit(0);
 }
@@ -1108,7 +1132,8 @@ try {
   if (!previous || typeof previous.records !== "object") previous = { records: {} };
 } catch {}
 const previousRecords = previous.records || {};
-let plotCount = 0, detailsCount = 0, reusedCount = 0, oscarCount = 0, awardDbCount = 0;
+await preloadWikidataAwards(uniqueRecords, previousRecords);
+let plotCount = 0, detailsCount = 0, reusedCount = 0, oscarCount = 0, awardDbCount = 0, wikidataCount = 0, otherAwardCount = 0;
 const entries = await mapLimit(uniqueRecords, WORKERS, async record => {
   const key = recordUid(record);
   const old = previousRecords[key];
@@ -1126,6 +1151,8 @@ const entries = await mapLimit(uniqueRecords, WORKERS, async record => {
   if (entry.details?.fields?.length) detailsCount++;
   if (entry.awards?.oscars) oscarCount++;
   if (entry.awards?.source === "AwardDB" && entry.awards?.other?.status === "available") awardDbCount++;
+  if (String(entry.awards?.source || "").includes("Wikidata")) wikidataCount++;
+  if (entry.awards?.other?.status === "available") otherAwardCount++;
   if (old && entry.lastAttemptAt === old.lastAttemptAt) reusedCount++;
   if (completed % 25 === 0 || completed === uniqueRecords.length) {
     console.log("Processed " + completed + "/" + uniqueRecords.length + " · stories " + plotCount + " · details " + detailsCount + " · Oscar records " + oscarCount + " · full award records " + awardDbCount);
@@ -1143,4 +1170,4 @@ const output = {
 await mkdir(path.dirname(OUT_PATH), { recursive: true });
 await writeFile(OUT_PATH, JSON.stringify(output));
 console.log("Wrote " + OUT_PATH);
-console.log("Records: " + entries.length + " · stories: " + plotCount + " · details: " + detailsCount + " · Oscar records: " + oscarCount + " · full award records: " + awardDbCount + " · reused: " + reusedCount);
+console.log("Records: " + entries.length + " · stories: " + plotCount + " · details: " + detailsCount + " · Oscar records: " + oscarCount + " · Wikidata records: " + wikidataCount + " · works with other awards: " + otherAwardCount + " · AwardDB full records: " + awardDbCount + " · reused: " + reusedCount);
