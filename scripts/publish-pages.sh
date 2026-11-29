@@ -32,7 +32,7 @@ publish() {
     # Hand-maintained assets/data and assets/js directories are never touched.
     while IFS= read -r -d '' asset; do
       name=${asset##*/}
-      if [[ "$name" =~ -[A-Za-z0-9_-]{8}\\.(js|css|svg|woff2?|png|jpe?g|webp|avif)$ ]] &&
+      if [[ "$name" =~ -[A-Za-z0-9_-]{8}\.(js|css|svg|woff2?|png|jpe?g|webp|avif)$ ]] &&
          [[ ! -f "dist/assets/$name" ]]; then
         rm -f -- "$asset"
       fi
