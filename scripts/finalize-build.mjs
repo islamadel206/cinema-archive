@@ -97,7 +97,7 @@ function renderBootView(series, years) {
   const yearPills = Object.entries(series.yearCounts)
     .map(([year, count]) => ({ year: Number(year), count }))
     .sort((a, b) => b.year - a.year)
-    .map(item => `<button class="year-pill" type="button" disabled><b>${item.year}</b><small>${item.count}</small></button>`)
+    .map(item => `<button class="year-pill" type="button"><b>${item.year}</b><small>${item.count}</small></button>`)
     .join('');
 
   const posters = series.records.map(renderPoster).join('');
@@ -108,21 +108,21 @@ function renderBootView(series, years) {
         <span class="brand-copy"><b>CINÉMA</b><small>THE CINEMA ARCHIVE</small></span>
       </a>
       <div class="global-search"><span>⌕</span><span>ابحث عن فيلم أو مسلسل…</span></div>
-      <button class="my-list-button" type="button" disabled><span>♡</span><b>قائمتي</b><small>0</small></button>
+      <button class="my-list-button" type="button"><span>♡</span><b>قائمتي</b><small>0</small></button>
     </header>
 
     <nav class="sticky-dock">
       <div class="mode-row"><div class="mode-tabs">
-        <button class="active" type="button" disabled>المسلسلات</button>
-        <button type="button" disabled>الأفلام</button>
-        <button type="button" disabled>Netflix · مسلسلات</button>
-        <button type="button" disabled>Netflix · أفلام</button>
-        <button type="button" disabled>الشعبية العالمية</button>
+        <button class="active" type="button">المسلسلات</button>
+        <button type="button">الأفلام</button>
+        <button type="button">Netflix · مسلسلات</button>
+        <button type="button">Netflix · أفلام</button>
+        <button type="button">الشعبية العالمية</button>
       </div></div>
       <div class="year-row">
         <div class="year-label"><span>◷</span><b>سنة الإصدار</b></div>
-        <div class="year-rail"><button class="year-pill all-years active" type="button" disabled><b>الكل</b><small>${series.total}</small></button>${yearPills}</div>
-        <button class="year-direction" type="button" disabled>الأحدث ↓</button>
+        <div class="year-rail"><button class="year-pill all-years active" type="button"><b>الكل</b><small>${series.total}</small></button>${yearPills}</div>
+        <button class="year-direction" type="button">الأحدث ↓</button>
       </div>
     </nav>
 
@@ -130,29 +130,29 @@ function renderBootView(series, years) {
       <section class="filter-panel">
         <div class="filter-topline"></div>
         <div class="genre-controls"><span class="filter-caption">التصنيفات</span><div class="genre-chips">
-          <button class="genre-chip" type="button" disabled>أكشن</button>
-          <button class="genre-chip" type="button" disabled>مغامرة</button>
-          <button class="genre-chip" type="button" disabled>دراما</button>
-          <button class="genre-chip" type="button" disabled>كوميديا</button>
-          <button class="genre-chip" type="button" disabled>جريمة</button>
-          <button class="genre-chip" type="button" disabled>إثارة</button>
-          <button class="genre-chip" type="button" disabled>رعب</button>
-          <button class="more-genres" type="button" disabled>المزيد +</button>
+          <button class="genre-chip" type="button">أكشن</button>
+          <button class="genre-chip" type="button">مغامرة</button>
+          <button class="genre-chip" type="button">دراما</button>
+          <button class="genre-chip" type="button">كوميديا</button>
+          <button class="genre-chip" type="button">جريمة</button>
+          <button class="genre-chip" type="button">إثارة</button>
+          <button class="genre-chip" type="button">رعب</button>
+          <button class="more-genres" type="button">المزيد +</button>
         </div></div>
         <div class="filter-bottomline">
           <div class="filter-group sort-group"><span class="filter-caption">الترتيب</span><div class="segmented">
-            <button class="active" type="button" disabled>الأصوات</button><button type="button" disabled>التقييم</button><button type="button" disabled>الأحدث</button>
+            <button class="active" type="button">الأصوات</button><button type="button">التقييم</button><button type="button">الأحدث</button>
           </div></div>
           <div class="filter-group"><span class="filter-caption">IMDb · الحد الأدنى</span><div class="rating-filters">
-            <button class="active" type="button" disabled>الكل</button><button type="button" disabled>6+</button><button type="button" disabled>7+</button><button type="button" disabled>8+</button><button type="button" disabled>9+</button>
+            <button class="active" type="button">الكل</button><button type="button">6+</button><button type="button">7+</button><button type="button">8+</button><button type="button">9+</button>
           </div></div>
           <div class="filter-group view-group"><span class="filter-caption">العرض</span><div class="segmented">
-            <button type="button" disabled>رفوف</button><button class="active" type="button" disabled>شبكة</button>
+            <button type="button">رفوف</button><button class="active" type="button">شبكة</button>
           </div></div>
           <div class="watch-filters">
-            <button type="button" disabled>إخفاء المشاهَد</button><button type="button" disabled>المشاهَد فقط</button>
+            <button type="button">إخفاء المشاهَد</button><button type="button">المشاهَد فقط</button>
           </div>
-          <button class="archive-export-button sort-export-button" type="button" disabled>↓ ZIP</button>
+          <button class="archive-export-button sort-export-button" type="button">↓ ZIP</button>
         </div>
       </section>
       <section class="results-section">
@@ -206,8 +206,8 @@ async function finalize() {
     .replace(/</g, '\\u003c')
     .replace(/>/g, '\\u003e')
     .replace(/&/g, '\\u0026')
-    .replace(/\\u2028/g, '\\u2028')
-    .replace(/\\u2029/g, '\\u2029');
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')
 
   const preloadLinks = defaultSnapshot.records.slice(0, 8).flatMap(record => {
     const small = safePoster(record.poster?.u) || safePoster(record.poster_url);
