@@ -217,7 +217,9 @@ async function finalize() {
       ? ` imagesrcset="${escapeHtml(small)} 342w, ${escapeHtml(large)} 684w" imagesizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"`
       : '';
     return [`<link rel="preload" as="image" href="${escapeHtml(small)}"${srcset} fetchpriority="high" />`];
-  }).join('\\n    ');
+  });
+  const preloadCount = preloadLinks.length;
+  const preloadMarkup = preloadLinks.join(' ');
 
   let html = htmlSource;
   const replacements = [
@@ -231,9 +233,9 @@ async function finalize() {
   }
 
   await writeFile(destination, html);
-  await rename(source, resolve('dist/vite-entry.html.__finalized__')).catch(() => {});
+  await unlink(source);
   process.stdout.write(
-    `Production HTML finalized with inline first-paint data: ${defaultSnapshot.records.length} posters, ${preloadLinks ? 8 : 0} preload hints, ${defaultSnapshot.total} total series.\\n`
+    `Production HTML finalized with inline first-paint data: ${defaultSnapshot.records.length} posters, ${preloadCount} preload hints, ${defaultSnapshot.total} total series.\n`
   );
 }
 
