@@ -4,6 +4,58 @@ import { safeImageUrl } from './posters';
 const base = import.meta.env.BASE_URL;
 const version = encodeURIComponent(import.meta.env.VITE_BUILD_VERSION || 'dev');
 
+export interface CatalogBootSnapshot {
+  total: number;
+  yearCounts: Record<string, number>;
+  records: CatalogRecord[];
+}
+
+/**
+ * Read the compact build-time snapshot embedded in index.html.
+ * It contains only the first screen, not a replacement for the full catalog.
+ * Deep links and persisted watched filters bypass it so their exact result set
+ * is always produced by the authoritative search worker.
+ */
+export function readInitialBootSnapshot(): CatalogBootSnapshot | null {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return null;
+  if (window.location.hash.length > 1) return null;
+
+  try {
+    if (localStorage.getItem('cinema-archive-hide-watched-v1') === '1' ||
+        localStorage.getItem('cinema-archive-only-watched-v1') === '1') {
+      return null;
+    }
+  } catch {
+    // Keep the boot path available when storage access is restricted.
+  }
+
+  const element = document.getElementById('cinema-boot-data');
+  if (!element?.textContent) return null;
+
+  try {
+    const payload = JSON.parse(element.textContent) as {
+      schemaVersion?: number;
+      dataVersion?: string;
+      modes?: Record<string, CatalogBootSnapshot | undefined>;
+    };
+    const snapshot = payload.schemaVersion === 1 && payload.dataVersion === version
+      ? payload.modes?.series
+      : null;
+    if (!snapshot || !Array.isArray(snapshot.records) || snapshot.records.length < 10 ||
+        !Number.isFinite(snapshot.total) || snapshot.total < 100 ||
+        !snapshot.yearCounts || typeof snapshot.yearCounts !== 'object') {
+      return null;
+    }
+    if (snapshot.records.some(record =>
+      !record || record.catalogSection !== 'series' || !record.uid ||
+      !record.title || (!safeImageUrl(record.poster?.u) && !safeImageUrl(record.poster_url))
+    )) return null;
+    return snapshot;
+  } catch {
+    return null;
+  }
+}
+
 export async function loadCatalog(): Promise<CatalogRecord[]> {
   const response = await fetch(`${base}data/catalog.json?v=${version}`, {
     cache: 'default',
