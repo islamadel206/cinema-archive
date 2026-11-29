@@ -6,6 +6,8 @@ const META_CACHE = 'cinema-poster-meta-v3';
 const SYNOPSIS_CACHE = 'cinema-archive-synopsis-v1';
 const POSTER_LIMIT = 2000;
 const TRIM_TARGET = 1850;
+const APP_ASSET_LIMIT = 24;
+const APP_ASSET_TRIM_TARGET = 18;
 const META_TOUCH_INTERVAL = 6 * 60 * 60 * 1000;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
 const metaTouchTimes = new Map();
@@ -169,9 +171,10 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
-  // Do not delete prior cache generations during an application-engine migration.
-  // The current poster cache and its LRU metadata are deliberately reused.
-  event.waitUntil(self.clients.claim());
+  event.waitUntil((async () => {
+    await self.clients.claim();
+    await migrateLegacyAppCaches().catch(() => false);
+  })());
 });
 
 async function cacheLoadedPoster(url, deferTrim = false) {
@@ -312,13 +315,105 @@ async function posterResponse(request) {
   }
 }
 
+function appAssetMetaKey(url) {
+  return new URL('__app_asset_meta__?url=' + encodeURIComponent(url), self.registration.scope).href;
+}
+
+async function touchAppAsset(cache, url) {
+  await cache.put(appAssetMetaKey(url), new Response(JSON.stringify({
+    lastUsed: Date.now()
+  }), {
+    headers: { 'content-type': 'application/json' }
+  }));
+}
+
+async function trimAppAssetCache(cache) {
+  const assets = (await cache.keys()).filter(request => {
+    try {
+      return new URL(request.url).pathname.startsWith(SCOPE_PATH + 'assets/');
+    } catch {
+      return false;
+    }
+  });
+  if (assets.length <= APP_ASSET_LIMIT) return;
+
+  const entries = await Promise.all(assets.map(async request => {
+    let lastUsed = 0;
+    try {
+      const meta = await cache.match(appAssetMetaKey(request.url)).then(response => response?.json());
+      lastUsed = Number(meta?.lastUsed) || 0;
+    } catch {}
+    return { request, lastUsed };
+  }));
+  entries.sort((a, b) => a.lastUsed - b.lastUsed);
+  const obsolete = entries.slice(0, assets.length - APP_ASSET_TRIM_TARGET);
+  await Promise.all(obsolete.map(async entry => {
+    await cache.delete(entry.request);
+    await cache.delete(appAssetMetaKey(entry.request.url));
+  }));
+}
+
+// Move useful offline data from previous shell-cache generations before retiring them.
+// Old hashed JS/CSS bundles are intentionally not migrated: the current build will
+// fetch only its own assets, while the dedicated poster and synopsis caches stay intact.
+async function migrateLegacyAppCaches() {
+  const names = (await caches.keys()).filter(name =>
+    name.startsWith('cinema-archive-shell-v') && name !== APP_CACHE
+  );
+  if (!names.length) return;
+
+  const current = await caches.open(APP_CACHE);
+  for (const name of names) {
+    const legacy = await caches.open(name);
+    let safeToDelete = true;
+    for (const request of await legacy.keys()) {
+      let url;
+      try { url = new URL(request.url); } catch { continue; }
+      if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE_PATH)) continue;
+      if (url.pathname.startsWith(SCOPE_PATH + 'assets/')) continue;
+
+      if (await current.match(request)) continue;
+      const response = await legacy.match(request);
+      if (!response) continue;
+      try {
+        await current.put(request, response.clone());
+      } catch {
+        safeToDelete = false;
+        break;
+      }
+    }
+    if (safeToDelete) await caches.delete(name);
+  }
+  await trimAppAssetCache(current).catch(() => {});
+}
+
 async function appAssetResponse(request) {
   const cache = await caches.open(APP_CACHE);
   const cached = await cache.match(request);
-  if (cached) return cached;
+  if (cached) {
+    return {
+      response: cached,
+      maintenance: (async () => {
+        await touchAppAsset(cache, request.url);
+        await trimAppAssetCache(cache);
+      })().catch(() => {})
+    };
+  }
+
   const response = await fetch(request);
-  if (response.ok) await cache.put(request, response.clone());
-  return response;
+  let maintenance = Promise.resolve();
+  if (response.ok) {
+    try {
+      await cache.put(request, response.clone());
+      maintenance = (async () => {
+        await touchAppAsset(cache, request.url);
+        await trimAppAssetCache(cache);
+      })().catch(() => {});
+    } catch {
+      // Storage pressure must never prevent the application asset from loading.
+    }
+  }
+  return { response, maintenance };
 }
 
 async function storeCurrentData(cache, request, response) {
@@ -435,7 +530,9 @@ self.addEventListener('fetch', event => {
 
   if (request.destination === 'script' || request.destination === 'style' ||
       request.destination === 'font' || url.pathname.includes('/assets/')) {
-    event.respondWith(appAssetResponse(request));
+    const task = appAssetResponse(request);
+    event.respondWith(task.then(result => result.response).catch(() => Response.error()));
+    event.waitUntil(task.then(result => result.maintenance).catch(() => undefined));
     return;
   }
 
