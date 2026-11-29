@@ -320,7 +320,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   border: 0;
   background: transparent;
   content-visibility: auto;
-  contain-intrinsic-size: auto 410px;
+  contain-intrinsic-size: auto 470px;
 }
 .poster-link { display: block; width: 100%; flex: 0 0 auto; overflow: hidden; border: 1px solid #33303a; border-radius: 8px; background: #171a22; box-shadow: 0 8px 19px rgba(0,0,0,.3); aspect-ratio: 2/3; }
 .poster-frame { position: relative; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(145deg,#2d2029,#11151c); aspect-ratio: 2/3; }
@@ -1884,6 +1884,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   }
 }
 
+
+/* Reserve realistic off-screen card heights at each archive breakpoint to prevent row overlap. */
+@media (max-width: 760px) {
+  .poster-card { contain-intrinsic-size: auto 520px; }
+}
+@media (max-width: 440px) {
+  .poster-card { contain-intrinsic-size: auto 450px; }
+}
 
 /* Accessible poster controls: maintain clear spacing without changing card layout. */
 .poster-actions { gap: 12px !important; }
