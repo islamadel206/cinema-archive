@@ -390,7 +390,7 @@
           </div>
         </div>
       {/if}
-      <OscarCategoryGuide nominations={awards?.oscars?.items || []} workTitle={record.title} />
+      <OscarCategoryGuide nominations={awards?.oscars?.items || []} workTitle={record.title} details={usefulDetails} />
     </section>
 
     <section class="synopsis-extra story-details" aria-label="تفاصيل ومعلومات العمل">
