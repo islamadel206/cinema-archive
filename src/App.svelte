@@ -6,6 +6,7 @@
   } from './lib/types';
   import { loadCatalog, readInitialBootSnapshot, restoreArray, saveArray } from './lib/catalog';
   import { warmPosterCatalog } from './lib/posters';
+  import { startSynopsisPrefetch } from './lib/synopsis';
   import type { ExportProgress } from './lib/export';
   import PosterCard from './components/PosterCard.svelte';
   import Shelf from './components/Shelf.svelte';
@@ -85,6 +86,8 @@
   let showBottomNavigation = $state(false);
   let searchTimer = 0;
   let warmScheduled = false;
+  let synopsisWarmScheduled = false;
+  let stopSynopsisPrefetch: (() => void) | null = null;
   let filterBusy = $state(false);
   // Preserve the current filter's complete all-years grid while the user
   // moves between years. PosterCard instances therefore remain mounted.
@@ -291,6 +294,14 @@
           }
           initialFilterReady = true;
           filterBusy = false;
+          if (!synopsisWarmScheduled) {
+            synopsisWarmScheduled = true;
+            // Once the first complete grid is painted, prefetch visible/nearby
+            // synopsis years first, then warm the remaining archive at idle priority.
+            void tick().then(() => {
+              if (!disposed) stopSynopsisPrefetch = startSynopsisPrefetch(records);
+            });
+          }
           if (pendingScrollSequence) {
             const sequence = pendingScrollSequence;
             pendingScrollSequence = 0;
@@ -359,6 +370,8 @@
       window.removeEventListener('resize', updateBottomNavigation);
       if (scrollUpdateFrame) cancelAnimationFrame(scrollUpdateFrame);
       worker?.terminate();
+      stopSynopsisPrefetch?.();
+      stopSynopsisPrefetch = null;
       window.clearTimeout(searchTimer);
       finishYearScroll();
       window.clearTimeout(clearWatchedTimer);
