@@ -318,7 +318,7 @@ export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void>
       return;
     }
 
-    let jobs = [...new Set(records.slice(8).map(posterWarmupUrl).filter(Boolean))];
+    let jobs = [...new Set(records.slice(14).map(posterWarmupUrl).filter(Boolean))];
     if (!jobs.length) return;
 
     // Compare the exact responsive URL selected by the visible <img srcset>.
