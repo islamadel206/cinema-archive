@@ -329,10 +329,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .poster-placeholder b { color: #d0aa76; font-family: Arial,sans-serif; font-size: 40px; font-weight: 900; }
 .poster-placeholder span { max-width: 100%; color: #ded2d1; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
 .poster-placeholder small { color: #7e8590; font-size: 8px; }
-.poster-rating, .poster-rank, .poster-watched { position: absolute; z-index: 2; top: 7px; min-height: 23px; display: grid; place-items: center; padding: 2px 7px; border: 1px solid #ffffff28; border-radius: 6px; background: rgba(8,9,13,.9); font-family: Arial,sans-serif; font-size: 10px; font-weight: 800; direction: ltr; }
+.poster-rating, .poster-rank { position: absolute; z-index: 2; top: 7px; min-height: 23px; display: grid; place-items: center; padding: 2px 7px; border: 1px solid #ffffff28; border-radius: 6px; background: rgba(8,9,13,.9); font-family: Arial,sans-serif; font-size: 10px; font-weight: 800; direction: ltr; }
 .poster-rating { right: 7px; color: #e8c88e; }
 .poster-rank { left: 7px; color: #f1c5c8; }
-.poster-watched { top: auto; bottom: 7px; left: 7px; width: 24px; min-height: 24px; padding: 0; border-color: #5c8e70; background: rgba(17,50,35,.92); color: #b5edc7; font-size: 13px; }
 .poster-caption { min-width: 0; display: grid; gap: 4px; padding: 0 2px; }
 .poster-caption h2 { display: -webkit-box; min-height: 2.7em; margin: 0; overflow: hidden; color: #f1f0f3; font-size: 12px; font-weight: 800; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .poster-meta { min-height: 16px; display: flex; align-items: center; justify-content: space-between; gap: 5px; color: #a0a5af; font-family: Arial,sans-serif; font-size: 9px; font-variant-numeric: tabular-nums; white-space: nowrap; }
