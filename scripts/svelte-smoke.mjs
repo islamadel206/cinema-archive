@@ -443,13 +443,15 @@ try {
   assert.equal(await page.locator('.year-row').evaluate(element => getComputedStyle(element).display), 'none');
   await search.fill('');
   await page.locator('.year-pill.all-years').click();
-  await page.locator('.poster-card').first().waitFor({ state: 'attached' });
+  // Filtering is asynchronous: wait until the full section has replaced the search results.
+  await page.waitForFunction(() => document.querySelectorAll('.poster-card').length === 48);
   console.log('Section tabs, global search, and year-filter independence passed.');
 
   // Favorites and watched use the exact legacy storage keys and values.
-  const firstCard = page.locator('.poster-card').first();
-  const recordId = await firstCard.getAttribute('data-record-id');
+  const recordId = await page.locator('.poster-card').first().getAttribute('data-record-id');
   assert.ok(recordId, 'Every rendered poster needs a stable legacy-compatible record ID.');
+  // Pin the card by ID: a positional locator could point at another record by the next action.
+  const firstCard = page.locator(`.poster-card[data-record-id="${recordId}"]`).first();
   await firstCard.locator('.favorite-action').click();
   await firstCard.locator('.watched-action').click();
   const saved = await page.evaluate(() => ({
@@ -464,6 +466,9 @@ try {
     Array.isArray(saved.watched) && saved.watched.length > 0,
     'Watched mark was not persisted as a non-empty array under the legacy key.'
   );
+
+  assert.ok(saved.favorites.includes(recordId) && saved.watched.includes(recordId),
+    `Marks must be saved for the clicked record ${recordId}: ${JSON.stringify(saved)}`);
 
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
   const restored = page.locator(`.poster-card[data-record-id="${recordId}"]`).first();
