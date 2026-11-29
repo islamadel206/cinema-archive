@@ -20,11 +20,62 @@ const contentTypes = {
   '.woff2': 'font/woff2'
 };
 
+let cacheTestMode = false;
+let cacheTestFixtureHits = 0;
+let cacheTestWorkerSource = '';
+
 const server = createServer(async (request, response) => {
   try {
     const url = new URL(request.url || '/', 'http://127.0.0.1');
     if (!url.pathname.startsWith(prefix)) {
       response.writeHead(404).end('Not found');
+      return;
+    }
+    if (cacheTestMode && url.pathname === prefix + 'sw.js') {
+      response.writeHead(200, {
+        'Content-Type': 'text/javascript; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Service-Worker-Allowed': prefix
+      });
+      response.end(cacheTestWorkerSource);
+      return;
+    }
+    if (url.pathname === prefix + '__cache_test__/index.html') {
+      const html = [
+        '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Poster cache test</title></head>',
+        '<body><main id="status" data-cache-status="loading">Starting cache test</main><script>',
+        '(() => {',
+        '  const base = "/cinema-archive/";',
+        '  const status = document.querySelector("#status");',
+        '  window.__cacheTestReady = (async () => {',
+        '    const existingRegistration = await navigator.serviceWorker.getRegistration(base);',
+        '    if (!existingRegistration?.active) await navigator.serviceWorker.register(base + "sw.js", { scope: base });',
+        '    await navigator.serviceWorker.ready;',
+        '    if (!navigator.serviceWorker.controller) await new Promise((resolve, reject) => {',
+        '      const timer = setTimeout(() => reject(new Error("Service Worker did not control the test page")), 10000);',
+        '      navigator.serviceWorker.addEventListener("controllerchange", () => { clearTimeout(timer); resolve(); }, { once: true });',
+        '    });',
+        '    const dataResponse = await fetch(base + "data/catalog.json?v=sw-cache-test");',
+        '    if (!dataResponse.ok) throw new Error("Cached data request failed: " + dataResponse.status);',
+        '    const payload = await dataResponse.json();',
+        '    if (!Array.isArray(payload.records) || payload.records.length < 100) throw new Error("Catalog payload was incomplete");',
+        '    const image = new Image(); image.id = "poster"; image.src = base + "__cache_test__/poster.svg";',
+        '    document.body.appendChild(image); await image.decode();',
+        '    status.dataset.cacheStatus = "ready";',
+        '    status.textContent = "ready";',
+        '    return { records: payload.records.length, imageWidth: image.naturalWidth };',
+        '  })().catch(error => { status.dataset.cacheStatus = "failed"; status.textContent = error.message; throw error; });',
+        '})();',
+        '</script></body></html>'
+      ].join("");
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      response.end(html);
+      return;
+    }
+    if (cacheTestMode && url.pathname === prefix + '__cache_test__/poster.svg') {
+      cacheTestFixtureHits++;
+      response.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
+      response.end('<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513" viewBox="0 0 342 513"><rect width="342" height="513" fill="#171a22"/><circle cx="171" cy="256" r="80" fill="#c8a66d"/></svg>');
       return;
     }
     let relative = decodeURIComponent(url.pathname.slice(prefix.length));
@@ -991,6 +1042,127 @@ try {
   assert.deepEqual(pageErrors, [], `Browser runtime errors: ${pageErrors.join(' | ')}`);
 
   console.log('Svelte browser smoke tests passed.');
+
+  // Exercise the real production Service Worker with a deterministic same-origin
+  // image fixture. Only the trusted-host guard is extended for this localhost test.
+  const serviceWorkerPath = resolve(root, 'sw.js');
+  let serviceWorkerSource = await readFile(serviceWorkerPath, 'utf8');
+  const trustedSourceGuard = /return url\.protocol === 'https:' && !url\.username && !url\.password && !url\.port && !url\.hash &&\s+\(TRUSTED_HOSTS\.has\(host\) \|\| host\.endsWith\('\.mzstatic\.com'\) \|\| host\.endsWith\('\.contentstack\.io'\)\);/;
+  const localPort = String(address.port);
+  const trustedSourceTestGuard = [
+    "const localCacheFixture = url.protocol === 'http:' && host === '127.0.0.1' && url.port === '" + localPort + "';",
+    "return (localCacheFixture || (url.protocol === 'https:' && !url.port)) &&",
+    "!url.username && !url.password && !url.hash &&",
+    "(localCacheFixture || TRUSTED_HOSTS.has(host) || host.endsWith('.mzstatic.com') || host.endsWith('.contentstack.io'));"
+  ].join('\n');
+  assert.ok(trustedSourceGuard.test(serviceWorkerSource), 'The production Service Worker trust guard changed; update the isolated cache fixture safely.');
+  serviceWorkerSource = serviceWorkerSource.replace(trustedSourceGuard, trustedSourceTestGuard);
+  assert.ok(serviceWorkerSource.includes(trustedSourceTestGuard), 'The localhost-only cache fixture trust rule was not applied.');
+  const imageRequestGuard = "if (request.destination === 'image' && url.protocol === 'https:' && trustedPosterUrl(request.url)) {";
+  const imageRequestTestGuard = "if (request.destination === 'image' && (url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname === '127.0.0.1' && url.port === '" + localPort + "')) && trustedPosterUrl(request.url)) {";
+  assert.ok(serviceWorkerSource.includes(imageRequestGuard), 'The production Service Worker image interception guard changed unexpectedly.');
+  serviceWorkerSource = serviceWorkerSource.replace(imageRequestGuard, imageRequestTestGuard);
+  assert.ok(serviceWorkerSource.includes(imageRequestTestGuard), 'The localhost-only image interception rule was not applied.');
+  cacheTestWorkerSource = serviceWorkerSource;
+  cacheTestMode = true;
+
+  const cacheContext = await browser.newContext({
+    viewport: { width: 800, height: 700 },
+    serviceWorkers: 'allow',
+    reducedMotion: 'reduce'
+  });
+  const cachePage = await cacheContext.newPage();
+  try {
+    await cachePage.goto(origin + '__cache_test__/index.html', { waitUntil: 'domcontentloaded', timeout: 15000 });
+    await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
+    const cacheUrl = origin + '__cache_test__/poster.svg';
+    const dataUrl = origin + 'data/catalog.json?v=sw-cache-test';
+    const inspectCache = () => cachePage.evaluate(async ({ cacheUrl, dataUrl }) => {
+      const posterCache = await caches.open('cinema-poster-cache-v3');
+      const metaCache = await caches.open('cinema-poster-meta-v3');
+      const appCache = await caches.open('cinema-archive-shell-v5');
+      const poster = await posterCache.match(cacheUrl);
+      const data = await appCache.match(dataUrl);
+      const pageResponse = await appCache.match(location.href);
+      return {
+        controlled: !!navigator.serviceWorker.controller,
+        posterCached: !!poster,
+        posterType: poster?.headers.get('content-type') || '',
+        posterBytes: poster ? (await poster.clone().arrayBuffer()).byteLength : 0,
+        posterMetaEntries: (await metaCache.keys()).length,
+        catalogCached: !!data,
+        pageCached: !!pageResponse,
+        imageWidth: document.querySelector('#poster')?.naturalWidth || 0,
+        status: document.querySelector('#status')?.dataset.cacheStatus
+      };
+    }, { cacheUrl, dataUrl });
+
+    const firstCache = await inspectCache();
+    assert.ok(firstCache.controlled && firstCache.posterCached && firstCache.posterType.startsWith('image/') &&
+      firstCache.posterBytes > 100 && firstCache.posterMetaEntries >= 1 && firstCache.catalogCached &&
+      firstCache.imageWidth > 0,
+      'The active Service Worker must store a readable poster, LRU metadata, and catalog data: ' + JSON.stringify(firstCache));
+    assert.equal(cacheTestFixtureHits, 1, 'The first poster display should make exactly one fixture network request.');
+
+    // The next controlled navigation must reuse the poster response from Cache Storage.
+    await cachePage.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
+    await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
+    const secondCache = await inspectCache();
+    assert.ok(secondCache.posterCached && secondCache.imageWidth > 0 && secondCache.pageCached,
+      'A second controlled visit must display the poster and cache the page document: ' + JSON.stringify(secondCache));
+    assert.equal(cacheTestFixtureHits, 1,
+      'The second visit must be served from the poster cache without another image network request.');
+
+    // Finally, take the browser offline and reload. The document, catalog, and poster
+    // must all remain available from the existing Service Worker caches.
+    await cacheContext.setOffline(true);
+    await cachePage.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
+    await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
+    const offlineCache = await inspectCache();
+    assert.ok(offlineCache.controlled && offlineCache.posterCached && offlineCache.catalogCached &&
+      offlineCache.pageCached && offlineCache.imageWidth > 0,
+      'The cached document, catalog, and poster must load while offline: ' + JSON.stringify(offlineCache));
+    assert.equal(cacheTestFixtureHits, 1, 'Offline poster display must not attempt another image network request.');
+    console.log('Real Service Worker cache passed: ' + JSON.stringify({ firstCache, secondCache, offlineCache, fixtureNetworkRequests: cacheTestFixtureHits }));
+  } finally {
+    await cacheContext.close();
+    cacheTestMode = false;
+  }
+
+  // Probe the deployed Cloudflare image Worker against a real known poster URL.
+  // This is diagnostic (not a hard gate) because third-party availability can vary.
+  const liveWorkerUrl = new URL('https://cinema-archive.islamnew2040.workers.dev/image');
+  liveWorkerUrl.searchParams.set('url', 'https://images.metahub.space/poster/small/tt2442560/img');
+  liveWorkerUrl.searchParams.set('size', 'card');
+  const liveWorkerAbort = new AbortController();
+  const liveWorkerTimer = setTimeout(() => liveWorkerAbort.abort(), 15000);
+  try {
+    const liveWorkerResponse = await fetch(liveWorkerUrl, {
+      headers: {
+        Origin: 'https://islamadel206.github.io',
+        Accept: 'image/avif,image/webp,image/*,*/*;q=0.8'
+      },
+      signal: liveWorkerAbort.signal
+    });
+    const liveWorkerType = liveWorkerResponse.headers.get('content-type') || '';
+    const liveWorkerBytes = await liveWorkerResponse.arrayBuffer();
+    const liveWorkerResult = {
+      status: liveWorkerResponse.status,
+      contentType: liveWorkerType,
+      bytes: liveWorkerBytes.byteLength,
+      corsOrigin: liveWorkerResponse.headers.get('access-control-allow-origin'),
+      cacheControl: liveWorkerResponse.headers.get('cache-control'),
+      passed: liveWorkerResponse.ok && /^image\//i.test(liveWorkerType) &&
+        liveWorkerBytes.byteLength > 500 &&
+        liveWorkerResponse.headers.get('access-control-allow-origin') === 'https://islamadel206.github.io'
+    };
+    console.log('Live Cloudflare image Worker probe: ' + JSON.stringify(liveWorkerResult));
+  } catch (error) {
+    console.log('Live Cloudflare image Worker probe unavailable: ' +
+      (error instanceof Error ? error.message : String(error)));
+  } finally {
+    clearTimeout(liveWorkerTimer);
+  }
 } finally {
   if (browser) await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
