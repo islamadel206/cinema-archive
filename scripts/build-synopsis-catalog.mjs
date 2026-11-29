@@ -593,7 +593,11 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
   const age = now - Number(previous?.awards?.checkedAt || 0);
   const fresh = previous?.awards && age >= 0 && age < AWARDS_REFRESH_TTL;
   // A public OscarBase result can be enriched later when an AwardDB key becomes available.
-  if (fresh && (previous.awards.source === "AwardDB" || !apiKey)) return previous.awards;
+  if (fresh && (
+    previous.awards.source === "AwardDB" ||
+    (!apiKey && previous.awards.source === "OscarBase") ||
+    (apiKey && previous.awards.source === "OscarBase" && previous.awards.other?.status === "not_found")
+  )) return previous.awards;
 
   let imdbId = String(resolvedImdbId || record.imdb_id || previous?.awards?.imdbId ||
     previous?.plot?.workId || "").trim();
