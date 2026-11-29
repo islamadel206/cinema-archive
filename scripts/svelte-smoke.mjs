@@ -1059,20 +1059,19 @@ try {
       parentWidth: el.parentElement?.getBoundingClientRect().width || 0,
       parentGrid: getComputedStyle(el.parentElement).display,
       gridColumn: getComputedStyle(el).gridColumn,
-      top: el.getBoundingClientRect().top,
-      left: el.getBoundingClientRect().left,
+      justifySelf: getComputedStyle(el).justifySelf,
       topOffset: el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top,
       leftOffset: el.getBoundingClientRect().left - el.parentElement.getBoundingClientRect().left,
-      row: getComputedStyle(el).gridRow,
-      column: getComputedStyle(el).gridColumn
+      row: getComputedStyle(el).gridRow
     }));
     assert.ok(
       toggleMetrics.width > 0 &&
       toggleMetrics.width < toggleMetrics.parentWidth * 0.5 &&
       toggleMetrics.height <= 26 &&
       toggleMetrics.parentGrid === 'grid' &&
-      toggleMetrics.gridColumn === 'auto',
-      `The technical-details control should be a tiny inline action at the end of the same grid. ${JSON.stringify(toggleMetrics)}`
+      toggleMetrics.gridColumn === 'auto' &&
+      toggleMetrics.justifySelf === 'left',
+      `The technical-details control should stay compact and align to the physical left in its own grid cell. ${JSON.stringify(toggleMetrics)}`
     );
     await detailsToggle.click();
     const expandedDetails = page.locator('dialog.synopsis-dialog .detail-secondary-details .secondary-detail-cell');
@@ -1080,19 +1079,19 @@ try {
     assert.ok(await expandedDetails.count() > 0,
       'The in-grid control should reveal the additional technical details.');
     const expandedToggleMetrics = await detailsToggle.evaluate(el => ({
-      top: el.getBoundingClientRect().top,
-      left: el.getBoundingClientRect().left,
       topOffset: el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top,
       leftOffset: el.getBoundingClientRect().left - el.parentElement.getBoundingClientRect().left,
       row: getComputedStyle(el).gridRow,
-      column: getComputedStyle(el).gridColumn
+      gridColumn: getComputedStyle(el).gridColumn,
+      justifySelf: getComputedStyle(el).justifySelf
     }));
     assert.ok(
       Math.abs(expandedToggleMetrics.topOffset - toggleMetrics.topOffset) <= 1 &&
       Math.abs(expandedToggleMetrics.leftOffset - toggleMetrics.leftOffset) <= 1 &&
       expandedToggleMetrics.row === toggleMetrics.row &&
-      expandedToggleMetrics.column === 'auto',
-      `The disclosure must stay beside the fifth primary fact after opening. Before: ${JSON.stringify(toggleMetrics)} After: ${JSON.stringify(expandedToggleMetrics)}`
+      expandedToggleMetrics.gridColumn === 'auto' &&
+      expandedToggleMetrics.justifySelf === 'left',
+      `The disclosure must remain left-aligned in the same grid cell after opening. Before: ${JSON.stringify(toggleMetrics)} After: ${JSON.stringify(expandedToggleMetrics)}`
     );
     const unifiedGridMetrics = await page.locator('dialog.synopsis-dialog .detail-facts-unified').evaluate(grid => {
       const style = getComputedStyle(grid);
@@ -1107,8 +1106,7 @@ try {
         borderRadius: cells[0] ? getComputedStyle(cells[0]).borderRadius : '',
         firstRowHeightSpread: heights.length ? Math.max(...heights) - Math.min(...heights) : 999,
         buttonInsideGrid: !!toggle && toggle.parentElement === grid,
-        gridWidth: grid.getBoundingClientRect().width
-      };
+        };
     });
     assert.ok(
       unifiedGridMetrics.columnGap === 0 &&
@@ -1122,7 +1120,7 @@ try {
     assert.equal(await expandedDetails.first().isVisible(), false,
       'The in-grid control should collapse the additional technical details.');
   }
-    const awardsCard = page.locator('dialog.synopsis-dialog .synopsis-awards');
+  const awardsCard = page.locator('dialog.synopsis-dialog .synopsis-awards');
   if (await awardsCard.count()) {
     await awardsCard.first().waitFor({ state: 'visible', timeout: 3000 });
     const awardMetrics = awardsCard.locator('.awards-metric');

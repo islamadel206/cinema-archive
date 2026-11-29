@@ -2294,35 +2294,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   min-width: 0;
   margin: 0 18px;
 }
-.quick-info-item {
-  display: grid;
-  align-content: center;
-  gap: 3px;
-  min-width: 0;
-  min-height: 49px;
-  padding: 7px 9px;
-  border: 1px solid rgba(126, 137, 154, .18);
-  border-radius: 8px;
-  background: rgba(26, 31, 41, .76);
-}
-.quick-info-item.wide { grid-column: span 2; }
-.quick-info-item span {
-  color: #969eaa;
-  font-size: 8px;
-  font-weight: 750;
-  line-height: 1.35;
-}
-.quick-info-item b {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  color: #e5e7eb;
-  font-size: 9.5px;
-  font-weight: 800;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
 .quick-loading { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .quick-loading span {
   display: block;
@@ -2554,10 +2525,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     gap: 5px !important;
     margin: 0 10px !important;
   }
-  .quick-info-item { min-height: 43px !important; padding: 6px 7px !important; border-radius: 7px !important; }
-  .quick-info-item.wide { grid-column: 1 / -1 !important; }
-  .quick-info-item span { font-size: 7.5px !important; }
-  .quick-info-item b { font-size: 8.5px !important; }
   .quick-loading { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
   .quick-loading span { height: 38px !important; }
   .details-mini-toggle { min-height: 24px !important; margin: 6px 10px 0 auto !important; padding: 2px 6px !important; font-size: 8px !important; }
@@ -2841,37 +2808,6 @@ dialog.synopsis-dialog .synopsis-quick-info.detail-facts {
   border-radius: 15px !important;
   background: rgba(12,17,25,.58) !important;
 }
-dialog.synopsis-dialog .quick-info-item.detail-fact {
-  display: grid !important;
-  align-content: center !important;
-  gap: 6px !important;
-  min-width: 0 !important;
-  min-height: 78px !important;
-  padding: 12px 14px !important;
-  border: 1px solid rgba(139,151,169,.2) !important;
-  border-inline-start: 3px solid #8e704b !important;
-  border-radius: 10px !important;
-  background: linear-gradient(145deg,rgba(34,41,52,.94),rgba(25,31,41,.94)) !important;
-}
-dialog.synopsis-dialog .quick-info-item.detail-fact.wide {
-  grid-column: span 2 !important;
-}
-dialog.synopsis-dialog .quick-info-item.detail-fact span {
-  color: #a6afbb !important;
-  font-size: 10px !important;
-  font-weight: 800 !important;
-  line-height: 1.4 !important;
-}
-dialog.synopsis-dialog .quick-info-item.detail-fact b {
-  display: block !important;
-  color: #f1eee8 !important;
-  font-size: 13px !important;
-  font-weight: 850 !important;
-  line-height: 1.65 !important;
-  overflow: visible !important;
-  -webkit-line-clamp: unset !important;
-  overflow-wrap: anywhere !important;
-}
 .detail-skeleton {
   grid-column: 1/-1;
   display: grid;
@@ -2904,15 +2840,6 @@ dialog.synopsis-dialog .quick-info-item.detail-fact b {
   color: #9da6b2;
   font-size: 11px;
   line-height: 1.7;
-}
-
-/* Secondary information uses one consistent, readable expandable surface. */
-.detail-more-panel {
-  margin: 13px 32px 0;
-  border: 1px solid rgba(139,151,169,.17);
-  border-radius: 13px;
-  background: rgba(18,24,33,.72);
-  overflow: hidden;
 }
 dialog.synopsis-dialog .details-mini-toggle.detail-section-toggle {
   display: flex !important;
@@ -2973,36 +2900,6 @@ dialog.synopsis-dialog .details-mini-toggle.detail-section-toggle {
   color: #d8b77e;
   font-size: 19px;
   line-height: 1;
-}
-.detail-info-grid {
-  display: grid !important;
-  grid-template-columns: repeat(3,minmax(0,1fr)) !important;
-  gap: 9px !important;
-  margin: 0 !important;
-  padding: 0 14px 14px !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-}
-dialog.synopsis-dialog .detail-info-item {
-  min-height: 72px !important;
-  padding: 11px 12px !important;
-  border: 1px solid rgba(139,151,169,.16) !important;
-  border-inline-start: 2px solid #8e704b !important;
-  border-radius: 9px !important;
-  background: #1a222d !important;
-}
-dialog.synopsis-dialog .detail-info-item span {
-  color: #98a2af !important;
-  font-size: 10px !important;
-  font-weight: 750 !important;
-}
-dialog.synopsis-dialog .detail-info-item b {
-  color: #e7e8e9 !important;
-  font-size: 12px !important;
-  font-weight: 800 !important;
-  line-height: 1.6 !important;
-  overflow-wrap: anywhere !important;
 }
 
 /* The story is the main reading surface: wide, calm and comfortable. */
@@ -3378,8 +3275,6 @@ dialog.synopsis-dialog .detail-footer .synopsis-source {
     margin-inline: 22px !important;
     padding: 13px !important;
   }
-  .detail-more-panel { margin-inline: 22px; }
-  dialog.synopsis-dialog .detail-info-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
   dialog.synopsis-dialog .synopsis-story.detail-story,
   dialog.synopsis-dialog .synopsis-awards.detail-awards {
     width: calc(100% - 44px) !important;
@@ -3453,17 +3348,8 @@ dialog.synopsis-dialog .detail-footer .synopsis-source {
     padding: 9px !important;
     border-radius: 11px !important;
   }
-  dialog.synopsis-dialog .quick-info-item.detail-fact {
-    min-height: 62px !important;
-    padding: 9px 10px !important;
-    border-radius: 8px !important;
-  }
-  dialog.synopsis-dialog .quick-info-item.detail-fact.wide { grid-column: 1/-1 !important; }
-  dialog.synopsis-dialog .quick-info-item.detail-fact span { font-size: 9px !important; }
-  dialog.synopsis-dialog .quick-info-item.detail-fact b { font-size: 11px !important; line-height: 1.55 !important; }
   .detail-skeleton { gap: 6px; }
   .detail-skeleton span { height: 55px; }
-  .detail-more-panel { margin: 9px 13px 0; border-radius: 10px; }
   dialog.synopsis-dialog .details-mini-toggle.detail-section-toggle {
     min-height: 54px !important;
     gap: 9px !important;
@@ -3474,14 +3360,6 @@ dialog.synopsis-dialog .detail-footer .synopsis-source {
   .detail-toggle-copy small { font-size: 8px; }
   .detail-count { min-width: 22px; height: 21px; font-size: 9px; }
   .detail-chevron { font-size: 16px; }
-  dialog.synopsis-dialog .detail-info-grid {
-    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
-    gap: 6px !important;
-    padding: 0 9px 9px !important;
-  }
-  dialog.synopsis-dialog .detail-info-item { min-height: 58px !important; padding: 8px 9px !important; }
-  dialog.synopsis-dialog .detail-info-item span { font-size: 8px !important; }
-  dialog.synopsis-dialog .detail-info-item b { font-size: 10px !important; }
   dialog.synopsis-dialog .synopsis-story.detail-story {
     width: calc(100% - 26px) !important;
     margin: 11px 13px 0 !important;
@@ -3655,22 +3533,6 @@ dialog.synopsis-dialog .detail-footer .synopsis-source {
     padding: 9px !important;
     border-radius: 10px !important;
   }
-  dialog.synopsis-dialog .quick-info-item.detail-fact {
-    min-height: 53px !important;
-    gap: 3px !important;
-    padding: 7px 9px !important;
-    border-radius: 7px !important;
-  }
-  dialog.synopsis-dialog .quick-info-item.detail-fact.wide { grid-column: 1/-1 !important; }
-  dialog.synopsis-dialog .quick-info-item.detail-fact span { font-size: 8px !important; }
-  dialog.synopsis-dialog .quick-info-item.detail-fact b {
-    font-size: 10px !important;
-    line-height: 1.45 !important;
-  }
-  .detail-more-panel {
-    margin: 8px 17px 0 !important;
-    border-radius: 9px !important;
-  }
   dialog.synopsis-dialog .details-mini-toggle.detail-section-toggle {
     min-height: 44px !important;
     gap: 8px !important;
@@ -3687,18 +3549,6 @@ dialog.synopsis-dialog .detail-footer .synopsis-source {
   .detail-toggle-copy b { font-size: 9px !important; }
   .detail-toggle-copy small { font-size: 8px !important; }
   .detail-count { min-width: 20px !important; height: 19px !important; font-size: 8px !important; }
-  dialog.synopsis-dialog .detail-info-grid {
-    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
-    gap: 5px !important;
-    padding: 0 8px 8px !important;
-  }
-  dialog.synopsis-dialog .detail-info-item {
-    min-height: 48px !important;
-    padding: 6px 8px !important;
-    gap: 2px !important;
-  }
-  dialog.synopsis-dialog .detail-info-item span { font-size: 8px !important; }
-  dialog.synopsis-dialog .detail-info-item b { font-size: 9px !important; line-height: 1.4 !important; }
   dialog.synopsis-dialog .synopsis-story.detail-story {
     width: calc(100% - 34px) !important;
     margin: 10px 17px 0 !important;
@@ -3807,8 +3657,6 @@ dialog.synopsis-dialog .detail-footer .synopsis-source {
     margin-inline: 16px !important;
     padding: 9px !important;
   }
-  .detail-more-panel { margin-inline: 16px !important; }
-  dialog.synopsis-dialog .detail-info-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
   dialog.synopsis-dialog .synopsis-story.detail-story,
   dialog.synopsis-dialog .synopsis-awards.detail-awards {
     width: calc(100% - 32px) !important;
@@ -3833,11 +3681,6 @@ dialog.synopsis-dialog .detail-footer .synopsis-source {
     gap: 5px !important;
     padding: 7px !important;
   }
-  dialog.synopsis-dialog .quick-info-item.detail-fact {
-    min-height: 52px !important;
-    padding: 7px 8px !important;
-  }
-  .detail-more-panel { margin-top: 7px !important; }
   dialog.synopsis-dialog .synopsis-story.detail-story {
     margin-top: 9px !important;
     padding: 12px 12px 13px !important;
@@ -3864,23 +3707,6 @@ dialog.synopsis-dialog .detail-footer .synopsis-source {
     padding: 8px !important;
     border-radius: 10px !important;
   }
-  dialog.synopsis-dialog .quick-info-item.detail-fact,
-  dialog.synopsis-dialog .quick-info-item.detail-fact.wide {
-    grid-column: auto !important;
-    min-height: 46px !important;
-    gap: 3px !important;
-    padding: 6px 8px !important;
-    border-inline-start-width: 2px !important;
-    border-radius: 7px !important;
-  }
-  dialog.synopsis-dialog .quick-info-item.detail-fact span {
-    font-size: 8px !important;
-    line-height: 1.3 !important;
-  }
-  dialog.synopsis-dialog .quick-info-item.detail-fact b {
-    font-size: 9.5px !important;
-    line-height: 1.4 !important;
-  }
   dialog.synopsis-dialog .detail-skeleton {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 6px !important;
@@ -3888,25 +3714,6 @@ dialog.synopsis-dialog .detail-footer .synopsis-source {
   dialog.synopsis-dialog .detail-skeleton span {
     height: 44px !important;
     border-radius: 7px !important;
-  }
-  dialog.synopsis-dialog .detail-info-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 5px !important;
-    padding: 0 8px 8px !important;
-  }
-  dialog.synopsis-dialog .detail-info-item {
-    min-height: 42px !important;
-    gap: 2px !important;
-    padding: 6px 8px !important;
-    border-radius: 7px !important;
-  }
-  dialog.synopsis-dialog .detail-info-item span {
-    font-size: 8px !important;
-    line-height: 1.3 !important;
-  }
-  dialog.synopsis-dialog .detail-info-item b {
-    font-size: 9.5px !important;
-    line-height: 1.4 !important;
   }
 }
 
@@ -3916,33 +3723,6 @@ dialog.synopsis-dialog .detail-footer .synopsis-source {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 6px !important;
     padding: 8px !important;
-  }
-  dialog.synopsis-dialog .quick-info-item.detail-fact,
-  dialog.synopsis-dialog .quick-info-item.detail-fact.wide {
-    grid-column: auto !important;
-    min-height: 48px !important;
-    gap: 3px !important;
-    padding: 7px 8px !important;
-  }
-  dialog.synopsis-dialog .quick-info-item.detail-fact span,
-  dialog.synopsis-dialog .detail-info-item span {
-    font-size: 8.5px !important;
-    line-height: 1.35 !important;
-  }
-  dialog.synopsis-dialog .quick-info-item.detail-fact b,
-  dialog.synopsis-dialog .detail-info-item b {
-    font-size: 10px !important;
-    line-height: 1.45 !important;
-  }
-  dialog.synopsis-dialog .detail-info-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 6px !important;
-    padding: 0 9px 9px !important;
-  }
-  dialog.synopsis-dialog .detail-info-item {
-    min-height: 45px !important;
-    gap: 2px !important;
-    padding: 7px 9px !important;
   }
 }
 
@@ -3954,51 +3734,6 @@ dialog.synopsis-dialog .detail-footer .synopsis-source {
     gap: 5px !important;
     padding: 7px !important;
   }
-  dialog.synopsis-dialog .quick-info-item.detail-fact,
-  dialog.synopsis-dialog .quick-info-item.detail-fact.wide {
-    grid-column: auto !important;
-    min-height: 46px !important;
-    gap: 3px !important;
-    padding: 6px 7px !important;
-    border-inline-start-width: 2px !important;
-    border-radius: 7px !important;
-  }
-  dialog.synopsis-dialog .quick-info-item.detail-fact span,
-  dialog.synopsis-dialog .detail-info-item span {
-    font-size: 8px !important;
-    line-height: 1.3 !important;
-  }
-  dialog.synopsis-dialog .quick-info-item.detail-fact b,
-  dialog.synopsis-dialog .detail-info-item b {
-    font-size: 9px !important;
-    line-height: 1.4 !important;
-  }
-  dialog.synopsis-dialog .detail-info-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 5px !important;
-    padding: 0 7px 7px !important;
-  }
-  dialog.synopsis-dialog .detail-info-item {
-    min-height: 40px !important;
-    gap: 2px !important;
-    padding: 6px 7px !important;
-    border-radius: 7px !important;
-  }
-}
-
-
-/* CINÉMA ARCHIVE — subtle, compact technical-details toggle */
-/* The extra-details control should read as a small utility link, not a full section. */
-dialog.synopsis-dialog .detail-more-panel {
-  display: grid !important;
-  justify-items: start !important;
-  gap: 5px !important;
-  margin: 6px 17px 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  overflow: visible !important;
 }
 dialog.synopsis-dialog .details-mini-toggle.detail-section-toggle {
   display: inline-flex !important;
@@ -4053,7 +3788,6 @@ dialog.synopsis-dialog .detail-chevron {
   font-size: 12px !important;
 }
 @media (max-width: 560px) {
-  dialog.synopsis-dialog .detail-more-panel { margin: 5px 13px 0 !important; }
   dialog.synopsis-dialog .details-mini-toggle.detail-section-toggle {
     min-height: 26px !important;
     padding: 3px 7px !important;
@@ -4063,101 +3797,13 @@ dialog.synopsis-dialog .detail-chevron {
 }
 
 
-/* CINÉMA ARCHIVE — unified technical details grid */
-/* One shared surface: aligned cells, no floating cards or oversized gaps. */
-dialog.synopsis-dialog .detail-more-panel {
-  width: auto !important;
-  min-width: 0 !important;
-  justify-items: start !important;
-}
-dialog.synopsis-dialog .detail-info-grid {
-  display: grid !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  justify-self: stretch !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  grid-auto-rows: minmax(56px, auto) !important;
-  gap: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 1px solid rgba(139,151,169,.2) !important;
-  border-radius: 9px !important;
-  background: linear-gradient(145deg, #171d27, #141922) !important;
-  overflow: hidden !important;
-}
-dialog.synopsis-dialog .detail-info-item {
-  display: grid !important;
-  align-content: center !important;
-  justify-items: stretch !important;
-  align-self: stretch !important;
-  min-width: 0 !important;
-  min-height: 56px !important;
-  height: 100% !important;
-  gap: 4px !important;
-  margin: 0 !important;
-  padding: 8px 10px !important;
-  border: 0 !important;
-  border-inline-end: 1px solid rgba(139,151,169,.14) !important;
-  border-bottom: 1px solid rgba(139,151,169,.14) !important;
-  border-radius: 0 !important;
-  border-inline-start: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-dialog.synopsis-dialog .detail-info-item span {
-  display: block !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-  color: #929eac !important;
-  font-size: 8.5px !important;
-  font-weight: 750 !important;
-  line-height: 1.3 !important;
-}
-dialog.synopsis-dialog .detail-info-item b {
-  display: block !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-  color: #e9e9eb !important;
-  font-size: 10px !important;
-  font-weight: 750 !important;
-  line-height: 1.45 !important;
-  overflow-wrap: anywhere !important;
-  word-break: normal !important;
-}
-@media (min-width: 561px) and (max-width: 899px) {
-  dialog.synopsis-dialog .detail-info-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    grid-auto-rows: minmax(54px, auto) !important;
-  }
-  dialog.synopsis-dialog .detail-info-item {
-    min-height: 54px !important;
-    padding: 8px 9px !important;
-  }
-}
-@media (max-width: 560px) {
-  dialog.synopsis-dialog .detail-more-panel { width: auto !important; }
-  dialog.synopsis-dialog .detail-info-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    grid-auto-rows: minmax(50px, auto) !important;
-    border-radius: 8px !important;
-  }
-  dialog.synopsis-dialog .detail-info-item {
-    min-height: 50px !important;
-    padding: 7px 8px !important;
-    gap: 3px !important;
-  }
-  dialog.synopsis-dialog .detail-info-item span { font-size: 8px !important; }
-  dialog.synopsis-dialog .detail-info-item b { font-size: 9px !important; }
-}
-
-
-/* CINÉMA ARCHIVE — one continuous technical information panel */
-/* The technical facts, extra facts and disclosure control all belong to one grid. */
+/* CINÉMA ARCHIVE — unified technical facts and disclosure control */
+/* Primary facts and expanded facts share one continuous, responsive grid. */
 dialog.synopsis-dialog .synopsis-quick-info.detail-facts-unified {
   display: grid !important;
   width: calc(100% - 34px) !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  grid-auto-rows: minmax(48px, auto) !important;
+  grid-auto-rows: auto !important;
   gap: 0 !important;
   margin: 0 17px !important;
   padding: 0 !important;
@@ -4203,61 +3849,63 @@ dialog.synopsis-dialog .detail-facts-unified .detail-fact-cell b {
 }
 dialog.synopsis-dialog .detail-secondary-details { display: none !important; }
 dialog.synopsis-dialog .detail-secondary-details.expanded { display: contents !important; }
+
+/* Keep the compact disclosure in its own free grid cell, physically aligned left. */
 dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle {
   display: inline-flex !important;
+  grid-column: auto !important;
   align-items: center !important;
   justify-content: center !important;
-  align-self: stretch !important;
-  justify-self: stretch !important;
+  justify-self: left !important;
+  align-self: center !important;
   gap: 6px !important;
+  width: fit-content !important;
   min-width: 0 !important;
-  min-height: 48px !important;
-  margin: 0 !important;
-  padding: 6px 8px !important;
+  min-height: 22px !important;
+  margin: 0 0 0 5px !important;
+  padding: 2px 7px !important;
   border: 0 !important;
-  border-bottom: 1px solid rgba(139,151,169,.14) !important;
-  border-radius: 0 !important;
-  background: rgba(200,166,109,.045) !important;
-  color: #c4ad84 !important;
-  font-size: 9px !important;
+  border-radius: 5px !important;
+  background: transparent !important;
+  color: #a99572 !important;
+  font-size: 8px !important;
   font-weight: 750 !important;
-  line-height: 1.25 !important;
-  white-space: normal !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
   box-shadow: none !important;
   transition: background .16s ease, color .16s ease !important;
 }
 dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle:hover,
 dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle[aria-expanded="true"] {
-  background: rgba(200,166,109,.10) !important;
-  color: #eed6a8 !important;
+  background: rgba(200,166,109,.07) !important;
+  color: #e0c493 !important;
 }
 dialog.synopsis-dialog .detail-inline-toggle small {
   display: inline-grid !important;
   place-items: center !important;
-  min-width: 16px !important;
-  height: 16px !important;
+  min-width: 14px !important;
+  height: 14px !important;
   padding: 0 4px !important;
   border: 1px solid rgba(200,166,109,.14) !important;
   border-radius: 5px !important;
   background: rgba(200,166,109,.055) !important;
   color: #bda477 !important;
-  font-size: 8px !important;
+  font-size: 7px !important;
 }
 dialog.synopsis-dialog .detail-inline-toggle b {
   color: #a99572 !important;
-  font-size: 12px !important;
+  font-size: 11px !important;
   line-height: 1 !important;
 }
+
 @media (min-width: 561px) and (max-width: 899px) {
   dialog.synopsis-dialog .synopsis-quick-info.detail-facts-unified {
     width: calc(100% - 32px) !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    grid-auto-rows: minmax(50px, auto) !important;
     margin-inline: 16px !important;
   }
   dialog.synopsis-dialog .detail-facts-unified > .detail-fact-cell,
-  dialog.synopsis-dialog .detail-facts-unified .detail-secondary-details > .detail-fact-cell,
-  dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle {
+  dialog.synopsis-dialog .detail-facts-unified .detail-secondary-details > .detail-fact-cell {
     min-height: 50px !important;
     padding: 7px 9px !important;
   }
@@ -4266,7 +3914,6 @@ dialog.synopsis-dialog .detail-inline-toggle b {
   dialog.synopsis-dialog .synopsis-quick-info.detail-facts-unified {
     width: calc(100% - 26px) !important;
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    grid-auto-rows: minmax(46px, auto) !important;
     margin-inline: 13px !important;
     border-radius: 8px !important;
   }
@@ -4279,111 +3926,24 @@ dialog.synopsis-dialog .detail-inline-toggle b {
   dialog.synopsis-dialog .detail-facts-unified .detail-fact-cell span { font-size: 8px !important; }
   dialog.synopsis-dialog .detail-facts-unified .detail-fact-cell b { font-size: 9px !important; }
   dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle {
-    min-height: 46px !important;
-    padding: 5px 6px !important;
+    min-height: 21px !important;
+    margin-left: 4px !important;
+    padding: 2px 6px !important;
     gap: 4px !important;
     font-size: 8px !important;
   }
-  dialog.synopsis-dialog .detail-inline-toggle small { min-width: 14px !important; height: 14px !important; }
 }
 
-
-/* Keep the disclosure as a tiny inline action at the foot of the same grid. */
-dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle {
-  grid-column: 1 / -1 !important;
-  justify-self: end !important;
-  align-self: center !important;
-  width: fit-content !important;
-  min-width: 0 !important;
-  min-height: 22px !important;
-  margin: 0 5px 0 0 !important;
-  padding: 2px 7px !important;
-  border: 0 !important;
-  border-radius: 5px !important;
-  background: transparent !important;
-  color: #a99572 !important;
-  font-size: 8px !important;
-  line-height: 1.2 !important;
-}
-dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle:hover,
-dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle[aria-expanded="true"] {
-  background: rgba(200,166,109,.07) !important;
-  color: #e0c493 !important;
-}
-dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle small {
-  min-width: 14px !important;
-  height: 14px !important;
-  font-size: 7px !important;
-}
-dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle b {
-  font-size: 11px !important;
-}
-@media (max-width: 560px) {
-  dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle {
-    min-height: 21px !important;
-    padding: 2px 6px !important;
-    margin-inline-end: 4px !important;
-    font-size: 8px !important;
-  }
-}
-
-
-/* Desktop synopsis text: preserve the tested comfortable reading size. */
+/* Maintain the tested, readable synopsis typography on desktop and mobile. */
 @media (min-width: 900px) {
   dialog.synopsis-dialog .synopsis-text.story-text {
     font-size: 15px !important;
     line-height: 1.92 !important;
   }
 }
-
-
-/* Mobile synopsis text: keep the reading size comfortable in the compact dialog. */
 @media (max-width: 560px) {
   dialog.synopsis-dialog .synopsis-text.story-text {
     font-size: 14px !important;
     line-height: 1.86 !important;
-  }
-}
-
-
-/* Let the disclosure row size to the tiny control, not to a data cell. */
-dialog.synopsis-dialog .synopsis-quick-info.detail-facts-unified {
-  grid-auto-rows: auto !important;
-}
-@media (min-width: 561px) and (max-width: 899px) {
-  dialog.synopsis-dialog .synopsis-quick-info.detail-facts-unified {
-    grid-auto-rows: auto !important;
-  }
-}
-@media (max-width: 560px) {
-  dialog.synopsis-dialog .synopsis-quick-info.detail-facts-unified {
-    grid-auto-rows: auto !important;
-  }
-}
-
-
-/* Keep the disclosure beside the final primary fact, not on its own row. */
-dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle {
-  grid-column: auto !important;
-  justify-self: end !important;
-  align-self: center !important;
-  width: fit-content !important;
-  min-width: 0 !important;
-  min-height: 22px !important;
-  margin: 0 5px 0 0 !important;
-  padding: 2px 7px !important;
-  border: 0 !important;
-  border-radius: 5px !important;
-  background: transparent !important;
-  color: #a99572 !important;
-  font-size: 8px !important;
-  line-height: 1.2 !important;
-}
-@media (max-width: 560px) {
-  dialog.synopsis-dialog .detail-facts-unified .detail-inline-toggle {
-    min-height: 21px !important;
-    padding: 2px 6px !important;
-    margin-inline-end: 4px !important;
-    font-size: 8px !important;
   }
 }
