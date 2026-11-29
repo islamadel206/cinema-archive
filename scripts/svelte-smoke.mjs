@@ -47,6 +47,9 @@ assert.ok(mainScript.includes(publishedBuildInfo.dataVersion),
 const workerSource = await readFile(resolve(root, 'sw.js'), 'utf8');
 assert.ok(workerSource.includes('maintenance: fresh ? Promise.resolve() : update.then'),
   'The production Service Worker must revalidate the cached document in the background.');
+assert.ok(workerSource.includes('cache.match(request, { ignoreSearch: true })') &&
+  workerSource.includes('maintenance: update.then(() => undefined)'),
+  'A changed content hash must be served from the previous cached data while the new copy downloads.');
 const synopsisShards = new Map();
 let recordsWithStories = 0;
 let recordsWithAwards = 0;
@@ -135,6 +138,9 @@ const server = createServer(async (request, response) => {
     }
     if (cacheTestMode && url.pathname === prefix + 'data/catalog.json') {
       cacheTestCatalogHits++;
+      if (url.searchParams.get('v') === 'sw-cache-new-version') {
+        await new Promise(resolveDelay => setTimeout(resolveDelay, 400));
+      }
     }
     if (cacheTestMode && url.pathname === prefix + '__cache_test__/poster.svg') {
       cacheTestFixtureHits++;
@@ -1390,6 +1396,28 @@ try {
     assert.equal(cacheTestCatalogHits, 1,
       'A repeat visit to the same immutable build must not revalidate or redownload the catalog.');
 
+    // A new data hash must display the prior compatible catalog immediately while
+    // the Service Worker refreshes the new version in the background.
+    const nextDataUrl = origin + 'data/catalog.json?v=sw-cache-new-version';
+    const staleFallbackMs = await cachePage.evaluate(async url => {
+      const started = performance.now();
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Stale catalog fallback failed: ' + response.status);
+      const payload = await response.json();
+      return { elapsed: performance.now() - started, count: payload.records?.length || 0 };
+    }, nextDataUrl);
+    assert.ok(staleFallbackMs.count >= 100 && staleFallbackMs.elapsed < 250,
+      'A cached catalog should render without waiting for the delayed new-version request: ' + JSON.stringify(staleFallbackMs));
+    assert.equal(cacheTestCatalogHits, 2,
+      'The updated catalog should revalidate exactly once in the background.');
+    await cachePage.waitForTimeout(450);
+    const refreshedCatalogCached = await cachePage.evaluate(async url => {
+      const cache = await caches.open('cinema-archive-shell-v5');
+      return !!(await cache.match(url));
+    }, nextDataUrl);
+    assert.equal(refreshedCatalogCached, true,
+      'The new content-hash catalog should replace the stale cached copy after background revalidation.');
+
     // Finally, take the browser offline and reload. The document, catalog, and poster
     // must all remain available from the existing Service Worker caches.
     await cacheContext.setOffline(true);
@@ -1400,7 +1428,7 @@ try {
       offlineCache.pageCached && offlineCache.imageWidth > 0,
       'The cached document, catalog, and poster must load while offline: ' + JSON.stringify(offlineCache));
     assert.equal(cacheTestFixtureHits, 1, 'Offline poster display must not attempt another image network request.');
-    assert.equal(cacheTestCatalogHits, 1, 'Offline catalog display must not issue another network request.');
+    assert.equal(cacheTestCatalogHits, 2, 'Offline catalog display must not issue another network request.');
     console.log('Real Service Worker cache passed: ' + JSON.stringify({ firstCache, secondCache, offlineCache, fixtureNetworkRequests: cacheTestFixtureHits, catalogNetworkRequests: cacheTestCatalogHits }));
   } finally {
     await cacheContext.close();
