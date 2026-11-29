@@ -1152,23 +1152,56 @@ try {
     assert.equal(await expandedDetails.first().isVisible(), false,
       'The disclosure should collapse all additional facts.');
     const breakpointResults = [];
+    const expandedBreakpointResults = [];
     for (const viewport of [{ width: 1440, height: 980 }, { width: 768, height: 900 }, { width: 390, height: 844 }]) {
       await page.setViewportSize(viewport);
       breakpointResults.push(await detailsToggle.evaluate(el => {
         const cell = el.parentElement;
+        const grid = el.closest('.detail-facts-unified');
+        const cells = [...(grid?.querySelectorAll('.detail-fact-cell') || [])]
+          .filter(item => item.getBoundingClientRect().width > 0);
         const button = el.getBoundingClientRect();
         const parent = cell.getBoundingClientRect();
         return {
           isNested: cell?.classList.contains('detail-fact-cell') || false,
+          isLastVisibleCell: cells.at(-1) === cell,
           justifySelf: getComputedStyle(el).justifySelf,
           leftClearance: button.left - parent.left,
           rightClearance: parent.right - button.right
         };
       }));
+      await detailsToggle.click();
+      await expandedDetails.first().waitFor({ state: 'visible', timeout: 3000 });
+      expandedBreakpointResults.push(await detailsToggle.evaluate(el => {
+        const cell = el.parentElement;
+        const grid = el.closest('.detail-facts-unified');
+        const cells = [...(grid?.querySelectorAll('.detail-fact-cell') || [])]
+          .filter(item => item.getBoundingClientRect().width > 0);
+        const button = el.getBoundingClientRect();
+        const parent = cell.getBoundingClientRect();
+        return {
+          isNested: cell?.classList.contains('detail-fact-cell') || false,
+          isLastVisibleCell: cells.at(-1) === cell,
+          followsAdditionalDetails: cell?.classList.contains('secondary-detail-cell') || false,
+          justifySelf: getComputedStyle(el).justifySelf,
+          leftClearance: button.left - parent.left,
+          rightClearance: parent.right - button.right
+        };
+      }));
+      await detailsToggle.click();
+      assert.equal(await expandedDetails.first().isVisible(), false,
+        'The disclosure should return to the last compact fact after collapsing at every viewport size.');
     }
     assert.ok(
-      breakpointResults.every(item => item.isNested && item.justifySelf === 'left' && item.leftClearance < item.rightClearance),
-      `The disclosure must remain physically left-aligned inside its fact on desktop, tablet, and mobile. ${JSON.stringify(breakpointResults)}`
+      breakpointResults.every(item => item.isNested && item.isLastVisibleCell &&
+        item.justifySelf === 'left' && item.leftClearance < item.rightClearance),
+      `The collapsed disclosure must stay inside the last compact fact and align left on desktop, tablet, and mobile. ${JSON.stringify(breakpointResults)}`
+    );
+    assert.ok(
+      expandedBreakpointResults.every(item => item.isNested && item.isLastVisibleCell &&
+        item.followsAdditionalDetails && item.justifySelf === 'left' &&
+        item.leftClearance < item.rightClearance),
+      `The expanded disclosure must follow the last additional fact and stay left-aligned on desktop, tablet, and mobile. ${JSON.stringify(expandedBreakpointResults)}`
     );
     await page.setViewportSize({ width: 1440, height: 980 });
   }
