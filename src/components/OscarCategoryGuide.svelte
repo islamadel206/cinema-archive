@@ -90,11 +90,9 @@
                     <div class="oscar-guide-recipient">
                       <span>{awardRecipientRole(item.category, 'person')}</span>
                       <b>{fallbackCredits}</b>
-                      <small class:won={item.status === 'win' || item.status === 'award'}>
-                        {awardStatusArabic(item.status)}
-                      </small>
+                      <small>من طاقم الفيلم</small>
                     </div>
-                    <small class="oscar-guide-credit-note">من بيانات طاقم الفيلم؛ يُستخدم كبديل عند غياب اسم الشخص في سجل الجوائز.</small>
+                    <small class="oscar-guide-credit-note">بيانات طاقم الفيلم، وليست إثباتًا مستقلًا على الفوز أو الترشيح في هذه الفئة.</small>
                   {:else if !showWorkTitle}
                     <small class="oscar-guide-missing-name">الفئة مسجلة لهذا العمل، لكن اسم الشخص غير متوفر في المصادر الحالية.</small>
                   {/if}
