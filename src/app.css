@@ -3569,3 +3569,286 @@ dialog.synopsis-dialog .detail-footer .synopsis-source {
 @media (prefers-reduced-motion: reduce) {
   .detail-skeleton span { animation: none !important; }
 }
+
+
+/* CINÉMA ARCHIVE — compact modal pass: keep desktop details within half the viewport. */
+@media (min-width: 900px) {
+  dialog.synopsis-dialog[open] {
+    width: min(680px, calc(50vw - 18px)) !important;
+    max-width: 680px !important;
+    max-height: 88dvh !important;
+    border-radius: 16px !important;
+  }
+  dialog.synopsis-dialog[open] .synopsis-panel {
+    padding-bottom: 10px !important;
+    border-radius: 16px !important;
+  }
+  dialog.synopsis-dialog .synopsis-header.detail-topbar {
+    min-height: 45px !important;
+    padding: 6px 15px !important;
+  }
+  .detail-topbar-mark {
+    width: 27px !important;
+    height: 27px !important;
+    border-radius: 8px !important;
+    font-size: 14px !important;
+  }
+  .detail-topbar-brand b { font-size: 10px !important; }
+  .detail-topbar-brand small { font-size: 8px !important; }
+  dialog.synopsis-dialog .modal-close {
+    width: 28px !important;
+    height: 28px !important;
+    flex-basis: 28px !important;
+    font-size: 18px !important;
+  }
+  dialog.synopsis-dialog .synopsis-overview.detail-hero {
+    grid-template-columns: 104px minmax(0,1fr) !important;
+    align-items: center !important;
+    gap: 14px !important;
+    padding: 15px 17px 12px !important;
+  }
+  dialog.synopsis-dialog .synopsis-poster-wrap {
+    width: 98px !important;
+    border-radius: 9px !important;
+    box-shadow: 0 8px 18px rgba(0,0,0,.28) !important;
+  }
+  dialog.synopsis-dialog .synopsis-poster-fallback {
+    min-height: 147px !important;
+    gap: 7px !important;
+    padding: 8px !important;
+  }
+  dialog.synopsis-dialog .synopsis-poster-fallback b {
+    width: 35px !important;
+    height: 35px !important;
+    font-size: 17px !important;
+  }
+  dialog.synopsis-dialog .synopsis-poster-fallback strong { font-size: 9px !important; }
+  dialog.synopsis-dialog .synopsis-heading.detail-heading { gap: 7px !important; }
+  .detail-eyebrow { gap: 5px !important; font-size: 8px !important; }
+  .detail-eyebrow span { min-height: 20px !important; padding: 3px 6px !important; }
+  dialog.synopsis-dialog .synopsis-heading-top h2 {
+    font-size: clamp(18px,2vw,23px) !important;
+    line-height: 1.22 !important;
+  }
+  dialog.synopsis-dialog .synopsis-meta.detail-meta { gap: 5px !important; }
+  dialog.synopsis-dialog .synopsis-meta.detail-meta span {
+    min-height: 23px !important;
+    padding: 3px 7px !important;
+    font-size: 8px !important;
+  }
+  .detail-meta .synopsis-rating b { font-size: 11px !important; }
+  dialog.synopsis-dialog .synopsis-genres.detail-genres { gap: 4px !important; }
+  dialog.synopsis-dialog .synopsis-genres.detail-genres span {
+    min-height: 20px !important;
+    padding: 3px 6px !important;
+    font-size: 8px !important;
+  }
+  dialog.synopsis-dialog .detail-links a {
+    min-height: 25px !important;
+    padding: 3px 7px !important;
+    font-size: 8px !important;
+  }
+  dialog.synopsis-dialog .synopsis-quick-info.detail-facts {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 6px !important;
+    margin: 0 17px !important;
+    padding: 9px !important;
+    border-radius: 10px !important;
+  }
+  dialog.synopsis-dialog .quick-info-item.detail-fact {
+    min-height: 53px !important;
+    gap: 3px !important;
+    padding: 7px 9px !important;
+    border-radius: 7px !important;
+  }
+  dialog.synopsis-dialog .quick-info-item.detail-fact.wide { grid-column: 1/-1 !important; }
+  dialog.synopsis-dialog .quick-info-item.detail-fact span { font-size: 8px !important; }
+  dialog.synopsis-dialog .quick-info-item.detail-fact b {
+    font-size: 10px !important;
+    line-height: 1.45 !important;
+  }
+  .detail-more-panel {
+    margin: 8px 17px 0 !important;
+    border-radius: 9px !important;
+  }
+  dialog.synopsis-dialog .details-mini-toggle.detail-section-toggle {
+    min-height: 44px !important;
+    gap: 8px !important;
+    padding: 6px 9px !important;
+  }
+  .detail-toggle-icon {
+    width: 27px !important;
+    height: 27px !important;
+    flex-basis: 27px !important;
+    border-radius: 7px !important;
+    font-size: 14px !important;
+  }
+  .detail-toggle-copy { gap: 2px !important; }
+  .detail-toggle-copy b { font-size: 9px !important; }
+  .detail-toggle-copy small { font-size: 8px !important; }
+  .detail-count { min-width: 20px !important; height: 19px !important; font-size: 8px !important; }
+  dialog.synopsis-dialog .detail-info-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 5px !important;
+    padding: 0 8px 8px !important;
+  }
+  dialog.synopsis-dialog .detail-info-item {
+    min-height: 48px !important;
+    padding: 6px 8px !important;
+    gap: 2px !important;
+  }
+  dialog.synopsis-dialog .detail-info-item span { font-size: 8px !important; }
+  dialog.synopsis-dialog .detail-info-item b { font-size: 9px !important; line-height: 1.4 !important; }
+  dialog.synopsis-dialog .synopsis-story.detail-story {
+    width: calc(100% - 34px) !important;
+    margin: 10px 17px 0 !important;
+    padding: 13px 15px 14px !important;
+    border-radius: 11px !important;
+  }
+  dialog.synopsis-dialog .synopsis-story.detail-story .synopsis-story-head {
+    gap: 7px !important;
+    margin-bottom: 8px !important;
+    padding-bottom: 7px !important;
+  }
+  dialog.synopsis-dialog .detail-section-symbol {
+    width: 27px !important;
+    height: 27px !important;
+    flex-basis: 27px !important;
+    border-radius: 7px !important;
+    font-size: 13px !important;
+  }
+  dialog.synopsis-dialog .detail-section-heading h3 { font-size: 11px !important; }
+  .detail-section-heading small { font-size: 8px !important; }
+  dialog.synopsis-dialog .synopsis-story-sub { padding: 3px 6px !important; font-size: 7px !important; }
+  dialog.synopsis-dialog .synopsis-text.story-text {
+    max-width: none !important;
+    font-size: 14px !important;
+    line-height: 1.82 !important;
+  }
+  dialog.synopsis-dialog .synopsis-awards.detail-awards {
+    width: calc(100% - 34px) !important;
+    margin: 10px 17px 0 !important;
+    padding: 11px !important;
+    gap: 8px !important;
+    border-radius: 10px !important;
+  }
+  dialog.synopsis-dialog .detail-awards-heading { gap: 8px !important; padding-bottom: 7px !important; }
+  dialog.synopsis-dialog .detail-awards-heading .detail-section-symbol {
+    width: 27px !important;
+    height: 27px !important;
+    flex-basis: 27px !important;
+  }
+  dialog.synopsis-dialog .detail-awards-heading .detail-section-heading h3 { font-size: 10px !important; }
+  dialog.synopsis-dialog .detail-awards-heading .detail-section-heading small { font-size: 8px !important; }
+  dialog.synopsis-dialog .detail-awards-status { padding: 3px 6px !important; font-size: 7px !important; }
+  dialog.synopsis-dialog .awards-metrics.detail-award-metrics { gap: 6px !important; }
+  dialog.synopsis-dialog .awards-metric.detail-award-metric {
+    min-height: 57px !important;
+    gap: 4px !important;
+    padding: 7px 9px !important;
+    border-radius: 7px !important;
+  }
+  dialog.synopsis-dialog .awards-metric.detail-award-metric span { font-size: 8px !important; }
+  dialog.synopsis-dialog .awards-metric.detail-award-metric b { font-size: 20px !important; }
+  dialog.synopsis-dialog .detail-awards-toggle {
+    min-height: 27px !important;
+    padding: 3px 8px !important;
+    font-size: 8px !important;
+  }
+  dialog.synopsis-dialog .detail-awards-list .awards-list-item {
+    min-height: 42px !important;
+    padding: 6px 8px !important;
+  }
+  dialog.synopsis-dialog .detail-community {
+    gap: 8px !important;
+    margin: 9px 17px 0 !important;
+    padding: 9px 10px !important;
+  }
+  dialog.synopsis-dialog .detail-community .detail-section-symbol {
+    width: 25px !important;
+    height: 25px !important;
+    flex-basis: 25px !important;
+  }
+  dialog.synopsis-dialog .detail-community h3 { font-size: 10px !important; }
+  dialog.synopsis-dialog .detail-community p { font-size: 9px !important; line-height: 1.55 !important; }
+  dialog.synopsis-dialog .detail-related { margin: 11px 17px 0 !important; }
+  dialog.synopsis-dialog .related-list.sim-list { gap: 8px !important; margin-top: 7px !important; padding-bottom: 6px !important; }
+  dialog.synopsis-dialog .related-item-button.sim { flex-basis: 64px !important; gap: 4px !important; }
+  dialog.synopsis-dialog .related-item-button b.related-item-title { font-size: 8px !important; }
+  dialog.synopsis-dialog .related-item-meta { font-size: 7px !important; }
+  dialog.synopsis-dialog .detail-footer {
+    gap: 7px !important;
+    margin: 10px 17px 0 !important;
+    padding-top: 7px !important;
+    font-size: 8px !important;
+  }
+  dialog.synopsis-dialog .detail-footer .synopsis-source {
+    min-height: 24px !important;
+    padding: 3px 7px !important;
+    font-size: 8px !important;
+  }
+}
+
+/* Compact mid-size screens without letting the modal become edge-to-edge. */
+@media (min-width: 561px) and (max-width: 899px) {
+  dialog.synopsis-dialog[open] {
+    width: min(620px, calc(100vw - 42px)) !important;
+    max-height: 90dvh !important;
+  }
+  dialog.synopsis-dialog .synopsis-overview.detail-hero {
+    grid-template-columns: 104px minmax(0,1fr) !important;
+    gap: 12px !important;
+    padding: 14px 16px 11px !important;
+  }
+  dialog.synopsis-dialog .synopsis-poster-wrap { width: 98px !important; }
+  dialog.synopsis-dialog .synopsis-heading-top h2 { font-size: 21px !important; }
+  dialog.synopsis-dialog .synopsis-quick-info.detail-facts {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    margin-inline: 16px !important;
+    padding: 9px !important;
+  }
+  .detail-more-panel { margin-inline: 16px !important; }
+  dialog.synopsis-dialog .detail-info-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
+  dialog.synopsis-dialog .synopsis-story.detail-story,
+  dialog.synopsis-dialog .synopsis-awards.detail-awards {
+    width: calc(100% - 32px) !important;
+    margin-inline: 16px !important;
+    padding: 13px 14px !important;
+  }
+  dialog.synopsis-dialog .synopsis-text.story-text { font-size: 14px !important; line-height: 1.8 !important; }
+  dialog.synopsis-dialog .detail-community,
+  dialog.synopsis-dialog .detail-related,
+  dialog.synopsis-dialog .detail-footer { margin-inline: 16px !important; }
+}
+
+/* Keep phones usable; tighten vertical rhythm without shrinking the reading surface. */
+@media (max-width: 560px) {
+  dialog.synopsis-dialog .synopsis-overview.detail-hero {
+    gap: 10px !important;
+    padding-top: 12px !important;
+    padding-bottom: 9px !important;
+  }
+  dialog.synopsis-dialog .synopsis-poster-wrap { width: 88px !important; }
+  dialog.synopsis-dialog .synopsis-quick-info.detail-facts {
+    gap: 5px !important;
+    padding: 7px !important;
+  }
+  dialog.synopsis-dialog .quick-info-item.detail-fact {
+    min-height: 52px !important;
+    padding: 7px 8px !important;
+  }
+  .detail-more-panel { margin-top: 7px !important; }
+  dialog.synopsis-dialog .synopsis-story.detail-story {
+    margin-top: 9px !important;
+    padding: 12px 12px 13px !important;
+  }
+  dialog.synopsis-dialog .synopsis-text.story-text {
+    font-size: 13.8px !important;
+    line-height: 1.78 !important;
+  }
+  dialog.synopsis-dialog .synopsis-awards.detail-awards {
+    margin-top: 9px !important;
+    padding: 10px !important;
+    gap: 7px !important;
+  }
+}
