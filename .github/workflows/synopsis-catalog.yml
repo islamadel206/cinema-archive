@@ -46,6 +46,7 @@ jobs:
           node --check scripts/build-synopsis-catalog.mjs
           node scripts/build-synopsis-catalog.mjs --check
       - name: Check public Wikidata awards endpoint
+        if: github.event_name != 'push' && github.event_name != 'pull_request'
         continue-on-error: true
         run: node scripts/build-synopsis-catalog.mjs --check-wikidata
       - name: Generate complete synopsis catalog
