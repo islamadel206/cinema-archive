@@ -39,7 +39,7 @@ assert.ok(Array.isArray(publishedCatalog.records) && publishedCatalog.records.le
 assert.match(publishedBuildInfo.dataVersion || '', /^[a-f0-9]{20}$/,
   'The build must publish a stable content hash for catalog/synopsis cache keys.');
 const publishedHtml = await readFile(resolve(root, 'index.html'), 'utf8');
-const mainScriptPath = publishedHtml.match(/<script[^>]+src="\\/cinema-archive\\/(assets\\/[^"]+\\.js)"/)?.[1];
+const mainScriptPath = publishedHtml.match(/<script[^>]+src="\/cinema-archive\/(assets\/[^"]+\.js)"/)?.[1];
 assert.ok(mainScriptPath, 'The production HTML must reference its main application bundle.');
 const mainScript = await readFile(resolve(root, mainScriptPath), 'utf8');
 assert.ok(mainScript.includes(publishedBuildInfo.dataVersion),
