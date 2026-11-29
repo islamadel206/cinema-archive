@@ -1471,13 +1471,16 @@ function validReusable(entry, record) {
 async function buildRecord(record, previous) {
   const mark = signature(record);
   const age = now - Number(previous?.lastAttemptAt || 0);
-  if (validReusable(previous, record) && previous.plot?.verified === true &&
+  const hasSavedImdbId = !!savedImdbId(record, previous);
+  const metadataNeedsRefresh = hasSavedImdbId &&
+    previous?.details?.wikidata?.schemaVersion !== WIKIDATA_DETAILS_VERSION;
+  if (!metadataNeedsRefresh && validReusable(previous, record) && previous.plot?.verified === true &&
       typeof previous.plot.text === "string" && usefulCoreDetailsCount(previous) >= 4 &&
       age >= 0 && age < SUCCESS_TTL) {
     const awards = await refreshAwards(record, previous).catch(() => previous.awards);
     return { ...previous, ...(awards ? { awards } : {}), details: { ...previous.details, savedAt: now }, lastAttemptAt: previous.lastAttemptAt || now };
   }
-  if (validReusable(previous, record) && age >= 0 && age < RETRY_TTL) {
+  if (!metadataNeedsRefresh && validReusable(previous, record) && age >= 0 && age < RETRY_TTL) {
     const awards = await refreshAwards(record, previous).catch(() => previous.awards);
     return { ...previous, ...(awards ? { awards } : {}), details: { ...previous.details, savedAt: now } };
   }
