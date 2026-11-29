@@ -72,6 +72,11 @@ assert.ok(workerSource.includes("const SYNOPSIS_CACHE = 'cinema-archive-synopsis
   workerSource.includes('async function synopsisResponse(request)') &&
   workerSource.includes("caches.open(SYNOPSIS_CACHE)"),
   'Synopsis year shards must use their own persistent Cache Storage bucket.');
+assert.ok(workerSource.includes('const APP_ASSET_LIMIT = 24;') &&
+  workerSource.includes('const APP_ASSET_TRIM_TARGET = 18;') &&
+  workerSource.includes('async function trimAppAssetCache(cache)') &&
+  workerSource.includes('async function migrateLegacyAppCaches()'),
+  'The Service Worker must bound old build assets and retire obsolete shell-cache generations safely.');
 assert.ok(workerSource.includes('await cache.put(currentKey, response.clone());') &&
   workerSource.includes("throw new Error('The refreshed archive data was not found in Cache Storage.')"),
   'A new content-hash catalog must be persisted before the old cached version is removed.');
@@ -940,6 +945,38 @@ try {
     assert.equal(cacheTestFixtureHits, 1, 'Offline poster display must not attempt another image network request.');
     assert.equal(cacheTestCatalogHits, 2, 'Offline catalog display must not issue another network request.');
     console.log('Real Service Worker cache passed: ' + JSON.stringify({ firstCache, secondCache, offlineCache, fixtureNetworkRequests: cacheTestFixtureHits, catalogNetworkRequests: cacheTestCatalogHits }));
+
+    const assetTrimState = await cachePage.evaluate(async ({ origin, mainScriptPath }) => {
+      const cache = await caches.open('cinema-archive-shell-v5');
+      for (let index = 0; index < 40; index++) {
+        const oldUrl = origin + 'assets/__old-build-fixture-' + index + '.js';
+        await cache.put(oldUrl, new Response('old build asset ' + index, {
+          headers: { 'content-type': 'text/javascript' }
+        }));
+      }
+      const currentUrl = origin + mainScriptPath;
+      const response = await fetch(currentUrl);
+      if (!response.ok) throw new Error('Current asset fetch failed: ' + response.status);
+
+      let assetKeys = [];
+      for (let attempt = 0; attempt < 30; attempt++) {
+        assetKeys = (await cache.keys()).filter(request =>
+          new URL(request.url).pathname.includes('/assets/')
+        );
+        if (assetKeys.length <= 24) break;
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      return {
+        assetCount: assetKeys.length,
+        currentAssetCached: !!(await cache.match(currentUrl)),
+        oldFixtureCount: assetKeys.filter(request => request.url.includes('__old-build-fixture-')).length
+      };
+    }, { origin, mainScriptPath });
+    assert.ok(assetTrimState.assetCount <= 24 && assetTrimState.currentAssetCached &&
+      assetTrimState.oldFixtureCount < 40,
+      'Old hashed app assets must be trimmed while the current bundle remains cached: ' +
+      JSON.stringify(assetTrimState));
+    console.log('App asset cache limit passed: ' + JSON.stringify(assetTrimState));
   } finally {
     await cacheContext.close();
     cacheTestMode = false;
