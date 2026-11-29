@@ -21,7 +21,49 @@ function extractRecords(payload: unknown): SynopsisMap {
   return payload.records as SynopsisMap;
 }
 
+const SYNOPSIS_CACHE_NAME = 'cinema-archive-synopsis-v1';
+
+function isSynopsisShardUrl(url: string): boolean {
+  try {
+    const path = new URL(url, location.href).pathname;
+    return /\\/data\\/synopsis-index\\.json$/.test(path) ||
+      /\\/data\\/synopsis\\/\\d{4}\\.json$/.test(path);
+  } catch {
+    return false;
+  }
+}
+
+async function readCachedSynopsis(url: string): Promise<unknown | null> {
+  if (!('caches' in globalThis) || !isSynopsisShardUrl(url)) return null;
+  try {
+    const cache = await caches.open(SYNOPSIS_CACHE_NAME);
+    const cached = await cache.match(new URL(url, location.href).href);
+    return cached ? await cached.json() as unknown : null;
+  } catch {
+    return null;
+  }
+}
+
+async function persistSynopsisResponse(url: string, response: Response): Promise<void> {
+  if (!('caches' in globalThis) || !isSynopsisShardUrl(url)) return;
+  try {
+    const cache = await caches.open(SYNOPSIS_CACHE_NAME);
+    const absoluteUrl = new URL(url, location.href).href;
+    const path = new URL(absoluteUrl).pathname;
+    const obsolete = (await cache.keys()).filter(request =>
+      new URL(request.url).pathname === path && request.url !== absoluteUrl
+    );
+    if (obsolete.length) await Promise.all(obsolete.map(request => cache.delete(request)));
+    await cache.put(absoluteUrl, response.clone());
+  } catch {
+    // Storage quotas/private browsing must never block story information.
+  }
+}
+
 async function fetchJson(url: string, priority: SynopsisLoadPriority = 'high'): Promise<unknown> {
+  const cached = await readCachedSynopsis(url);
+  if (cached !== null) return cached;
+
   const init: RequestInit & { priority?: 'high' | 'low' } = {
     cache: 'no-store',
     credentials: 'same-origin',
@@ -30,6 +72,7 @@ async function fetchJson(url: string, priority: SynopsisLoadPriority = 'high'): 
   if (priority === 'low') init.priority = 'low';
   const response = await fetch(url, init);
   if (!response.ok) throw new Error('تعذر تحميل ملف البيانات (' + response.status + ')');
+  if (isSynopsisShardUrl(url)) await persistSynopsisResponse(url, response);
   return response.json() as Promise<unknown>;
 }
 
