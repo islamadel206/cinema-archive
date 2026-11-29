@@ -1059,7 +1059,7 @@
         {watched}
         onFavorite={toggleFavorite}
         onWatched={toggleWatched}
-        onStory={(record) => activeRecord = record}
+        onStory={openStory}
       />
     {/if}
 
