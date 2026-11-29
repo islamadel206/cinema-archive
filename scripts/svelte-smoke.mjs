@@ -1147,7 +1147,7 @@ try {
       bytes: liveWorkerBytes.byteLength,
       corsOrigin: liveWorkerResponse.headers.get('access-control-allow-origin'),
       cacheControl: liveWorkerResponse.headers.get('cache-control'),
-      passed: liveWorkerResponse.ok && /^image\\//i.test(liveWorkerType) &&
+      passed: liveWorkerResponse.ok && /^image\//i.test(liveWorkerType) &&
         liveWorkerBytes.byteLength > 500 &&
         liveWorkerResponse.headers.get('access-control-allow-origin') === 'https://islamadel206.github.io'
     };
