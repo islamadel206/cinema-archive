@@ -667,7 +667,7 @@ try {
 
   // Surface background data-refresh outcomes from the isolated test worker so a
   // cache regression reports the actual fetch/store result, not only a timeout.
-  const refreshStoreMarker = "    if (response.ok) await storeCurrentData(cache, request, response);\\n    return response;";
+  const refreshStoreMarker = "    if (response.ok) await storeCurrentData(cache, request, response);\n    return response;";
   const refreshStoreDiagnostic = [
     "    if (response.ok) await storeCurrentData(cache, request, response);",
     "    const refreshClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });",
@@ -677,10 +677,10 @@ try {
     "      ok: response.ok, cacheKeys",
     "    }));",
     "    return response;"
-  ].join("\\n");
+  ].join("\n");
   assert.ok(serviceWorkerSource.includes(refreshStoreMarker), 'The data refresh test hook could not find the production cache path.');
   serviceWorkerSource = serviceWorkerSource.replace(refreshStoreMarker, refreshStoreDiagnostic);
-  const refreshCatchMarker = "  }).catch(error => {\\n    console.warn('[CINÉMA ARCHIVE] Background data refresh failed for ' + request.url, error);\\n    return null;\\n  });";
+  const refreshCatchMarker = "  }).catch(error => {\n    console.warn('[CINÉMA ARCHIVE] Background data refresh failed for ' + request.url, error);\n    return null;\n  });";
   const refreshCatchDiagnostic = [
     "  }).catch(async error => {",
     "    const refreshClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });",
@@ -691,7 +691,7 @@ try {
     "    console.warn('[CINÉMA ARCHIVE] Background data refresh failed for ' + request.url, error);",
     "    return null;",
     "  });"
-  ].join("\\n");
+  ].join("\n");
   assert.ok(serviceWorkerSource.includes(refreshCatchMarker), 'The data refresh error test hook could not find the production catch path.');
   serviceWorkerSource = serviceWorkerSource.replace(refreshCatchMarker, refreshCatchDiagnostic);
   const imageRequestGuard = "if (request.destination === 'image' && url.protocol === 'https:' && trustedPosterUrl(request.url)) {";
