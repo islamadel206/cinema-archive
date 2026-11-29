@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { CatalogRecord } from '../lib/types';
-  import { cachePosterIfUncontrolled, deliveryUrl, observePosterResolution, originalSourceUrl, posterSet, resolvePoster, safeImageUrl } from '../lib/posters';
+  import { cachePosterIfUncontrolled, observePosterResolution, originalSourceUrl, posterSet, resolvePoster, safeImageUrl } from '../lib/posters';
 
   interface Props {
     record: CatalogRecord;
@@ -33,8 +33,8 @@
     bypassDelivery ? effectiveRawSource : imageSource || initialPoster?.src || ''
   );
   const resolvedImageSrcSet = $derived(
-    !bypassDelivery && effectiveRawSource
-      ? `${deliveryUrl(effectiveRawSource, 'card')} 342w, ${deliveryUrl(effectiveRetinaSource, 'retina')} 684w`
+    !bypassDelivery && effectiveRawSource && effectiveRetinaSource !== effectiveRawSource
+      ? `${effectiveRawSource} 342w, ${effectiveRetinaSource} 684w`
       : undefined
   );
   const alternateSources = $derived.by(() => [...new Set([
@@ -73,7 +73,7 @@
       rawSource = found;
       retinaSource = found;
       bypassDelivery = false;
-      imageSource = deliveryUrl(found, 'card') || found;
+      imageSource = found;
       imageFailed = false;
     }
   }
