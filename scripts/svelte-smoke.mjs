@@ -23,6 +23,7 @@ const contentTypes = {
 
 let cacheTestMode = false;
 let cacheTestFixtureHits = 0;
+let cacheTestCatalogHits = 0;
 let cacheTestWorkerSource = '';
 
 const server = createServer(async (request, response) => {
@@ -72,6 +73,9 @@ const server = createServer(async (request, response) => {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       response.end(html);
       return;
+    }
+    if (cacheTestMode && url.pathname === prefix + 'data/catalog.json') {
+      cacheTestCatalogHits++;
     }
     if (cacheTestMode && url.pathname === prefix + '__cache_test__/poster.svg') {
       cacheTestFixtureHits++;
@@ -1142,6 +1146,7 @@ try {
       firstCache.imageWidth > 0,
       'The active Service Worker must store a readable poster, LRU metadata, and catalog data: ' + JSON.stringify(firstCache));
     assert.equal(cacheTestFixtureHits, 1, 'The first poster display should make exactly one fixture network request.');
+    assert.equal(cacheTestCatalogHits, 1, 'The first catalog load should make exactly one network request.');
 
     // The next controlled navigation must reuse the poster response from Cache Storage.
     await cachePage.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
@@ -1151,6 +1156,8 @@ try {
       'A second controlled visit must display the poster and cache the page document: ' + JSON.stringify(secondCache));
     assert.equal(cacheTestFixtureHits, 1,
       'The second visit must be served from the poster cache without another image network request.');
+    assert.equal(cacheTestCatalogHits, 1,
+      'A repeat visit to the same immutable build must not revalidate or redownload the catalog.');
 
     // Finally, take the browser offline and reload. The document, catalog, and poster
     // must all remain available from the existing Service Worker caches.
@@ -1162,7 +1169,8 @@ try {
       offlineCache.pageCached && offlineCache.imageWidth > 0,
       'The cached document, catalog, and poster must load while offline: ' + JSON.stringify(offlineCache));
     assert.equal(cacheTestFixtureHits, 1, 'Offline poster display must not attempt another image network request.');
-    console.log('Real Service Worker cache passed: ' + JSON.stringify({ firstCache, secondCache, offlineCache, fixtureNetworkRequests: cacheTestFixtureHits }));
+    assert.equal(cacheTestCatalogHits, 1, 'Offline catalog display must not issue another network request.');
+    console.log('Real Service Worker cache passed: ' + JSON.stringify({ firstCache, secondCache, offlineCache, fixtureNetworkRequests: cacheTestFixtureHits, catalogNetworkRequests: cacheTestCatalogHits }));
   } finally {
     await cacheContext.close();
     cacheTestMode = false;
