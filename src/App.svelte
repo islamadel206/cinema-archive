@@ -411,7 +411,7 @@
   }
 
   function quickPremiereTimestamp(record: CatalogRecord): number | null {
-    const match = String(record.premiere_date || '').match(/^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/);
+    const match = String(record.premiere_date || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
     if (!match) return null;
     return Date.UTC(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
   }
