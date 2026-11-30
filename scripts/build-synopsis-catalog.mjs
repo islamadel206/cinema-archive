@@ -1992,7 +1992,7 @@ if (process.argv.includes("--check")) {
   const checkpointFixture = {
     schemaVersion: CHECKPOINT_SCHEMA_VERSION,
     pipelineVersion: CHECKPOINT_PIPELINE_VERSION,
-    baseCatalogDigest: "fixture-digest",
+    buildInputDigest: "fixture-digest",
     completed: { [checkpointFixtureKey]: signature(herIdentity) },
     records: { [checkpointFixtureKey]: {
       signature: signature(herIdentity),
