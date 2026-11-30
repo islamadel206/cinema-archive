@@ -10,7 +10,6 @@
     index?: number;
     position: number;
     visible?: boolean;
-    preload?: boolean;
     stableLayout?: boolean;
     onFavorite: () => void;
     onWatched: () => void;
@@ -18,7 +17,7 @@
   }
 
   let {
-    record, favorite, watched, index = 0, position, visible = true, preload = false, stableLayout = false,
+    record, favorite, watched, index = 0, position, visible = true, stableLayout = false,
     onFavorite, onWatched, onStory
   }: Props = $props();
   let shell: HTMLElement;
@@ -74,13 +73,6 @@
   const posterReady = $derived(
     imageDecoded || imageFailed || (resolutionSettled && !resolvedImageSource)
   );
-
-  // Resolve source-less cards while they are still hidden in the pending year.
-  $effect(() => {
-    if (preload && !resolvedImageSource && !resolutionSettled) {
-      void resolveWhenVisible();
-    }
-  });
 
   onMount(() => {
     // Prime the first visible poster rows immediately; defer only below-the-fold images.
@@ -200,7 +192,7 @@
           alt="بوستر {record.title}"
           width="342"
           height="513"
-          loading={preload || index < 14 ? 'eager' : 'lazy'}
+          loading={index < 14 ? 'eager' : 'lazy'}
           fetchpriority={index < 8 ? 'high' : 'auto'}
           decoding="async"
           referrerpolicy="strict-origin-when-cross-origin"
