@@ -119,7 +119,7 @@ npm run test:browser
 - `scripts/svelte-smoke.mjs` يشغل الموقع المبني في Chromium ويختبر أول ظهور للنتائج، وتغيير السنوات من أعلى/منتصف/أسفل الصفحة، والتنقل السريع، والأقسام، والبحث الشامل، واستعادة المفضلة والمشاهدة، ونافذة القصة.
 - `.github/workflows/performance-ci.yml` يشغّل فحص الأنواع والبناء واختبار Chromium لكل تغيير مؤثر.
 - `.github/workflows/deploy-svelte.yml` لا ينشر قبل اجتياز فحص Svelte والبناء واختبار أمان تحويلات الصور واختبارات Chromium على نفس المصدر. عند أول نشر، يُنشأ `package-lock.json` تلقائيًا ثم يستخدم البناء `npm ci` في المرات التالية.
-- كود Cloudflare Worker يتحقق من كل عنوان تحويل قبل طلبه. يلزم أيضًا ضبط Rate Limiting لمسار `/image` من لوحة Cloudflare؛ فـ CORS وOrigin ليسا وسيلة مصادقة.
+- كود Cloudflare Worker يتحقق من كل عنوان تحويل قبل طلبه، ويعيد مقاس البطاقة/Retina مع تحويل AVIF/WebP عندما تكون الميزة متاحة، ويحتفظ بمصدر الصورة الأصلي كمسار احتياطي. عنوان Worker الحالي على `workers.dev` لا يخضع لقواعد WAF الخاصة بمنطقتك؛ للحماية الإنتاجية انقله إلى Custom Domain/Route داخل Zone تملكها، ثم أضف Rate Limiting للمسار `/image`. راجع `docs/cloudflare-production.md`.
 - `.github/workflows/lighthouse-audit.yml` ينتظر نجاح نشر نفس commit ثم يقيس الموقع المنشور.
 
 ## مفاتيح بيانات المستخدم
