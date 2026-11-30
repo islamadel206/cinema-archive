@@ -692,6 +692,30 @@ try {
     document.querySelector('.results-heading h1')?.textContent?.includes(expectedYear),
     otherYear?.trim()
   );
+  const selectedYearPriority = await page.evaluate(() => {
+    const visibleCards = [...document.querySelectorAll('.results-grid .poster-card:not([hidden])')];
+    const firstFourteenImages = visibleCards.slice(0, 14)
+      .map(card => card.querySelector('img')).filter(Boolean);
+    const firstEightImages = visibleCards.slice(0, 8)
+      .map(card => card.querySelector('img')).filter(Boolean);
+    return {
+      visibleCards: visibleCards.length,
+      firstFourteenImages: firstFourteenImages.length,
+      eagerImages: firstFourteenImages.filter(image => image.loading === 'eager').length,
+      highPriorityImages: firstEightImages.filter(image => image.fetchPriority === 'high').length,
+      hiddenHighPriorityImages: document.querySelectorAll(
+        '.results-grid .poster-card[hidden] img[fetchpriority="high"]'
+      ).length
+    };
+  });
+  assert.ok(selectedYearPriority.firstFourteenImages > 0 &&
+    selectedYearPriority.eagerImages === selectedYearPriority.firstFourteenImages &&
+    selectedYearPriority.highPriorityImages === Math.min(8,
+      [...document.querySelectorAll('.results-grid .poster-card:not([hidden])')]
+        .slice(0, 8).filter(card => card.querySelector('img')).length) &&
+    selectedYearPriority.hiddenHighPriorityImages === 0,
+    'The selected year must promote its own first fourteen posters and keep hidden years from stealing high network priority: ' +
+    JSON.stringify(selectedYearPriority));
   const hiddenPosterState = await page.evaluate(() => {
     const card = window.__stableYearPosterCard;
     const image = window.__stableYearPosterImage;
