@@ -681,16 +681,75 @@ try {
     return { year: card.getAttribute('data-record-year'), id: card.getAttribute('data-record-id') };
   });
   const yearPills = page.locator('.year-pill:not(.all-years)');
+  const targetYear = await page.evaluate(currentYear => {
+    const groups = new Map();
+    for (const card of document.querySelectorAll('.results-grid .poster-card')) {
+      const year = card.getAttribute('data-record-year');
+      if (!year || year === currentYear) continue;
+      const image = card.querySelector('img');
+      if (!image) continue;
+      const entry = groups.get(year) || { year, pendingImages: 0 };
+      if (!image.complete || image.naturalWidth === 0) entry.pendingImages++;
+      groups.set(year, entry);
+    }
+    return [...groups.values()].sort((a, b) => b.pendingImages - a.pendingImages)[0]?.year || '';
+  }, retainedPosterSample.year);
+  assert.ok(targetYear, 'The archive must provide another year with posters that have not loaded yet.');
   const otherYearIndex = await yearPills.evaluateAll((buttons, selectedYear) =>
-    buttons.findIndex(button => button.querySelector('b')?.textContent?.trim() !== selectedYear),
-    retainedPosterSample.year
+    buttons.findIndex(button => button.querySelector('b')?.textContent?.trim() === selectedYear),
+    targetYear
   );
-  assert.ok(otherYearIndex >= 0, 'The archive must provide a second year for the poster-retention test.');
+  assert.ok(otherYearIndex >= 0, 'The archive must provide a selectable year for the first-visit stability test.');
   const otherYear = await yearPills.nth(otherYearIndex).locator('b').textContent();
+
+  // Hold the selected year's actual image decodes. The archive must keep the
+  // current results visible until those posters are ready, rather than exposing
+  // a partially populated first visit to that year.
+  await page.evaluate(year => {
+    const nativeDecode = HTMLImageElement.prototype.decode;
+    const gate = { year: String(year), released: false, waiters: [] };
+    window.__cinemaYearDecodeGate = gate;
+    HTMLImageElement.prototype.decode = function() {
+      const decoded = nativeDecode.call(this);
+      if (gate.released ||
+          this.closest('.poster-card')?.getAttribute('data-record-year') !== gate.year) {
+        return decoded;
+      }
+      return decoded.then(() => new Promise(resolve => gate.waiters.push(resolve)));
+    };
+  }, targetYear);
+  const previousHeading = await page.locator('.results-heading h1').innerText();
   await yearPills.nth(otherYearIndex).click();
+  await page.waitForFunction(year =>
+    document.querySelector('.year-pill.pending b')?.textContent?.trim() === year &&
+    window.__cinemaYearDecodeGate?.waiters?.length > 0,
+    targetYear,
+    { timeout: 10000 }
+  );
+  const stagedYearState = await page.evaluate(year => ({
+    heading: document.querySelector('.results-heading h1')?.textContent?.trim(),
+    previousHeading: document.querySelector('.results-heading h1')?.textContent?.trim(),
+    pendingYear: document.querySelector('.year-pill.pending b')?.textContent?.trim(),
+    allYearsStillSelected: document.querySelector('.year-pill.all-years')?.getAttribute('aria-pressed') === 'true',
+    targetYearSelected: [...document.querySelectorAll('.year-pill[aria-pressed="true"] b')]
+      .some(item => item.textContent?.trim() === year),
+    decodeWaiters: window.__cinemaYearDecodeGate?.waiters?.length || 0
+  }), targetYear);
+  assert.ok(stagedYearState.pendingYear === targetYear &&
+    stagedYearState.allYearsStillSelected && !stagedYearState.targetYearSelected &&
+    stagedYearState.decodeWaiters > 0 && stagedYearState.heading === previousHeading,
+    'The previous results must remain on screen while first-visit poster images are decoding: ' +
+    JSON.stringify(stagedYearState));
+  await page.evaluate(() => {
+    const gate = window.__cinemaYearDecodeGate;
+    if (!gate) return;
+    gate.released = true;
+    for (const release of gate.waiters.splice(0)) release();
+  });
   await page.waitForFunction(expectedYear =>
     document.querySelector('.results-heading h1')?.textContent?.includes(expectedYear),
-    otherYear?.trim()
+    otherYear?.trim(),
+    { timeout: 15000 }
   );
   const selectedYearPriority = await page.evaluate(() => {
     const visibleCards = [...document.querySelectorAll('.results-grid .poster-card:not([hidden])')];
@@ -704,6 +763,11 @@ try {
       eagerImages: firstFourteenImages.filter(image => image.loading === 'eager').length,
       highPriorityImages: firstEightImages.filter(image => image.fetchPriority === 'high').length,
       expectedHighPriorityImages: firstEightImages.length,
+      allYearPostersReady: visibleCards.every(card => card.getAttribute('data-poster-ready') === 'true'),
+      loadedVisibleImages: visibleCards.filter(card => {
+        const image = card.querySelector('img');
+        return !image || (image.complete && image.naturalWidth > 0);
+      }).length,
       hiddenHighPriorityImages: document.querySelectorAll(
         '.results-grid .poster-card[hidden] img[fetchpriority="high"]'
       ).length
@@ -712,6 +776,8 @@ try {
   assert.ok(selectedYearPriority.firstFourteenImages > 0 &&
     selectedYearPriority.eagerImages === selectedYearPriority.firstFourteenImages &&
     selectedYearPriority.highPriorityImages === selectedYearPriority.expectedHighPriorityImages &&
+    selectedYearPriority.allYearPostersReady &&
+    selectedYearPriority.loadedVisibleImages === selectedYearPriority.visibleCards &&
     selectedYearPriority.hiddenHighPriorityImages === 0,
     'The selected year must promote its own first fourteen posters and keep hidden years from stealing high network priority: ' +
     JSON.stringify(selectedYearPriority));
@@ -1650,7 +1716,7 @@ try {
         const offset = dock?.getBoundingClientRect().height || 0;
         return !!heading && !!selected && selected.innerText.trim().startsWith(String(value)) &&
           Math.abs(heading.getBoundingClientRect().top - offset - 12) < 40;
-      }, expected, { timeout: 7000 });
+      }, expected, { timeout: 20000 });
     } catch (error) {
       const diagnostics = await page.evaluate(() => {
         const heading = document.getElementById('results-heading');
@@ -1681,8 +1747,8 @@ try {
 
   // Deep-page navigation, then a second selection from mid-page.
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  let selectedYear = Number((await years.first().locator('b').innerText()).trim());
   await years.first().click();
-  let selectedYear = Number((await page.locator('.year-pill.active').innerText()).trim().split(/\s/)[0]);
   await waitForHeading(selectedYear);
   const shortYearAlignment = await page.evaluate(() => {
     const heading = document.getElementById('results-heading');
@@ -1706,9 +1772,9 @@ try {
     top: Math.max(0, (document.documentElement.scrollHeight - innerHeight) / 2),
     behavior: 'instant'
   }));
+  selectedYear = Number((await years.nth(2).locator('b').innerText()).trim());
   await years.nth(1).click();
   await years.nth(2).click();
-  selectedYear = Number((await page.locator('.year-pill.active').innerText()).trim().split(/\s/)[0]);
   await waitForHeading(selectedYear);
   console.log('Year navigation passed from page bottom/middle and rapid repeated changes.');
 
@@ -1895,8 +1961,9 @@ try {
   console.log('Favorites and watched status survived a reload without poster check overlays.');
 
   // The favorites collection must span all years and return to the previous year when closed.
+  const previousYear = (await years.first().locator('b').innerText()).trim();
   await years.first().click();
-  const previousYear = (await page.locator('.year-pill.active').innerText()).trim().split(/\\s/)[0];
+  await waitForHeading(Number(previousYear));
   await page.locator('.my-list-button').click();
   await page.waitForFunction(() => document.querySelector('.year-pill.all-years')?.classList.contains('active'));
   await page.waitForFunction(id =>
