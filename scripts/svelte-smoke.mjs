@@ -622,6 +622,9 @@ try {
     'The initial catalog/worker handoff must never flash a false "no matching results" message.');
   await page.locator('.poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
   await page.waitForFunction(() => document.querySelectorAll('.year-pill:not(.all-years)').length >= 8);
+  const preWorkerYearOrder = await page.locator('.year-pill:not(.all-years)').evaluateAll(buttons =>
+    buttons.map(button => button.querySelector('b')?.textContent?.trim() || '')
+  );
   const initial = await page.evaluate(() => ({
     cards: document.querySelectorAll('.poster-card').length,
     eagerPosters: document.querySelectorAll('.results-grid .poster-card img[loading="eager"]').length,
@@ -647,6 +650,11 @@ try {
     document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true',
     null, { timeout: 10000 }
   );
+  const postWorkerYearOrder = await page.locator('.year-pill:not(.all-years)').evaluateAll(buttons =>
+    buttons.map(button => button.querySelector('b')?.textContent?.trim() || '')
+  );
+  assert.deepEqual(postWorkerYearOrder, preWorkerYearOrder,
+    'The year rail must keep the same ordered year items while worker counts refresh.');
   const nearestVisibleYear = await page.locator('.results-grid .poster-card:not([hidden])').first()
     .getAttribute('data-record-year');
   let warmedSynopsisMetrics = { cachedYearFiles: 0, cachedMiB: 0, nearestYearCached: false };
