@@ -400,7 +400,10 @@ try {
   });
 
   await page.addInitScript(() => {
-    window.__cinemaMetrics = { cls: 0, firstResultAt: 0, longTaskMs: 0, maxLongTaskMs: 0, emptyStateFlash: false };
+    window.__cinemaMetrics = {
+      cls: 0, firstResultAt: 0, longTaskMs: 0, maxLongTaskMs: 0,
+      emptyStateFlash: false, layoutShifts: []
+    };
     // Simulate a poster URL saved by the previous production archive.
     localStorage.setItem('cat-s1-p22:ca-archive-series-2013-peaky-blinders', JSON.stringify({
       u: 'https://images.metahub.space/legacy-cache.jpg',
@@ -410,7 +413,21 @@ try {
     try {
       const observer = new PerformanceObserver(list => {
         for (const entry of list.getEntries()) {
-          if (!entry.hadRecentInput) window.__cinemaMetrics.cls += entry.value;
+          if (!entry.hadRecentInput) {
+            window.__cinemaMetrics.cls += entry.value;
+            window.__cinemaMetrics.layoutShifts.push({
+              value: entry.value,
+              startTime: entry.startTime,
+              sources: (entry.sources || []).map(source => ({
+                tag: source.node?.tagName || '',
+                id: source.node?.id || '',
+                className: typeof source.node?.className === 'string' ? source.node.className : '',
+                text: (source.node?.textContent || '').trim().slice(0, 60),
+                previousRect: source.previousRect,
+                currentRect: source.currentRect
+              }))
+            });
+          }
         }
       });
       observer.observe({ type: 'layout-shift', buffered: true });
@@ -2476,6 +2493,7 @@ try {
     cls: window.__cinemaMetrics.cls,
     longTaskMs: window.__cinemaMetrics.longTaskMs,
     maxLongTaskMs: window.__cinemaMetrics.maxLongTaskMs,
+    layoutShifts: window.__cinemaMetrics.layoutShifts,
     usedHeapBytes: performance.memory?.usedJSHeapSize ?? null
   }));
   console.log('Browser stability and resource diagnostics: ' + JSON.stringify(browserMetrics));
