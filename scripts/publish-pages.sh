@@ -54,7 +54,8 @@ publish() {
     fi
     git commit --quiet -m "chore: publish built CINÉMA ARCHIVE site"
     if git push origin HEAD:main; then
-      gh api --method POST "repos/${GITHUB_REPOSITORY}/pages/builds"
+      # Pushing the generated root files to the configured Pages branch source
+      # already starts the GitHub Pages deployment. Do not enqueue a duplicate build.
       return 0
     fi
     echo "::warning::Publishing attempt ${attempt} was rejected; rebuilding from the newest main."
