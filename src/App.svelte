@@ -352,16 +352,6 @@
             yearGridBasesByMode = {};
             yearGridBaseFilterSignature = '';
           }
-          if (!query.trim() && favoritesOnly) {
-            yearGridBasesByMode = {
-              ...yearGridBasesByMode,
-              [mode]: {
-                ids: response.baseIds,
-                yearCounts: response.yearCounts,
-                totalBeforeYear: response.totalBeforeYear
-              }
-            };
-          }
 
           const activeBase = !query.trim() && yearGridBaseFilterSignature === yearGridContextKey(false) &&
             !favoritesOnly ? yearGridBasesByMode[mode] : null;
