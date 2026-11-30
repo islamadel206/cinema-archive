@@ -105,13 +105,26 @@ jobs:
             --preset=desktop \
             --output=json \
             --output-path=./lighthouse-report.json
-      - name: Print key performance metrics
-        run: node scripts/summarize-lighthouse.mjs
-      - name: Upload Lighthouse report
+      - name: Print desktop performance metrics
+        run: node scripts/summarize-lighthouse.mjs lighthouse-report.json
+      - name: Run Lighthouse mobile audit against the published site
+        run: |
+          npx --yes lighthouse@12 "https://islamadel206.github.io/cinema-archive/" \
+            --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" \
+            --only-categories=performance,accessibility,best-practices,seo \
+            --form-factor=mobile \
+            --throttling-method=simulate \
+            --output=json \
+            --output-path=./lighthouse-mobile-report.json
+      - name: Print mobile performance metrics
+        run: node scripts/summarize-lighthouse.mjs lighthouse-mobile-report.json
+      - name: Upload desktop and mobile Lighthouse reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cinema-archive-lighthouse-report
-          path: lighthouse-report.json
+          name: cinema-archive-lighthouse-reports
+          path: |
+            lighthouse-report.json
+            lighthouse-mobile-report.json
           if-no-files-found: ignore
           retention-days: 30
