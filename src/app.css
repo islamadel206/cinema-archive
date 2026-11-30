@@ -4029,3 +4029,6 @@ dialog.synopsis-dialog .detail-inline-toggle b {
 }
 
 .user-backup-actions { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+
+.user-backup-actions { display:inline-flex; align-items:center; gap:4px; flex:0 0 auto; }
+.user-backup-actions .backup-export-button { min-width:0; padding-inline:8px; font-size:9px; }

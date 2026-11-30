@@ -280,11 +280,11 @@
         const nextWatched = expandWorkMarks(migrateIds(watched));
         if (JSON.stringify(nextFavorites) !== JSON.stringify(favorites)) {
           favorites = nextFavorites;
-          saveArray(FAVORITES_KEY, favorites);
+          persistUserArray(FAVORITES_KEY, favorites);
         }
         if (JSON.stringify(nextWatched) !== JSON.stringify(watched)) {
           watched = nextWatched;
-          saveArray(WATCHED_KEY, watched);
+          persistUserArray(WATCHED_KEY, watched);
         }
         primeInitialResults(loaded);
         worker = new Worker(new URL('./lib/search.worker.ts', import.meta.url), { type: 'module' });
@@ -721,6 +721,14 @@
     yearScrollTimer = 0;
   }
 
+  function persistUserArray(key: string, values: string[]): void {
+    if (!saveArray(key, values)) {
+      backupMessage = 'مساحة تخزين المتصفح ممتلئة؛ تم تحديث القائمة في الجلسة الحالية فقط. نزّل «نسخة بياناتي» حتى لا تفقد التغييرات.';
+      return;
+    }
+    if (backupMessage.startsWith('مساحة تخزين المتصفح ممتلئة')) backupMessage = '';
+  }
+
   function toggleGenre(genre: string) {
     genres = genres.includes(genre) ? genres.filter(item => item !== genre) : [...genres, genre];
     runFilter();
@@ -734,7 +742,7 @@
 
   function toggleWatched(record: CatalogRecord) {
     watched = toggleWorkMark(watched, record);
-    saveArray(WATCHED_KEY, watched);
+    persistUserArray(WATCHED_KEY, watched);
     runFilter();
   }
 
@@ -1050,6 +1058,16 @@
         </div>
       </div>
 
+      <div class="user-backup-actions">
+        <button class="archive-export-button backup-export-button" type="button"
+          title="تنزيل نسخة احتياطية من المفضلة والمشاهدة"
+          disabled={status !== 'ready'} onclick={downloadUserDataBackup}>نسخة بياناتي</button>
+        <button class="archive-export-button backup-export-button" type="button"
+          title="استعادة نسخة CINÉMA ARCHIVE الاحتياطية"
+          disabled={status !== 'ready'} onclick={() => backupInput?.click()}>استعادة</button>
+        <input bind:this={backupInput} type="file" accept=".json,application/json"
+          aria-label="اختيار نسخة CINÉMA ARCHIVE الاحتياطية" hidden onchange={restoreUserDataBackup} />
+      </div>
       <div class="watch-filters">
         {#if mode === 'series' || mode === 'movie'}
           <button class:active={netflixOnly} type="button" aria-pressed={netflixOnly}
