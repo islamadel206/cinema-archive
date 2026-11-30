@@ -415,9 +415,30 @@ try {
         for (const entry of list.getEntries()) {
           if (!entry.hadRecentInput) {
             window.__cinemaMetrics.cls += entry.value;
+            const rail = document.querySelector('.year-rail');
+            const dock = document.querySelector('.sticky-dock');
+            const archive = document.querySelector('.archive-shell');
+            const results = document.querySelector('.results-section');
             window.__cinemaMetrics.layoutShifts.push({
               value: entry.value,
               startTime: entry.startTime,
+              viewport: {
+                scrollX: window.scrollX,
+                scrollY: window.scrollY,
+                railScrollLeft: rail?.scrollLeft ?? null,
+                railWidth: rail?.clientWidth ?? null,
+                railScrollWidth: rail?.scrollWidth ?? null,
+                railRect: rail ? {
+                  x: rail.getBoundingClientRect().x,
+                  y: rail.getBoundingClientRect().y,
+                  width: rail.getBoundingClientRect().width
+                } : null,
+                dockHeight: dock?.getBoundingClientRect().height ?? null,
+                archiveTop: archive?.getBoundingClientRect().top ?? null,
+                archiveHeight: archive?.getBoundingClientRect().height ?? null,
+                resultsTop: results?.getBoundingClientRect().top ?? null,
+                activeYear: document.querySelector('.year-pill.active b')?.textContent?.trim() || ''
+              },
               sources: (entry.sources || []).map(source => ({
                 tag: source.node?.tagName || '',
                 id: source.node?.id || '',
