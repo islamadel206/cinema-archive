@@ -1388,7 +1388,7 @@ try {
       label: button?.getAttribute('aria-label') || ''
     };
   });
-  assert.ok(exportControlLayout.count === 1 && exportControlLayout.backupButtons === 2 &&
+  assert.ok(exportControlLayout.count === 1 && exportControlLayout.backupButtons === 0 &&
     exportControlLayout.directChild &&
     exportControlLayout.followsWatchFilters &&
     exportControlLayout.standaloneRows === 0 &&
