@@ -161,7 +161,9 @@ function filter(request: FilterRequest): FilterResponse {
     : currentBase.ids.filter(id => recordYearById.get(id) === request.year);
   const sectionBases = queryIsActive ? [] : SECTION_MODES.map(mode => ({
     mode,
-    ...buildBase(request, mode, false)
+    ...(mode === request.mode && !request.favoritesOnly
+      ? currentBase
+      : buildBase(request, mode, false))
   }));
   return {
     requestId: request.requestId,
