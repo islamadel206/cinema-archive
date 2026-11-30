@@ -129,6 +129,7 @@
     requestSequence++;
     inFlightFilterContextKey = '';
     pendingScrollSequence = 0;
+    year = selectedYear;
     filteredIds = idsForYear(base, selectedYear);
     yearCounts = base.yearCounts;
     totalBeforeYear = base.totalBeforeYear;
