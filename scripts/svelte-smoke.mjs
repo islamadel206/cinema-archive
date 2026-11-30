@@ -177,6 +177,8 @@ console.log('Complete synopsis coverage passed: ' + recordsWithDetailFields + '/
   '; award ledgers ' + recordsWithAwards + '; year files ' + synopsisShards.size + '.');
 
 let cacheTestMode = false;
+let cacheTestQuotaPosterHits = 0;
+let cacheTestQuotaDocumentHits = 0;
 let cacheTestFixtureHits = 0;
 let cacheTestBatchPosterHits = 0;
 let cacheTestDirectPosterHits = 0;
@@ -247,6 +249,18 @@ const server = createServer(async (request, response) => {
       if (url.searchParams.get('v') === 'sw-cache-new-version') {
         await new Promise(resolveDelay => setTimeout(resolveDelay, 400));
       }
+    }
+    if (url.pathname === prefix + '__cache_test__/quota-document.html') {
+      cacheTestQuotaDocumentHits++;
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      response.end('<!doctype html><title>quota-network-fallback</title><main>network document survived quota</main>');
+      return;
+    }
+    if (cacheTestMode && url.pathname === prefix + '__cache_test__/quota-poster.svg') {
+      cacheTestQuotaPosterHits++;
+      response.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
+      response.end('<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513"><rect width="342" height="513" fill="#c8a66d"/></svg>');
+      return;
     }
     if (cacheTestMode && url.pathname === prefix + '__cache_test__/poster.svg') {
       cacheTestFixtureHits++;
@@ -748,6 +762,80 @@ try {
   assert.ok(serviceWorkerSource.includes(imageRequestGuard), 'The production Service Worker image interception guard changed unexpectedly.');
   serviceWorkerSource = serviceWorkerSource.replace(imageRequestGuard, imageRequestTestGuard);
   assert.ok(serviceWorkerSource.includes(imageRequestTestGuard), 'The localhost-only image interception rule was not applied.');
+  const posterQuotaStart = "async function posterResponse(request) {\\n  let cache = null;";
+  const posterQuotaReplacement = [
+    "async function posterResponse(request) {",
+    "  const forceQuotaTest = new URL(request.url).pathname.endsWith('/__cache_test__/quota-poster.svg');",
+    "  const originalCacheOpen = caches.open.bind(caches);",
+    "  if (forceQuotaTest) caches.open = async name => {",
+    "    if (name === POSTER_CACHE || name === META_CACHE) throw new DOMException('Quota exceeded (test)', 'QuotaExceededError');",
+    "    return originalCacheOpen(name);",
+    "  };",
+    "  let cache = null;"
+  ].join("\\n");
+  assert.ok(serviceWorkerSource.includes(posterQuotaStart), 'The poster quota test hook could not locate posterResponse.');
+  serviceWorkerSource = serviceWorkerSource.replace(posterQuotaStart, posterQuotaReplacement);
+  const posterQuotaCatch = [
+    "  } catch {",
+    "    // CacheStorage may be unavailable or over quota. The image still loads via network."
+  ].join("\\n");
+  const posterQuotaCatchReplacement = [
+    "  } catch {",
+    "    if (forceQuotaTest) caches.open = originalCacheOpen;",
+    "    // CacheStorage may be unavailable or over quota. The image still loads via network."
+  ].join("\\n");
+  assert.ok(serviceWorkerSource.includes(posterQuotaCatch), 'The poster quota test hook could not locate the cache failure branch.');
+  serviceWorkerSource = serviceWorkerSource.replace(posterQuotaCatch, posterQuotaCatchReplacement);
+
+  const catalogQuotaStart = "async function dataResponse(request) {\\n  let cache;";
+  const catalogQuotaReplacement = [
+    "async function dataResponse(request) {",
+    "  const forceQuotaTest = new URL(request.url).searchParams.get('v') === 'sw-cache-quota-test';",
+    "  const originalCacheOpen = caches.open.bind(caches);",
+    "  if (forceQuotaTest) caches.open = async name => {",
+    "    if (name === APP_CACHE) throw new DOMException('Quota exceeded (test)', 'QuotaExceededError');",
+    "    return originalCacheOpen(name);",
+    "  };",
+    "  let cache;"
+  ].join("\\n");
+  assert.ok(serviceWorkerSource.includes(catalogQuotaStart), 'The catalog quota test hook could not locate dataResponse.');
+  serviceWorkerSource = serviceWorkerSource.replace(catalogQuotaStart, catalogQuotaReplacement);
+  const catalogQuotaCatch = [
+    "  } catch {",
+    "    return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };"
+  ].join("\\n");
+  const catalogQuotaCatchReplacement = [
+    "  } catch {",
+    "    if (forceQuotaTest) caches.open = originalCacheOpen;",
+    "    return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };"
+  ].join("\\n");
+  assert.ok(serviceWorkerSource.includes(catalogQuotaCatch), 'The catalog quota test hook could not locate the cache failure branch.');
+  serviceWorkerSource = serviceWorkerSource.replace(catalogQuotaCatch, catalogQuotaCatchReplacement);
+
+  const documentQuotaStart = [
+    "      let cache;",
+    "      try {",
+    "        cache = await caches.open(APP_CACHE);",
+    "      } catch {",
+    "        return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };"
+  ].join("\\n");
+  const documentQuotaReplacement = [
+    "      const forceQuotaTest = url.pathname.endsWith('/__cache_test__/quota-document.html');",
+    "      const originalCacheOpen = caches.open.bind(caches);",
+    "      if (forceQuotaTest) caches.open = async name => {",
+    "        if (name === APP_CACHE) throw new DOMException('Quota exceeded (test)', 'QuotaExceededError');",
+    "        return originalCacheOpen(name);",
+    "      };",
+    "      let cache;",
+    "      try {",
+    "        cache = await caches.open(APP_CACHE);",
+    "      } catch {",
+    "        if (forceQuotaTest) caches.open = originalCacheOpen;",
+    "        return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };"
+  ].join("\\n");
+  assert.ok(serviceWorkerSource.includes(documentQuotaStart), 'The document quota test hook could not locate the document fetch branch.');
+  serviceWorkerSource = serviceWorkerSource.replace(documentQuotaStart, documentQuotaReplacement);
+
   cacheTestWorkerSource = serviceWorkerSource;
   cacheTestMode = true;
 
@@ -803,6 +891,38 @@ try {
       firstCache.posterBytes > 100 && firstCache.posterMetaEntries >= 1 && firstCache.catalogCached &&
       firstCache.imageWidth > 0,
       'The active Service Worker must store a readable poster, LRU metadata, and catalog data: ' + JSON.stringify(firstCache));
+
+    const quotaPoster = await cachePage.evaluate(async url => {
+      const image = new Image();
+      image.src = url;
+      document.body.appendChild(image);
+      await image.decode();
+      return { width: image.naturalWidth, height: image.naturalHeight };
+    }, origin + '__cache_test__/quota-poster.svg');
+    assert.ok(quotaPoster.width === 342 && cacheTestQuotaPosterHits === 1,
+      'A poster must still load when CacheStorage throws QuotaExceededError: ' +
+      JSON.stringify({ quotaPoster, networkHits: cacheTestQuotaPosterHits }));
+
+    const quotaCatalogUrl = origin + 'data/catalog.json?v=sw-cache-quota-test';
+    const quotaCatalog = await cachePage.evaluate(async url => {
+      const response = await fetch(url);
+      const payload = await response.json();
+      return { status: response.status, count: payload.records?.length || 0 };
+    }, quotaCatalogUrl);
+    assert.ok(quotaCatalog.status === 200 && quotaCatalog.count >= 100 && cacheTestCatalogHits === 2,
+      'The catalog must load from the network when CacheStorage is full: ' +
+      JSON.stringify({ quotaCatalog, networkHits: cacheTestCatalogHits }));
+    console.log('Cache quota fallback passed for poster and catalog network delivery.');
+
+    const quotaDocumentPage = await cacheContext.newPage();
+    await quotaDocumentPage.goto(origin + '__cache_test__/quota-document.html', {
+      waitUntil: 'domcontentloaded', timeout: 10000
+    });
+    assert.equal(await quotaDocumentPage.title(), 'quota-network-fallback',
+      'The document must remain available from the network when its app cache is full.');
+    assert.equal(cacheTestQuotaDocumentHits, 1,
+      'The Service Worker must bypass document CacheStorage and still fetch the page under quota exhaustion.');
+    await quotaDocumentPage.close();
 
     const synopsisTestUrl = origin + 'data/synopsis/2016.json?v=sw-synopsis-test';
     const synopsisFirstCache = await cachePage.evaluate(async url => {
@@ -993,13 +1113,18 @@ try {
     await cacheContext.setOffline(false);
     const assetTrimState = await cachePage.evaluate(async ({ origin, mainScriptPath }) => {
       const cache = await caches.open('cinema-archive-shell-v5');
-      for (let index = 0; index < 40; index++) {
+      const currentUrl = origin + mainScriptPath;
+      navigator.serviceWorker.controller.postMessage({ type: 'CACHE_APP_ASSETS', urls: [currentUrl] });
+      for (let attempt = 0; attempt < 40 && !(await cache.match(currentUrl)); attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      const pinnedCurrentAsset = !!(await cache.match(currentUrl));
+      for (let index = 0; index < 90; index++) {
         const oldUrl = origin + 'assets/__old-build-fixture-' + index + '.js';
         await cache.put(oldUrl, new Response('old build asset ' + index, {
           headers: { 'content-type': 'text/javascript' }
         }));
       }
-      const currentUrl = origin + mainScriptPath;
       const response = await fetch(currentUrl);
       if (!response.ok) throw new Error('Current asset fetch failed: ' + response.status);
 
@@ -1008,18 +1133,19 @@ try {
         assetKeys = (await cache.keys()).filter(request =>
           new URL(request.url).pathname.includes('/assets/')
         );
-        if (assetKeys.length <= 24) break;
+        if (assetKeys.length <= 64) break;
         await new Promise(resolve => setTimeout(resolve, 50));
       }
       return {
         assetCount: assetKeys.length,
         currentAssetCached: !!(await cache.match(currentUrl)),
+        pinnedCurrentAsset,
         oldFixtureCount: assetKeys.filter(request => request.url.includes('__old-build-fixture-')).length
       };
     }, { origin, mainScriptPath });
-    assert.ok(assetTrimState.assetCount <= 24 && assetTrimState.currentAssetCached &&
-      assetTrimState.oldFixtureCount < 40,
-      'Old hashed app assets must be trimmed while the current bundle remains cached: ' +
+    assert.ok(assetTrimState.assetCount <= 64 && assetTrimState.currentAssetCached &&
+      assetTrimState.pinnedCurrentAsset && assetTrimState.oldFixtureCount < 90,
+      'Old hashed app assets must be trimmed while the current entry bundle remains pinned for stale HTML: ' +
       JSON.stringify(assetTrimState));
     console.log('App asset cache limit passed: ' + JSON.stringify(assetTrimState));
   } finally {
@@ -2026,6 +2152,37 @@ try {
   console.log('Synopsis dialog, IMDb link, and close passed.');
 
   console.log('Watched cleanup confirmation clears shared archive / Netflix duplicates.');
+
+  // User data can be exported and restored independently from disposable browser caches.
+  const backupTarget = await page.locator('.results-grid .poster-card:not([hidden])').first().evaluate(card => ({
+    uid: card.getAttribute('data-record-id')
+  }));
+  assert.ok(backupTarget.uid, 'A visible catalog record is required for the backup round trip.');
+  const backupDownloadPromise = page.waitForEvent('download');
+  await page.locator('.user-backup-actions .backup-export-button').first().click();
+  const userDataDownload = await backupDownloadPromise;
+  assert.equal(userDataDownload.suggestedFilename(), 'Cinema_Archive_User_Data.json');
+  const userDataBackup = JSON.parse(await readFile(await userDataDownload.path(), 'utf8'));
+  assert.equal(userDataBackup.app, 'CINEMA_ARCHIVE_USER_DATA');
+  assert.ok(Array.isArray(userDataBackup.favorites) && Array.isArray(userDataBackup.watched));
+  const restorePayload = {
+    ...userDataBackup,
+    favorites: [...new Set([...userDataBackup.favorites, backupTarget.uid])],
+    watched: [...new Set([...userDataBackup.watched, backupTarget.uid])]
+  };
+  await page.locator('input[aria-label="اختيار نسخة CINÉMA ARCHIVE الاحتياطية"]').setInputFiles({
+    name: 'Cinema_Archive_User_Data.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(restorePayload))
+  });
+  await page.waitForFunction(uid => {
+    const favorites = JSON.parse(localStorage.getItem('cinema-archive-favorites-v1') || '[]');
+    const watched = JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]');
+    return favorites.includes(uid) && watched.includes(uid);
+  }, backupTarget.uid, { timeout: 5000 });
+  assert.ok(await page.locator('.archive-export-message[role="status"]').filter({ hasText: 'تمت استعادة النسخة الاحتياطية' }).count(),
+    'Restoring the backup must show a success message to the user.');
+  console.log('User favorites/watched backup export and restore passed.');
 
   // ZIP export is generated in a worker-friendly streaming path and includes its audit manifests.
   const downloadPromise = page.waitForEvent('download');
