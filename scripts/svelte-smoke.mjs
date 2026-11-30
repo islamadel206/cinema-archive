@@ -210,11 +210,10 @@ for (const record of publishedCatalog.records) {
 }
 const personSearchFixture = [...creditedPeople.values()]
   .map(person => {
-    const tokens = normalizeSearchAudit(person.name).split(' ').filter(Boolean);
-    const matching = publishedCatalog.records.filter(record => {
-      const haystack = normalizeSearchAudit(record.searchText || record.title);
-      return tokens.every(token => haystack.includes(token));
-    });
+    const matching = publishedCatalog.records.filter(record =>
+      Array.isArray(record.peopleSearchNames) &&
+      record.peopleSearchNames.some(name => normalizeSearchAudit(name) === normalizeSearchAudit(person.name))
+    );
     const works = new Map();
     for (const record of matching) {
       const identity = record.workIdentity || `${record.kind}|${normalizeSearchAudit(record.title)}|${record.year}`;

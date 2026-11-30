@@ -126,13 +126,14 @@ for (const [groupIndex, group] of sourceGroups.entries()) {
     const personSearchTerms = [...new Set((Array.isArray(synopsisFields) ? synopsisFields : [])
       .filter(field => ['المخرجون', 'أبرز الممثلين'].includes(String(field?.label || '').trim()))
       .flatMap(field => String(field?.value || '').split(/[،,;|]/))
-      .map(name => name.trim())
+      .map(name => name.replace(/\s+/g, ' ').trim())
       .filter(name => name.length >= 2 && !/^(غير متاح|جارٍ|غير محدد|لا ينطبق)/i.test(name)))];
+    record.peopleSearchNames = personSearchTerms;
     record.searchText = [
       ...record.searchAliases, record.slugTitle, record.year, record.premiere_date,
       record.genres, ...genreAliases, record.popOrigin, record.popEdition, record.popNote,
       record.popSourceName, record.catalog_scope, record.original_title, record.country,
-      record.network, ...personSearchTerms,
+      record.network,
       record.kind === 'movie' ? 'movie film فيلم افلام' : 'series tv show مسلسل مسلسلات'
     ].filter(Boolean).join(' ');
     records.push(record);
