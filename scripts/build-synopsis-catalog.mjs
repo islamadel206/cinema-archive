@@ -191,13 +191,13 @@ async function resolveCinemeta(record, previous = null) {
   if (unique.length === 1) return await getCinemetaById(unique[0], record);
   return null;
 }
-async function getTvmazeShow(record) {
+async function getTvmazeShow(record, trustedImdbId = "") {
   if (record.kind !== "series") return null;
   const key = normalize(record.title) + "|" + record.year;
   if (tvmazeMemo.has(key)) return tvmazeMemo.get(key);
   const job = (async () => {
     let selected = null;
-    const imdbId = String(record.imdb_id || record.poster?.id || "").trim();
+    const imdbId = String(trustedImdbId || "").trim();
     if (/^tt\d{5,12}$/.test(imdbId)) {
       const byImdb = await requestJson("https://api.tvmaze.com/lookup/shows?imdb=" + encodeURIComponent(imdbId), "tvmaze");
       if (exactTvmaze(byImdb, record)) selected = byImdb;
@@ -1774,7 +1774,7 @@ async function buildRecord(record, previous) {
     await resolveCinemeta(record, previous).catch(() => null),
     trustedImdbId
   );
-  const tvmaze = await getTvmazeShow(record).catch(() => null);
+  const tvmaze = await getTvmazeShow(record, trustedImdbId).catch(() => null);
   const resolvedImdbId = String(trustedImdbId || identity?.id || "");
   const needsImdbPageDetails = hasMissingRequiredDetails(record, previous) &&
     /^tt\d{5,12}$/.test(resolvedImdbId);
