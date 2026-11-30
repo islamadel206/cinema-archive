@@ -135,7 +135,7 @@ assert.ok(workerSource.includes('const parallel = 2;'),
   'Poster archive warmup must use the shared low-priority concurrency budget.');
 assert.ok(workerSource.includes('maintenance: fresh ? Promise.resolve() : update.then'),
   'The production Service Worker must revalidate the cached document in the background.');
-assert.ok(workerSource.includes('const previous = await cache.match(request, { ignoreSearch: true });'),
+assert.ok(workerSource.includes('const previous = await cache.match(request, { ignoreSearch: true }).catch(() => null);'),
   'A new data content hash must reuse the previous cached JSON while refreshing in the background.');
 assert.ok(workerSource.includes('cache.match(request, { ignoreSearch: true })') &&
   workerSource.includes('maintenance: update.then(() => undefined)'),
