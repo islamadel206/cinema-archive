@@ -12,7 +12,7 @@ const OUT_PATH = path.join(ROOT, "assets/data/synopsis-catalog.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-11-quality-v3-checkpoint-v1";
+const CHECKPOINT_PIPELINE_VERSION = "2026-11-quality-v3-checkpoint-v2";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -1763,10 +1763,10 @@ function checkpointEntryIsCurrent(checkpoint, record) {
     Number(entry.year) === Number(record.year) &&
     entry.kind === record.kind;
 }
-function checkpointIsCompatible(checkpoint, baseCatalogDigest) {
+function checkpointIsCompatible(checkpoint, buildInputDigest) {
   return checkpoint?.schemaVersion === CHECKPOINT_SCHEMA_VERSION &&
     checkpoint?.pipelineVersion === CHECKPOINT_PIPELINE_VERSION &&
-    checkpoint?.baseCatalogDigest === baseCatalogDigest &&
+    checkpoint?.buildInputDigest === buildInputDigest &&
     checkpoint.completed && typeof checkpoint.completed === "object" &&
     checkpoint.records && typeof checkpoint.records === "object";
 }
@@ -2003,7 +2003,7 @@ if (process.argv.includes("--check")) {
   };
   if (!checkpointIsCompatible(checkpointFixture, "fixture-digest") ||
       !checkpointEntryIsCurrent(checkpointFixture, herIdentity) ||
-      checkpointEntryIsCurrent(checkpointFixture, { ...herIdentity, year: 2014 }) ||
+      checkpointEntryIsCurrent(checkpointFixture, { ...herIdentity, imdb_id: "tt0000001" }) ||
       checkpointIsCompatible(checkpointFixture, "different-catalog-digest")) {
     throw new Error("Synopsis checkpoint resume and source-change protection checks failed.");
   }
@@ -2267,7 +2267,10 @@ try {
   if (!previous || typeof previous.records !== "object") previous = { records: {} };
 } catch {}
 const previousRecords = { ...(previous.records || {}) };
-const baseCatalogDigest = createHash("sha256").update(previousCatalogText).digest("hex");
+const buildInputDigest = createHash("sha256")
+  .update(previousCatalogText).update("\0")
+  .update(source).update("\0")
+  .update(JSON.stringify(posterManifest)).digest("hex");
 
 let checkpoint = null;
 if (!AWARDS_ONLY_REFRESH) {
@@ -2275,7 +2278,7 @@ if (!AWARDS_ONLY_REFRESH) {
   try {
     storedCheckpoint = JSON.parse(await readFile(CHECKPOINT_PATH, "utf8"));
   } catch {}
-  if (checkpointIsCompatible(storedCheckpoint, baseCatalogDigest)) {
+  if (checkpointIsCompatible(storedCheckpoint, buildInputDigest)) {
     checkpoint = storedCheckpoint;
     checkpoint.total = uniqueRecords.length;
     for (const record of uniqueRecords) {
@@ -2294,7 +2297,7 @@ if (!AWARDS_ONLY_REFRESH) {
     checkpoint = {
       schemaVersion: CHECKPOINT_SCHEMA_VERSION,
       pipelineVersion: CHECKPOINT_PIPELINE_VERSION,
-      baseCatalogDigest,
+      buildInputDigest,
       createdAt: new Date(now).toISOString(),
       updatedAt: new Date(now).toISOString(),
       total: uniqueRecords.length,
