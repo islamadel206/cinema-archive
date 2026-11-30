@@ -35,9 +35,11 @@
   const effectiveRawSource = $derived(rawSource || initialRawSource);
   const effectiveRetinaSource = $derived(retinaSource || initialRetinaSource || effectiveRawSource);
   const resolvedImageSource = $derived(
-    proxyFallbackUsed && effectiveRawSource
-      ? deliveryUrl(effectiveRawSource, 'card')
-      : bypassDelivery ? effectiveRawSource : imageSource || initialPoster?.src || ''
+    bypassDelivery && effectiveRawSource
+      ? effectiveRawSource
+      : proxyFallbackUsed && effectiveRawSource
+        ? deliveryUrl(effectiveRawSource, 'card')
+        : imageSource || initialPoster?.src || ''
   );
   const resolvedImageSrcSet = $derived(
     !bypassDelivery && effectiveRawSource
