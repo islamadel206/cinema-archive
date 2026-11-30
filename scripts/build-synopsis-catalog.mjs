@@ -40,6 +40,8 @@ const wikidataRowsByImdb = new Map();
 const wikidataCheckedIds = new Set();
 const wikidataDetailsByImdb = new Map();
 let wikidataDetailsNextAt = 0;
+let imdbPageNextAt = 0;
+const imdbPageMemo = new Map();
 
 const NON_PLOT_SENTENCE = /\b(soundtrack|film score|original score|musical score|theme song|track listing|music supervisor|orchestral score|sound design)\b|\b(?:music|score) (?:for|in) the (?:film|movie|series)\b|\b(?:music|score|soundtrack) (?:was|is|has been) (?:composed|written|recorded|produced|released|performed|created|featured)\b|\b(?:composed|written|recorded|performed|produced) by [A-Z]\b|\b(album|soundtrack) (?:was|is|has been) released\b|\b(?:music|score) by [A-Z][\w-]+\b|\b(?:songs?) (?:were|are|was|is) (?:written|performed|recorded|released)\b/i;
 const EN_STORY_SIGNAL = /\b(follows?|cent(?:er|re)s? on|focuses? on|tells? the story|story of|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? to|seeks? to|investigates?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|after|when|while|as soon as|returns? to|escapes?|survives?|journey|mission|mystery|quest|family|alongside|in order to|set in)\b/i;
@@ -189,13 +191,13 @@ async function resolveCinemeta(record, previous = null) {
   if (unique.length === 1) return await getCinemetaById(unique[0], record);
   return null;
 }
-async function getTvmazeShow(record) {
+async function getTvmazeShow(record, trustedImdbId = "") {
   if (record.kind !== "series") return null;
   const key = normalize(record.title) + "|" + record.year;
   if (tvmazeMemo.has(key)) return tvmazeMemo.get(key);
   const job = (async () => {
     let selected = null;
-    const imdbId = String(record.imdb_id || record.poster?.id || "").trim();
+    const imdbId = String(trustedImdbId || "").trim();
     if (/^tt\d{5,12}$/.test(imdbId)) {
       const byImdb = await requestJson("https://api.tvmaze.com/lookup/shows?imdb=" + encodeURIComponent(imdbId), "tvmaze");
       if (exactTvmaze(byImdb, record)) selected = byImdb;
@@ -230,6 +232,128 @@ function decodeHtml(value) {
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(Math.min(0x10ffff, parseInt(n, 16))))
     .replace(/\[[0-9]+\]/g, " ").replace(/\s+/g, " ").trim();
 }
+function parseImdbTitlePage(html, record, imdbId, sourceUrl) {
+  const validId = String(imdbId || "").trim();
+  if (!/^tt\d{5,12}$/.test(validId)) return null;
+  let pathname = "";
+  try { pathname = new URL(sourceUrl).pathname; } catch { return null; }
+  if (!pathname.includes("/title/" + validId)) return null;
+
+  const nodes = [];
+  for (const match of String(html || "").matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const parsed = JSON.parse(match[1]);
+      const collect = value => {
+        if (Array.isArray(value)) value.forEach(collect);
+        else if (value && typeof value === "object") {
+          if (Array.isArray(value["@graph"])) collect(value["@graph"]);
+          else nodes.push(value);
+        }
+      };
+      collect(parsed);
+    } catch {
+      // Ignore malformed JSON-LD blocks and continue with other structured data.
+    }
+  }
+
+  const expectedType = record.kind === "movie"
+    ? new Set(["Movie"])
+    : new Set(["TVSeries", "TVMiniSeries", "TVEpisode"]);
+  const matches = nodes.filter(node => {
+    const types = Array.isArray(node["@type"]) ? node["@type"] : [node["@type"]];
+    return types.some(type => expectedType.has(String(type || ""))) &&
+      exactTitle(node.name, record) &&
+      firstYear(node.datePublished || node.startDate || node.dateCreated) === Number(record.year);
+  });
+  if (matches.length !== 1) return null;
+
+  const meta = matches[0];
+  const identityUrl = String(meta.url || meta.mainEntityOfPage?.["@id"] || meta.mainEntityOfPage?.url || "");
+  const identityMatch = identityUrl.match(/\/title\/(tt\d{5,12})/i);
+  if (identityMatch && identityMatch[1] !== validId) return null;
+  const names = value => {
+    const list = Array.isArray(value) ? value : (value ? [value] : []);
+    return [...new Set(list.map(item => typeof item === "string" ? item : String(item?.name || "").trim())
+      .filter(Boolean))].slice(0, 12);
+  };
+  const detailBlock = testId => {
+    const marker = 'data-testid="' + testId + '"';
+    const at = String(html || "").indexOf(marker);
+    if (at < 0) return [];
+    const start = String(html).lastIndexOf("<li", at);
+    const end = String(html).indexOf("</li>", at);
+    if (start < 0 || end < 0) return [];
+    const block = String(html).slice(start, end);
+    return [...block.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)]
+      .map(item => decodeHtml(item[1])).filter(Boolean);
+  };
+  const directors = names(meta.director);
+  const cast = names(meta.actor || meta.actors);
+  const countries = [...new Set([...names(meta.countryOfOrigin), ...detailBlock("title-details-origin")])].slice(0, 5);
+  const languages = [...new Set([...names(meta.inLanguage), ...detailBlock("title-details-languages")])].slice(0, 5);
+  const productionCompanies = names(meta.productionCompany);
+  return {
+    id: validId,
+    source: "IMDb",
+    url: sourceUrl,
+    meta,
+    directors,
+    cast,
+    runtime: String(meta.duration || ""),
+    countries,
+    languages,
+    productionCompanies
+  };
+}
+
+async function getImdbTitleDetails(record, imdbId) {
+  const id = String(imdbId || "").trim();
+  if (!/^tt\d{5,12}$/.test(id)) return null;
+  const url = "https://www.imdb.com/title/" + encodeURIComponent(id) + "/";
+  if (imdbPageMemo.has(url)) return imdbPageMemo.get(url);
+  const job = (async () => {
+    const wait = Math.max(0, imdbPageNextAt - Date.now());
+    imdbPageNextAt = Date.now() + wait + 350;
+    if (wait) await sleep(wait);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+      try {
+        const response = await fetch(url, {
+          signal: controller.signal,
+          redirect: "follow",
+          headers: {
+            "User-Agent": "Mozilla/5.0 (compatible; CinemaArchiveMetadata/1.0; +https://github.com/islamadel206/cinema-archive)",
+            "Accept": "text/html,application/xhtml+xml"
+          }
+        });
+        if (response.status === 429 || response.status >= 500) {
+          if (attempt === 0) {
+            const retry = Number(response.headers.get("retry-after"));
+            await sleep(Math.min(12000, Math.max(1800, retry * 1000 || 1800)));
+            continue;
+          }
+          return null;
+        }
+        if (!response.ok) return null;
+        const finalUrl = response.url || url;
+        const html = await response.text();
+        return parseImdbTitlePage(html, record, id, finalUrl);
+      } catch {
+        if (attempt === 1) return null;
+        await sleep(500);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    return null;
+  })();
+  imdbPageMemo.set(url, job);
+  const result = await job;
+  if (!result) imdbPageMemo.delete(url);
+  return result;
+}
+
 function removeNonPlotSentences(text) {
   const sentences = String(text || "").match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [String(text || "")];
   return sentences.map(sentence => sentence.trim()).filter(sentence => sentence && !NON_PLOT_SENTENCE.test(sentence))
@@ -913,6 +1037,12 @@ function awardsBelongToRecord(record, previous, awards) {
   const expectedId = savedImdbId(record, previous);
   return !!expectedId && String(awards?.imdbId || "").trim() === expectedId;
 }
+function verifiedCinemetaIdentity(identity, expectedImdbId) {
+  const expected = String(expectedImdbId || "").trim();
+  const actual = String(identity?.id || "").trim();
+  if (expected && actual !== expected) return null;
+  return identity || null;
+}
 function awardEntryPatch(record, previous, refreshedAwards) {
   if (refreshedAwards && /^tt\d{5,12}$/.test(String(refreshedAwards.imdbId || ""))) {
     return { awards: refreshedAwards };
@@ -1425,11 +1555,12 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
   }
   return previousAwards || null;
 }
-function makeDetails(record, identity, tvmaze, wikidata, tmdb, resolvedImdbId = "") {
+function makeDetails(record, identity, tvmaze, wikidata, tmdb, resolvedImdbId = "", imdb = null) {
   const meta = identity?.meta || {};
   const show = tvmaze?.show || {};
   const tmdbDetail = tmdb?.detail || {};
   const tmdbCredits = tmdbDetail.credits || {};
+  const imdbMeta = imdb?.meta || {};
   const tmdbCast = Array.isArray(tmdbCredits.cast) ? tmdbCredits.cast.map(item => item?.name).filter(Boolean) : [];
   const tmdbDirectors = Array.isArray(tmdbCredits.crew)
     ? tmdbCredits.crew.filter(item => /director/i.test(String(item?.job || ""))).map(item => item?.name).filter(Boolean)
@@ -1460,26 +1591,30 @@ function makeDetails(record, identity, tvmaze, wikidata, tmdb, resolvedImdbId = 
     ? tmdbDetail.runtime
     : (Array.isArray(tmdbDetail.episode_run_time) ? tmdbDetail.episode_run_time[0] : null);
   const runtime = record.kind === "movie"
-    ? formatRuntime(firstValue(meta.runtime, meta.duration, meta.runtimeMinutes, tmdbRuntime, wikidata?.runtime))
-    : formatRuntime(firstValue(show.averageRuntime, show.runtime, meta.averageRuntime, meta.runtime, meta.episodeRuntime, tmdbRuntime));
+    ? formatRuntime(firstValue(meta.runtime, meta.duration, meta.runtimeMinutes, imdb?.runtime, tmdbRuntime, wikidata?.runtime))
+    : formatRuntime(firstValue(show.averageRuntime, show.runtime, meta.averageRuntime, meta.runtime, meta.episodeRuntime, imdb?.runtime, tmdbRuntime));
   const tmdbSeasonCount = record.kind === "series" ? tmdbDetail.number_of_seasons : null;
   const seasonCount = record.kind === "movie" ? "لا ينطبق على الأفلام" :
     firstValue(seasons ? String(seasons.length) : "", meta.numberOfSeasons, meta.seasonsCount, meta.seasonCount, tmdbSeasonCount);
   const status = record.kind === "movie" ? "لا ينطبق على الأفلام" :
     firstValue(statusMap[show.status], statusMap[tmdbDetail.status], show.status, tmdbDetail.status, meta.status, meta.statusText);
-  const director = firstValue(toPeople(directors), toPeople(meta.director), toPeople(meta.directors), toPeople(tmdbDirectors), toPeople(wikidata?.directors || []));
-  const actors = firstValue(toPeople(cast), toPeople(meta.cast), toPeople(meta.starring), toPeople(meta.actors), toPeople(tmdbCast), toPeople(wikidata?.cast || []));
+  const director = firstValue(toPeople(directors), toPeople(meta.director), toPeople(meta.directors),
+    toPeople(imdb?.directors || imdbMeta.director || []), toPeople(tmdbDirectors), toPeople(wikidata?.directors || []));
+  const actors = firstValue(toPeople(cast), toPeople(meta.cast), toPeople(meta.starring), toPeople(meta.actors),
+    toPeople(imdb?.cast || imdbMeta.actor || []), toPeople(tmdbCast), toPeople(wikidata?.cast || []));
   const country = displayCountry(firstValue(toPeople(meta.country), show.network?.country?.name, show.webChannel?.country?.name,
-    toPeople(tmdbCountries), toPeople(wikidata?.countries || []),
+    toPeople(tmdbCountries), toPeople(imdb?.countries || imdbMeta.countryOfOrigin || []), toPeople(wikidata?.countries || []),
     record.collectionKey === "popularity" ? record.popOrigin : null));
-  const language = displayLanguage(firstValue(toPeople(meta.language || meta.languages), show.language,
-    toPeople(wikidata?.languages || []), tmdbDetail.original_language));
+  const language = displayLanguage(firstValue(meta.language || meta.languages, show.language,
+    toPeople(imdb?.languages || imdbMeta.inLanguage || []), toPeople(wikidata?.languages || []), tmdbDetail.original_language));
   const network = firstValue(toPeople(meta.network || meta.networks), show.network?.name, show.webChannel?.name,
     toPeople(tmdbDetail.networks || []), record.netflix ? "Netflix" : null);
-  const id = identity?.id || resolvedImdbId || tmdb?.imdbId || "";
+  const productionCompany = firstValue(toPeople(tmdbProduction), toPeople(imdb?.productionCompanies || imdbMeta.productionCompany || []));
+  const id = resolvedImdbId || identity?.id || tmdb?.imdbId || "";
   const unavailable = "غير متاح في المصدر حاليًا";
   const sources = [
     identity ? "Cinemeta / IMDb ID" : "",
+    imdb ? "IMDb page / JSON-LD" : "",
     tvmaze ? "TVmaze" : "",
     tmdb ? (tmdb.imdbId ? "TMDB / IMDb ID" : "TMDB / verified title + year") : "",
     wikidata ? "Wikidata" : ""
@@ -1495,7 +1630,7 @@ function makeDetails(record, identity, tvmaze, wikidata, tmdb, resolvedImdbId = 
     { label: "بلد الإنتاج / المنشأ", value: country || unavailable },
     { label: "اللغة الأصلية", value: language || unavailable },
     { label: "الشبكة / منصة العرض", value: network || unavailable },
-    { label: "شركة الإنتاج", value: toPeople(tmdbProduction) || unavailable },
+    { label: "شركة الإنتاج", value: productionCompany || unavailable },
     { label: "وضع Netflix", value: record.netflix ? "مدرج ضمن مكتبة Netflix؛ نوع حقوق الإنتاج/التوزيع يختلف حسب العمل" : "ليس ضمن قسم Netflix في هذا الأرشيف" },
     { label: "معرّف IMDb", value: id || unavailable },
     { label: "مصدر التقييم والأصوات", value: record.rating_source || "IMDb — لقطة محفوظة في الأرشيف" },
@@ -1634,12 +1769,19 @@ async function buildRecord(record, previous) {
     return { ...previous, ...awardEntryPatch(record, previous, awards), details: { ...previous.details, savedAt: now } };
   }
 
-  const identity = await resolveCinemeta(record, previous).catch(() => null);
-  const tvmaze = await getTvmazeShow(record).catch(() => null);
-  const resolvedImdbId = String(identity?.id || savedImdbId(record, previous) || "");
-  const [preloadedWikidata, tmdb] = await Promise.all([
+  const trustedImdbId = savedImdbId(record, previous);
+  const identity = verifiedCinemetaIdentity(
+    await resolveCinemeta(record, previous).catch(() => null),
+    trustedImdbId
+  );
+  const tvmaze = await getTvmazeShow(record, trustedImdbId).catch(() => null);
+  const resolvedImdbId = String(trustedImdbId || identity?.id || "");
+  const needsImdbPageDetails = hasMissingRequiredDetails(record, previous) &&
+    /^tt\d{5,12}$/.test(resolvedImdbId);
+  const [preloadedWikidata, tmdb, imdb] = await Promise.all([
     Promise.resolve(resolvedImdbId ? wikidataDetailsByImdb.get(resolvedImdbId) || null : null),
-    getTmdbWork(record, resolvedImdbId).catch(() => null)
+    getTmdbWork(record, resolvedImdbId).catch(() => null),
+    needsImdbPageDetails ? getImdbTitleDetails(record, resolvedImdbId).catch(() => null) : Promise.resolve(null)
   ]);
   const finalImdbId = String(resolvedImdbId || tmdb?.imdbId || "");
   const wikidata = preloadedWikidata ||
@@ -1668,7 +1810,7 @@ async function buildRecord(record, previous) {
     }
   }
   if (sameWork && previous?.plot?.verified === true) plot = previous.plot;
-  const freshFields = makeDetails(record, identity, tvmaze, wikidata, tmdb, finalImdbId);
+  const freshFields = makeDetails(record, identity, tvmaze, wikidata, tmdb, finalImdbId, imdb);
   const fields = mergeDetailsFields(freshFields, sameWork ? previous?.details?.fields : []);
   const details = {
     title: normalize(record.title),
@@ -1776,9 +1918,42 @@ if (process.argv.includes("--check")) {
   if (!herIdentity || savedImdbId(herIdentity, null) !== "tt1798709") {
     throw new Error("Poster-manifest IMDb identity lookup failed for Her (2013).");
   }
+  const imdbFixtureHtml = '<script type="application/ld+json">' + JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Movie",
+    "url": "https://www.imdb.com/title/tt1798709/",
+    "name": "Her",
+    "datePublished": "2013-10-12",
+    "duration": "PT2H6M",
+    "director": [{ "@type": "Person", "name": "Spike Jonze" }],
+    "actor": [
+      { "@type": "Person", "name": "Joaquin Phoenix" },
+      { "@type": "Person", "name": "Amy Adams" },
+      { "@type": "Person", "name": "Scarlett Johansson" }
+    ],
+    "countryOfOrigin": { "@type": "Country", "name": "United States" },
+    "inLanguage": "English",
+    "productionCompany": [{ "@type": "Organization", "name": "Annapurna Pictures" }]
+  }) + '</script>';
+  const imdbFixture = parseImdbTitlePage(
+    imdbFixtureHtml, herIdentity, "tt1798709", "https://www.imdb.com/title/tt1798709/"
+  );
+  if (!imdbFixture || imdbFixture.directors[0] !== "Spike Jonze" ||
+      imdbFixture.cast.length !== 3 || imdbFixture.runtime !== "PT2H6M" ||
+      imdbFixture.countries[0] !== "United States" ||
+      imdbFixture.languages[0] !== "English" ||
+      imdbFixture.productionCompanies[0] !== "Annapurna Pictures" ||
+      parseImdbTitlePage(imdbFixtureHtml, herIdentity, "tt0000000", "https://www.imdb.com/title/tt0000000/") ||
+      parseImdbTitlePage(imdbFixtureHtml, { ...herIdentity, year: 2014 }, "tt1798709", "https://www.imdb.com/title/tt1798709/")) {
+    throw new Error("IMDb JSON-LD metadata parser or exact work-identity checks failed.");
+  }
   const conflictingIdentity = { ...herIdentity, imdb_id: "tt0000002" };
   if (savedImdbId(conflictingIdentity, null) !== "") {
     throw new Error("Conflicting source and poster IMDb IDs must fail closed.");
+  }
+  if (verifiedCinemetaIdentity({ id: "tt0000002" }, "tt1798709") !== null ||
+      verifiedCinemetaIdentity({ id: "tt1798709" }, "tt1798709")?.id !== "tt1798709") {
+    throw new Error("Cinemeta metadata must not override a trusted poster-manifest IMDb identity.");
   }
   const conflictingCache = {
     title: "her", year: 2013, kind: "movie",
