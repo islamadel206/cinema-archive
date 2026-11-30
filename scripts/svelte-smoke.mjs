@@ -77,9 +77,9 @@ assert.ok(bootSeries.records.every(record =>
   'Every boot record must be an unchanged record from the authoritative full catalog.');
 assert.equal((publishedHtml.match(/boot-poster-card/g) || []).length, 14,
   'The initial HTML must render all fourteen real poster cards before application JavaScript runs.');
-assert.ok((publishedHtml.match(/rel="preload" as="image"/g) || []).length >= 6,
-  'The initial HTML must preload the first visible poster images.');
-assert.ok((publishedHtml.match(/type="image\/webp"/g) || []).length >= 6 &&
+assert.ok((publishedHtml.match(/rel="preload" as="image"/g) || []).length >= 2,
+  'The initial HTML must prioritize the two lead poster images.');
+assert.ok((publishedHtml.match(/type="image\/webp"/g) || []).length >= 2 &&
   publishedHtml.includes('format=webp'),
   'First-paint HTML must preload explicitly transformed WebP posters, not only original JPEG sources.');
 assert.ok((publishedHtml.match(/<picture>/g) || []).length >= 14,
@@ -594,8 +594,8 @@ try {
     records: document.querySelector('.result-count b')?.textContent?.trim()
   }));
   assert.ok(initial.cards > 48, 'The full result grid should mount all result cards immediately, not stop at the first 48.');
-  assert.ok(initial.eagerPosters >= 14 && initial.highPriorityPosters >= 8,
-    'All fourteen desktop first-screen posters must be eager, with the first eight prioritized.');
+  assert.ok(initial.eagerPosters >= 14 && initial.highPriorityPosters === 2,
+    'All fourteen desktop first-screen posters must be eager, with only the first two prioritized.');
   assert.ok(initial.optimizedWebpPosters >= 14 && initial.eagerOptimizedWebpPosters >= 14,
     'Every first-screen poster must advertise an explicitly WebP-transformed Worker source while retaining a direct CDN fallback.');
   assert.equal(initial.cards, Number(initial.records),
@@ -1531,7 +1531,7 @@ try {
     eager: document.querySelectorAll('.year-shelf .poster-card img[loading="eager"]').length,
     high: document.querySelectorAll('.year-shelf .poster-card img[fetchpriority="high"]').length
   }));
-  assert.ok(shelfPriority.eager <= 14 && shelfPriority.high <= 8,
+  assert.ok(shelfPriority.eager <= 14 && shelfPriority.high <= 2,
     `Only the first page-wide poster set may compete for urgent image bandwidth across all shelves: ${JSON.stringify(shelfPriority)}`);
   console.log('Per-year shelf numbering and page-wide image priority passed: ' +
     JSON.stringify({ shelves: shelfPosterSequences.slice(0, 4), shelfPriority }));
