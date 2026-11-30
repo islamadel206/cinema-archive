@@ -426,12 +426,26 @@ function formatRuntime(value) {
 function displayLanguage(value) {
   const raw = firstValue(value);
   if (!raw) return "";
-  if (/^[a-z]{2,3}$/i.test(raw)) {
+  return [...new Set(raw.split(/[،,;|]/).map(item => item.trim()).filter(Boolean).map(item => {
+    if (!/^[a-z]{2,3}$/i.test(item)) return item;
     try {
-      return new Intl.DisplayNames(["en"], { type: "language" }).of(raw.toLowerCase()) || raw;
-    } catch {}
-  }
-  return raw;
+      return new Intl.DisplayNames(["en"], { type: "language" }).of(item.toLowerCase()) || item;
+    } catch {
+      return item;
+    }
+  }))].join("، ");
+}
+function displayCountry(value) {
+  const raw = firstValue(value);
+  if (!raw) return "";
+  return [...new Set(raw.split(/[،,;|]/).map(item => item.trim()).filter(Boolean).map(item => {
+    if (!/^[a-z]{2}$/i.test(item)) return item;
+    try {
+      return new Intl.DisplayNames(["en"], { type: "region" }).of(item.toUpperCase()) || item;
+    } catch {
+      return item;
+    }
+  }))].join("، ");
 }
 
 function normalizeReleaseDate(value, fallbackYear) {
@@ -1455,9 +1469,9 @@ function makeDetails(record, identity, tvmaze, wikidata, tmdb, resolvedImdbId = 
     firstValue(statusMap[show.status], statusMap[tmdbDetail.status], show.status, tmdbDetail.status, meta.status, meta.statusText);
   const director = firstValue(toPeople(directors), toPeople(meta.director), toPeople(meta.directors), toPeople(tmdbDirectors), toPeople(wikidata?.directors || []));
   const actors = firstValue(toPeople(cast), toPeople(meta.cast), toPeople(meta.starring), toPeople(meta.actors), toPeople(tmdbCast), toPeople(wikidata?.cast || []));
-  const country = firstValue(toPeople(meta.country), show.network?.country?.name, show.webChannel?.country?.name,
+  const country = displayCountry(firstValue(toPeople(meta.country), show.network?.country?.name, show.webChannel?.country?.name,
     toPeople(tmdbCountries), toPeople(wikidata?.countries || []),
-    record.collectionKey === "popularity" ? record.popOrigin : null);
+    record.collectionKey === "popularity" ? record.popOrigin : null));
   const language = displayLanguage(firstValue(toPeople(meta.language || meta.languages), show.language,
     toPeople(wikidata?.languages || []), tmdbDetail.original_language));
   const network = firstValue(toPeople(meta.network || meta.networks), show.network?.name, show.webChannel?.name,
@@ -1804,6 +1818,11 @@ if (process.argv.includes("--check")) {
       tmdbCandidateMatches({ title: "Her", original_title: "Her", release_date: "2014-01-10" }, herIdentity) ||
       tmdbCandidateMatches({ title: "Her 2", original_title: "Her 2", release_date: "2013-12-18" }, herIdentity)) {
     throw new Error("TMDB exact title/year matching must reject mismatched work identities.");
+  }
+  if (displayLanguage("en") !== "English" ||
+      !/United States/i.test(displayCountry("US")) ||
+      !/Korea/i.test(displayCountry("KR"))) {
+    throw new Error("ISO language/country codes must be normalized to readable names.");
   }
 
   const oscarGuideSource = await readFile(path.join(ROOT, "src/components/OscarCategoryGuide.svelte"), "utf8");
