@@ -104,8 +104,11 @@ assert.ok(synopsisSourceForTests.includes('synopsisYearVersions?.[year]'),
 const workerSource = await readFile(resolve(root, 'sw.js'), 'utf8');
 const rootWorkerMirror = await readFile(resolve('sw.js'), 'utf8');
 const publicWorkerMirror = await readFile(resolve('public/sw.js'), 'utf8');
-assert.equal(rootWorkerMirror, publicWorkerMirror,
-  'The deployment-root and source Service Worker copies must remain identical.');
+const normalizedPublicWorkerMirror = publicWorkerMirror.replace(
+  "'__CINEMA_WORKER_ORIGIN__'", JSON.stringify(new URL(workerConfig.baseUrl).origin)
+);
+assert.equal(rootWorkerMirror, normalizedPublicWorkerMirror,
+  'The deployment-root and source Service Worker copies must remain identical apart from the build-time Worker origin placeholder.');
 assert.ok(workerSource.includes("const previous = await cache.match(request, { ignoreSearch: true }).catch(() => null);") &&
   workerSource.includes("headers.set('X-Cinema-Archive-Stale-Data', '1');") &&
   workerSource.includes('await cache.put(request, response.clone());') &&
@@ -119,8 +122,10 @@ assert.ok(workerSource.includes("const SYNOPSIS_CACHE = 'cinema-archive-synopsis
 assert.ok(workerSource.includes('const APP_ASSET_LIMIT = 64;') &&
   workerSource.includes('const APP_ASSET_TRIM_TARGET = 48;') &&
   workerSource.includes('async function trimAppAssetCache(cache)') &&
-  workerSource.includes('async function migrateLegacyAppCaches()'),
-  'The Service Worker must bound old build assets and retire obsolete shell-cache generations safely.');
+  workerSource.includes('async function migrateLegacyAppCaches()') &&
+  workerSource.includes('const existing = await cache.match(url);') &&
+  workerSource.includes("cache: 'default'"),
+  'The Service Worker must bound old build assets and reuse cached content-hashed bundles without refetching them.');
 assert.ok(workerSource.includes('await cache.put(currentKey, response.clone());') &&
   workerSource.includes("throw new Error('The refreshed archive data was not found in Cache Storage.')"),
   'A new content-hash catalog must be persisted before the old cached version is removed.');
@@ -133,8 +138,11 @@ assert.ok(synopsisSource.includes("['slow-2g', '2g', '3g']") &&
   'Synopsis archive prefetch must pause on constrained networks and resume when conditions improve.');
 assert.ok(workerSource.includes('const parallel = 2;'),
   'Poster archive warmup must use the shared low-priority concurrency budget.');
-assert.ok(workerSource.includes('maintenance: fresh ? Promise.resolve() : update.then'),
-  'The production Service Worker must revalidate the cached document in the background.');
+assert.ok(workerSource.includes('DOCUMENT_REVALIDATE_AFTER_MS = 5 * 60 * 1000') &&
+  workerSource.includes('isFreshCachedDocument(cached)') &&
+  workerSource.includes('stampCachedDocument(response.clone())') &&
+  workerSource.includes('maintenance: fresh ? Promise.resolve() : update.then'),
+  'The production Service Worker must reuse recent HTML and revalidate only a stale cached document.');
 assert.ok(workerSource.includes('const previous = await cache.match(request, { ignoreSearch: true }).catch(() => null);'),
   'A new data content hash must reuse the previous cached JSON while refreshing in the background.');
 assert.ok(workerSource.includes('cache.match(request, { ignoreSearch: true })') &&
@@ -186,6 +194,8 @@ let cacheTestBatchPosterHits = 0;
 let cacheTestDirectPosterHits = 0;
 let cacheTestCatalogHits = 0;
 let cacheTestSynopsisHits = 0;
+let cacheTestDocumentHits = 0;
+let cacheTestPinnedAssetHits = 0;
 let cacheTestWorkerSource = '';
 
 const server = createServer(async (request, response) => {
@@ -205,6 +215,7 @@ const server = createServer(async (request, response) => {
       return;
     }
     if (url.pathname === prefix + '__cache_test__/index.html') {
+      if (cacheTestMode) cacheTestDocumentHits++;
       const html = [
         '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Poster cache test</title></head>',
         '<body><main id="status" data-cache-status="loading">Starting cache test</main><script>',
@@ -275,6 +286,15 @@ const server = createServer(async (request, response) => {
       cacheTestBatchPosterHits++;
       response.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
       response.end('<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513"><rect width="342" height="513" fill="#171a22"/></svg>');
+      return;
+    }
+    if (cacheTestMode && url.pathname === prefix + 'assets/__cache_test_cache_asset__.js') {
+      cacheTestPinnedAssetHits++;
+      response.writeHead(200, {
+        'Content-Type': 'text/javascript; charset=utf-8',
+        'Cache-Control': 'no-store'
+      });
+      response.end('globalThis.__cinemaAssetCacheFixture = true;');
       return;
     }
     let relative = decodeURIComponent(url.pathname.slice(prefix.length));
@@ -1032,6 +1052,12 @@ try {
     const secondCache = await inspectCache();
     assert.ok(secondCache.posterCached && secondCache.imageWidth > 0 && secondCache.pageCached,
       'A second controlled visit must display the poster and cache the page document: ' + JSON.stringify(secondCache));
+    assert.equal(cacheTestDocumentHits, 2,
+      'The first uncontrolled visit and first controlled cache fill may reach the network exactly once each.');
+    await cachePage.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
+    await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
+    assert.equal(cacheTestDocumentHits, 2,
+      'A recently cached HTML document must be reused without another navigation network request.');
     assert.equal(cacheTestFixtureHits, 1,
       'The second visit must be served from the poster cache without another image network request.');
     assert.equal(cacheTestBatchPosterHits, 1,
@@ -1132,6 +1158,22 @@ try {
     console.log('Real Service Worker cache passed: ' + JSON.stringify({ firstCache, secondCache, offlineCache, fixtureNetworkRequests: cacheTestFixtureHits, catalogNetworkRequests: cacheTestCatalogHits }));
 
     await cacheContext.setOffline(false);
+    const reusableAssetUrl = origin + 'assets/__cache_test_cache_asset__.js';
+    const pinnedAssetReuse = await cachePage.evaluate(async url => {
+      const worker = navigator.serviceWorker.controller;
+      const cache = await caches.open('cinema-archive-shell-v5');
+      worker.postMessage({ type: 'CACHE_APP_ASSETS', urls: [url] });
+      for (let attempt = 0; attempt < 40 && !(await cache.match(url)); attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      const firstPin = !!(await cache.match(url));
+      worker.postMessage({ type: 'CACHE_APP_ASSETS', urls: [url] });
+      await new Promise(resolve => setTimeout(resolve, 200));
+      return { firstPin, stillCached: !!(await cache.match(url)) };
+    }, reusableAssetUrl);
+    assert.ok(pinnedAssetReuse.firstPin && pinnedAssetReuse.stillCached && cacheTestPinnedAssetHits === 1,
+      'Repeating CACHE_APP_ASSETS must reuse the pinned bundle without another network request: ' +
+      JSON.stringify({ pinnedAssetReuse, networkHits: cacheTestPinnedAssetHits }));
     const assetTrimState = await cachePage.evaluate(async ({ origin, mainScriptPath }) => {
       const cache = await caches.open('cinema-archive-shell-v5');
       const currentUrl = origin + mainScriptPath;

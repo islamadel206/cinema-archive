@@ -11,6 +11,9 @@ const TRIM_TARGET = 1850;
 const APP_ASSET_LIMIT = 64;
 const APP_ASSET_TRIM_TARGET = 48;
 const META_TOUCH_INTERVAL = 6 * 60 * 60 * 1000;
+// Reuse a cached HTML shell for five minutes before checking for a newer deployment.
+const DOCUMENT_CACHE_TIME_HEADER = 'X-Cinema-Archive-Cache-Time';
+const DOCUMENT_REVALIDATE_AFTER_MS = 5 * 60 * 1000;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
 const metaTouchTimes = new Map();
 
@@ -264,7 +267,14 @@ async function cacheAppAssetBatch(urls) {
   let cached = 0;
   for (const url of unique) {
     try {
-      const response = await fetch(url, { credentials: 'same-origin', cache: 'no-cache' });
+      // Build assets are content-hashed. A cached URL is immutable, so pinning
+      // it again must never trigger another network request on a returning visit.
+      const existing = await cache.match(url);
+      if (existing) {
+        cached++;
+        continue;
+      }
+      const response = await fetch(url, { credentials: 'same-origin', cache: 'default' });
       if (!response.ok) continue;
       await cache.put(url, response.clone());
       await touchAppAsset(cache, url);
@@ -601,6 +611,26 @@ async function synopsisResponse(request) {
   return { response, maintenance: Promise.resolve() };
 }
 
+function stampCachedDocument(response) {
+  const headers = new Headers(response.headers);
+  // Fetch exposes a decoded body; do not retain a stale compressed byte length.
+  headers.delete('content-length');
+  headers.delete('content-encoding');
+  headers.set(DOCUMENT_CACHE_TIME_HEADER, String(Date.now()));
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
+function isFreshCachedDocument(response) {
+  const cachedAt = Number(response?.headers.get(DOCUMENT_CACHE_TIME_HEADER));
+  const age = Date.now() - cachedAt;
+  return Number.isFinite(cachedAt) && cachedAt > 0 &&
+    age >= 0 && age < DOCUMENT_REVALIDATE_AFTER_MS;
+}
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -648,9 +678,16 @@ self.addEventListener('fetch', event => {
         return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };
       }
       const cached = await cache.match(request).catch(() => null);
+
+      // Most refreshes happen while the same build is still open. Reuse its
+      // cached HTML immediately and avoid a needless validation request.
+      if (cached && isFreshCachedDocument(cached)) {
+        return { response: cached, maintenance: Promise.resolve() };
+      }
+
       const update = fetch(request, { cache: 'no-cache' }).then(async response => {
         if (response.ok) {
-          try { await cache.put(request, response.clone()); } catch {
+          try { await cache.put(request, stampCachedDocument(response.clone())); } catch {
             // Keep the fetched HTML usable even if the cache is full.
           }
         }
@@ -663,9 +700,8 @@ self.addEventListener('fetch', event => {
         throw new Error('The archive document is unavailable and no cached copy exists.');
       }
 
-      // Give the network a very small opportunity to provide the newest HTML.
-      // Otherwise render the cached app immediately and finish revalidation in
-      // the background; hashed JS/CSS assets remain independently cacheable.
+      // A stale cached shell is still shown immediately unless the fresh build
+      // arrives within 120 ms. The update is persisted for the next navigation.
       let timeoutId = 0;
       const timeout = new Promise(resolve => {
         timeoutId = self.setTimeout(() => resolve(null), 120);
