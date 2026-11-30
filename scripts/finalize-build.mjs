@@ -72,9 +72,11 @@ function renderPoster(record, index) {
   const source = safePoster(poster.u) || safePoster(record.poster_url);
   const retina = safePoster(poster.f) || source;
   const initials = (String(record.title || 'C').match(/[A-Za-z0-9\\u0600-\\u06ff]/)?.[0] || 'C').toUpperCase();
+  const responsiveSrcset = retina && retina !== source
+    ? ` srcset="${escapeHtml(source)} 342w, ${escapeHtml(retina)} 684w"`
+    : '';
   const image = source
-    ? `<img src="${escapeHtml(source)}"
-        srcset="${escapeHtml(optimizedPosterUrl(source, 'card'))} 342w, ${escapeHtml(optimizedPosterUrl(retina || source, 'retina'))} 684w"
+    ? `<img src="${escapeHtml(source)}"${responsiveSrcset}
         sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
         alt="" width="342" height="513" loading="eager"
         fetchpriority="${index < 8 ? 'high' : 'auto'}" decoding="async"
@@ -224,7 +226,9 @@ async function finalize() {
     const small = safePoster(record.poster?.u) || safePoster(record.poster_url);
     if (!small) return [];
     const large = safePoster(record.poster?.f) || small;
-    const srcset = ` imagesrcset="${escapeHtml(optimizedPosterUrl(small, 'card'))} 342w, ${escapeHtml(optimizedPosterUrl(large, 'retina'))} 684w" imagesizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"`;
+    const srcset = large !== small
+      ? ` imagesrcset="${escapeHtml(small)} 342w, ${escapeHtml(large)} 684w" imagesizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"`
+      : '';
     return [`<link rel="preload" as="image" href="${escapeHtml(small)}"${srcset} fetchpriority="high" />`];
   });
   const preloadCount = preloadLinks.length;
