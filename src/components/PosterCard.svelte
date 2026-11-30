@@ -94,17 +94,36 @@
     cachePosterIfUncontrolled(image.currentSrc || image.src);
   }
 
-  async function onImageError() {
+  async function onImageError(event: Event) {
     const directSource = rawSource || initialRawSource;
-    // Direct CDN delivery is the fast path. Use the existing image Worker only
-    // after the direct source fails, then fall back to the original URL if needed.
-    if (!proxyFallbackUsed && !bypassDelivery && directSource &&
-        resolvedImageSource === directSource) {
+    const image = event.currentTarget as HTMLImageElement;
+    const failedSource = image.currentSrc || image.src || '';
+    let failedOnWorker = false;
+    try {
+      failedOnWorker = new URL(failedSource, location.href).hostname.toLowerCase().endsWith('.workers.dev');
+    } catch {
+      // Treat malformed/relative currentSrc values as a direct-source failure.
+    }
+
+    // The responsive srcset uses the Worker first; a Worker failure must fall
+    // straight back to the trusted CDN instead of retrying the same transform.
+    if (failedOnWorker && directSource && !bypassDelivery) {
+      proxyFallbackUsed = true;
+      directFallbackUsed = true;
+      bypassDelivery = true;
+      imageSource = directSource;
+      imageFailed = false;
+      return;
+    }
+
+    // Browsers that cannot select srcset, or a failed direct src, still get
+    // one optimized Worker attempt before the original source is retried.
+    if (!proxyFallbackUsed && !bypassDelivery && directSource && !failedOnWorker) {
       proxyFallbackUsed = true;
       imageFailed = false;
       return;
     }
-    if (!directFallbackUsed && directSource && resolvedImageSource !== directSource) {
+    if (!directFallbackUsed && directSource && failedSource !== directSource) {
       directFallbackUsed = true;
       bypassDelivery = true;
       imageSource = directSource;
