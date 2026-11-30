@@ -2473,36 +2473,12 @@ try {
 
   console.log('Watched cleanup confirmation clears shared archive / Netflix duplicates.');
 
-  // User data can be exported and restored independently from disposable browser caches.
-  const backupTarget = await page.locator('.results-grid .poster-card:not([hidden])').first().evaluate(card => ({
-    uid: card.getAttribute('data-record-id')
-  }));
-  assert.ok(backupTarget.uid, 'A visible catalog record is required for the backup round trip.');
-  const backupDownloadPromise = page.waitForEvent('download');
-  await page.locator('.user-backup-actions .backup-export-button').first().click();
-  const userDataDownload = await backupDownloadPromise;
-  assert.equal(userDataDownload.suggestedFilename(), 'Cinema_Archive_User_Data.json');
-  const userDataBackup = JSON.parse(await readFile(await userDataDownload.path(), 'utf8'));
-  assert.equal(userDataBackup.app, 'CINEMA_ARCHIVE_USER_DATA');
-  assert.ok(Array.isArray(userDataBackup.favorites) && Array.isArray(userDataBackup.watched));
-  const restorePayload = {
-    ...userDataBackup,
-    favorites: [...new Set([...userDataBackup.favorites, backupTarget.uid])],
-    watched: [...new Set([...userDataBackup.watched, backupTarget.uid])]
-  };
-  await page.locator('input[aria-label="اختيار نسخة CINÉMA ARCHIVE الاحتياطية"]').setInputFiles({
-    name: 'Cinema_Archive_User_Data.json',
-    mimeType: 'application/json',
-    buffer: Buffer.from(JSON.stringify(restorePayload))
-  });
-  await page.waitForFunction(uid => {
-    const favorites = JSON.parse(localStorage.getItem('cinema-archive-favorites-v1') || '[]');
-    const watched = JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]');
-    return favorites.includes(uid) && watched.includes(uid);
-  }, backupTarget.uid, { timeout: 5000 });
-  assert.ok(await page.locator('.archive-export-message[role="status"]').filter({ hasText: 'تمت استعادة النسخة الاحتياطية' }).count(),
-    'Restoring the backup must show a success message to the user.');
-  console.log('User favorites/watched backup export and restore passed.');
+  // Personal favorites and watch history remain local; only their optional
+  // JSON export/import controls have been removed from the interface.
+  assert.equal(await page.locator('.user-backup-actions').count(), 0,
+    'The user backup and restore controls must not be rendered.');
+  assert.equal(await page.locator('input[aria-label="اختيار نسخة CINÉMA ARCHIVE الاحتياطية"]').count(), 0,
+    'The hidden backup file picker must also be removed.');
 
   // ZIP export is generated in a worker-friendly streaming path and includes its audit manifests.
   const downloadPromise = page.waitForEvent('download');
