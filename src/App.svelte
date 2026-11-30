@@ -782,7 +782,7 @@
       .filter(id => recordMap[id]?.catalogSection === mode)
       .map(id => workIdentityById[id] || id));
     watched = watched.filter(id => !clearedWorks.has(workIdentityById[id] || id));
-    saveArray(WATCHED_KEY, watched);
+    persistUserArray(WATCHED_KEY, watched);
     runFilter();
   }
 
