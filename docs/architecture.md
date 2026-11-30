@@ -86,10 +86,12 @@ Svelte 5 state arrays are proxies. Values crossing the Worker structured-clone b
 
 ## 6. Rendering and navigation
 
-- The initial grid mounts a bounded first batch; further batches are appended when the sentinel approaches the viewport.
+- The initial grid mounts every filtered result so the native scrollbar represents the full result set and poster DOM/image nodes survive year navigation.
+- Off-screen poster cards use CSS `content-visibility: auto` with an intrinsic size, reducing off-screen rendering work without unmounting loaded images.
 - Year shelves defer card creation until near the viewport.
 - Every card is keyed by the stable catalog ID.
 - Poster frames reserve a 2:3 aspect ratio before the image arrives.
+- This is intentionally not DOM virtualization: do not unmount off-year posters until a keep-alive/decoded-image strategy can preserve the no-flash year-navigation behavior.
 - The year-navigation engine waits for the new result heading to exist, measures it after layout, and performs a single smooth scroll adjusted for the sticky dock.
 - Rapid year changes invalidate earlier pending scroll sequences so stale callbacks cannot override the final selection.
 
@@ -100,7 +102,8 @@ Svelte 5 state arrays are proxies. Values crossing the Worker structured-clone b
 - The poster manifest is preferred over title discovery.
 - Pending poster resolution is shared by record ID to avoid duplicate upstream calls.
 - Each metadata/title-discovery sequence has a 10-second AbortController deadline so stalled upstream requests cannot occupy a resolver slot indefinitely.
-- Cloudflare Worker variants provide a 342-pixel card rendition and a 684-pixel retina rendition; the original safe URL remains available as fallback.
+- Responsive card/retina candidates go through the Cloudflare image Worker (`342 × 513` and `684 × 1026`); the original safe CDN URL remains the direct `src` fallback.
+- The first HTML paint and its preload hints use the same Worker `srcset` candidates as the hydrated Svelte cards, preventing preload/request mismatches.
 
 ### Scheduling
 - Visible and near-viewport cards receive priority over catalog warm-up.
@@ -121,7 +124,7 @@ Catalog, synopsis-index, and individual synopsis-year shards use independent con
 
 The image Worker validates the original image URL and every redirect destination before issuing the next upstream request. Redirects are manual, HTTPS-only, constrained by the same host/path allowlist, and limited to three hops. This prevents an approved CDN URL from redirecting the proxy to an unapproved host.
 
-CORS and Referer checks are browser-origin controls, not authentication. A Cloudflare WAF Rate Limiting rule should also be configured for the Worker's `/image` route, scoped per source IP and tuned against real traffic. This dashboard setting is not provisioned by the repository.
+CORS and Referer checks are browser-origin controls, not authentication. The current Worker URL is a `workers.dev` subdomain; it is not covered by zone-level WAF Rate Limiting rules. For production protection, move the Worker to a custom domain or route in a Cloudflare zone you control, then add a path-scoped Rate Limiting rule for `/image`. This dashboard change is not provisioned by the repository; see [Cloudflare production setup](cloudflare-production.md).
 
 ## 8. Synopsis and story details
 
@@ -157,7 +160,7 @@ Old `kind-year-rank` identifiers are migrated to stable IDs after the catalog is
 - `npm run build`: catalog generation and Vite production build.
 - `npm run test:browser`: Chromium tests on the actual production build.
 - `scripts/svelte-smoke.mjs` covers first render, deep year navigation, fast year changes, tabs, global search, favorites/watched persistence, and the story dialog.
-- `deploy-svelte.yml` is the single site build/publish workflow. It builds and validates `dist/`, then copies the generated files to the repository root because GitHub Pages is configured to publish `main:/`. The existing automatic Pages branch publisher deploys that root commit; no repository-administration permission is required.
+- `deploy-svelte.yml` is the single site build/publish workflow. It builds and validates `dist/`, then copies the generated files to the repository root because GitHub Pages is configured to publish `main:/`. Pushing that root commit automatically starts one GitHub Pages deployment; the publish script does not enqueue a second Pages build.
 - `lighthouse-audit.yml` waits for the deployment of the same commit before auditing the live site.
 
 Do not report numerical performance gains unless the old and new Lighthouse reports are compared using the same category, viewport, and conditions.

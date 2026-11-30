@@ -74,30 +74,52 @@ async function persistSynopsisResponse(url: string, response: Response): Promise
   }
 }
 
+const SYNOPSIS_FETCH_TIMEOUT_MS = 12_000;
+
 async function fetchJson(
   url: string,
   priority: SynopsisLoadPriority = 'high',
   signal?: AbortSignal
 ): Promise<unknown> {
-  const cached = await readCachedSynopsis(url);
-  if (cached !== null) return cached;
-  if (signal?.aborted) throw signal.reason || new DOMException('Aborted', 'AbortError');
+  const controller = new AbortController();
+  const timeoutId = globalThis.setTimeout(() => {
+    controller.abort(new DOMException('انتهت مهلة تحميل البيانات', 'TimeoutError'));
+  }, SYNOPSIS_FETCH_TIMEOUT_MS);
+  const abortFromCaller = () => controller.abort(
+    signal?.reason || new DOMException('Aborted', 'AbortError')
+  );
 
-  const init: RequestInit & { priority?: 'high' | 'low' } = {
-    cache: 'no-store',
-    credentials: 'same-origin',
-    headers: { Accept: 'application/json' }
-  };
-  if (priority === 'low') init.priority = 'low';
-  if (signal) init.signal = signal;
-  const response = await fetch(url, init);
-  if (!response.ok) throw new Error('تعذر تحميل ملف البيانات (' + response.status + ')');
-  // A stale offline fallback is intentionally served while the Service Worker
-  // refreshes it. Never relabel that old payload with the new content hash.
-  if (isSynopsisShardUrl(url) && response.headers.get('X-Cinema-Archive-Stale-Data') !== '1') {
-    await persistSynopsisResponse(url, response);
+  if (signal?.aborted) abortFromCaller();
+  else signal?.addEventListener('abort', abortFromCaller, { once: true });
+
+  try {
+    const cached = await readCachedSynopsis(url);
+    if (cached !== null) return cached;
+    if (controller.signal.aborted) {
+      throw controller.signal.reason || new DOMException('Aborted', 'AbortError');
+    }
+
+    const init: RequestInit & { priority?: 'high' | 'low' } = {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal
+    };
+    if (priority === 'low') init.priority = 'low';
+    const response = await fetch(url, init);
+    if (!response.ok) throw new Error('تعذر تحميل ملف البيانات (' + response.status + ')');
+    // A stale offline fallback is intentionally served while the Service Worker
+    // refreshes it. Never relabel that old payload with the new content hash.
+    if (isSynopsisShardUrl(url) && response.headers.get('X-Cinema-Archive-Stale-Data') !== '1') {
+      await persistSynopsisResponse(url, response);
+    }
+    // Keep the deadline active through JSON parsing so a stalled body cannot
+    // leave the story dialog in a permanent loading state.
+    return await response.json() as unknown;
+  } finally {
+    globalThis.clearTimeout(timeoutId);
+    signal?.removeEventListener('abort', abortFromCaller);
   }
-  return response.json() as Promise<unknown>;
 }
 
 function loadSynopsisIndex(): Promise<Record<string, string>> {

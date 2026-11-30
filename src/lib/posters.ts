@@ -264,18 +264,15 @@ function posterWarmupUrl(record: CatalogRecord): string {
   if (!poster) return '';
 
   const candidates = poster.srcset.match(/^(\S+) 342w, (\S+) 684w$/);
-  if (!candidates) return poster.src;
-
-  // Match the same sizes/DPR decision used by PosterCard's <img srcset>.
   const viewportWidth = window.innerWidth;
   const cssWidth = viewportWidth <= 600
     ? viewportWidth * 0.44
     : viewportWidth <= 980
       ? viewportWidth * 0.22
       : viewportWidth * 0.16;
-  return cssWidth * (window.devicePixelRatio || 1) > 342
-    ? candidates[2]
-    : candidates[1];
+  const retina = cssWidth * (window.devicePixelRatio || 1) > 342;
+  const source = candidates ? (retina ? candidates[2] : candidates[1]) : poster.src;
+  return deliveryUrl(source, retina ? 'retina' : 'card') || source;
 }
 
 async function cachePosterBatch(

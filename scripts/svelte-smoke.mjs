@@ -535,8 +535,8 @@ try {
   assert.ok(initial.cards > 48, 'The full result grid should mount all result cards immediately, not stop at the first 48.');
   assert.ok(initial.eagerPosters >= 14 && initial.highPriorityPosters >= 8,
     'All fourteen desktop first-screen posters must be eager, with the first eight prioritized.');
-  assert.equal(initial.workerProxyPosters, 0,
-    'Poster elements must request their source CDN directly rather than wait for an image-Worker round trip.');
+  assert.ok(initial.workerProxyPosters >= initial.eagerPosters,
+    'Every eager poster must expose responsive Cloudflare card/retina candidates while retaining its direct src fallback.');
   assert.equal(initial.cards, Number(initial.records),
     'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
 

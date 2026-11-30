@@ -5,6 +5,14 @@ const source = resolve('dist/vite-entry.html');
 const destination = resolve('dist/index.html');
 const catalogPath = resolve('dist/data/catalog.json');
 const buildInfoPath = resolve('dist/data/build-info.json');
+const IMAGE_WORKER_BASE = 'https://cinema-archive.islamnew2040.workers.dev';
+
+function optimizedPosterUrl(source, size) {
+  const target = new URL('/image', IMAGE_WORKER_BASE);
+  target.searchParams.set('url', source);
+  target.searchParams.set('size', size);
+  return target.href;
+}
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -65,9 +73,9 @@ function renderPoster(record, index) {
   const retina = safePoster(poster.f) || source;
   const initials = (String(record.title || 'C').match(/[A-Za-z0-9\\u0600-\\u06ff]/)?.[0] || 'C').toUpperCase();
   const image = source
-    ? `<img src="${escapeHtml(source)}"${retina && retina !== source
-        ? ` srcset="${escapeHtml(source)} 342w, ${escapeHtml(retina)} 684w"`
-        : ''} sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
+    ? `<img src="${escapeHtml(source)}"
+        srcset="${escapeHtml(optimizedPosterUrl(source, 'card'))} 342w, ${escapeHtml(optimizedPosterUrl(retina || source, 'retina'))} 684w"
+        sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
         alt="" width="342" height="513" loading="eager"
         fetchpriority="${index < 8 ? 'high' : 'auto'}" decoding="async"
         referrerpolicy="strict-origin-when-cross-origin" />`
@@ -216,9 +224,7 @@ async function finalize() {
     const small = safePoster(record.poster?.u) || safePoster(record.poster_url);
     if (!small) return [];
     const large = safePoster(record.poster?.f) || small;
-    const srcset = large !== small
-      ? ` imagesrcset="${escapeHtml(small)} 342w, ${escapeHtml(large)} 684w" imagesizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"`
-      : '';
+    const srcset = ` imagesrcset="${escapeHtml(optimizedPosterUrl(small, 'card'))} 342w, ${escapeHtml(optimizedPosterUrl(large, 'retina'))} 684w" imagesizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"`;
     return [`<link rel="preload" as="image" href="${escapeHtml(small)}"${srcset} fetchpriority="high" />`];
   });
   const preloadCount = preloadLinks.length;
