@@ -106,7 +106,7 @@ const rootWorkerMirror = await readFile(resolve('sw.js'), 'utf8');
 const publicWorkerMirror = await readFile(resolve('public/sw.js'), 'utf8');
 assert.equal(rootWorkerMirror, publicWorkerMirror,
   'The deployment-root and source Service Worker copies must remain identical.');
-assert.ok(workerSource.includes("const previous = await cache.match(request, { ignoreSearch: true });") &&
+assert.ok(workerSource.includes("const previous = await cache.match(request, { ignoreSearch: true }).catch(() => null);") &&
   workerSource.includes("headers.set('X-Cinema-Archive-Stale-Data', '1');") &&
   workerSource.includes('await cache.put(request, response.clone());') &&
   workerSource.includes('The refreshed synopsis was not found in Cache Storage.') &&
@@ -116,8 +116,8 @@ assert.ok(workerSource.includes("const SYNOPSIS_CACHE = 'cinema-archive-synopsis
   workerSource.includes('async function synopsisResponse(request)') &&
   workerSource.includes("caches.open(SYNOPSIS_CACHE)"),
   'Synopsis year shards must use their own persistent Cache Storage bucket.');
-assert.ok(workerSource.includes('const APP_ASSET_LIMIT = 24;') &&
-  workerSource.includes('const APP_ASSET_TRIM_TARGET = 18;') &&
+assert.ok(workerSource.includes('const APP_ASSET_LIMIT = 64;') &&
+  workerSource.includes('const APP_ASSET_TRIM_TARGET = 48;') &&
   workerSource.includes('async function trimAppAssetCache(cache)') &&
   workerSource.includes('async function migrateLegacyAppCaches()'),
   'The Service Worker must bound old build assets and retire obsolete shell-cache generations safely.');
