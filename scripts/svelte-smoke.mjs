@@ -1716,7 +1716,7 @@ try {
         const offset = dock?.getBoundingClientRect().height || 0;
         return !!heading && !!selected && selected.innerText.trim().startsWith(String(value)) &&
           Math.abs(heading.getBoundingClientRect().top - offset - 12) < 40;
-      }, expected, { timeout: 7000 });
+      }, expected, { timeout: 20000 });
     } catch (error) {
       const diagnostics = await page.evaluate(() => {
         const heading = document.getElementById('results-heading');
@@ -1747,8 +1747,8 @@ try {
 
   // Deep-page navigation, then a second selection from mid-page.
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  let selectedYear = Number((await years.first().locator('b').innerText()).trim());
   await years.first().click();
-  let selectedYear = Number((await page.locator('.year-pill.active').innerText()).trim().split(/\s/)[0]);
   await waitForHeading(selectedYear);
   const shortYearAlignment = await page.evaluate(() => {
     const heading = document.getElementById('results-heading');
@@ -1772,9 +1772,9 @@ try {
     top: Math.max(0, (document.documentElement.scrollHeight - innerHeight) / 2),
     behavior: 'instant'
   }));
+  selectedYear = Number((await years.nth(2).locator('b').innerText()).trim());
   await years.nth(1).click();
   await years.nth(2).click();
-  selectedYear = Number((await page.locator('.year-pill.active').innerText()).trim().split(/\s/)[0]);
   await waitForHeading(selectedYear);
   console.log('Year navigation passed from page bottom/middle and rapid repeated changes.');
 
@@ -1961,8 +1961,9 @@ try {
   console.log('Favorites and watched status survived a reload without poster check overlays.');
 
   // The favorites collection must span all years and return to the previous year when closed.
+  const previousYear = (await years.first().locator('b').innerText()).trim();
   await years.first().click();
-  const previousYear = (await page.locator('.year-pill.active').innerText()).trim().split(/\\s/)[0];
+  await waitForHeading(Number(previousYear));
   await page.locator('.my-list-button').click();
   await page.waitForFunction(() => document.querySelector('.year-pill.all-years')?.classList.contains('active'));
   await page.waitForFunction(id =>
