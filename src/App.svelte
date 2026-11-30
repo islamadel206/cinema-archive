@@ -741,7 +741,7 @@
 
   function toggleFavorite(record: CatalogRecord) {
     favorites = toggleWorkMark(favorites, record);
-    saveArray(FAVORITES_KEY, favorites);
+    persistUserArray(FAVORITES_KEY, favorites);
     runFilter();
   }
 
