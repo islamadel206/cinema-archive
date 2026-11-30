@@ -1037,6 +1037,12 @@ function awardsBelongToRecord(record, previous, awards) {
   const expectedId = savedImdbId(record, previous);
   return !!expectedId && String(awards?.imdbId || "").trim() === expectedId;
 }
+function verifiedCinemetaIdentity(identity, expectedImdbId) {
+  const expected = String(expectedImdbId || "").trim();
+  const actual = String(identity?.id || "").trim();
+  if (expected && actual !== expected) return null;
+  return identity || null;
+}
 function awardEntryPatch(record, previous, refreshedAwards) {
   if (refreshedAwards && /^tt\d{5,12}$/.test(String(refreshedAwards.imdbId || ""))) {
     return { awards: refreshedAwards };
@@ -1604,7 +1610,7 @@ function makeDetails(record, identity, tvmaze, wikidata, tmdb, resolvedImdbId = 
   const network = firstValue(toPeople(meta.network || meta.networks), show.network?.name, show.webChannel?.name,
     toPeople(tmdbDetail.networks || []), record.netflix ? "Netflix" : null);
   const productionCompany = firstValue(toPeople(tmdbProduction), toPeople(imdb?.productionCompanies || imdbMeta.productionCompany || []));
-  const id = identity?.id || resolvedImdbId || tmdb?.imdbId || "";
+  const id = resolvedImdbId || identity?.id || tmdb?.imdbId || "";
   const unavailable = "غير متاح في المصدر حاليًا";
   const sources = [
     identity ? "Cinemeta / IMDb ID" : "",
@@ -1763,9 +1769,13 @@ async function buildRecord(record, previous) {
     return { ...previous, ...awardEntryPatch(record, previous, awards), details: { ...previous.details, savedAt: now } };
   }
 
-  const identity = await resolveCinemeta(record, previous).catch(() => null);
+  const trustedImdbId = savedImdbId(record, previous);
+  const identity = verifiedCinemetaIdentity(
+    await resolveCinemeta(record, previous).catch(() => null),
+    trustedImdbId
+  );
   const tvmaze = await getTvmazeShow(record).catch(() => null);
-  const resolvedImdbId = String(identity?.id || savedImdbId(record, previous) || "");
+  const resolvedImdbId = String(trustedImdbId || identity?.id || "");
   const needsImdbPageDetails = hasMissingRequiredDetails(record, previous) &&
     /^tt\d{5,12}$/.test(resolvedImdbId);
   const [preloadedWikidata, tmdb, imdb] = await Promise.all([
@@ -1940,6 +1950,10 @@ if (process.argv.includes("--check")) {
   const conflictingIdentity = { ...herIdentity, imdb_id: "tt0000002" };
   if (savedImdbId(conflictingIdentity, null) !== "") {
     throw new Error("Conflicting source and poster IMDb IDs must fail closed.");
+  }
+  if (verifiedCinemetaIdentity({ id: "tt0000002" }, "tt1798709") !== null ||
+      verifiedCinemetaIdentity({ id: "tt1798709" }, "tt1798709")?.id !== "tt1798709") {
+    throw new Error("Cinemeta metadata must not override a trusted poster-manifest IMDb identity.");
   }
   const conflictingCache = {
     title: "her", year: 2013, kind: "movie",
