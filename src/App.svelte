@@ -119,30 +119,6 @@
     return JSON.stringify([mode, yearGridContextKey()]);
   }
 
-  interface NavigationPosition {
-    scrollY: number;
-    yearRailScrollLeft: number | null;
-  }
-
-  function captureNavigationPosition(): NavigationPosition {
-    return {
-      scrollY: window.scrollY,
-      yearRailScrollLeft: document.querySelector<HTMLElement>('.year-rail')?.scrollLeft ?? null
-    };
-  }
-
-  function restoreNavigationPosition(position: NavigationPosition): void {
-    void tick().then(() => {
-      const rail = document.querySelector<HTMLElement>('.year-rail');
-      if (rail && position.yearRailScrollLeft !== null) {
-        rail.scrollLeft = position.yearRailScrollLeft;
-      }
-      if (Math.abs(window.scrollY - position.scrollY) > 1) {
-        window.scrollTo({ top: position.scrollY, behavior: 'instant' });
-      }
-    });
-  }
-
   function idsForYear(base: YearGridBase, selectedYear: YearSelection): string[] {
     return selectedYear === 'all'
       ? [...base.ids]
@@ -150,7 +126,6 @@
   }
 
   function applyYearGridBase(base: YearGridBase, selectedYear: YearSelection): void {
-    const navigationPosition = captureNavigationPosition();
     requestSequence++;
     inFlightFilterContextKey = '';
     pendingScrollSequence = 0;
@@ -162,7 +137,6 @@
     initialFilterReady = true;
     filterBusy = false;
     syncRoute();
-    restoreNavigationPosition(navigationPosition);
   }
 
   const filteredRecords = $derived(filteredIds.map(id => recordMap[id]).filter((record): record is CatalogRecord => !!record));
@@ -191,8 +165,13 @@
   const yearHeading = $derived(!isSearching && !favoritesOnly && year !== 'all'
     ? `${resultTitle} · ${year}`
     : resultTitle);
+  // Keep the year rail's item set stable while per-section counts refresh.
+  // The archive's curated range is 2013–2026; only the count labels change.
   const yearOptions = $derived.by(() => {
-    const values = Object.entries(yearCounts).map(([value, count]) => ({ year: Number(value), count }));
+    const values = Array.from({ length: 14 }, (_, index) => {
+      const value = 2013 + index;
+      return { year: value, count: Number(yearCounts[String(value)] || 0) };
+    });
     if (typeof year === 'number' && !values.some(item => item.year === year)) values.push({ year, count: 0 });
     values.sort((a, b) => sortDirection === 'desc' ? b.year - a.year : a.year - b.year);
     return values;
@@ -360,7 +339,6 @@
           }
           if (message?.requestId !== requestSequence) return;
           const response = message as FilterResponse;
-          const navigationPosition = captureNavigationPosition();
           if (DEBUG) console.info('[CINEMA DEBUG] Filter response', {
             requestId: response.requestId, ids: response.ids?.length,
             years: Object.keys(response.yearCounts || {}).length, totalBeforeYear: response.totalBeforeYear
@@ -407,7 +385,6 @@
           inFlightFilterContextKey = '';
           initialFilterReady = true;
           filterBusy = false;
-          restoreNavigationPosition(navigationPosition);
           if (!synopsisWarmScheduled) {
             synopsisWarmScheduled = true;
             // Once the first complete grid is painted, prefetch visible/nearby
@@ -596,7 +573,6 @@
       return false;
     }
 
-    const navigationPosition = captureNavigationPosition();
     let list = loaded.filter(record => record.catalogSection === mode);
     const fastYearCounts: Record<string, number> = {};
     for (const record of list) {
@@ -643,7 +619,6 @@
     totalBeforeYear = fastTotalBeforeYear;
     totalResults = filteredIds.length;
     initialFilterReady = true;
-    restoreNavigationPosition(navigationPosition);
     return list.length > 0;
   }
 
