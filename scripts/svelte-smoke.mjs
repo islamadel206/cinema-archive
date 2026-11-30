@@ -49,6 +49,10 @@ assert.deepEqual(
   'Every synopsis year must publish exactly one independent cache version.'
 );
 const publishedHtml = await readFile(resolve(root, 'index.html'), 'utf8');
+const workerConfig = JSON.parse(await readFile(resolve('assets/data/worker-config.json'), 'utf8'));
+const publishedWorker = await readFile(resolve(root, 'sw.js'), 'utf8');
+assert.ok(publishedWorker.includes(JSON.stringify(new URL(workerConfig.baseUrl).origin)),
+  'The published Service Worker must use the single configured image Worker origin.');
 const bootDataStartMarker = '<script id="cinema-boot-data" type="application/json">';
 const bootDataStart = publishedHtml.indexOf(bootDataStartMarker);
 const bootDataEnd = publishedHtml.indexOf('</script>', bootDataStart);
@@ -74,6 +78,11 @@ assert.equal((publishedHtml.match(/boot-poster-card/g) || []).length, 14,
   'The initial HTML must render all fourteen real poster cards before application JavaScript runs.');
 assert.ok((publishedHtml.match(/rel="preload" as="image"/g) || []).length >= 6,
   'The initial HTML must preload the first visible poster images.');
+assert.ok((publishedHtml.match(/type="image\/webp"/g) || []).length >= 6 &&
+  publishedHtml.includes('format=webp'),
+  'First-paint HTML must preload explicitly transformed WebP posters, not only original JPEG sources.');
+assert.ok((publishedHtml.match(/<picture>/g) || []).length >= 14,
+  'The no-JavaScript first-paint snapshot must have WebP sources with original-image fallbacks.');
 const mainScriptPath = publishedHtml.match(/<script[^>]+src="\/cinema-archive\/(assets\/[^"]+\.js)"/)?.[1];
 assert.ok(mainScriptPath, 'The production HTML must reference its main application bundle.');
 const mainScript = await readFile(resolve(root, mainScriptPath), 'utf8');
@@ -528,16 +537,16 @@ try {
     cards: document.querySelectorAll('.poster-card').length,
     eagerPosters: document.querySelectorAll('.results-grid .poster-card img[loading="eager"]').length,
     highPriorityPosters: document.querySelectorAll('.results-grid .poster-card img[fetchpriority="high"]').length,
-    workerProxyPosters: document.querySelectorAll('.results-grid .poster-card img[src*=".workers.dev/image"], .results-grid .poster-card img[srcset*=".workers.dev/image"]').length,
-    eagerWorkerProxyPosters: document.querySelectorAll('.results-grid .poster-card img[loading="eager"][srcset*=".workers.dev/image"]').length,
+    optimizedWebpPosters: document.querySelectorAll('.results-grid .poster-card picture source[type="image/webp"][srcset*="format=webp"]').length,
+    eagerOptimizedWebpPosters: document.querySelectorAll('.results-grid .poster-card img[loading="eager"]').length,
     title: document.querySelector('.results-heading h1')?.textContent?.trim(),
     records: document.querySelector('.result-count b')?.textContent?.trim()
   }));
   assert.ok(initial.cards > 48, 'The full result grid should mount all result cards immediately, not stop at the first 48.');
   assert.ok(initial.eagerPosters >= 14 && initial.highPriorityPosters >= 8,
     'All fourteen desktop first-screen posters must be eager, with the first eight prioritized.');
-  assert.ok(initial.workerProxyPosters > 0 && initial.eagerWorkerProxyPosters === 0,
-    'First-screen eager posters must stay on direct CDN delivery; responsive Worker variants are reserved for below-the-fold cards.');
+  assert.ok(initial.optimizedWebpPosters >= 14 && initial.eagerOptimizedWebpPosters >= 14,
+    'Every first-screen poster must advertise an explicitly WebP-transformed Worker source while retaining a direct CDN fallback.');
   assert.equal(initial.cards, Number(initial.records),
     'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
 

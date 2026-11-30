@@ -5,6 +5,8 @@ const source = resolve('dist/vite-entry.html');
 const destination = resolve('dist/index.html');
 const catalogPath = resolve('dist/data/catalog.json');
 const buildInfoPath = resolve('dist/data/build-info.json');
+const workerConfigPath = resolve('assets/data/worker-config.json');
+let workerBase = '';
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -28,6 +30,14 @@ function safePoster(value) {
   } catch {
     return '';
   }
+}
+
+function deliveryUrl(source, size = 'card', format = 'webp') {
+  const url = new URL('/image', workerBase);
+  url.searchParams.set('url', source);
+  url.searchParams.set('size', size);
+  url.searchParams.set('format', format);
+  return url.href;
 }
 
 function voteValue(value) {
@@ -66,12 +76,21 @@ function renderPoster(record, index) {
   const responsiveSrcset = retina && retina !== source
     ? ` srcset="${escapeHtml(source)} 342w, ${escapeHtml(retina)} 684w"`
     : '';
+  const optimizedSrcset = source
+    ? (retina !== source
+      ? `${escapeHtml(deliveryUrl(source, 'card', 'webp'))} 342w, ${escapeHtml(deliveryUrl(retina, 'retina', 'webp'))} 684w`
+      : `${escapeHtml(deliveryUrl(source, 'card', 'webp'))} 342w`)
+    : '';
   const image = source
-    ? `<img src="${escapeHtml(source)}"${responsiveSrcset}
-        sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
-        alt="" width="342" height="513" loading="eager"
-        fetchpriority="${index < 8 ? 'high' : 'auto'}" decoding="async"
-        referrerpolicy="strict-origin-when-cross-origin" />`
+    ? `<picture>
+        <source type="image/webp" srcset="${optimizedSrcset}"
+          sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw" />
+        <img src="${escapeHtml(source)}"${responsiveSrcset}
+          sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
+          alt="" width="342" height="513" loading="eager"
+          fetchpriority="${index < 8 ? 'high' : 'auto'}" decoding="async"
+          referrerpolicy="strict-origin-when-cross-origin" />
+      </picture>`
     : `<div class="poster-placeholder" aria-hidden="true"><b>${escapeHtml(initials)}</b><span>${escapeHtml(record.title)}</span></div>`;
   const rating = Number(record.imdb_rating) > 0
     ? `<span class="poster-rating">★ ${Number(record.imdb_rating).toFixed(1)}</span>` : '';
@@ -171,6 +190,20 @@ async function finalize() {
   const htmlSource = await readFile(source, 'utf8');
   const catalog = JSON.parse(await readFile(catalogPath, 'utf8'));
   const buildInfo = JSON.parse(await readFile(buildInfoPath, 'utf8'));
+  const workerConfig = JSON.parse(await readFile(workerConfigPath, 'utf8'));
+  const workerUrl = new URL(String(workerConfig.baseUrl || ''));
+  if (workerUrl.protocol !== 'https:' || workerUrl.pathname !== '/' ||
+      workerUrl.search || workerUrl.hash || workerUrl.username || workerUrl.password) {
+    throw new Error('Image Worker baseUrl must be an HTTPS origin without path or credentials.');
+  }
+  workerBase = workerUrl.origin;
+  const serviceWorkerPath = resolve('dist/sw.js');
+  let serviceWorker = await readFile(serviceWorkerPath, 'utf8');
+  if (!serviceWorker.includes("'__CINEMA_WORKER_ORIGIN__'")) {
+    throw new Error('The Service Worker is missing its Worker-origin configuration marker.');
+  }
+  serviceWorker = serviceWorker.replaceAll("'__CINEMA_WORKER_ORIGIN__'", JSON.stringify(workerBase));
+  await writeFile(serviceWorkerPath, serviceWorker);
   if (!Array.isArray(catalog.records) || catalog.records.length < 1200 ||
       !/^[a-f0-9]{20}$/.test(buildInfo.dataVersion || '')) {
     throw new Error('Cannot create the first-paint snapshot from an invalid archive catalog.');
@@ -217,10 +250,12 @@ async function finalize() {
     const small = safePoster(record.poster?.u) || safePoster(record.poster_url);
     if (!small) return [];
     const large = safePoster(record.poster?.f) || small;
+    const optimizedSmall = deliveryUrl(small, 'card', 'webp');
+    const optimizedLarge = deliveryUrl(large, 'retina', 'webp');
     const srcset = large !== small
-      ? ` imagesrcset="${escapeHtml(small)} 342w, ${escapeHtml(large)} 684w" imagesizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"`
+      ? ` imagesrcset="${escapeHtml(optimizedSmall)} 342w, ${escapeHtml(optimizedLarge)} 684w" imagesizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"`
       : '';
-    return [`<link rel="preload" as="image" href="${escapeHtml(small)}"${srcset} fetchpriority="high" />`];
+    return [`<link rel="preload" as="image" type="image/webp" href="${escapeHtml(optimizedSmall)}"${srcset} fetchpriority="high" />`];
   });
   const preloadCount = preloadLinks.length;
   const preloadMarkup = preloadLinks.join(' ');
@@ -228,6 +263,7 @@ async function finalize() {
   let html = htmlSource;
   const replacements = [
     ['<!-- CINEMA_PRELOADS -->', preloadMarkup],
+    ['<!-- CINEMA_WORKER_PRECONNECT -->', `<link rel="preconnect" href="${escapeHtml(workerBase)}" crossorigin />`],
     ['<!-- CINEMA_BOOT_VIEW -->', renderBootView(defaultSnapshot)],
     ['__CINEMA_BOOT_DATA__', bootJson]
   ];

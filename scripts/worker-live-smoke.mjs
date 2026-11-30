@@ -1,4 +1,7 @@
-const WORKER_BASE = 'https://cinema-archive.islamnew2040.workers.dev';
+import { readFile } from 'node:fs/promises';
+
+const workerConfig = JSON.parse(await readFile(new URL('../assets/data/worker-config.json', import.meta.url), 'utf8'));
+const WORKER_BASE = new URL(workerConfig.baseUrl).origin;
 const SOURCE = 'https://images.metahub.space/poster/small/tt2467372/img';
 const REFERER = 'https://islamadel206.github.io/cinema-archive/';
 const MAX_ATTEMPTS = 12;
@@ -10,6 +13,7 @@ async function verifyWorker() {
   const url = new URL('/image', WORKER_BASE);
   url.searchParams.set('url', SOURCE);
   url.searchParams.set('size', 'card');
+  url.searchParams.set('format', 'webp');
 
   let lastFailure = 'no response';
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
@@ -30,7 +34,9 @@ async function verifyWorker() {
       const mode = response.headers.get('x-cinema-archive-image-mode');
       const variant = response.headers.get('x-cinema-archive-image-variant');
       const type = response.headers.get('content-type') || '';
-      if (response.ok && /^image\//i.test(type) && mode === 'transformed' && variant === 'card') {
+      const outputFormat = response.headers.get('x-cinema-archive-image-format') || '';
+      if (response.ok && type.split(';')[0].trim().toLowerCase() === 'image/webp' &&
+          outputFormat === 'image/webp' && mode === 'transformed' && variant === 'card') {
         const bytes = await response.arrayBuffer();
         if (bytes.byteLength > 0 && bytes.byteLength < 512 * 1024) {
           console.log(JSON.stringify({
@@ -38,6 +44,7 @@ async function verifyWorker() {
             mode,
             variant,
             contentType: type,
+            outputFormat,
             bytes: bytes.byteLength,
             attempt
           }));
@@ -61,7 +68,7 @@ async function verifyWorker() {
     }
   }
 
-  throw new Error('Live Cloudflare image Worker is not serving the transformed card preset: ' + lastFailure);
+  throw new Error('Live Cloudflare image Worker is not serving a genuinely transformed WebP card preset: ' + lastFailure);
 }
 
 await verifyWorker();

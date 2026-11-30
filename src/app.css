@@ -326,6 +326,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .poster-card[hidden] { display: none !important; }
 .poster-link { display: block; width: 100%; flex: 0 0 auto; overflow: hidden; border: 1px solid #33303a; border-radius: 8px; background: #171a22; box-shadow: 0 8px 19px rgba(0,0,0,.3); aspect-ratio: 2/3; }
 .poster-frame { position: relative; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(145deg,#2d2029,#11151c); aspect-ratio: 2/3; }
+.poster-frame picture { display: block; width: 100%; height: 100%; }
 .poster-frame img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; background: #171a22; }
 .poster-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; padding: 12px; background: linear-gradient(150deg,#32212b,#12151d); text-align: center; }
 .poster-placeholder b { color: #d0aa76; font-family: Arial,sans-serif; font-size: 40px; font-weight: 900; }
@@ -4026,3 +4027,5 @@ dialog.synopsis-dialog .detail-inline-toggle b {
   color: #fff;
   outline: none;
 }
+
+.user-backup-actions { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; }
