@@ -529,14 +529,15 @@ try {
     eagerPosters: document.querySelectorAll('.results-grid .poster-card img[loading="eager"]').length,
     highPriorityPosters: document.querySelectorAll('.results-grid .poster-card img[fetchpriority="high"]').length,
     workerProxyPosters: document.querySelectorAll('.results-grid .poster-card img[src*=".workers.dev/image"], .results-grid .poster-card img[srcset*=".workers.dev/image"]').length,
+    eagerWorkerProxyPosters: document.querySelectorAll('.results-grid .poster-card img[loading="eager"][srcset*=".workers.dev/image"]').length,
     title: document.querySelector('.results-heading h1')?.textContent?.trim(),
     records: document.querySelector('.result-count b')?.textContent?.trim()
   }));
   assert.ok(initial.cards > 48, 'The full result grid should mount all result cards immediately, not stop at the first 48.');
   assert.ok(initial.eagerPosters >= 14 && initial.highPriorityPosters >= 8,
     'All fourteen desktop first-screen posters must be eager, with the first eight prioritized.');
-  assert.ok(initial.workerProxyPosters >= initial.eagerPosters,
-    'Every eager poster must expose responsive Cloudflare card/retina candidates while retaining its direct src fallback.');
+  assert.ok(initial.workerProxyPosters > 0 && initial.eagerWorkerProxyPosters === 0,
+    'First-screen eager posters must stay on direct CDN delivery; responsive Worker variants are reserved for below-the-fold cards.');
   assert.equal(initial.cards, Number(initial.records),
     'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
 
