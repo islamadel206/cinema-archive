@@ -6,6 +6,8 @@ on:
     paths:
       - "assets/js/data.js"
       - "scripts/build-poster-manifest.mjs"
+      - "src/lib/posters.ts"
+      - "cinema-proxy-worker.js"
       - ".github/workflows/poster-manifest.yml"
   pull_request:
     paths:
