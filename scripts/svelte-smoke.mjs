@@ -733,14 +733,32 @@ try {
 
   // Surface background data-refresh outcomes from the isolated test worker so a
   // cache regression reports the actual fetch/store result, not only a timeout.
-  const refreshStoreMarker = "    if (response.ok) await storeCurrentData(cache, request, response);\n    return response;";
+  const refreshStoreMarker = [
+    "    if (response.ok) {",
+    "      try {",
+    "        await storeCurrentData(cache, request, response);",
+    "      } catch {",
+    "        // Deliver the fresh response even if the browser cannot persist it.",
+    "      }",
+    "    }",
+    "    return response;"
+  ].join("\n");
   const refreshStoreDiagnostic = [
-    "    if (response.ok) await storeCurrentData(cache, request, response);",
+    "    let stored = false;",
+    "    let storeError = '';",
+    "    if (response.ok) {",
+    "      try {",
+    "        await storeCurrentData(cache, request, response);",
+    "        stored = true;",
+    "      } catch (error) {",
+    "        storeError = String(error);",
+    "      }",
+    "    }",
     "    const refreshClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });",
     "    const cacheKeys = (await cache.keys()).map(key => key.url);",
     "    refreshClients.forEach(client => client.postMessage({",
     "      type: 'CACHE_TEST_REFRESH_DIAGNOSTIC', url: request.url, status: response.status,",
-    "      ok: response.ok, cacheKeys",
+    "      ok: response.ok, stored, storeError, cacheKeys",
     "    }));",
     "    return response;"
   ].join("\n");
@@ -1075,7 +1093,7 @@ try {
         keys: (await cache.keys()).map(key => key.url)
       };
     }, { nextUrl: nextDataUrl, previousUrl: previousDataUrl });
-    assert.ok(refreshDiagnostic?.ok && refreshDiagnostic.status === 200,
+    assert.ok(refreshDiagnostic?.ok && refreshDiagnostic.status === 200 && refreshDiagnostic.stored === true,
       'The Service Worker must report a successful background refresh: ' +
       JSON.stringify({ refreshDiagnostic, refreshedCatalogState }));
     assert.ok(refreshedCatalogState.currentCached && !refreshedCatalogState.previousCached,
