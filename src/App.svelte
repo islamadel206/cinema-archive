@@ -360,6 +360,16 @@
             yearCounts = activeBase.yearCounts;
             totalBeforeYear = activeBase.totalBeforeYear;
             totalResults = filteredIds.length;
+          } else if (!query.trim() && favoritesOnly) {
+            const favoritesBase: YearGridBase = {
+              ids: response.baseIds,
+              yearCounts: response.yearCounts,
+              totalBeforeYear: response.totalBeforeYear
+            };
+            filteredIds = idsForYear(favoritesBase, year);
+            yearCounts = favoritesBase.yearCounts;
+            totalBeforeYear = favoritesBase.totalBeforeYear;
+            totalResults = filteredIds.length;
           } else {
             filteredIds = response.ids;
             yearCounts = response.yearCounts;
