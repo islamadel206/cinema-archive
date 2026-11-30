@@ -5,15 +5,6 @@ const source = resolve('dist/vite-entry.html');
 const destination = resolve('dist/index.html');
 const catalogPath = resolve('dist/data/catalog.json');
 const buildInfoPath = resolve('dist/data/build-info.json');
-const IMAGE_WORKER_BASE = 'https://cinema-archive.islamnew2040.workers.dev';
-
-function optimizedPosterUrl(source, size) {
-  const target = new URL('/image', IMAGE_WORKER_BASE);
-  target.searchParams.set('url', source);
-  target.searchParams.set('size', size);
-  return target.href;
-}
-
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
