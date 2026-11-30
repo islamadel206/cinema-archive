@@ -214,22 +214,27 @@
     // Register the worker before the catalog request so returning visits are
     // controlled early and can read their cached document/data without delay.
     if ('serviceWorker' in navigator) {
+      const pinCurrentAppAssets = (worker?: ServiceWorker | null) => {
+        const active = worker || navigator.serviceWorker.controller;
+        if (!active || active.state !== 'activated') return;
+        const urls = [...document.querySelectorAll(
+          'script[src], link[rel="stylesheet"][href], link[rel="modulepreload"][href]'
+        )].map(element => element instanceof HTMLScriptElement
+          ? element.src
+          : (element as HTMLLinkElement).href
+        ).filter(Boolean);
+        // Pin the exact bundles used by this page. Resend after controllerchange:
+        // the ready promise can resolve to the previous worker before an update activates.
+        active.postMessage({ type: 'CACHE_APP_ASSETS', urls });
+      };
+      navigator.serviceWorker.addEventListener('controllerchange', () => pinCurrentAppAssets());
       void navigator.serviceWorker.register(`${BASE}sw.js`, {
         scope: BASE,
         updateViaCache: 'none'
       }).then(async registration => {
         try {
           const ready = await navigator.serviceWorker.ready;
-          const active = navigator.serviceWorker.controller || ready.active || registration.active;
-          const urls = [...document.querySelectorAll(
-            'script[src], link[rel="stylesheet"][href], link[rel="modulepreload"][href]'
-          )].map(element => element instanceof HTMLScriptElement
-            ? element.src
-            : (element as HTMLLinkElement).href
-          ).filter(Boolean);
-          // Store the exact entry bundles used by this document so a returning
-          // visit can safely render briefly cached HTML during a deployment.
-          active?.postMessage({ type: 'CACHE_APP_ASSETS', urls });
+          pinCurrentAppAssets(navigator.serviceWorker.controller || ready.active || registration.active);
         } catch {
           // Storage failures disable offline pinning only; the app stays network-first.
         }
