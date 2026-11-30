@@ -168,7 +168,7 @@
 
   function deliveredPoster(value: string): string {
     const original = originalSourceUrl(value) || value;
-    return deliveryUrl(original, 'card') || value;
+    return deliveryUrl(original, 'card', 'webp') || value;
   }
 
   function rememberPoster(event: Event): void {
@@ -211,7 +211,7 @@
 
   async function prepareMainPoster(): Promise<void> {
     const known = posterSet(record);
-    mainPoster = known?.src || '';
+    mainPoster = known?.src ? deliveredPoster(known.src) : '';
     mainPosterFailed = false;
     mainPosterDirectFallback = false;
     mainPosterProxyFallbackUsed = false;
@@ -231,7 +231,7 @@
     for (const item of related) {
       const known = posterSet(item);
       if (known?.src) {
-        relatedPosterUrls = { ...relatedPosterUrls, [item.uid]: known.src };
+        relatedPosterUrls = { ...relatedPosterUrls, [item.uid]: deliveredPoster(known.src) };
         continue;
       }
       void resolvePoster(item).then(found => {

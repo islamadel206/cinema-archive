@@ -1,6 +1,7 @@
 import type { CatalogRecord } from './types';
+import workerConfig from '../../assets/data/worker-config.json';
 
-const workerBase = 'https://cinema-archive.islamnew2040.workers.dev';
+const workerBase = new URL(workerConfig.baseUrl).origin;
 const pendingResolution = new Map<string, Promise<string | null>>();
 const resolved = new Map<string, string>();
 const waiting: Array<() => void> = [];
@@ -43,13 +44,28 @@ function trustedSourceUrl(value: string): boolean {
   }
 }
 
+function isWorkerImageUrl(url: URL): boolean {
+  return (url.origin === workerBase || url.hostname.toLowerCase().endsWith('.workers.dev')) &&
+    url.pathname === '/image';
+}
+
+export function isDeliveryUrl(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  try {
+    return isWorkerImageUrl(new URL(value));
+  } catch {
+    return false;
+  }
+}
+
 export function safeImageUrl(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > 4096) return false;
   if (trustedSourceUrl(value)) return true;
   try {
     const url = new URL(value);
-    if (url.origin !== workerBase || url.pathname !== '/image' ||
+    if (!isWorkerImageUrl(url) ||
         !['card', 'retina'].includes(url.searchParams.get('size') || '') ||
+        !['auto', 'webp', 'avif', 'jpeg'].includes(url.searchParams.get('format') || 'auto') ||
         url.username || url.password || url.port || url.hash) return false;
     const source = url.searchParams.get('url');
     return !!source && trustedSourceUrl(source);
@@ -58,23 +74,29 @@ export function safeImageUrl(value: unknown): value is string {
   }
 }
 
-export function deliveryUrl(source: string, size: 'card' | 'retina' = 'card'): string {
-  if (!safeImageUrl(source)) return '';
+export function deliveryUrl(
+  source: string,
+  size: 'card' | 'retina' = 'card',
+  format: 'auto' | 'webp' | 'avif' | 'jpeg' = 'webp'
+): string {
+  const original = originalSourceUrl(source);
+  if (!original) return '';
   try {
-    const current = new URL(source);
-    if (current.origin === workerBase && current.pathname === '/image') return source;
     const target = new URL('/image', workerBase);
-    target.searchParams.set('url', source);
+    target.searchParams.set('url', original);
     target.searchParams.set('size', size);
+    target.searchParams.set('format', format);
     return target.href;
-  } catch { return source; }
+  } catch {
+    return original;
+  }
 }
 
 export function originalSourceUrl(value: unknown): string {
   if (!safeImageUrl(value)) return '';
   try {
     const url = new URL(value);
-    if (url.origin === workerBase && url.pathname === '/image') {
+    if (isWorkerImageUrl(url)) {
       const source = url.searchParams.get('url') || '';
       return trustedSourceUrl(source) ? source : '';
     }
@@ -82,19 +104,6 @@ export function originalSourceUrl(value: unknown): string {
   } catch {
     return '';
   }
-}
-
-export function posterSet(record: CatalogRecord): { src: string; srcset: string } | null {
-  const poster = record.poster;
-  const source = originalSourceUrl(poster?.u) || originalSourceUrl(record.poster_url);
-  if (!source) return null;
-  const fallback = originalSourceUrl(poster?.f) || source;
-  // The source CDN already provides card-sized posters. Avoid an extra image-Worker
-  // round trip for every visible poster so the browser can paint the first frame sooner.
-  return {
-    src: source,
-    srcset: fallback !== source ? `${source} 342w, ${fallback} 684w` : ''
-  };
 }
 
 function normalize(value: unknown): string {
@@ -229,6 +238,28 @@ type PosterNetworkConnection = EventTarget & {
 let resumeWarmupListener: (() => void) | null = null;
 let resumeWarmupConnection: PosterNetworkConnection | null = null;
 
+const STORAGE_RESERVE_BYTES = 32 * 1024 * 1024;
+const POSTER_WARMUP_MAX_BYTES = 128 * 1024 * 1024;
+const ESTIMATED_POSTER_BYTES = 96 * 1024;
+
+async function posterWarmupLimit(requested: number): Promise<number> {
+  const storage = navigator.storage as (StorageManager & { estimate?: () => Promise<StorageEstimate> }) | undefined;
+  if (!storage?.estimate) return Math.min(requested, 240);
+  try {
+    const estimate = await storage.estimate();
+    const quota = Number(estimate.quota);
+    const usage = Number(estimate.usage);
+    if (!Number.isFinite(quota) || quota <= 0 || !Number.isFinite(usage)) return Math.min(requested, 240);
+    const free = Math.max(0, quota - usage);
+    const reserve = Math.max(STORAGE_RESERVE_BYTES, quota * 0.08);
+    const budget = Math.min(POSTER_WARMUP_MAX_BYTES, quota * 0.12, Math.max(0, free - reserve));
+    if (budget < 2 * 1024 * 1024) return 0;
+    return Math.min(requested, Math.floor(budget / ESTIMATED_POSTER_BYTES));
+  } catch {
+    return Math.min(requested, 240);
+  }
+}
+
 function warmupIsRestricted(connection?: PosterNetworkConnection | null): boolean {
   return !navigator.onLine ||
     !!connection?.saveData ||
@@ -272,7 +303,7 @@ function posterWarmupUrl(record: CatalogRecord): string {
       : viewportWidth * 0.16;
   const retina = cssWidth * (window.devicePixelRatio || 1) > 342;
   const source = candidates ? (retina ? candidates[2] : candidates[1]) : poster.src;
-  return deliveryUrl(source, retina ? 'retina' : 'card') || source;
+  return deliveryUrl(source, retina ? 'retina' : 'card', 'webp') || source;
 }
 
 async function cachePosterBatch(
@@ -351,7 +382,15 @@ export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void>
     let jobs = [...new Set(records.slice(14).map(posterWarmupUrl).filter(Boolean))];
     if (!jobs.length) return;
 
-    // Compare the exact responsive URL selected by the visible <img srcset>.
+    // Keep background caching within the device's available storage budget.
+    const warmupLimit = await posterWarmupLimit(jobs.length);
+    if (warmupLimit <= 0) {
+      warmed = false;
+      return;
+    }
+    jobs = jobs.slice(0, warmupLimit);
+
+    // Compare the exact responsive WebP URL selected by the visible <picture>.
     const posterCache = await caches.open('cinema-poster-cache-v3');
     const cachedUrls = new Set((await posterCache.keys()).map(request => request.url));
     jobs = jobs.filter(url => !cachedUrls.has(url));

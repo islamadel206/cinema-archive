@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { CatalogRecord } from '../lib/types';
-  import { cachePosterIfUncontrolled, deliveryUrl, observePosterResolution, originalSourceUrl, posterSet, resolvePoster, safeImageUrl } from '../lib/posters';
+  import { cachePosterIfUncontrolled, deliveryUrl, isDeliveryUrl, observePosterResolution, originalSourceUrl, posterSet, resolvePoster, safeImageUrl } from '../lib/posters';
 
   interface Props {
     record: CatalogRecord;
@@ -25,8 +25,6 @@
   let retinaSource = $state('');
   let imageFailed = $state(false);
   let bypassDelivery = $state(false);
-  let proxyFallbackUsed = $state(false);
-  let directFallbackUsed = false;
   let alternateUsed = false;
   let recoveryUsed = false;
   const initialPoster = $derived(posterSet(record));
@@ -37,22 +35,22 @@
   const resolvedImageSource = $derived(
     bypassDelivery && effectiveRawSource
       ? effectiveRawSource
-      : proxyFallbackUsed && effectiveRawSource
-        ? deliveryUrl(effectiveRawSource, 'card')
-        : imageSource || initialPoster?.src || ''
+      : imageSource || initialPoster?.src || ''
   );
   const resolvedImageSrcSet = $derived.by(() => {
+    if (!effectiveRawSource) return undefined;
+    return effectiveRetinaSource && effectiveRetinaSource !== effectiveRawSource
+      ? `${effectiveRawSource} 342w, ${effectiveRetinaSource} 684w`
+      : undefined;
+  });
+  const resolvedImageWebpSrcSet = $derived.by(() => {
     if (bypassDelivery || !effectiveRawSource) return undefined;
-
-    // Keep the complete first-screen set on direct CDN URLs so image preload
-    // and LCP do not wait for the extra Worker round trip.
-    if (index < 14) {
-      return effectiveRetinaSource && effectiveRetinaSource !== effectiveRawSource
-        ? `${effectiveRawSource} 342w, ${effectiveRetinaSource} 684w`
-        : undefined;
-    }
-
-    return `${deliveryUrl(effectiveRawSource, 'card')} 342w, ${deliveryUrl(effectiveRetinaSource, 'retina')} 684w`;
+    const card = deliveryUrl(effectiveRawSource, 'card', 'webp');
+    const retina = deliveryUrl(effectiveRetinaSource, 'retina', 'webp');
+    if (!card) return undefined;
+    return retina && effectiveRetinaSource !== effectiveRawSource
+      ? `${card} 342w, ${retina} 684w`
+      : `${card} 342w`;
   });
   const alternateSources = $derived.by(() => [...new Set([
     originalSourceUrl(record.poster?.f),
@@ -90,8 +88,6 @@
       rawSource = found;
       retinaSource = found;
       bypassDelivery = false;
-      proxyFallbackUsed = false;
-      directFallbackUsed = false;
       imageSource = found;
       imageFailed = false;
     }
@@ -108,38 +104,15 @@
     const directSource = rawSource || initialRawSource;
     const image = event.currentTarget as HTMLImageElement;
     const failedSource = image.currentSrc || image.src || '';
-    let failedOnWorker = false;
-    try {
-      failedOnWorker = new URL(failedSource, location.href).hostname.toLowerCase().endsWith('.workers.dev');
-    } catch {
-      // Treat malformed/relative currentSrc values as a direct-source failure.
-    }
 
-    // The responsive srcset uses the Worker first; a Worker failure must fall
-    // straight back to the trusted CDN instead of retrying the same transform.
-    if (failedOnWorker && directSource && !bypassDelivery) {
-      proxyFallbackUsed = true;
-      directFallbackUsed = true;
+    // Remove the WebP Worker source after a failure, then use the original CDN.
+    if (isDeliveryUrl(failedSource) && directSource && !bypassDelivery) {
       bypassDelivery = true;
       imageSource = directSource;
       imageFailed = false;
       return;
     }
 
-    // Browsers that cannot select srcset, or a failed direct src, still get
-    // one optimized Worker attempt before the original source is retried.
-    if (!proxyFallbackUsed && !bypassDelivery && directSource && !failedOnWorker) {
-      proxyFallbackUsed = true;
-      imageFailed = false;
-      return;
-    }
-    if (!directFallbackUsed && directSource && failedSource !== directSource) {
-      directFallbackUsed = true;
-      bypassDelivery = true;
-      imageSource = directSource;
-      imageFailed = false;
-      return;
-    }
     if (!alternateUsed) {
       alternateUsed = true;
       const fallback = alternateSources.find(source => source !== rawSource);
@@ -168,14 +141,19 @@
     imageFailed = true;
     imageSource = '';
   }
-</script>
+</script></script>
 
 <article class="poster-card" hidden={!visible} data-record-id={record.uid} data-record-year={record.year} bind:this={shell}>
   <a class="poster-link" href={externalSearch} target="_blank" rel="noopener noreferrer"
      referrerpolicy="no-referrer">
     <div class="poster-frame">
       {#if resolvedImageSource}
-        <img
+        <picture class="poster-picture">
+          {#if resolvedImageWebpSrcSet}
+            <source type="image/webp" srcset={resolvedImageWebpSrcSet}
+              sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw" />
+          {/if}
+          <img
           src={resolvedImageSource}
           srcset={resolvedImageSrcSet}
           sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
@@ -188,7 +166,8 @@
           referrerpolicy="strict-origin-when-cross-origin"
           onload={onImageLoad}
           onerror={onImageError}
-        />
+          />
+        </picture>
       {:else}
         <div class="poster-placeholder" aria-hidden="true">
           <b>{initials}</b>

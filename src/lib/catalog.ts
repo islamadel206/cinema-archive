@@ -111,10 +111,12 @@ export function restoreArray(key: string): string[] {
   }
 }
 
-export function saveArray(key: string, values: string[]): void {
+export function saveArray(key: string, values: string[]): boolean {
   try {
     localStorage.setItem(key, JSON.stringify([...new Set(values)]));
+    return true;
   } catch {
     // Private browsing and quota failures must never break the archive UI.
+    return false;
   }
 }
