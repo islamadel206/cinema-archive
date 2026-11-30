@@ -11,13 +11,14 @@
     position: number;
     visible?: boolean;
     preload?: boolean;
+    stableLayout?: boolean;
     onFavorite: () => void;
     onWatched: () => void;
     onStory: () => void;
   }
 
   let {
-    record, favorite, watched, index = 0, position, visible = true, preload = false,
+    record, favorite, watched, index = 0, position, visible = true, preload = false, stableLayout = false,
     onFavorite, onWatched, onStory
   }: Props = $props();
   let shell: HTMLElement;
@@ -181,6 +182,7 @@
 
 <article class="poster-card" hidden={!visible} data-record-id={record.uid}
   data-record-year={record.year} data-poster-ready={posterReady ? 'true' : 'false'}
+  data-year-stable={stableLayout ? 'true' : undefined}
   bind:this={shell}>
   <a class="poster-link" href={externalSearch} target="_blank" rel="noopener noreferrer"
      referrerpolicy="no-referrer">
