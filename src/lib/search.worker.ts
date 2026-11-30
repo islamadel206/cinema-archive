@@ -133,12 +133,14 @@ function filter(request: FilterRequest): FilterResponse {
   const yearCounts: Record<string, number> = {};
   for (const record of list) yearCounts[String(record.year)] = (yearCounts[String(record.year)] || 0) + 1;
   const totalBeforeYear = list.length;
-  if (!globalSearch && request.year !== 'all') list = list.filter(record => record.year === request.year);
   list.sort((a, b) => compareRecords(a, b, request));
+  const baseIds = list.map(record => record.uid);
+  if (!globalSearch && request.year !== 'all') list = list.filter(record => record.year === request.year);
 
   return {
     requestId: request.requestId,
     ids: list.map(record => record.uid),
+    baseIds,
     yearCounts,
     totalBeforeYear,
     total: list.length
