@@ -10,6 +10,8 @@ on:
       - "assets/data/posters.json"
       - "assets/data/ratings.json"
       - "assets/data/synopsis-catalog.json"
+      - "assets/data/worker-config.json"
+      - "assets/data/worker-config.json"
       - "scripts/build-catalog.mjs"
       - "scripts/finalize-build.mjs"
       - "scripts/catalog-enrichment.mjs"
@@ -72,6 +74,8 @@ jobs:
           else
             npm install --no-audit --no-fund
           fi
+      - name: Audit dependency advisories
+        run: npm audit --audit-level=high
       - name: Type-check Svelte and build production assets
         run: npm test
       - name: Publish the generated missing-poster review report

@@ -8,6 +8,7 @@ on:
       - "src/lib/posters.ts"
       - "scripts/finalize-build.mjs"
       - "scripts/worker-live-smoke.mjs"
+      - "assets/data/worker-config.json"
       - ".github/workflows/worker-live-smoke.yml"
   schedule:
     - cron: "40 5 * * 1"

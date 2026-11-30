@@ -19,6 +19,7 @@ publish() {
       npm install --package-lock-only --no-audit --no-fund
     fi
     npm ci --no-audit --no-fund
+    npm audit --audit-level=high
 
     # Gate publication on the same source tree that this loop fetched above.
     npm test

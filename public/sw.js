@@ -316,7 +316,7 @@ self.addEventListener('message', event => {
 // Plain <img> requests are no-cors, so their responses are opaque and cannot be
 // verified or cached. Our image Worker allows CORS: ask it for a readable response.
 async function fetchPoster(request) {
-  if (new URL(request.url).hostname.endsWith('.workers.dev')) {
+  if (isImageWorkerUrl(new URL(request.url))) {
     try {
       return await fetch(request.url, { mode: 'cors', credentials: 'omit', cache: 'force-cache' });
     } catch {
