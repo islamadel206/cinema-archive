@@ -48,6 +48,7 @@
       index={posterIndex}
       preload={preloading}
       visible={activeInYear}
+      stableLayout={retainHiddenYears && activeYear !== 'all' && activeInYear}
       position={visiblePosition}
       favorite={favorites.includes(record.uid)}
       watched={watched.includes(record.uid)}

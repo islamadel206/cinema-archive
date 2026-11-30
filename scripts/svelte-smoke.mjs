@@ -770,7 +770,13 @@ try {
       }).length,
       hiddenHighPriorityImages: document.querySelectorAll(
         '.results-grid .poster-card[hidden] img[fetchpriority="high"]'
-      ).length
+      ).length,
+      stableYearLayout: visibleCards.length > 0 && visibleCards.every(card => {
+        const style = getComputedStyle(card);
+        return card.getAttribute('data-year-stable') === 'true' &&
+          style.contentVisibility === 'visible' &&
+          style.containIntrinsicSize === 'none';
+      })
     };
   });
   assert.ok(selectedYearPriority.firstFourteenImages > 0 &&
@@ -778,7 +784,8 @@ try {
     selectedYearPriority.highPriorityImages === selectedYearPriority.expectedHighPriorityImages &&
     selectedYearPriority.allYearPostersReady &&
     selectedYearPriority.loadedVisibleImages === selectedYearPriority.visibleCards &&
-    selectedYearPriority.hiddenHighPriorityImages === 0,
+    selectedYearPriority.hiddenHighPriorityImages === 0 &&
+    selectedYearPriority.stableYearLayout,
     'The selected year must promote its own first fourteen posters and keep hidden years from stealing high network priority: ' +
     JSON.stringify(selectedYearPriority));
   const hiddenPosterState = await page.evaluate(() => {

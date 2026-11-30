@@ -4046,3 +4046,15 @@ dialog.synopsis-dialog .detail-inline-toggle b {
 
 .user-backup-actions { display:inline-flex; align-items:center; gap:4px; flex:0 0 auto; }
 .user-backup-actions .backup-export-button { min-width:0; padding-inline:8px; font-size:9px; }
+
+
+/*
+ * In a selected-year view the visible grid is a finite, already filtered set.
+ * Render those cards normally so content-visibility's first-visit intrinsic
+ * placeholder cannot resize the layout as the user scrolls through the year.
+ * The large all-years archive keeps content-visibility:auto for fast scrolling.
+ */
+.poster-card[data-year-stable="true"] {
+  content-visibility: visible;
+  contain-intrinsic-size: none;
+}
