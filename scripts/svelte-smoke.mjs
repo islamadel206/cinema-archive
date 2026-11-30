@@ -104,8 +104,14 @@ assert.ok(synopsisSourceForTests.includes('synopsisYearVersions?.[year]'),
 const workerSource = await readFile(resolve(root, 'sw.js'), 'utf8');
 const rootWorkerMirror = await readFile(resolve('sw.js'), 'utf8');
 const publicWorkerMirror = await readFile(resolve('public/sw.js'), 'utf8');
-assert.equal(rootWorkerMirror, publicWorkerMirror,
-  'The deployment-root and source Service Worker copies must remain identical.');
+const configuredWorkerDeclaration =
+  `const IMAGE_WORKER_ORIGIN = ${JSON.stringify(new URL(workerConfig.baseUrl).origin)};`;
+const normalizedRootWorker = rootWorkerMirror.replace(
+  configuredWorkerDeclaration,
+  "const IMAGE_WORKER_ORIGIN = '__CINEMA_WORKER_ORIGIN__';"
+);
+assert.equal(normalizedRootWorker, publicWorkerMirror,
+  'The published Service Worker must match its source byte-for-byte apart from the build-injected Worker origin.');
 assert.ok(workerSource.includes("const previous = await cache.match(request, { ignoreSearch: true }).catch(() => null);") &&
   workerSource.includes("headers.set('X-Cinema-Archive-Stale-Data', '1');") &&
   workerSource.includes('await cache.put(request, response.clone());') &&
