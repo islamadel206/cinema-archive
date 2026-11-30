@@ -330,9 +330,11 @@ async function getTmdbWork(record, imdbId) {
       : (Array.isArray(found?.tv_results) ? found.tv_results : []);
     const exact = matches.filter(item => tmdbCandidateMatches(item, record));
     if (exact.length === 1) candidate = exact[0];
-  } else {
-    // Posterless/legacy records can still be enriched, but only when TMDB
-    // returns one exact title + release-year + media-type match.
+  }
+  if (!candidate) {
+    // Posterless/legacy records, and an IMDb ID that TMDB has not indexed yet,
+    // can still be enriched through one exact title + year + media-type match.
+    // When an IMDb ID is known, the detail response must still return that same ID.
     const type = record.kind === "movie" ? "movie" : "tv";
     const params = new URLSearchParams({
       api_key: apiKey,
@@ -874,21 +876,24 @@ function savedImdbId(record, previous) {
   const posterId = String(record?.poster?.id || "").trim();
   const validDeclared = /^tt\d{5,12}$/.test(declaredId) ? declaredId : "";
   const validPoster = /^tt\d{5,12}$/.test(posterId) ? posterId : "";
-  // A conflicting catalog ID and poster ID is an identity error: fail closed.
+  // A conflicting catalog ID, poster ID, or same-work cached ID is an identity
+  // error. Never use a newer provider ID to silently replace an existing identity.
   if (validDeclared && validPoster && validDeclared !== validPoster) return "";
-  if (validDeclared || validPoster) return validDeclared || validPoster;
 
-  // The catalogue source does not carry poster IDs for every record. A previous
-  // cached ID can be reused only when the cached entry itself belongs to the
-  // exact normalized title, release year and work type currently being rebuilt.
   const sameWork = previous?.title === normalize(record?.title) &&
     Number(previous?.year) === Number(record?.year) && previous?.kind === record?.kind;
-  if (!sameWork) return "";
-  const detailsId = previous?.details?.fields?.find(field => field?.label === "معرّف IMDb")?.value;
-  const candidates = [previous?.awards?.imdbId, previous?.plot?.workId, detailsId]
-    .map(value => String(value || "").trim()).filter(value => /^tt\d{5,12}$/.test(value));
+  const detailsId = sameWork
+    ? previous?.details?.fields?.find(field => field?.label === "معرّف IMDb")?.value
+    : "";
+  const candidates = sameWork
+    ? [previous?.awards?.imdbId, previous?.plot?.workId, detailsId]
+      .map(value => String(value || "").trim()).filter(value => /^tt\d{5,12}$/.test(value))
+    : [];
   const ids = [...new Set(candidates)];
-  return ids.length === 1 ? ids[0] : "";
+  if (ids.length > 1) return "";
+  const declaredOrPoster = validDeclared || validPoster;
+  if (declaredOrPoster && ids.length === 1 && ids[0] !== declaredOrPoster) return "";
+  return declaredOrPoster || (ids.length === 1 ? ids[0] : "");
 }
 function awardsBelongToRecord(record, previous, awards) {
   const expectedId = savedImdbId(record, previous);
@@ -1665,7 +1670,7 @@ async function buildRecord(record, previous) {
     },
     ...(wikidata ? { wikidata } : (sameWork && previous?.details?.wikidata ? { wikidata: previous.details.wikidata } : {}))
   };
-  const awards = await refreshAwards(record, previous, identity?.id).catch(() => previous?.awards);
+  const awards = await refreshAwards(record, previous, finalImdbId).catch(() => previous?.awards);
   return {
     signature: mark,
     title: normalize(record.title),
@@ -1760,6 +1765,13 @@ if (process.argv.includes("--check")) {
   const conflictingIdentity = { ...herIdentity, imdb_id: "tt0000002" };
   if (savedImdbId(conflictingIdentity, null) !== "") {
     throw new Error("Conflicting source and poster IMDb IDs must fail closed.");
+  }
+  const conflictingCache = {
+    title: "her", year: 2013, kind: "movie",
+    awards: { imdbId: "tt0000003" }
+  };
+  if (savedImdbId(herIdentity, conflictingCache) !== "") {
+    throw new Error("A same-work cached IMDb ID that conflicts with the poster manifest must fail closed.");
   }
 
   const mergeFixture = mergeDetailsFields([
