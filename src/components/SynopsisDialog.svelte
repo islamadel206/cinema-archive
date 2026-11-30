@@ -12,11 +12,12 @@
     records: CatalogRecord[];
     onClose: () => void;
     onSelectRecord: (record: CatalogRecord) => void;
+    onSearchPerson: (name: string) => void;
   }
 
   type DetailField = { label: string; value: string };
 
-  let { record, records, onClose, onSelectRecord }: Props = $props();
+  let { record, records, onClose, onSelectRecord, onSearchPerson }: Props = $props();
   let dialog: HTMLDialogElement;
   let entry = $state<SynopsisEntry | null>(null);
   let loading = $state(true);
@@ -155,6 +156,18 @@
 
   function normalizeDetailLabel(value: unknown): string {
     return String(value || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase();
+  }
+
+  function isPersonCreditField(field: DetailField): boolean {
+    const label = normalizeDetailLabel(field.label);
+    return label === 'المخرجون' || label === 'أبرز الممثلين';
+  }
+
+  function splitPersonCredits(value: string): string[] {
+    return [...new Set(String(value || '').split(/[،,;|]/)
+      .map(name => name.replace(/\s+/g, ' ').trim())
+      .filter(name => name.length >= 2 &&
+        !/^(غير متاح|جارٍ|غير محدد|لا ينطبق)/i.test(name)))];
   }
 
   function isUsefulDetail(field: DetailField): boolean {
@@ -359,7 +372,21 @@
         {#each compactDetails as field}
           <div class="detail-fact-cell">
             <span>{field.label}</span>
-            <b>{field.value}</b>
+            {#if isPersonCreditField(field)}
+              <div class="detail-person-links" aria-label={field.label}>
+                {#each splitPersonCredits(field.value) as person (person)}
+                  <button
+                    class="detail-person-link"
+                    type="button"
+                    aria-label={"عرض جميع أعمال " + person}
+                    title={"البحث عن جميع أعمال " + person}
+                    onclick={() => onSearchPerson(person)}
+                  >{person}</button>
+                {/each}
+              </div>
+            {:else}
+              <b>{field.value}</b>
+            {/if}
           </div>
         {/each}
         <div id="synopsis-secondary-details" class="detail-secondary-details" class:expanded={expanded}>
@@ -367,7 +394,21 @@
             {#each overflowDetails as field}
               <div class="detail-fact-cell secondary-detail-cell">
                 <span>{field.label}</span>
-                <b>{field.value}</b>
+                {#if isPersonCreditField(field)}
+                  <div class="detail-person-links" aria-label={field.label}>
+                    {#each splitPersonCredits(field.value) as person (person)}
+                      <button
+                        class="detail-person-link"
+                        type="button"
+                        aria-label={"عرض جميع أعمال " + person}
+                        title={"البحث عن جميع أعمال " + person}
+                        onclick={() => onSearchPerson(person)}
+                      >{person}</button>
+                    {/each}
+                  </div>
+                {:else}
+                  <b>{field.value}</b>
+                {/if}
               </div>
             {/each}
           {/if}
@@ -592,3 +633,50 @@
     </footer>
   </div>
 </dialog>
+
+<style>
+  .detail-person-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 5px;
+    min-width: 0;
+  }
+
+  .detail-person-link {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 21px;
+    max-width: 100%;
+    padding: 2px 6px;
+    border: 1px solid rgba(200, 166, 109, .24);
+    border-radius: 5px;
+    background: rgba(200, 166, 109, .07);
+    color: #e6c48e;
+    font: inherit;
+    font-size: 10px;
+    font-weight: 750;
+    line-height: 1.45;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transition: border-color .16s ease, background .16s ease, color .16s ease;
+  }
+
+  .detail-person-link:hover {
+    border-color: rgba(200, 166, 109, .58);
+    background: rgba(200, 166, 109, .15);
+    color: #f3d8a9;
+  }
+
+  .detail-person-link:focus-visible {
+    outline: 2px solid #c8a66d;
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 560px) {
+    .detail-person-links { gap: 3px 4px; }
+    .detail-person-link { min-height: 20px; padding: 2px 5px; font-size: 9px; }
+  }
+</style>

@@ -191,6 +191,56 @@ console.log('Complete synopsis coverage passed: ' + recordsWithDetailFields + '/
   publishedCatalog.records.length + ' records; stories ' + recordsWithStories +
   '; award ledgers ' + recordsWithAwards + '; year files ' + synopsisShards.size + '.');
 
+function normalizeSearchAudit(value) {
+  return String(value ?? '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '')
+    .toLowerCase().replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    .replace(/&/g, ' and ').replace(/[^a-z0-9\\u0600-\\u06FF]+/g, ' ')
+    .replace(/\\s+/g, ' ').trim();
+}
+
+const creditedPeople = new Map();
+for (const record of publishedCatalog.records) {
+  const entry = synopsisShards.get(String(record.year))?.records?.[record.uid];
+  for (const field of entry?.details?.fields || []) {
+    if (!['المخرجون', 'أبرز الممثلين'].includes(String(field?.label || '').trim())) continue;
+    for (const rawName of String(field.value || '').split(/[،,;|]/)) {
+      const name = rawName.replace(/\\s+/g, ' ').trim();
+      const key = normalizeSearchAudit(name);
+      if (name.length < 4 || key.split(' ').filter(Boolean).length < 2) continue;
+      const candidate = creditedPeople.get(key) || { name, records: new Map() };
+      candidate.records.set(record.uid, record);
+      creditedPeople.set(key, candidate);
+    }
+  }
+}
+const personSearchFixture = [...creditedPeople.values()]
+  .map(person => {
+    const tokens = normalizeSearchAudit(person.name).split(' ').filter(Boolean);
+    const matching = publishedCatalog.records.filter(record => {
+      const haystack = normalizeSearchAudit(record.searchText || record.title);
+      return tokens.every(token => haystack.includes(token));
+    });
+    const works = new Map();
+    for (const record of matching) {
+      const identity = record.workIdentity || `${record.kind}|${normalizeSearchAudit(record.title)}|${record.year}`;
+      if (!works.has(identity)) works.set(identity, record.uid);
+    }
+    const sourceRecord = [...person.records.values()].find(record => record.catalogSection === 'series');
+    return { name: person.name, sourceRecord, expectedIds: [...works.values()] };
+  })
+  .filter(person => person.sourceRecord && person.expectedIds.length >= 2)
+  .sort((a, b) => b.expectedIds.length - a.expectedIds.length)[0];
+assert.ok(personSearchFixture,
+  'The archive must contain at least one credited director or actor with multiple searchable works.');
+if (personSearchFixture) {
+  console.log('Clickable people-search fixture prepared: ' + JSON.stringify({
+    name: personSearchFixture.name,
+    sourceWork: personSearchFixture.sourceRecord.title,
+    expectedWorks: personSearchFixture.expectedIds.length
+  }));
+}
+
 let cacheTestMode = false;
 let cacheTestQuotaPosterHits = 0;
 let cacheTestQuotaCatalogHits = 0;
@@ -716,6 +766,49 @@ try {
   await page.locator('dialog.synopsis-dialog[open]').waitFor({ state: 'detached', timeout: 5000 });
   console.log('Warmed story, details and awards render passed: ' +
     JSON.stringify({ ...warmedStoryMetrics, elapsedMs: warmedStoryElapsedMs }));
+
+  // A director or cast member in a work's detail card must launch a global
+  // search containing every distinct credited work for that person.
+  const personSourceCard = page.locator(
+    '.poster-card[data-record-id="' + personSearchFixture.sourceRecord.uid + '"]'
+  );
+  await personSourceCard.locator('.story-action').click();
+  const personSourceDialog = page.locator('dialog.synopsis-dialog[open]');
+  await personSourceDialog.waitFor({ state: 'visible', timeout: 7000 });
+  const personCreditButton = personSourceDialog.getByRole('button', {
+    name: 'عرض جميع أعمال ' + personSearchFixture.name,
+    exact: true
+  }).first();
+  await personCreditButton.waitFor({ state: 'visible', timeout: 7000 });
+  await personCreditButton.click();
+  await page.waitForFunction(fixture => {
+    const input = document.querySelector('.global-search input');
+    const heading = document.querySelector('.results-heading h1')?.textContent?.trim();
+    const grid = document.querySelector('.results-grid');
+    return input?.value === fixture.name &&
+      heading === 'نتائج البحث في كل المكتبة' &&
+      !document.querySelector('dialog.synopsis-dialog[open]') &&
+      Number(grid?.getAttribute('data-result-count')) === fixture.expectedIds.length;
+  }, personSearchFixture, { timeout: 10000 });
+  const actualPersonWorkIds = await page.locator('.results-grid .poster-card:not([hidden])')
+    .evaluateAll(cards => cards.map(card => card.getAttribute('data-record-id')).filter(Boolean));
+  assert.deepEqual(
+    [...actualPersonWorkIds].sort(),
+    [...personSearchFixture.expectedIds].sort(),
+    'Clicking a cast/director name must search across all sections and return every distinct matching work.'
+  );
+  console.log('Clickable director/cast global search passed: ' + JSON.stringify({
+    person: personSearchFixture.name,
+    works: actualPersonWorkIds.length,
+    sourceWork: personSearchFixture.sourceRecord.title
+  }));
+  await page.locator('.global-search input').fill('');
+  await page.waitForFunction(initialCount => {
+    const heading = document.querySelector('.results-heading h1')?.textContent?.trim();
+    const count = Number(document.querySelector('.results-grid')?.getAttribute('data-result-count'));
+    return !document.querySelector('.global-search input')?.value &&
+      heading === 'أرشيف المسلسلات' && count === initialCount;
+  }, initial.cards, { timeout: 10000 });
 
   // Switching years must hide cards rather than unmount their already-loaded
   // image elements. Retain one decoded poster node, visit another year, then
