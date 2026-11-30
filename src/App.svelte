@@ -165,8 +165,13 @@
   const yearHeading = $derived(!isSearching && !favoritesOnly && year !== 'all'
     ? `${resultTitle} · ${year}`
     : resultTitle);
+  // Keep the year rail's item set stable while per-section counts refresh.
+  // The archive's curated range is 2013–2026; only the count labels change.
   const yearOptions = $derived.by(() => {
-    const values = Object.entries(yearCounts).map(([value, count]) => ({ year: Number(value), count }));
+    const values = Array.from({ length: 14 }, (_, index) => {
+      const value = 2013 + index;
+      return { year: value, count: Number(yearCounts[String(value)] || 0) };
+    });
     if (typeof year === 'number' && !values.some(item => item.year === year)) values.push({ year, count: 0 });
     values.sort((a, b) => sortDirection === 'desc' ? b.year - a.year : a.year - b.year);
     return values;

@@ -415,9 +415,30 @@ try {
         for (const entry of list.getEntries()) {
           if (!entry.hadRecentInput) {
             window.__cinemaMetrics.cls += entry.value;
+            const rail = document.querySelector('.year-rail');
+            const dock = document.querySelector('.sticky-dock');
+            const archive = document.querySelector('.archive-shell');
+            const results = document.querySelector('.results-section');
             window.__cinemaMetrics.layoutShifts.push({
               value: entry.value,
               startTime: entry.startTime,
+              viewport: {
+                scrollX: window.scrollX,
+                scrollY: window.scrollY,
+                railScrollLeft: rail?.scrollLeft ?? null,
+                railWidth: rail?.clientWidth ?? null,
+                railScrollWidth: rail?.scrollWidth ?? null,
+                railRect: rail ? {
+                  x: rail.getBoundingClientRect().x,
+                  y: rail.getBoundingClientRect().y,
+                  width: rail.getBoundingClientRect().width
+                } : null,
+                dockHeight: dock?.getBoundingClientRect().height ?? null,
+                archiveTop: archive?.getBoundingClientRect().top ?? null,
+                archiveHeight: archive?.getBoundingClientRect().height ?? null,
+                resultsTop: results?.getBoundingClientRect().top ?? null,
+                activeYear: document.querySelector('.year-pill.active b')?.textContent?.trim() || ''
+              },
               sources: (entry.sources || []).map(source => ({
                 tag: source.node?.tagName || '',
                 id: source.node?.id || '',
@@ -601,6 +622,9 @@ try {
     'The initial catalog/worker handoff must never flash a false "no matching results" message.');
   await page.locator('.poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
   await page.waitForFunction(() => document.querySelectorAll('.year-pill:not(.all-years)').length >= 8);
+  const preWorkerYearOrder = await page.locator('.year-pill:not(.all-years)').evaluateAll(buttons =>
+    buttons.map(button => button.querySelector('b')?.textContent?.trim() || '')
+  );
   const initial = await page.evaluate(() => ({
     cards: document.querySelectorAll('.poster-card').length,
     eagerPosters: document.querySelectorAll('.results-grid .poster-card img[loading="eager"]').length,
@@ -610,6 +634,9 @@ try {
     title: document.querySelector('.results-heading h1')?.textContent?.trim(),
     records: document.querySelector('.result-count b')?.textContent?.trim()
   }));
+  const yearRailAnchor = await page.locator('.year-rail').evaluate(element => getComputedStyle(element).overflowAnchor);
+  assert.equal(yearRailAnchor, 'none',
+    'Year count refreshes must not auto-adjust the horizontal scroll position of the RTL year rail.');
   assert.ok(initial.cards > 48, 'The full result grid should mount all result cards immediately, not stop at the first 48.');
   assert.ok(initial.eagerPosters >= 14 && initial.highPriorityPosters >= 8,
     'All fourteen desktop first-screen posters must be eager, with the first eight prioritized.');
@@ -623,6 +650,11 @@ try {
     document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true',
     null, { timeout: 10000 }
   );
+  const postWorkerYearOrder = await page.locator('.year-pill:not(.all-years)').evaluateAll(buttons =>
+    buttons.map(button => button.querySelector('b')?.textContent?.trim() || '')
+  );
+  assert.deepEqual(postWorkerYearOrder, preWorkerYearOrder,
+    'The year rail must keep the same ordered year items while worker counts refresh.');
   const nearestVisibleYear = await page.locator('.results-grid .poster-card:not([hidden])').first()
     .getAttribute('data-record-year');
   let warmedSynopsisMetrics = { cachedYearFiles: 0, cachedMiB: 0, nearestYearCached: false };

@@ -4044,3 +4044,11 @@ dialog.synopsis-dialog .detail-inline-toggle b {
   content-visibility: visible;
   contain-intrinsic-size: none;
 }
+
+
+/* Keep browser scroll anchoring from jumping the RTL year rail when year counts refresh. */
+.sticky-dock,
+.year-row,
+.year-rail {
+  overflow-anchor: none;
+}
