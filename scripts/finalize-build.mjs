@@ -225,7 +225,7 @@ async function finalize() {
     if (!small) return [];
     const large = safePoster(record.poster?.f) || small;
     const srcset = ` imagesrcset="${escapeHtml(optimizedPosterUrl(small, 'card'))} 342w, ${escapeHtml(optimizedPosterUrl(large, 'retina'))} 684w" imagesizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"`;
-    return [`<link rel="preload" as="image" href="${escapeHtml(small)}"${srcset} fetchpriority="high" />`;
+    return [`<link rel="preload" as="image" href="${escapeHtml(small)}"${srcset} fetchpriority="high" />`];
   });
   const preloadCount = preloadLinks.length;
   const preloadMarkup = preloadLinks.join(' ');
