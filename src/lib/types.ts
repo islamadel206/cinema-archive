@@ -68,11 +68,18 @@ export interface FilterRequest {
   onlyWatched: boolean;
   popularityCategory: PopularityCategory;
 }
+export interface YearGridBaseResponse {
+  mode: CatalogMode;
+  ids: string[];
+  yearCounts: Record<string, number>;
+  totalBeforeYear: number;
+}
 export interface FilterResponse {
   requestId: number;
   ids: string[];
-  /** Already-filtered, sorted IDs before applying the year selector. */
+  /** Sorted IDs before applying the active year selector. */
   baseIds: string[];
+  sectionBases: YearGridBaseResponse[];
   yearCounts: Record<string, number>;
   totalBeforeYear: number;
   total: number;
