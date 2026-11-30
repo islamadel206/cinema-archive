@@ -101,8 +101,7 @@
   let exporting = $state(false);
   let exportProgress = $state<ExportProgress | null>(null);
   let exportMessage = $state('');
-  let backupMessage = $state('');
-  let backupInput: HTMLInputElement;
+  let storageMessage = $state('');
   let clearWatchedArmed = $state(false);
   let clearWatchedTimer = 0;
 
@@ -838,10 +837,10 @@
 
   function persistUserArray(key: string, values: string[]): void {
     if (!saveArray(key, values)) {
-      backupMessage = 'مساحة تخزين المتصفح ممتلئة؛ تم تحديث القائمة في الجلسة الحالية فقط. نزّل «نسخة بياناتي» حتى لا تفقد التغييرات.';
+      storageMessage = 'مساحة تخزين المتصفح ممتلئة؛ تم تحديث القائمة في الجلسة الحالية فقط، وقد لا تُحفظ بعد إغلاق الصفحة.';
       return;
     }
-    if (backupMessage.startsWith('مساحة تخزين المتصفح ممتلئة')) backupMessage = '';
+    if (storageMessage.startsWith('مساحة تخزين المتصفح ممتلئة')) storageMessage = '';
   }
 
   function toggleGenre(genre: string) {
@@ -865,9 +864,9 @@
     try {
       localStorage.setItem(HIDE_WATCHED_KEY, hideWatched ? '1' : '0');
       localStorage.setItem(ONLY_WATCHED_KEY, onlyWatched ? '1' : '0');
-      if (backupMessage.startsWith('مساحة تخزين المتصفح ممتلئة')) backupMessage = '';
+      if (storageMessage.startsWith('مساحة تخزين المتصفح ممتلئة')) storageMessage = '';
     } catch {
-      backupMessage = 'مساحة تخزين المتصفح ممتلئة؛ تفضيلات المشاهدة تعمل في الجلسة الحالية فقط. نزّل «نسخة بياناتي» لحفظ المفضلة والمشاهدة.';
+      storageMessage = 'مساحة تخزين المتصفح ممتلئة؛ تفضيلات المشاهدة تعمل في الجلسة الحالية فقط، وقد لا تُحفظ بعد إغلاق الصفحة.';
     }
   }
 
@@ -935,77 +934,6 @@
 
   function closeSynopsis(record: CatalogRecord) {
     if (activeRecord?.uid === record.uid) activeRecord = null;
-  }
-
-  function downloadUserDataBackup() {
-    const backup = {
-      app: 'CINEMA_ARCHIVE_USER_DATA',
-      schemaVersion: 1,
-      exportedAt: new Date().toISOString(),
-      favorites: [...favorites],
-      watched: [...watched],
-      hideWatched,
-      onlyWatched
-    };
-    const blob = new Blob([JSON.stringify(backup, null, 2)], {
-      type: 'application/json;charset=utf-8'
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = 'Cinema_Archive_User_Data.json';
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
-    backupMessage = 'تم تنزيل نسخة احتياطية من المفضلة والمشاهدة والتفضيلات.';
-  }
-
-  async function restoreUserDataBackup(event: Event) {
-    const input = event.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-    try {
-      if (file.size > 2 * 1024 * 1024) throw new Error('حجم ملف النسخة الاحتياطية أكبر من الحد المسموح.');
-      const payload = JSON.parse(await file.text()) as {
-        app?: unknown;
-        schemaVersion?: unknown;
-        favorites?: unknown;
-        watched?: unknown;
-        hideWatched?: unknown;
-        onlyWatched?: unknown;
-      };
-      if (payload.app !== 'CINEMA_ARCHIVE_USER_DATA' || payload.schemaVersion !== 1 ||
-          !Array.isArray(payload.favorites) || !Array.isArray(payload.watched)) {
-        throw new Error('ملف النسخة الاحتياطية غير صالح أو غير متوافق.');
-      }
-      const validIds = new Set(records.map(record => record.uid));
-      const clean = (values: unknown[]) => [...new Set(values.filter(
-        (value): value is string => typeof value === 'string' && value.length <= 160 && validIds.has(value)
-      ))].slice(0, 10_000);
-
-      favorites = expandWorkMarks(clean(payload.favorites));
-      watched = expandWorkMarks(clean(payload.watched));
-      hideWatched = payload.hideWatched === true;
-      onlyWatched = payload.onlyWatched === true && !hideWatched;
-      const favoritesSaved = saveArray(FAVORITES_KEY, favorites);
-      const watchedSaved = saveArray(WATCHED_KEY, watched);
-      let preferencesSaved = true;
-      try {
-        localStorage.setItem(HIDE_WATCHED_KEY, hideWatched ? '1' : '0');
-        localStorage.setItem(ONLY_WATCHED_KEY, onlyWatched ? '1' : '0');
-      } catch {
-        preferencesSaved = false;
-      }
-      runFilter();
-      backupMessage = favoritesSaved && watchedSaved && preferencesSaved
-        ? 'تمت استعادة النسخة الاحتياطية وحفظ البيانات على هذا الجهاز.'
-        : 'تم تحميل البيانات في الجلسة الحالية، لكن تخزين المتصفح ممتلئ. احتفظ بملف النسخة الاحتياطية وأعد المحاولة بعد توفير مساحة.';
-    } catch (error) {
-      backupMessage = error instanceof Error ? error.message : 'تعذرت قراءة النسخة الاحتياطية.';
-    } finally {
-      input.value = '';
-    }
   }
 
   async function downloadPosterArchive() {
@@ -1175,16 +1103,6 @@
         </div>
       </div>
 
-      <div class="user-backup-actions">
-        <button class="archive-export-button backup-export-button" type="button"
-          title="تنزيل نسخة احتياطية من المفضلة والمشاهدة"
-          disabled={status !== 'ready'} onclick={downloadUserDataBackup}>نسخة بياناتي</button>
-        <button class="archive-export-button backup-export-button" type="button"
-          title="استعادة نسخة CINÉMA ARCHIVE الاحتياطية"
-          disabled={status !== 'ready'} onclick={() => backupInput?.click()}>استعادة</button>
-        <input bind:this={backupInput} type="file" accept=".json,application/json"
-          aria-label="اختيار نسخة CINÉMA ARCHIVE الاحتياطية" hidden onchange={restoreUserDataBackup} />
-      </div>
       <div class="watch-filters">
         {#if mode === 'series' || mode === 'movie'}
           <button class:active={netflixOnly} type="button" aria-pressed={netflixOnly}
@@ -1220,8 +1138,8 @@
     {#if exportMessage}
       <p class="archive-export-message" role="status">{exportMessage}</p>
     {/if}
-    {#if backupMessage}
-      <p class="archive-export-message" role="status">{backupMessage}</p>
+    {#if storageMessage}
+      <p class="archive-export-message" role="status">{storageMessage}</p>
     {/if}
 
     {#if isPopularity}
