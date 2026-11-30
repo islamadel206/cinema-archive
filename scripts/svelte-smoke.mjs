@@ -702,9 +702,8 @@ try {
   assert.ok(otherYearIndex >= 0, 'The archive must provide a selectable year for the first-visit stability test.');
   const otherYear = await yearPills.nth(otherYearIndex).locator('b').textContent();
 
-  // Hold the selected year's actual image decodes. The archive must keep the
-  // current results visible until those posters are ready, rather than exposing
-  // a partially populated first visit to that year.
+  // Deliberately hold poster decoding for an unseen year. The year selector
+  // must update immediately from the cached base list without waiting for images.
   await page.evaluate(year => {
     const nativeDecode = HTMLImageElement.prototype.decode;
     const gate = { year: String(year), released: false, waiters: [] };
@@ -719,26 +718,34 @@ try {
     };
   }, targetYear);
   const previousHeading = await page.locator('.results-heading h1').innerText();
+  const selectionStartedAt = Date.now();
   await yearPills.nth(otherYearIndex).click();
-  await page.waitForFunction(year =>
-    document.querySelector('.year-pill.pending b')?.textContent?.trim() === year &&
-    window.__cinemaYearDecodeGate?.waiters?.length > 0,
-    targetYear,
-    { timeout: 10000 }
-  );
-  const stagedYearState = await page.evaluate(year => ({
+  await page.waitForFunction(year => {
+    const heading = document.querySelector('.results-heading h1')?.textContent?.trim() || '';
+    const selected = document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim();
+    return heading.includes(year) && selected === year &&
+      (window.__cinemaYearDecodeGate?.waiters?.length || 0) > 0;
+  }, targetYear, { timeout: 10000 });
+  const stagedYearState = await page.evaluate(({ year, previousHeading, elapsedMs }) => ({
     heading: document.querySelector('.results-heading h1')?.textContent?.trim(),
-    previousHeading: document.querySelector('.results-heading h1')?.textContent?.trim(),
-    pendingYear: document.querySelector('.year-pill.pending b')?.textContent?.trim(),
-    allYearsStillSelected: document.querySelector('.year-pill.all-years')?.getAttribute('aria-pressed') === 'true',
-    targetYearSelected: [...document.querySelectorAll('.year-pill[aria-pressed="true"] b')]
-      .some(item => item.textContent?.trim() === year),
-    decodeWaiters: window.__cinemaYearDecodeGate?.waiters?.length || 0
-  }), targetYear);
-  assert.ok(stagedYearState.pendingYear === targetYear &&
-    stagedYearState.allYearsStillSelected && !stagedYearState.targetYearSelected &&
-    stagedYearState.decodeWaiters > 0 && stagedYearState.heading === previousHeading,
-    'The previous results must remain on screen while first-visit poster images are decoding: ' +
+    previousHeading,
+    allYearsSelected: document.querySelector('.year-pill.all-years')?.getAttribute('aria-pressed') === 'true',
+    targetYearSelected: document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim() === year,
+    decodeWaiters: window.__cinemaYearDecodeGate?.waiters?.length || 0,
+    elapsedMs
+  }), {
+    year: targetYear,
+    previousHeading,
+    elapsedMs: Date.now() - selectionStartedAt
+  });
+  assert.ok(stagedYearState.targetYearSelected &&
+    !stagedYearState.allYearsSelected &&
+    stagedYearState.decodeWaiters > 0 &&
+    stagedYearState.heading?.includes(targetYear),
+    'The selected year must be displayed while its poster decodes are still deliberately held: ' +
+    JSON.stringify(stagedYearState));
+  assert.ok(stagedYearState.elapsedMs < 1000,
+    'A cached year switch should be effectively immediate and must not wait for image decoding: ' +
     JSON.stringify(stagedYearState));
   await page.evaluate(() => {
     const gate = window.__cinemaYearDecodeGate;
@@ -746,11 +753,6 @@ try {
     gate.released = true;
     for (const release of gate.waiters.splice(0)) release();
   });
-  await page.waitForFunction(expectedYear =>
-    document.querySelector('.results-heading h1')?.textContent?.includes(expectedYear),
-    otherYear?.trim(),
-    { timeout: 15000 }
-  );
   const selectedYearPriority = await page.evaluate(() => {
     const visibleCards = [...document.querySelectorAll('.results-grid .poster-card:not([hidden])')];
     const firstFourteenImages = visibleCards.slice(0, 14)
@@ -763,11 +765,6 @@ try {
       eagerImages: firstFourteenImages.filter(image => image.loading === 'eager').length,
       highPriorityImages: firstEightImages.filter(image => image.fetchPriority === 'high').length,
       expectedHighPriorityImages: firstEightImages.length,
-      allYearPostersReady: visibleCards.every(card => card.getAttribute('data-poster-ready') === 'true'),
-      loadedVisibleImages: visibleCards.filter(card => {
-        const image = card.querySelector('img');
-        return !image || (image.complete && image.naturalWidth > 0);
-      }).length,
       hiddenHighPriorityImages: document.querySelectorAll(
         '.results-grid .poster-card[hidden] img[fetchpriority="high"]'
       ).length,
@@ -782,8 +779,6 @@ try {
   assert.ok(selectedYearPriority.firstFourteenImages > 0 &&
     selectedYearPriority.eagerImages === selectedYearPriority.firstFourteenImages &&
     selectedYearPriority.highPriorityImages === selectedYearPriority.expectedHighPriorityImages &&
-    selectedYearPriority.allYearPostersReady &&
-    selectedYearPriority.loadedVisibleImages === selectedYearPriority.visibleCards &&
     selectedYearPriority.hiddenHighPriorityImages === 0 &&
     selectedYearPriority.stableYearLayout,
     'The selected year must promote its own first fourteen posters and keep hidden years from stealing high network priority: ' +
@@ -1883,6 +1878,58 @@ try {
   await page.getByRole('button', { name: 'المسلسلات', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.mode-tabs button.active')?.textContent?.trim() === 'المسلسلات');
   await page.locator('.year-pill.all-years').click();
+  await page.waitForFunction(() =>
+    document.querySelector('.year-pill.all-years')?.getAttribute('aria-pressed') === 'true' &&
+    document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true',
+    null,
+    { timeout: 10000 }
+  );
+
+  const verifyFastSectionYearSwitch = async (sectionButton, sectionLabel, subtabIndex = null) => {
+    await sectionButton.click();
+    if (subtabIndex !== null) await page.locator('.sub-tabs button').nth(subtabIndex).click();
+    await page.waitForFunction(() =>
+      document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true' &&
+      document.querySelectorAll('.year-pill:not(.all-years)').length > 0,
+      null,
+      { timeout: 15000 }
+    );
+    const targetButton = page.locator('.year-pill:not(.all-years):not(.active)').first();
+    await targetButton.waitFor({ state: 'visible', timeout: 5000 });
+    const target = (await targetButton.locator('b').innerText()).trim();
+    const startedAt = Date.now();
+    await targetButton.click();
+    await page.waitForFunction(year => {
+      const selected = document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim();
+      return selected === year &&
+        document.querySelector('.results-heading h1')?.textContent?.includes(year);
+    }, target, { timeout: 2000 });
+    const elapsedMs = Date.now() - startedAt;
+    assert.ok(elapsedMs < 1000,
+      `Year selection should be immediate in ${sectionLabel}: ${elapsedMs}ms`);
+    await page.locator('.year-pill.all-years').click();
+    await page.waitForFunction(() =>
+      document.querySelector('.year-pill.all-years')?.getAttribute('aria-pressed') === 'true',
+      null,
+      { timeout: 2000 }
+    );
+    console.log(`Fast cached year selection passed for ${sectionLabel}: ${elapsedMs}ms`);
+  };
+
+  const modeButtonsForFastYear = page.locator('.mode-tabs button');
+  await verifyFastSectionYearSwitch(modeButtonsForFastYear.nth(0), 'المسلسلات');
+  await verifyFastSectionYearSwitch(modeButtonsForFastYear.nth(1), 'الأفلام');
+  await verifyFastSectionYearSwitch(modeButtonsForFastYear.nth(2), 'Netflix · مسلسلات');
+  await verifyFastSectionYearSwitch(modeButtonsForFastYear.nth(3), 'Netflix · أفلام');
+  await verifyFastSectionYearSwitch(modeButtonsForFastYear.nth(4), 'الشعبية العالمية · أفلام', 0);
+  await verifyFastSectionYearSwitch(modeButtonsForFastYear.nth(4), 'الشعبية العالمية · مسلسلات', 1);
+  await modeButtonsForFastYear.nth(0).click();
+  await page.waitForFunction(() =>
+    document.querySelector('.mode-tabs button.active')?.textContent?.includes('المسلسلات') &&
+    document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true',
+    null,
+    { timeout: 15000 }
+  );
 
   // Search is global even while another year / collection was selected.
   const search = page.locator('.global-search input');
