@@ -246,8 +246,8 @@ function parseImdbTitlePage(html, record, imdbId, sourceUrl) {
       const collect = value => {
         if (Array.isArray(value)) value.forEach(collect);
         else if (value && typeof value === "object") {
-          nodes.push(value);
           if (Array.isArray(value["@graph"])) collect(value["@graph"]);
+          else nodes.push(value);
         }
       };
       collect(parsed);
@@ -257,7 +257,7 @@ function parseImdbTitlePage(html, record, imdbId, sourceUrl) {
   }
 
   const expectedType = record.kind === "movie"
-    ? new Set(["Movie", "VideoObject"])
+    ? new Set(["Movie"])
     : new Set(["TVSeries", "TVMiniSeries", "TVEpisode"]);
   const matches = nodes.filter(node => {
     const types = Array.isArray(node["@type"]) ? node["@type"] : [node["@type"]];
@@ -268,6 +268,9 @@ function parseImdbTitlePage(html, record, imdbId, sourceUrl) {
   if (matches.length !== 1) return null;
 
   const meta = matches[0];
+  const identityUrl = String(meta.url || meta.mainEntityOfPage?.["@id"] || meta.mainEntityOfPage?.url || "");
+  const identityMatch = identityUrl.match(/\/title\/(tt\d{5,12})/i);
+  if (identityMatch && identityMatch[1] !== validId) return null;
   const names = value => {
     const list = Array.isArray(value) ? value : (value ? [value] : []);
     return [...new Set(list.map(item => typeof item === "string" ? item : String(item?.name || "").trim())
@@ -1764,7 +1767,7 @@ async function buildRecord(record, previous) {
   const tvmaze = await getTvmazeShow(record).catch(() => null);
   const resolvedImdbId = String(identity?.id || savedImdbId(record, previous) || "");
   const needsImdbPageDetails = hasMissingRequiredDetails(record, previous) &&
-    /^ttd{5,12}$/.test(resolvedImdbId);
+    /^tt\d{5,12}$/.test(resolvedImdbId);
   const [preloadedWikidata, tmdb, imdb] = await Promise.all([
     Promise.resolve(resolvedImdbId ? wikidataDetailsByImdb.get(resolvedImdbId) || null : null),
     getTmdbWork(record, resolvedImdbId).catch(() => null),
@@ -1908,6 +1911,7 @@ if (process.argv.includes("--check")) {
   const imdbFixtureHtml = '<script type="application/ld+json">' + JSON.stringify({
     "@context": "https://schema.org",
     "@type": "Movie",
+    "url": "https://www.imdb.com/title/tt1798709/",
     "name": "Her",
     "datePublished": "2013-10-12",
     "duration": "PT2H6M",
