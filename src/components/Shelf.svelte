@@ -6,7 +6,6 @@
     year: number;
     records: CatalogRecord[];
     priorityOffset?: number;
-    preloadYear?: number | null;
     favorites: string[];
     watched: string[];
     onFavorite: (record: CatalogRecord) => void;
@@ -15,7 +14,7 @@
     onSelectYear: (year: number) => void;
   }
 
-  let { year, records, priorityOffset = 0, preloadYear = null, favorites, watched, onFavorite, onWatched, onStory, onSelectYear }: Props = $props();
+  let { year, records, priorityOffset = 0, favorites, watched, onFavorite, onWatched, onStory, onSelectYear }: Props = $props();
   let track = $state<HTMLElement | null>(null);
 
   function move(direction: -1 | 1) {
@@ -40,8 +39,7 @@
     {#each records as record, index (record.uid)}
       <PosterCard
         {record}
-        index={preloadYear === year ? index : priorityOffset + index}
-        preload={preloadYear === year}
+        index={priorityOffset + index}
         position={index + 1}
         favorite={favorites.includes(record.uid)}
         watched={watched.includes(record.uid)}
