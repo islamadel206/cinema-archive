@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 
-const report = JSON.parse(await readFile("lighthouse-report.json", "utf8"));
+const reportPath = process.argv[2] || "lighthouse-report.json";
+const report = JSON.parse(await readFile(reportPath, "utf8"));
 const audits = report.audits || {};
 const performanceScore = report.categories?.performance?.score;
 const metrics = [
@@ -12,7 +13,7 @@ const metrics = [
   ["Interaction to Next Paint", "interaction-to-next-paint", "ms"]
 ];
 
-console.log("Live Lighthouse performance audit");
+console.log(`Live Lighthouse performance audit — ${reportPath}`);
 console.log(`URL: ${report.finalDisplayedUrl || report.finalUrl || "unknown"}`);
 for (const category of ["performance", "accessibility", "best-practices", "seo"]) {
   const score = report.categories?.[category]?.score;
