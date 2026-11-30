@@ -85,10 +85,16 @@ assert.ok((publishedHtml.match(/type="image\/webp"/g) || []).length >= 6 &&
 assert.ok((publishedHtml.match(/<picture>/g) || []).length >= 14,
   'The no-JavaScript first-paint snapshot must have WebP sources with original-image fallbacks.');
 const mainScriptPath = publishedHtml.match(/<script[^>]+src="\/cinema-archive\/(assets\/[^"]+\.js)"/)?.[1];
-assert.ok(mainScriptPath, 'The production HTML must reference its main application bundle.');
+assert.ok(mainScriptPath, 'The production HTML must reference its bootstrap bundle.');
 const mainScript = await readFile(resolve(root, mainScriptPath), 'utf8');
-assert.ok(mainScript.includes(publishedBuildInfo.catalogVersion) &&
-  mainScript.includes(publishedBuildInfo.synopsisVersion),
+assert.ok(mainScript.includes('cinema-first-poster-decoded') &&
+  mainScript.includes('requestAnimationFrame') && mainScript.includes('decode'),
+  'The bootstrap must wait for the first pre-rendered poster and yield a paint before importing Svelte.');
+const builtScripts = await Promise.all((await readdir(resolve(root, 'assets')))
+  .filter(name => name.endsWith('.js'))
+  .map(name => readFile(resolve(root, 'assets', name), 'utf8')));
+assert.ok(builtScripts.some(source => source.includes(publishedBuildInfo.catalogVersion)) &&
+  builtScripts.some(source => source.includes(publishedBuildInfo.synopsisVersion)),
   'Catalog and synopsis requests must use independent content hashes, not the current Git commit SHA.');
 for (const [year, hash] of Object.entries(publishedBuildInfo.synopsisVersions)) {
   assert.match(hash, /^[a-f0-9]{16}$/,
@@ -523,6 +529,14 @@ try {
     catalogIndependentStartup.loadedVisibleImages >= 8,
     'The first fourteen posters and full result count must appear while the full catalog network request is still blocked: ' +
     JSON.stringify({ ...catalogIndependentStartup, catalogRequestHits, catalogRequestReleased }));
+  const startupTiming = await page.evaluate(() => ({
+    posterDecoded: performance.getEntriesByName('cinema-first-poster-decoded')[0]?.startTime ?? null,
+    appMounted: performance.getEntriesByName('cinema-app-mounted')[0]?.startTime ?? null
+  }));
+  assert.ok(startupTiming.posterDecoded !== null && startupTiming.appMounted !== null &&
+    startupTiming.appMounted >= startupTiming.posterDecoded,
+    'The interactive app must mount only after the first pre-rendered poster is decoded: ' +
+    JSON.stringify(startupTiming));
   console.log('Inline snapshot before full catalog download passed: ' +
     JSON.stringify({ ...catalogIndependentStartup, fullCatalogBlocked: true }));
   releaseCatalogRequest();
