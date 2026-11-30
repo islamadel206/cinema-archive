@@ -1,5 +1,5 @@
 const APP_CACHE = 'cinema-archive-shell-v5';
-const IMAGE_WORKER_ORIGIN = '__CINEMA_WORKER_ORIGIN__';
+const IMAGE_WORKER_ORIGIN = "https://cinema-archive.islamnew2040.workers.dev";
 const LEGACY_IMAGE_WORKER_ORIGIN = 'https://cinema-archive.islamnew2040.workers.dev';
 // Keep the existing poster cache generation so already-downloaded posters remain instant.
 const POSTER_CACHE = 'cinema-poster-cache-v3';
