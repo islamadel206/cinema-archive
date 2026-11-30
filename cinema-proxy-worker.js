@@ -90,10 +90,18 @@ function corsHeaders(request) {
   return headers;
 }
 
-function imageOptions(size) {
-  return size === "retina"
+function imageOptions(size, format) {
+  const dimensions = size === "retina"
     ? { width: 684, height: 1026, quality: 82 }
     : { width: 342, height: 513, quality: 78 };
+  return { ...dimensions, format };
+}
+
+function imageFormatForAccept(accept) {
+  const value = String(accept || "").toLowerCase();
+  if (/image\/avif/.test(value)) return "avif";
+  if (/image\/webp/.test(value)) return "webp";
+  return "jpeg";
 }
 
 const MAX_IMAGE_REDIRECTS = 3;
@@ -152,8 +160,9 @@ function imageErrorResponse(message,status,headers){
   return new Response(message,{status,headers:responseHeaders});
 }
 
-async function imageResponse(sourceUrl,size,headers,accept){
-  const options=imageOptions(size);
+async function imageResponse(sourceUrl,size,format,headers,accept){
+  const outputFormat = format === 'auto' ? imageFormatForAccept(accept) : format;
+  const options=imageOptions(size, outputFormat);
   const accepted=accept||"image/avif,image/webp,image/*,*/*;q=0.8";
   try{
     const transformed=await fetchAllowedImage(sourceUrl,{
@@ -163,7 +172,7 @@ async function imageResponse(sourceUrl,size,headers,accept){
           width:options.width,
           height:options.height,
           fit:"scale-down",
-          format:"auto",
+          format:options.format,
           quality:options.quality
         }
       }
@@ -177,6 +186,7 @@ async function imageResponse(sourceUrl,size,headers,accept){
       responseHeaders.set("X-Content-Type-Options","nosniff");
       responseHeaders.set("X-Cinema-Archive-Image-Mode","transformed");
       responseHeaders.set("X-Cinema-Archive-Image-Variant",size);
+      responseHeaders.set("X-Cinema-Archive-Image-Format",type.split(";")[0].trim().toLowerCase());
       return new Response(transformed.body,{status:transformed.status,headers:responseHeaders});
     }
     try{await transformed.body?.cancel()}catch{}
@@ -203,6 +213,7 @@ async function imageResponse(sourceUrl,size,headers,accept){
   responseHeaders.set("X-Content-Type-Options","nosniff");
   responseHeaders.set("X-Cinema-Archive-Image-Mode","original-fallback");
   responseHeaders.set("X-Cinema-Archive-Image-Variant",size);
+  responseHeaders.set("X-Cinema-Archive-Image-Format",originalType.split(";")[0].trim().toLowerCase());
   return new Response(original.body,{status:original.status,headers:responseHeaders});
 }
 
@@ -226,7 +237,10 @@ export default {
       if (!allowedPageRequest(request)) return imageErrorResponse("forbidden origin",403,headers);
       const rawTarget = requestUrl.searchParams.get("url");
       const size = requestUrl.searchParams.get("size") || "card";
-      if (!rawTarget || rawTarget.length > 4096 || !["card", "retina"].includes(size)) {
+      const format = requestUrl.searchParams.get("format") || "auto";
+      if (!rawTarget || rawTarget.length > 4096 ||
+          !["card", "retina"].includes(size) ||
+          !["auto", "webp", "avif", "jpeg"].includes(format)) {
         return imageErrorResponse("bad image request",400,headers);
       }
       let target;
@@ -235,7 +249,7 @@ export default {
       }
       if (!allowedImageTarget(target)) return imageErrorResponse("forbidden image source",403,headers);
       try {
-        return await imageResponse(target, size, headers, request.headers.get("Accept"));
+        return await imageResponse(target, size, format, headers, request.headers.get("Accept"));
       } catch {
         return imageErrorResponse("image source unavailable",502,headers);
       }

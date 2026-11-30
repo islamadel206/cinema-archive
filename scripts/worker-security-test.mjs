@@ -6,7 +6,7 @@ const allowedSource = 'https://m.media-amazon.com/images/I/test-poster.jpg';
 const allowedRedirect = 'https://images-na.ssl-images-amazon.com/images/I/test-poster.jpg';
 const evilRedirect = 'https://evil.example/collect';
 
-async function runImageRequest(source, responder) {
+async function runImageRequest(source, responder, format = 'webp') {
   const originalFetch = globalThis.fetch;
   const calls = [];
   globalThis.fetch = async (input, init = {}) => {
@@ -19,6 +19,7 @@ async function runImageRequest(source, responder) {
     const requestUrl = new URL(endpoint);
     requestUrl.searchParams.set('url', source);
     requestUrl.searchParams.set('size', 'card');
+    requestUrl.searchParams.set('format', format);
     const request = new Request(requestUrl, {
       method: 'GET',
       headers: {
@@ -35,19 +36,21 @@ async function runImageRequest(source, responder) {
 
 const successful = await runImageRequest(allowedSource, async (url, init) => {
   assert.equal(init.redirect, 'manual', 'Every upstream image request must disable automatic redirects.');
+  assert.equal(init.cf?.image?.format, 'webp', 'The Worker must explicitly request WebP encoding.');
   if (url.hostname === 'm.media-amazon.com') {
     return new Response(null, { status: 302, headers: { Location: allowedRedirect } });
   }
   assert.equal(url.href, allowedRedirect, 'Only the validated image host should be requested after redirect.');
   return new Response(new Uint8Array([1, 2, 3, 4]), {
     status: 200,
-    headers: { 'Content-Type': 'image/jpeg' }
+    headers: { 'Content-Type': 'image/webp' }
   });
 });
 assert.equal(successful.response.status, 200, 'An allowed redirect should continue to serve the poster.');
 assert.equal(successful.response.headers.get('X-Cinema-Archive-Image-Mode'), 'transformed',
   'A successfully transformed image must be explicitly identifiable for live verification.');
 assert.equal(successful.response.headers.get('X-Cinema-Archive-Image-Variant'), 'card');
+assert.equal(successful.response.headers.get('X-Cinema-Archive-Image-Format'), 'image/webp');
 assert.equal(successful.calls.length, 2, 'A valid redirect should require exactly two upstream requests.');
 assert.ok(successful.calls.every(call => call.redirect === 'manual'),
   'The Worker must never let fetch follow an image redirect automatically.');
@@ -89,4 +92,14 @@ assert.equal(originalFallback.response.status, 200,
 assert.equal(originalFallback.response.headers.get('X-Cinema-Archive-Image-Mode'), 'original-fallback');
 assert.equal(originalFallback.response.headers.get('X-Cinema-Archive-Image-Variant'), 'card');
 
-console.log('Cloudflare image redirect, timeout-signal, and fallback tests passed.');
+const invalidUrl = new URL(endpoint);
+invalidUrl.searchParams.set('url', allowedSource);
+invalidUrl.searchParams.set('size', 'card');
+invalidUrl.searchParams.set('format', 'gif');
+const invalidFormat = await worker.fetch(new Request(invalidUrl, {
+  method: 'GET',
+  headers: { Origin: 'https://islamadel206.github.io' }
+}));
+assert.equal(invalidFormat.status, 400, 'Unsupported image output formats must be rejected before upstream fetch.');
+
+console.log('Cloudflare image redirect, timeout-signal, WebP output, and fallback tests passed.');

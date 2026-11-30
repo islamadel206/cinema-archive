@@ -8,6 +8,7 @@ import { chromium } from 'playwright';
 import { unzipSync } from 'fflate';
 
 const root = resolve('dist');
+const webpImageFixture = Buffer.from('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', 'base64');
 const prefix = '/cinema-archive/';
 const contentTypes = {
   '.html': 'text/html; charset=utf-8',
@@ -49,6 +50,10 @@ assert.deepEqual(
   'Every synopsis year must publish exactly one independent cache version.'
 );
 const publishedHtml = await readFile(resolve(root, 'index.html'), 'utf8');
+const workerConfig = JSON.parse(await readFile(resolve('assets/data/worker-config.json'), 'utf8'));
+const publishedWorker = await readFile(resolve(root, 'sw.js'), 'utf8');
+assert.ok(publishedWorker.includes(JSON.stringify(new URL(workerConfig.baseUrl).origin)),
+  'The published Service Worker must use the single configured image Worker origin.');
 const bootDataStartMarker = '<script id="cinema-boot-data" type="application/json">';
 const bootDataStart = publishedHtml.indexOf(bootDataStartMarker);
 const bootDataEnd = publishedHtml.indexOf('</script>', bootDataStart);
@@ -74,6 +79,11 @@ assert.equal((publishedHtml.match(/boot-poster-card/g) || []).length, 14,
   'The initial HTML must render all fourteen real poster cards before application JavaScript runs.');
 assert.ok((publishedHtml.match(/rel="preload" as="image"/g) || []).length >= 6,
   'The initial HTML must preload the first visible poster images.');
+assert.ok((publishedHtml.match(/type="image\/webp"/g) || []).length >= 6 &&
+  publishedHtml.includes('format=webp'),
+  'First-paint HTML must preload explicitly transformed WebP posters, not only original JPEG sources.');
+assert.ok((publishedHtml.match(/<picture>/g) || []).length >= 14,
+  'The no-JavaScript first-paint snapshot must have WebP sources with original-image fallbacks.');
 const mainScriptPath = publishedHtml.match(/<script[^>]+src="\/cinema-archive\/(assets\/[^"]+\.js)"/)?.[1];
 assert.ok(mainScriptPath, 'The production HTML must reference its main application bundle.');
 const mainScript = await readFile(resolve(root, mainScriptPath), 'utf8');
@@ -96,7 +106,7 @@ const rootWorkerMirror = await readFile(resolve('sw.js'), 'utf8');
 const publicWorkerMirror = await readFile(resolve('public/sw.js'), 'utf8');
 assert.equal(rootWorkerMirror, publicWorkerMirror,
   'The deployment-root and source Service Worker copies must remain identical.');
-assert.ok(workerSource.includes("const previous = await cache.match(request, { ignoreSearch: true });") &&
+assert.ok(workerSource.includes("const previous = await cache.match(request, { ignoreSearch: true }).catch(() => null);") &&
   workerSource.includes("headers.set('X-Cinema-Archive-Stale-Data', '1');") &&
   workerSource.includes('await cache.put(request, response.clone());') &&
   workerSource.includes('The refreshed synopsis was not found in Cache Storage.') &&
@@ -106,8 +116,8 @@ assert.ok(workerSource.includes("const SYNOPSIS_CACHE = 'cinema-archive-synopsis
   workerSource.includes('async function synopsisResponse(request)') &&
   workerSource.includes("caches.open(SYNOPSIS_CACHE)"),
   'Synopsis year shards must use their own persistent Cache Storage bucket.');
-assert.ok(workerSource.includes('const APP_ASSET_LIMIT = 24;') &&
-  workerSource.includes('const APP_ASSET_TRIM_TARGET = 18;') &&
+assert.ok(workerSource.includes('const APP_ASSET_LIMIT = 64;') &&
+  workerSource.includes('const APP_ASSET_TRIM_TARGET = 48;') &&
   workerSource.includes('async function trimAppAssetCache(cache)') &&
   workerSource.includes('async function migrateLegacyAppCaches()'),
   'The Service Worker must bound old build assets and retire obsolete shell-cache generations safely.');
@@ -125,7 +135,7 @@ assert.ok(workerSource.includes('const parallel = 2;'),
   'Poster archive warmup must use the shared low-priority concurrency budget.');
 assert.ok(workerSource.includes('maintenance: fresh ? Promise.resolve() : update.then'),
   'The production Service Worker must revalidate the cached document in the background.');
-assert.ok(workerSource.includes('const previous = await cache.match(request, { ignoreSearch: true });'),
+assert.ok(workerSource.includes('const previous = await cache.match(request, { ignoreSearch: true }).catch(() => null);'),
   'A new data content hash must reuse the previous cached JSON while refreshing in the background.');
 assert.ok(workerSource.includes('cache.match(request, { ignoreSearch: true })') &&
   workerSource.includes('maintenance: update.then(() => undefined)'),
@@ -168,6 +178,9 @@ console.log('Complete synopsis coverage passed: ' + recordsWithDetailFields + '/
   '; award ledgers ' + recordsWithAwards + '; year files ' + synopsisShards.size + '.');
 
 let cacheTestMode = false;
+let cacheTestQuotaPosterHits = 0;
+let cacheTestQuotaCatalogHits = 0;
+let cacheTestQuotaDocumentHits = 0;
 let cacheTestFixtureHits = 0;
 let cacheTestBatchPosterHits = 0;
 let cacheTestDirectPosterHits = 0;
@@ -234,10 +247,23 @@ const server = createServer(async (request, response) => {
       cacheTestSynopsisHits++;
     }
     if (cacheTestMode && url.pathname === prefix + 'data/catalog.json') {
-      cacheTestCatalogHits++;
+      if (url.searchParams.get('v') === 'sw-cache-quota-test') cacheTestQuotaCatalogHits++;
+      else cacheTestCatalogHits++;
       if (url.searchParams.get('v') === 'sw-cache-new-version') {
         await new Promise(resolveDelay => setTimeout(resolveDelay, 400));
       }
+    }
+    if (url.pathname === prefix + '__cache_test__/quota-document.html') {
+      cacheTestQuotaDocumentHits++;
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      response.end('<!doctype html><title>quota-network-fallback</title><main>network document survived quota</main>');
+      return;
+    }
+    if (cacheTestMode && url.pathname === prefix + '__cache_test__/quota-poster.svg') {
+      cacheTestQuotaPosterHits++;
+      response.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
+      response.end('<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513"><rect width="342" height="513" fill="#c8a66d"/></svg>');
+      return;
     }
     if (cacheTestMode && url.pathname === prefix + '__cache_test__/poster.svg') {
       cacheTestFixtureHits++;
@@ -297,8 +323,8 @@ try {
     if (route.request().resourceType() === 'image') {
       return route.fulfill({
         status: 200,
-        contentType: 'image/svg+xml',
-        body: '<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513"><rect width="342" height="513" fill="#171a22"/></svg>'
+        contentType: 'image/webp',
+        body: webpImageFixture
       });
     }
     return route.abort();
@@ -416,9 +442,9 @@ try {
         url.hostname.endsWith('.workers.dev')) {
       return route.fulfill({
         status: 200,
-        contentType: 'image/jpeg',
+        contentType: 'image/webp',
         headers: { 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=60' },
-        body: Buffer.alloc(2048, 0x5a)
+        body: webpImageFixture
       });
     }
     if (request.resourceType() === 'image') {
@@ -430,8 +456,8 @@ try {
       }
       return route.fulfill({
         status: 200,
-        contentType: 'image/svg+xml',
-        body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 3"><rect width="2" height="3" fill="#171a22"/></svg>'
+        contentType: 'image/webp',
+        body: webpImageFixture
       });
     }
     return route.abort();
@@ -528,16 +554,16 @@ try {
     cards: document.querySelectorAll('.poster-card').length,
     eagerPosters: document.querySelectorAll('.results-grid .poster-card img[loading="eager"]').length,
     highPriorityPosters: document.querySelectorAll('.results-grid .poster-card img[fetchpriority="high"]').length,
-    workerProxyPosters: document.querySelectorAll('.results-grid .poster-card img[src*=".workers.dev/image"], .results-grid .poster-card img[srcset*=".workers.dev/image"]').length,
-    eagerWorkerProxyPosters: document.querySelectorAll('.results-grid .poster-card img[loading="eager"][srcset*=".workers.dev/image"]').length,
+    optimizedWebpPosters: document.querySelectorAll('.results-grid .poster-card picture source[type="image/webp"][srcset*="format=webp"]').length,
+    eagerOptimizedWebpPosters: document.querySelectorAll('.results-grid .poster-card img[loading="eager"]').length,
     title: document.querySelector('.results-heading h1')?.textContent?.trim(),
     records: document.querySelector('.result-count b')?.textContent?.trim()
   }));
   assert.ok(initial.cards > 48, 'The full result grid should mount all result cards immediately, not stop at the first 48.');
   assert.ok(initial.eagerPosters >= 14 && initial.highPriorityPosters >= 8,
     'All fourteen desktop first-screen posters must be eager, with the first eight prioritized.');
-  assert.ok(initial.workerProxyPosters > 0 && initial.eagerWorkerProxyPosters === 0,
-    'First-screen eager posters must stay on direct CDN delivery; responsive Worker variants are reserved for below-the-fold cards.');
+  assert.ok(initial.optimizedWebpPosters >= 14 && initial.eagerOptimizedWebpPosters >= 14,
+    'Every first-screen poster must advertise an explicitly WebP-transformed Worker source while retaining a direct CDN fallback.');
   assert.equal(initial.cards, Number(initial.records),
     'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
 
@@ -707,14 +733,32 @@ try {
 
   // Surface background data-refresh outcomes from the isolated test worker so a
   // cache regression reports the actual fetch/store result, not only a timeout.
-  const refreshStoreMarker = "    if (response.ok) await storeCurrentData(cache, request, response);\n    return response;";
+  const refreshStoreMarker = [
+    "    if (response.ok) {",
+    "      try {",
+    "        await storeCurrentData(cache, request, response);",
+    "      } catch {",
+    "        // Deliver the fresh response even if the browser cannot persist it.",
+    "      }",
+    "    }",
+    "    return response;"
+  ].join("\n");
   const refreshStoreDiagnostic = [
-    "    if (response.ok) await storeCurrentData(cache, request, response);",
+    "    let stored = false;",
+    "    let storeError = '';",
+    "    if (response.ok) {",
+    "      try {",
+    "        await storeCurrentData(cache, request, response);",
+    "        stored = true;",
+    "      } catch (error) {",
+    "        storeError = String(error);",
+    "      }",
+    "    }",
     "    const refreshClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });",
     "    const cacheKeys = (await cache.keys()).map(key => key.url);",
     "    refreshClients.forEach(client => client.postMessage({",
     "      type: 'CACHE_TEST_REFRESH_DIAGNOSTIC', url: request.url, status: response.status,",
-    "      ok: response.ok, cacheKeys",
+    "      ok: response.ok, stored, storeError, cacheKeys",
     "    }));",
     "    return response;"
   ].join("\n");
@@ -739,6 +783,80 @@ try {
   assert.ok(serviceWorkerSource.includes(imageRequestGuard), 'The production Service Worker image interception guard changed unexpectedly.');
   serviceWorkerSource = serviceWorkerSource.replace(imageRequestGuard, imageRequestTestGuard);
   assert.ok(serviceWorkerSource.includes(imageRequestTestGuard), 'The localhost-only image interception rule was not applied.');
+  const posterQuotaStart = "async function posterResponse(request) {\n  let cache = null;";
+  const posterQuotaReplacement = [
+    "async function posterResponse(request) {",
+    "  const forceQuotaTest = new URL(request.url).pathname.endsWith('/__cache_test__/quota-poster.svg');",
+    "  const originalCacheOpen = caches.open.bind(caches);",
+    "  if (forceQuotaTest) caches.open = async name => {",
+    "    if (name === POSTER_CACHE || name === META_CACHE) throw new DOMException('Quota exceeded (test)', 'QuotaExceededError');",
+    "    return originalCacheOpen(name);",
+    "  };",
+    "  let cache = null;"
+  ].join("\n");
+  assert.ok(serviceWorkerSource.includes(posterQuotaStart), 'The poster quota test hook could not locate posterResponse.');
+  serviceWorkerSource = serviceWorkerSource.replace(posterQuotaStart, posterQuotaReplacement);
+  const posterQuotaCatch = [
+    "  } catch {",
+    "    // CacheStorage may be unavailable or over quota. The image still loads via network."
+  ].join("\n");
+  const posterQuotaCatchReplacement = [
+    "  } catch {",
+    "    if (forceQuotaTest) caches.open = originalCacheOpen;",
+    "    // CacheStorage may be unavailable or over quota. The image still loads via network."
+  ].join("\n");
+  assert.ok(serviceWorkerSource.includes(posterQuotaCatch), 'The poster quota test hook could not locate the cache failure branch.');
+  serviceWorkerSource = serviceWorkerSource.replace(posterQuotaCatch, posterQuotaCatchReplacement);
+
+  const catalogQuotaStart = "async function dataResponse(request) {\n  let cache;";
+  const catalogQuotaReplacement = [
+    "async function dataResponse(request) {",
+    "  const forceQuotaTest = new URL(request.url).searchParams.get('v') === 'sw-cache-quota-test';",
+    "  const originalCacheOpen = caches.open.bind(caches);",
+    "  if (forceQuotaTest) caches.open = async name => {",
+    "    if (name === APP_CACHE) throw new DOMException('Quota exceeded (test)', 'QuotaExceededError');",
+    "    return originalCacheOpen(name);",
+    "  };",
+    "  let cache;"
+  ].join("\n");
+  assert.ok(serviceWorkerSource.includes(catalogQuotaStart), 'The catalog quota test hook could not locate dataResponse.');
+  serviceWorkerSource = serviceWorkerSource.replace(catalogQuotaStart, catalogQuotaReplacement);
+  const catalogQuotaCatch = [
+    "  } catch {",
+    "    return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };"
+  ].join("\n");
+  const catalogQuotaCatchReplacement = [
+    "  } catch {",
+    "    if (forceQuotaTest) caches.open = originalCacheOpen;",
+    "    return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };"
+  ].join("\n");
+  assert.ok(serviceWorkerSource.includes(catalogQuotaCatch), 'The catalog quota test hook could not locate the cache failure branch.');
+  serviceWorkerSource = serviceWorkerSource.replace(catalogQuotaCatch, catalogQuotaCatchReplacement);
+
+  const documentQuotaStart = [
+    "      let cache;",
+    "      try {",
+    "        cache = await caches.open(APP_CACHE);",
+    "      } catch {",
+    "        return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };"
+  ].join("\n");
+  const documentQuotaReplacement = [
+    "      const forceQuotaTest = url.pathname.endsWith('/__cache_test__/quota-document.html');",
+    "      const originalCacheOpen = caches.open.bind(caches);",
+    "      if (forceQuotaTest) caches.open = async name => {",
+    "        if (name === APP_CACHE) throw new DOMException('Quota exceeded (test)', 'QuotaExceededError');",
+    "        return originalCacheOpen(name);",
+    "      };",
+    "      let cache;",
+    "      try {",
+    "        cache = await caches.open(APP_CACHE);",
+    "      } catch {",
+    "        if (forceQuotaTest) caches.open = originalCacheOpen;",
+    "        return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };"
+  ].join("\n");
+  assert.ok(serviceWorkerSource.includes(documentQuotaStart), 'The document quota test hook could not locate the document fetch branch.');
+  serviceWorkerSource = serviceWorkerSource.replace(documentQuotaStart, documentQuotaReplacement);
+
   cacheTestWorkerSource = serviceWorkerSource;
   cacheTestMode = true;
 
@@ -794,6 +912,38 @@ try {
       firstCache.posterBytes > 100 && firstCache.posterMetaEntries >= 1 && firstCache.catalogCached &&
       firstCache.imageWidth > 0,
       'The active Service Worker must store a readable poster, LRU metadata, and catalog data: ' + JSON.stringify(firstCache));
+
+    const quotaPoster = await cachePage.evaluate(async url => {
+      const image = new Image();
+      image.src = url;
+      document.body.appendChild(image);
+      await image.decode();
+      return { width: image.naturalWidth, height: image.naturalHeight };
+    }, origin + '__cache_test__/quota-poster.svg');
+    assert.ok(quotaPoster.width === 342 && cacheTestQuotaPosterHits === 1,
+      'A poster must still load when CacheStorage throws QuotaExceededError: ' +
+      JSON.stringify({ quotaPoster, networkHits: cacheTestQuotaPosterHits }));
+
+    const quotaCatalogUrl = origin + 'data/catalog.json?v=sw-cache-quota-test';
+    const quotaCatalog = await cachePage.evaluate(async url => {
+      const response = await fetch(url);
+      const payload = await response.json();
+      return { status: response.status, count: payload.records?.length || 0 };
+    }, quotaCatalogUrl);
+    assert.ok(quotaCatalog.status === 200 && quotaCatalog.count >= 100 && cacheTestQuotaCatalogHits === 1,
+      'The catalog must load from the network when CacheStorage is full: ' +
+      JSON.stringify({ quotaCatalog, networkHits: cacheTestQuotaCatalogHits }));
+    console.log('Cache quota fallback passed for poster and catalog network delivery.');
+
+    const quotaDocumentPage = await cacheContext.newPage();
+    await quotaDocumentPage.goto(origin + '__cache_test__/quota-document.html', {
+      waitUntil: 'domcontentloaded', timeout: 10000
+    });
+    assert.equal(await quotaDocumentPage.title(), 'quota-network-fallback',
+      'The document must remain available from the network when its app cache is full.');
+    assert.equal(cacheTestQuotaDocumentHits, 1,
+      'The Service Worker must bypass document CacheStorage and still fetch the page under quota exhaustion.');
+    await quotaDocumentPage.close();
 
     const synopsisTestUrl = origin + 'data/synopsis/2016.json?v=sw-synopsis-test';
     const synopsisFirstCache = await cachePage.evaluate(async url => {
@@ -943,7 +1093,7 @@ try {
         keys: (await cache.keys()).map(key => key.url)
       };
     }, { nextUrl: nextDataUrl, previousUrl: previousDataUrl });
-    assert.ok(refreshDiagnostic?.ok && refreshDiagnostic.status === 200,
+    assert.ok(refreshDiagnostic?.ok && refreshDiagnostic.status === 200 && refreshDiagnostic.stored === true,
       'The Service Worker must report a successful background refresh: ' +
       JSON.stringify({ refreshDiagnostic, refreshedCatalogState }));
     assert.ok(refreshedCatalogState.currentCached && !refreshedCatalogState.previousCached,
@@ -984,13 +1134,18 @@ try {
     await cacheContext.setOffline(false);
     const assetTrimState = await cachePage.evaluate(async ({ origin, mainScriptPath }) => {
       const cache = await caches.open('cinema-archive-shell-v5');
-      for (let index = 0; index < 40; index++) {
+      const currentUrl = origin + mainScriptPath;
+      navigator.serviceWorker.controller.postMessage({ type: 'CACHE_APP_ASSETS', urls: [currentUrl] });
+      for (let attempt = 0; attempt < 40 && !(await cache.match(currentUrl)); attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      const pinnedCurrentAsset = !!(await cache.match(currentUrl));
+      for (let index = 0; index < 90; index++) {
         const oldUrl = origin + 'assets/__old-build-fixture-' + index + '.js';
         await cache.put(oldUrl, new Response('old build asset ' + index, {
           headers: { 'content-type': 'text/javascript' }
         }));
       }
-      const currentUrl = origin + mainScriptPath;
       const response = await fetch(currentUrl);
       if (!response.ok) throw new Error('Current asset fetch failed: ' + response.status);
 
@@ -999,18 +1154,19 @@ try {
         assetKeys = (await cache.keys()).filter(request =>
           new URL(request.url).pathname.includes('/assets/')
         );
-        if (assetKeys.length <= 24) break;
+        if (assetKeys.length <= 64) break;
         await new Promise(resolve => setTimeout(resolve, 50));
       }
       return {
         assetCount: assetKeys.length,
         currentAssetCached: !!(await cache.match(currentUrl)),
+        pinnedCurrentAsset,
         oldFixtureCount: assetKeys.filter(request => request.url.includes('__old-build-fixture-')).length
       };
     }, { origin, mainScriptPath });
-    assert.ok(assetTrimState.assetCount <= 24 && assetTrimState.currentAssetCached &&
-      assetTrimState.oldFixtureCount < 40,
-      'Old hashed app assets must be trimmed while the current bundle remains cached: ' +
+    assert.ok(assetTrimState.assetCount <= 64 && assetTrimState.currentAssetCached &&
+      assetTrimState.pinnedCurrentAsset && assetTrimState.oldFixtureCount < 90,
+      'Old hashed app assets must be trimmed while the current entry bundle remains pinned for stale HTML: ' +
       JSON.stringify(assetTrimState));
     console.log('App asset cache limit passed: ' + JSON.stringify(assetTrimState));
   } finally {
@@ -1025,7 +1181,8 @@ try {
     const children = row ? [...row.children] : [];
     const rect = button?.getBoundingClientRect();
     return {
-      count: document.querySelectorAll('.archive-export-button').length,
+      count: document.querySelectorAll('.sort-export-button').length,
+      backupButtons: document.querySelectorAll('.backup-export-button').length,
       directChild: !!button && row?.classList.contains('filter-bottomline'),
       followsWatchFilters: !!button && children.indexOf(button) === children.findIndex(child => child.classList.contains('watch-filters')) + 1,
       standaloneRows: document.querySelectorAll('.archive-export-row').length,
@@ -1035,7 +1192,7 @@ try {
       label: button?.getAttribute('aria-label') || ''
     };
   });
-  assert.ok(exportControlLayout.count === 1 &&
+  assert.ok(exportControlLayout.count === 1 && exportControlLayout.backupButtons === 2 &&
     exportControlLayout.directChild &&
     exportControlLayout.followsWatchFilters &&
     exportControlLayout.standaloneRows === 0 &&
@@ -2018,9 +2175,40 @@ try {
 
   console.log('Watched cleanup confirmation clears shared archive / Netflix duplicates.');
 
+  // User data can be exported and restored independently from disposable browser caches.
+  const backupTarget = await page.locator('.results-grid .poster-card:not([hidden])').first().evaluate(card => ({
+    uid: card.getAttribute('data-record-id')
+  }));
+  assert.ok(backupTarget.uid, 'A visible catalog record is required for the backup round trip.');
+  const backupDownloadPromise = page.waitForEvent('download');
+  await page.locator('.user-backup-actions .backup-export-button').first().click();
+  const userDataDownload = await backupDownloadPromise;
+  assert.equal(userDataDownload.suggestedFilename(), 'Cinema_Archive_User_Data.json');
+  const userDataBackup = JSON.parse(await readFile(await userDataDownload.path(), 'utf8'));
+  assert.equal(userDataBackup.app, 'CINEMA_ARCHIVE_USER_DATA');
+  assert.ok(Array.isArray(userDataBackup.favorites) && Array.isArray(userDataBackup.watched));
+  const restorePayload = {
+    ...userDataBackup,
+    favorites: [...new Set([...userDataBackup.favorites, backupTarget.uid])],
+    watched: [...new Set([...userDataBackup.watched, backupTarget.uid])]
+  };
+  await page.locator('input[aria-label="اختيار نسخة CINÉMA ARCHIVE الاحتياطية"]').setInputFiles({
+    name: 'Cinema_Archive_User_Data.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(restorePayload))
+  });
+  await page.waitForFunction(uid => {
+    const favorites = JSON.parse(localStorage.getItem('cinema-archive-favorites-v1') || '[]');
+    const watched = JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]');
+    return favorites.includes(uid) && watched.includes(uid);
+  }, backupTarget.uid, { timeout: 5000 });
+  assert.ok(await page.locator('.archive-export-message[role="status"]').filter({ hasText: 'تمت استعادة النسخة الاحتياطية' }).count(),
+    'Restoring the backup must show a success message to the user.');
+  console.log('User favorites/watched backup export and restore passed.');
+
   // ZIP export is generated in a worker-friendly streaming path and includes its audit manifests.
   const downloadPromise = page.waitForEvent('download');
-  await page.locator('.archive-export-button').click();
+  await page.locator('.sort-export-button').click();
   const archiveDownload = await downloadPromise;
   assert.equal(archiveDownload.suggestedFilename(), 'Cinema_Archive_Posters_2013_2026.zip');
   const archivePath = await archiveDownload.path();
@@ -2088,9 +2276,10 @@ try {
 
   // Probe the deployed Cloudflare image Worker against a real known poster URL.
   // This is diagnostic (not a hard gate) because third-party availability can vary.
-  const liveWorkerUrl = new URL('https://cinema-archive.islamnew2040.workers.dev/image');
+  const liveWorkerUrl = new URL('/image', workerConfig.baseUrl);
   liveWorkerUrl.searchParams.set('url', 'https://images.metahub.space/poster/small/tt2442560/img');
   liveWorkerUrl.searchParams.set('size', 'card');
+  liveWorkerUrl.searchParams.set('format', 'webp');
   const liveWorkerAbort = new AbortController();
   const liveWorkerTimer = setTimeout(() => liveWorkerAbort.abort(), 15000);
   try {
@@ -2109,7 +2298,7 @@ try {
       bytes: liveWorkerBytes.byteLength,
       corsOrigin: liveWorkerResponse.headers.get('access-control-allow-origin'),
       cacheControl: liveWorkerResponse.headers.get('cache-control'),
-      passed: liveWorkerResponse.ok && /^image\//i.test(liveWorkerType) &&
+      passed: liveWorkerResponse.ok && liveWorkerType.split(';')[0].trim().toLowerCase() === 'image/webp' &&
         liveWorkerBytes.byteLength > 500 &&
         liveWorkerResponse.headers.get('access-control-allow-origin') === 'https://islamadel206.github.io'
     };
@@ -2129,9 +2318,10 @@ try {
     for (let start = 0; start < posterSample.length; start += 4) {
       const batch = posterSample.slice(start, start + 4);
       const results = await Promise.all(batch.map(async source => {
-        const url = new URL('https://cinema-archive.islamnew2040.workers.dev/image');
+        const url = new URL('/image', workerConfig.baseUrl);
         url.searchParams.set('url', source);
         url.searchParams.set('size', 'card');
+        url.searchParams.set('format', 'webp');
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 15000);
         try {
@@ -2141,7 +2331,7 @@ try {
           });
           const contentType = response.headers.get('content-type') || '';
           const bytes = await response.arrayBuffer();
-          if (!response.ok || !/^image\//i.test(contentType) || bytes.byteLength === 0) {
+          if (!response.ok || contentType.split(';')[0].trim().toLowerCase() !== 'image/webp' || bytes.byteLength === 0) {
             return { error: 'HTTP ' + response.status + ' ' + contentType };
           }
           return { bytes: bytes.byteLength, type: contentType };
