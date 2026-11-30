@@ -107,6 +107,17 @@ export function originalSourceUrl(value: unknown): string {
   }
 }
 
+export function posterSet(record: CatalogRecord): { src: string; srcset: string } | null {
+  const poster = record.poster;
+  const source = originalSourceUrl(poster?.u) || originalSourceUrl(record.poster_url);
+  if (!source) return null;
+  const fallback = originalSourceUrl(poster?.f) || source;
+  return {
+    src: source,
+    srcset: fallback !== source ? `${source} 342w, ${fallback} 684w` : ''
+  };
+}
+
 function normalize(value: unknown): string {
   return String(value ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')

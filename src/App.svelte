@@ -1084,17 +1084,6 @@
             onclick={clearWatchedForSection}>{clearWatchedArmed ? 'اضغط للتأكيد' : `إلغاء المشاهدات · ${currentSectionWatched}`}</button>
         {/if}
       </div>
-      <div class="user-backup-actions">
-        <button class="archive-export-button sort-export-button" type="button"
-          title="تنزيل نسخة احتياطية من المفضلة والمشاهدة"
-          disabled={status !== 'ready'} onclick={downloadUserDataBackup}>نسخة بياناتي</button>
-        <button class="archive-export-button sort-export-button" type="button"
-          title="استعادة نسخة CINÉMA ARCHIVE الاحتياطية"
-          disabled={status !== 'ready'} onclick={() => backupInput?.click()}>استعادة</button>
-        <input bind:this={backupInput} type="file" accept=".json,application/json"
-          aria-label="اختيار نسخة CINÉMA ARCHIVE الاحتياطية" hidden
-          onchange={restoreUserDataBackup} />
-      </div>
       <button class="archive-export-button sort-export-button" type="button"
         aria-label={exporting ? 'جارٍ تجهيز أرشيف البوسترات' : 'تصدير أرشيف البوسترات بصيغة ZIP'}
         title="تصدير أرشيف البوسترات · تحميل ZIP"

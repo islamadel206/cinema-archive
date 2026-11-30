@@ -141,7 +141,7 @@
     imageFailed = true;
     imageSource = '';
   }
-</script></script>
+</script>
 
 <article class="poster-card" hidden={!visible} data-record-id={record.uid} data-record-year={record.year} bind:this={shell}>
   <a class="poster-link" href={externalSearch} target="_blank" rel="noopener noreferrer"
