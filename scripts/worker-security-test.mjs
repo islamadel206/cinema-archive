@@ -45,6 +45,9 @@ const successful = await runImageRequest(allowedSource, async (url, init) => {
   });
 });
 assert.equal(successful.response.status, 200, 'An allowed redirect should continue to serve the poster.');
+assert.equal(successful.response.headers.get('X-Cinema-Archive-Image-Mode'), 'transformed',
+  'A successfully transformed image must be explicitly identifiable for live verification.');
+assert.equal(successful.response.headers.get('X-Cinema-Archive-Image-Variant'), 'card');
 assert.equal(successful.calls.length, 2, 'A valid redirect should require exactly two upstream requests.');
 assert.ok(successful.calls.every(call => call.redirect === 'manual'),
   'The Worker must never let fetch follow an image redirect automatically.');
@@ -68,4 +71,22 @@ assert.equal(redirectLoop.response.status, 502, 'Redirect loops must stop at the
 assert.ok(redirectLoop.calls.length <= 8,
   'Transformation and fallback must both enforce the same redirect hop limit.');
 
-console.log('Cloudflare image redirect allowlist tests passed.');
+const originalFallback = await runImageRequest(allowedSource, async (_url, init, count) => {
+  assert.equal(init.redirect, 'manual');
+  if (count === 1) {
+    return new Response('transformation unavailable', {
+      status: 502,
+      headers: { 'Content-Type': 'text/plain' }
+    });
+  }
+  return new Response(new Uint8Array([1, 2, 3, 4]), {
+    status: 200,
+    headers: { 'Content-Type': 'image/jpeg' }
+  });
+});
+assert.equal(originalFallback.response.status, 200,
+  'A valid original image must remain available when image transformation fails.');
+assert.equal(originalFallback.response.headers.get('X-Cinema-Archive-Image-Mode'), 'original-fallback');
+assert.equal(originalFallback.response.headers.get('X-Cinema-Archive-Image-Variant'), 'card');
+
+console.log('Cloudflare image redirect, timeout-signal, and fallback tests passed.');
