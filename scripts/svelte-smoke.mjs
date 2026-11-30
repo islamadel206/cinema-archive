@@ -191,13 +191,7 @@ console.log('Complete synopsis coverage passed: ' + recordsWithDetailFields + '/
   publishedCatalog.records.length + ' records; stories ' + recordsWithStories +
   '; award ledgers ' + recordsWithAwards + '; year files ' + synopsisShards.size + '.');
 
-function normalizeSearchAudit(value) {
-  return String(value ?? '').normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '')
-    .toLowerCase().replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
-    .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
-    .replace(/&/g, ' and ').replace(/[^a-z0-9\\u0600-\\u06FF]+/g, ' ')
-    .replace(/\\s+/g, ' ').trim();
-}
+const normalizeSearchAudit = normalizeWorkTitle;
 
 const creditedPeople = new Map();
 for (const record of publishedCatalog.records) {
@@ -205,7 +199,7 @@ for (const record of publishedCatalog.records) {
   for (const field of entry?.details?.fields || []) {
     if (!['المخرجون', 'أبرز الممثلين'].includes(String(field?.label || '').trim())) continue;
     for (const rawName of String(field.value || '').split(/[،,;|]/)) {
-      const name = rawName.replace(/\\s+/g, ' ').trim();
+      const name = rawName.replace(/\s+/g, ' ').trim();
       const key = normalizeSearchAudit(name);
       if (name.length < 4 || key.split(' ').filter(Boolean).length < 2) continue;
       const candidate = creditedPeople.get(key) || { name, records: new Map() };
