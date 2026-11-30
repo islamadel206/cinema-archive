@@ -1,6 +1,5 @@
 import { mount } from 'svelte';
 import App from './App.svelte';
-import './app.css';
 
 const target = document.getElementById('app');
 if (!target) throw new Error('Missing #app mount target');
@@ -9,3 +8,4 @@ if (!target) throw new Error('Missing #app mount target');
 // so it cannot remain above the hydrated archive or contribute layout shift.
 target.replaceChildren();
 mount(App, { target });
+performance.mark('cinema-app-mounted');
