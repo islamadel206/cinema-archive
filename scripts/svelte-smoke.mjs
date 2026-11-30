@@ -8,6 +8,7 @@ import { chromium } from 'playwright';
 import { unzipSync } from 'fflate';
 
 const root = resolve('dist');
+const webpImageFixture = Buffer.from('UklGRjIAAABXRUJQVlA4ICYAAACQAQCdASoCAAIAAkA4JaACdLoAA5gA/u5eP/wG6+LaZe3Yu3hgAA==', 'base64');
 const prefix = '/cinema-archive/';
 const contentTypes = {
   '.html': 'text/html; charset=utf-8',
@@ -322,8 +323,8 @@ try {
     if (route.request().resourceType() === 'image') {
       return route.fulfill({
         status: 200,
-        contentType: 'image/svg+xml',
-        body: '<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513"><rect width="342" height="513" fill="#171a22"/></svg>'
+        contentType: 'image/webp',
+        body: webpImageFixture
       });
     }
     return route.abort();
@@ -441,9 +442,9 @@ try {
         url.hostname.endsWith('.workers.dev')) {
       return route.fulfill({
         status: 200,
-        contentType: 'image/jpeg',
+        contentType: 'image/webp',
         headers: { 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=60' },
-        body: Buffer.alloc(2048, 0x5a)
+        body: webpImageFixture
       });
     }
     if (request.resourceType() === 'image') {
@@ -455,8 +456,8 @@ try {
       }
       return route.fulfill({
         status: 200,
-        contentType: 'image/svg+xml',
-        body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 3"><rect width="2" height="3" fill="#171a22"/></svg>'
+        contentType: 'image/webp',
+        body: webpImageFixture
       });
     }
     return route.abort();
