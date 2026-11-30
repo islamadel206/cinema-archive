@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_PATH = path.join(ROOT, "assets/js/data.js");
+const POSTER_MANIFEST_PATH = path.join(ROOT, "assets/data/posters.json");
 const OUT_PATH = path.join(ROOT, "assets/data/synopsis-catalog.json");
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -14,7 +15,7 @@ const RETRY_TTL = 3 * 864e5;
 const AWARDS_REFRESH_TTL = 90 * 864e5;
 const DATA_PIPELINE_VERSION = "2026-11-quality-v3";
 const WIKIDATA_DETAILS_BATCH_SIZE = 24;
-const WIKIDATA_DETAILS_VERSION = 3;
+const WIKIDATA_DETAILS_VERSION = 4;
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const AWARDDB_BASE = "https://awarddb.com/api/v1/";
 const OSCARBASE_BASE = "https://api.oscarbase.com/api/";
@@ -154,8 +155,8 @@ async function getCinemetaById(id, record) {
   if (returnedId && /^tt\d{5,12}$/.test(returnedId) && returnedId !== id) return null;
   return { id, meta, url };
 }
-async function resolveCinemeta(record) {
-  const known = /^tt\d{5,12}$/.test(String(record.imdb_id || "")) ? record.imdb_id : null;
+async function resolveCinemeta(record, previous = null) {
+  const known = savedImdbId(record, previous) || null;
   if (known) {
     const exact = await getCinemetaById(known, record);
     if (exact) return exact;
@@ -301,24 +302,51 @@ async function translatePlot(text) {
   const joined = translated.join(" ").replace(/\s+/g, " ").trim();
   return /[\u0600-\u06FF]/.test(joined) ? joined : null;
 }
+function tmdbCandidateMatches(item, record) {
+  if (!item || !Number.isInteger(Number(record.year))) return false;
+  const title = record.kind === "movie" ? item.title : item.name;
+  const originalTitle = record.kind === "movie" ? item.original_title : item.original_name;
+  const year = firstYear(record.kind === "movie" ? item.release_date : item.first_air_date);
+  return year === Number(record.year) &&
+    (exactTitle(title, record) || exactTitle(originalTitle, record));
+}
+
 async function getTmdbWork(record, imdbId) {
   const apiKey = String(process.env.TMDB_API_KEY || "").trim();
+  if (!apiKey) return null;
   const id = String(imdbId || "").trim();
-  if (!apiKey || !/^tt\d{5,12}$/.test(id)) return null;
+  const validId = /^tt\d{5,12}$/.test(id) ? id : "";
 
-  const params = new URLSearchParams({
-    api_key: apiKey,
-    external_source: "imdb_id",
-    language: "en-US"
-  });
-  const found = await requestJson(TMDB_BASE + "/find/" + encodeURIComponent(id) + "?" + params.toString());
-  const matches = record.kind === "movie"
-    ? (Array.isArray(found?.movie_results) ? found.movie_results : [])
-    : (Array.isArray(found?.tv_results) ? found.tv_results : []);
-  const candidate = matches.find(item => {
-    const year = firstYear(record.kind === "movie" ? item.release_date : item.first_air_date);
-    return !year || year === Number(record.year);
-  });
+  let candidate = null;
+  if (validId) {
+    const params = new URLSearchParams({
+      api_key: apiKey,
+      external_source: "imdb_id",
+      language: "en-US"
+    });
+    const found = await requestJson(TMDB_BASE + "/find/" + encodeURIComponent(validId) + "?" + params.toString());
+    const matches = record.kind === "movie"
+      ? (Array.isArray(found?.movie_results) ? found.movie_results : [])
+      : (Array.isArray(found?.tv_results) ? found.tv_results : []);
+    const exact = matches.filter(item => tmdbCandidateMatches(item, record));
+    if (exact.length === 1) candidate = exact[0];
+  } else {
+    // Posterless/legacy records can still be enriched, but only when TMDB
+    // returns one exact title + release-year + media-type match.
+    const type = record.kind === "movie" ? "movie" : "tv";
+    const params = new URLSearchParams({
+      api_key: apiKey,
+      query: String(record.title || ""),
+      language: "en-US",
+      include_adult: "false",
+      [record.kind === "movie" ? "year" : "first_air_date_year"]: String(record.year)
+    });
+    const search = await requestJson(TMDB_BASE + "/search/" + type + "?" + params.toString());
+    const results = Array.isArray(search?.results) ? search.results : [];
+    const exact = [...new Map(results.filter(item => tmdbCandidateMatches(item, record))
+      .map(item => [String(item.id), item])).values()];
+    if (exact.length === 1) candidate = exact[0];
+  }
   if (!candidate?.id) return null;
 
   const detailParams = new URLSearchParams({
@@ -328,16 +356,17 @@ async function getTmdbWork(record, imdbId) {
   });
   const endpoint = record.kind === "movie" ? "/movie/" : "/tv/";
   const detail = await requestJson(TMDB_BASE + endpoint + candidate.id + "?" + detailParams.toString());
-  if (!detail) return null;
+  if (!detail || !tmdbCandidateMatches(detail, record)) return null;
+
   const returnedImdbId = String(record.kind === "movie"
     ? detail.imdb_id || ""
     : detail.external_ids?.imdb_id || "").trim();
-  if (returnedImdbId !== id) return null;
+  if (validId && returnedImdbId !== validId) return null;
+  if (returnedImdbId && !/^tt\d{5,12}$/.test(returnedImdbId)) return null;
 
-  const year = firstYear(record.kind === "movie" ? detail.release_date : detail.first_air_date);
-  if (year && year !== Number(record.year)) return null;
   return {
     id: candidate.id,
+    imdbId: returnedImdbId || validId,
     kind: record.kind,
     detail,
     url: "https://www.themoviedb.org/" + (record.kind === "movie" ? "movie/" : "tv/") + candidate.id
@@ -392,6 +421,17 @@ function formatRuntime(value) {
   const numeric = raw.match(/^\d+(?:\.\d+)?$/);
   return numeric ? Math.round(Number(raw)) + " دقيقة" : raw;
 }
+function displayLanguage(value) {
+  const raw = firstValue(value);
+  if (!raw) return "";
+  if (/^[a-z]{2,3}$/i.test(raw)) {
+    try {
+      return new Intl.DisplayNames(["en"], { type: "language" }).of(raw.toLowerCase()) || raw;
+    } catch {}
+  }
+  return raw;
+}
+
 function normalizeReleaseDate(value, fallbackYear) {
   const raw = String(value || "").trim();
   if (!raw) return fallbackYear ? String(fallbackYear) : "";
@@ -1080,7 +1120,7 @@ async function preloadWikidataDetails(records, previousRecords) {
       wikidataDetailsByImdb.set(imdbId, cached);
       continue;
     }
-    if (usefulCoreDetailsCount(old) >= 5) continue;
+    if (!hasMissingWikidataDetails(old)) continue;
     ids.add(imdbId);
   }
   const uniqueIds = [...ids];
@@ -1366,7 +1406,7 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
   }
   return previousAwards || null;
 }
-function makeDetails(record, identity, tvmaze, wikidata, tmdb) {
+function makeDetails(record, identity, tvmaze, wikidata, tmdb, resolvedImdbId = "") {
   const meta = identity?.meta || {};
   const show = tvmaze?.show || {};
   const tmdbDetail = tmdb?.detail || {};
@@ -1413,16 +1453,16 @@ function makeDetails(record, identity, tvmaze, wikidata, tmdb) {
   const country = firstValue(toPeople(meta.country), show.network?.country?.name, show.webChannel?.country?.name,
     toPeople(tmdbCountries), toPeople(wikidata?.countries || []),
     record.collectionKey === "popularity" ? record.popOrigin : null);
-  const language = firstValue(toPeople(meta.language || meta.languages), show.language,
-    toPeople(wikidata?.languages || []), tmdbDetail.original_language);
+  const language = displayLanguage(firstValue(toPeople(meta.language || meta.languages), show.language,
+    toPeople(wikidata?.languages || []), tmdbDetail.original_language));
   const network = firstValue(toPeople(meta.network || meta.networks), show.network?.name, show.webChannel?.name,
     toPeople(tmdbDetail.networks || []), record.netflix ? "Netflix" : null);
-  const id = identity?.id || record.imdb_id || record.poster?.id || "";
+  const id = identity?.id || resolvedImdbId || tmdb?.imdbId || savedImdbId(record, null) || "";
   const unavailable = "غير متاح في المصدر حاليًا";
   const sources = [
     identity ? "Cinemeta / IMDb ID" : "",
     tvmaze ? "TVmaze" : "",
-    tmdb ? "TMDB / IMDb ID" : "",
+    tmdb ? (tmdb.imdbId ? "TMDB / IMDb ID" : "TMDB / verified title + year") : "",
     wikidata ? "Wikidata" : ""
   ].filter(Boolean);
   const fields = [
@@ -1494,17 +1534,51 @@ function usefulCoreDetailsCount(entry) {
   if (!Array.isArray(fields)) return 0;
   return fields.filter(field => CORE_DETAIL_LABELS.has(field?.label) && isUsefulDetailValue(field?.value)).length;
 }
+function detailValue(entry, label) {
+  return String(entry?.details?.fields?.find(field => field?.label === label)?.value || "");
+}
+function hasMissingRequiredDetails(record, entry) {
+  const labels = [
+    "المدة / متوسط مدة الحلقة", "المخرجون", "أبرز الممثلين",
+    "بلد الإنتاج / المنشأ", "اللغة الأصلية"
+  ];
+  if (record?.kind === "series") labels.push("عدد المواسم", "حالة العرض");
+  return labels.some(label => !isUsefulDetailValue(detailValue(entry, label)));
+}
+function hasMissingWikidataDetails(entry) {
+  return [
+    "المدة / متوسط مدة الحلقة", "المخرجون", "أبرز الممثلين",
+    "بلد الإنتاج / المنشأ", "اللغة الأصلية"
+  ].some(label => !isUsefulDetailValue(detailValue(entry, label)));
+}
 function mergeDetailsFields(freshFields, previousFields) {
-  const old = new Map((Array.isArray(previousFields) ? previousFields : [])
+  const previous = Array.isArray(previousFields) ? previousFields : [];
+  const old = new Map(previous
     .filter(field => typeof field?.label === "string")
     .map(field => [field.label, String(field.value || "")]));
-  return freshFields.map(field => {
+  const seen = new Set();
+  const merged = freshFields.map(field => {
     const current = String(field?.value || "");
     const previousValue = old.get(field.label) || "";
-    return !isUsefulDetailValue(current) && isUsefulDetailValue(previousValue)
+    seen.add(field.label);
+
+    if (field.label === "مصادر التفاصيل") {
+      const parts = [...String(previousValue || "").split("·"), ...String(current || "").split("·")]
+        .map(value => value.trim())
+        .filter(value => value && !/غير متاح|لا يوجد مصدر/i.test(value));
+      return { ...field, value: [...new Set(parts)].join(" · ") || current || previousValue };
+    }
+    return isUsefulDetailValue(previousValue)
       ? { ...field, value: previousValue }
       : field;
   });
+
+  for (const field of previous) {
+    if (typeof field?.label !== "string" || seen.has(field.label) ||
+        !isUsefulDetailValue(field.value)) continue;
+    merged.push({ label: field.label, value: String(field.value) });
+  }
+  return merged;
 }
 
 function signature(record) {
@@ -1520,27 +1594,37 @@ function validReusable(entry, record) {
 async function buildRecord(record, previous) {
   const mark = signature(record);
   const age = now - Number(previous?.lastAttemptAt || 0);
+  const sameWork = previous?.title === normalize(record.title) &&
+    Number(previous?.year) === Number(record.year) && previous?.kind === record.kind;
+  const missingCoreDetails = hasMissingRequiredDetails(record, previous);
+  const missingPlot = previous?.plot?.verified !== true;
+  const forceMissingRefresh = process.argv.includes("--refresh-missing-details") &&
+    (missingCoreDetails || missingPlot);
   const hasSavedImdbId = !!savedImdbId(record, previous);
-  const metadataNeedsRefresh = hasSavedImdbId &&
+  const metadataNeedsRefresh = missingCoreDetails && hasSavedImdbId &&
     previous?.details?.wikidata?.schemaVersion !== WIKIDATA_DETAILS_VERSION;
-  if (!metadataNeedsRefresh && validReusable(previous, record) && previous.plot?.verified === true &&
-      typeof previous.plot.text === "string" && usefulCoreDetailsCount(previous) >= 4 &&
-      age >= 0 && age < SUCCESS_TTL) {
+  if (!missingCoreDetails && !metadataNeedsRefresh && validReusable(previous, record) &&
+      previous.plot?.verified === true && typeof previous.plot.text === "string" &&
+      usefulCoreDetailsCount(previous) >= 4 && age >= 0 && age < SUCCESS_TTL) {
     const awards = await refreshAwards(record, previous).catch(() => null);
     return { ...previous, ...awardEntryPatch(record, previous, awards), details: { ...previous.details, savedAt: now }, lastAttemptAt: previous.lastAttemptAt || now };
   }
-  if (!metadataNeedsRefresh && validReusable(previous, record) && age >= 0 && age < RETRY_TTL) {
+  if (!metadataNeedsRefresh && !forceMissingRefresh && validReusable(previous, record) &&
+      age >= 0 && age < RETRY_TTL) {
     const awards = await refreshAwards(record, previous).catch(() => null);
     return { ...previous, ...awardEntryPatch(record, previous, awards), details: { ...previous.details, savedAt: now } };
   }
 
-  const identity = await resolveCinemeta(record).catch(() => null);
+  const identity = await resolveCinemeta(record, previous).catch(() => null);
   const tvmaze = await getTvmazeShow(record).catch(() => null);
   const resolvedImdbId = String(identity?.id || savedImdbId(record, previous) || "");
-  const [wikidata, tmdb] = await Promise.all([
+  const [preloadedWikidata, tmdb] = await Promise.all([
     Promise.resolve(resolvedImdbId ? wikidataDetailsByImdb.get(resolvedImdbId) || null : null),
     getTmdbWork(record, resolvedImdbId).catch(() => null)
   ]);
+  const finalImdbId = String(resolvedImdbId || tmdb?.imdbId || "");
+  const wikidata = preloadedWikidata ||
+    (finalImdbId ? wikidataDetailsByImdb.get(finalImdbId) || null : null);
   let plot = null;
   const candidate = choosePlot(record, identity, tvmaze, tmdb);
   if (candidate) {
@@ -1564,10 +1648,8 @@ async function buildRecord(record, previous) {
       }
     }
   }
-  const sameWork = previous?.title === normalize(record.title) &&
-    Number(previous?.year) === Number(record.year) && previous?.kind === record.kind;
-  if (!plot && sameWork && previous?.plot?.verified === true) plot = previous.plot;
-  const freshFields = makeDetails(record, identity, tvmaze, wikidata, tmdb);
+  if (sameWork && previous?.plot?.verified === true) plot = previous.plot;
+  const freshFields = makeDetails(record, identity, tvmaze, wikidata, tmdb, finalImdbId);
   const fields = mergeDetailsFields(freshFields, sameWork ? previous?.details?.fields : []);
   const details = {
     title: normalize(record.title),
@@ -1577,7 +1659,7 @@ async function buildRecord(record, previous) {
     fields,
     quality: {
       filledCoreFields: fields.filter(field => CORE_DETAIL_LABELS.has(field.label) && isUsefulDetailValue(field.value)).length,
-      totalCoreFields: CORE_DETAIL_LABELS.size,
+      totalCoreFields: record.kind === "movie" ? 5 : CORE_DETAIL_LABELS.size,
       refreshedAt: now,
       pipeline: DATA_PIPELINE_VERSION
     },
@@ -1597,8 +1679,16 @@ async function buildRecord(record, previous) {
 }
 
 const source = await readFile(DATA_PATH, "utf8");
+const posterManifest = JSON.parse(await readFile(POSTER_MANIFEST_PATH, "utf8"));
+if (posterManifest?.version !== 1 || !posterManifest.posters || typeof posterManifest.posters !== "object") {
+  throw new Error("Poster manifest is missing or invalid; refusing to build unverified work identities.");
+}
 const records = parseRecords(source);
-const uniqueRecords = [...new Map(records.map(record => [recordUid(record), record])).values()];
+const uniqueRecords = [...new Map(records.map(record => [recordUid(record), record])).values()]
+  .map(record => {
+    const poster = posterManifest.posters[recordUid(record)];
+    return poster ? { ...record, poster } : record;
+  });
 if (process.argv.includes("--check-wikidata")) {
   const sampleIds = [...new Set([
     "tt0167260", "tt6751668",
@@ -1660,6 +1750,49 @@ if (process.argv.includes("--check-wikidata")) {
 }
 if (process.argv.includes("--check")) {
   if (uniqueRecords.length < 500) throw new Error("Synopsis catalog parser returned too few records: " + uniqueRecords.length);
+
+  const herIdentity = uniqueRecords.find(record =>
+    record.kind === "movie" && Number(record.year) === 2013 && normalize(record.title) === "her"
+  );
+  if (!herIdentity || savedImdbId(herIdentity, null) !== "tt1798709") {
+    throw new Error("Poster-manifest IMDb identity lookup failed for Her (2013).");
+  }
+  const conflictingIdentity = { ...herIdentity, imdb_id: "tt0000002" };
+  if (savedImdbId(conflictingIdentity, null) !== "") {
+    throw new Error("Conflicting source and poster IMDb IDs must fail closed.");
+  }
+
+  const mergeFixture = mergeDetailsFields([
+    { label: "المخرجون", value: "New Director" },
+    { label: "أبرز الممثلين", value: "New Cast" },
+    { label: "المدة / متوسط مدة الحلقة", value: "126 دقيقة" },
+    { label: "بلد الإنتاج / المنشأ", value: "United States" },
+    { label: "اللغة الأصلية", value: "English" },
+    { label: "مصادر التفاصيل", value: "TMDB / IMDb ID · Wikidata" }
+  ], [
+    { label: "المخرجون", value: "Original Director" },
+    { label: "أبرز الممثلين", value: "غير متاح في المصدر حاليًا" },
+    { label: "المدة / متوسط مدة الحلقة", value: "119 دقيقة" },
+    { label: "بلد الإنتاج / المنشأ", value: "Original Country" },
+    { label: "ملاحظة تحريرية أصلية", value: "Preserve this note" },
+    { label: "مصادر التفاصيل", value: "Original source" }
+  ]);
+  const mergedValue = label => mergeFixture.find(field => field.label === label)?.value || "";
+  if (mergedValue("المخرجون") !== "Original Director" ||
+      mergedValue("أبرز الممثلين") !== "New Cast" ||
+      mergedValue("المدة / متوسط مدة الحلقة") !== "119 دقيقة" ||
+      mergedValue("بلد الإنتاج / المنشأ") !== "Original Country" ||
+      mergedValue("ملاحظة تحريرية أصلية") !== "Preserve this note" ||
+      !mergedValue("مصادر التفاصيل").includes("Original source") ||
+      !mergedValue("مصادر التفاصيل").includes("TMDB / IMDb ID")) {
+    throw new Error("Missing-only detail merge overwrote a populated value or failed to fill a gap: " +
+      JSON.stringify(mergeFixture));
+  }
+  if (!tmdbCandidateMatches({ title: "Her", original_title: "Her", release_date: "2013-12-18" }, herIdentity) ||
+      tmdbCandidateMatches({ title: "Her", original_title: "Her", release_date: "2014-01-10" }, herIdentity) ||
+      tmdbCandidateMatches({ title: "Her 2", original_title: "Her 2", release_date: "2013-12-18" }, herIdentity)) {
+    throw new Error("TMDB exact title/year matching must reject mismatched work identities.");
+  }
 
   const oscarGuideSource = await readFile(path.join(ROOT, "src/components/OscarCategoryGuide.svelte"), "utf8");
   if (oscarGuideSource.includes("category.latestWinner") ||
@@ -1927,4 +2060,17 @@ const output = {
 await mkdir(path.dirname(OUT_PATH), { recursive: true });
 await writeFile(OUT_PATH, JSON.stringify(output));
 console.log("Wrote " + OUT_PATH);
+const missingAfterBuild = { director: 0, cast: 0, runtime: 0, country: 0, language: 0, story: 0 };
+for (const [key, entry] of entries) {
+  const record = uniqueRecords.find(item => recordUid(item) === key);
+  if (!record) continue;
+  const value = label => detailValue(entry, label);
+  if (!isUsefulDetailValue(value("المخرجون"))) missingAfterBuild.director++;
+  if (!isUsefulDetailValue(value("أبرز الممثلين"))) missingAfterBuild.cast++;
+  if (!isUsefulDetailValue(value("المدة / متوسط مدة الحلقة"))) missingAfterBuild.runtime++;
+  if (!isUsefulDetailValue(value("بلد الإنتاج / المنشأ"))) missingAfterBuild.country++;
+  if (!isUsefulDetailValue(value("اللغة الأصلية"))) missingAfterBuild.language++;
+  if (entry.plot?.verified !== true) missingAfterBuild.story++;
+}
 console.log("Records: " + entries.length + " · stories: " + plotCount + " · detail rows: " + detailsCount + " · quality-passed details: " + completeDetailsCount + " · Oscar records: " + oscarCount + " · Wikidata records: " + wikidataCount + " · works with other awards: " + otherAwardCount + " · AwardDB full records: " + awardDbCount + " · reused: " + reusedCount);
+console.log("Missing-data audit after backfill: " + JSON.stringify(missingAfterBuild));
