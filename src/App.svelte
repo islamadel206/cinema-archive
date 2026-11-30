@@ -89,10 +89,15 @@
   let synopsisWarmScheduled = false;
   let stopSynopsisPrefetch: (() => void) | null = null;
   let filterBusy = $state(false);
-  // Preserve the current filter's complete pre-year result set so year changes
-  // can be applied locally without waiting for another worker round-trip.
-  let yearGridBaseIds = $state<string[]>([]);
-  let yearGridBaseSignature = $state('');
+  interface YearGridBase {
+    ids: string[];
+    yearCounts: Record<string, number>;
+    totalBeforeYear: number;
+  }
+  let yearGridBasesByMode = $state<Partial<Record<CatalogMode, YearGridBase>>>({});
+  let yearGridBaseFilterSignature = $state('');
+  let inFlightFilterContextKey = '';
+
   let exporting = $state(false);
   let exportProgress = $state<ExportProgress | null>(null);
   let exportMessage = $state('');
@@ -101,25 +106,51 @@
   let clearWatchedArmed = $state(false);
   let clearWatchedTimer = 0;
 
-  function yearGridContextKey(): string {
+  function yearGridContextKey(favoritesOnlyValue = favoritesOnly): string {
     return JSON.stringify([
-      mode, query.trim(), ratingFloor, sortMode, sortDirection,
-      favoritesOnly, netflixOnly,
+      query.trim(), ratingFloor, sortMode, sortDirection,
+      favoritesOnlyValue, netflixOnly,
       [...favorites].sort(), [...watched].sort(), [...genres].sort(),
       hideWatched, onlyWatched, popularityCategory
     ]);
   }
 
-  const currentYearGridContextKey = $derived(yearGridContextKey());
+  function sectionRequestKey(): string {
+    return JSON.stringify([mode, yearGridContextKey()]);
+  }
+
+  function idsForYear(base: YearGridBase, selectedYear: YearSelection): string[] {
+    return selectedYear === 'all'
+      ? [...base.ids]
+      : base.ids.filter(id => recordMap[id]?.year === selectedYear);
+  }
+
+  function applyYearGridBase(base: YearGridBase, selectedYear: YearSelection): void {
+    requestSequence++;
+    inFlightFilterContextKey = '';
+    pendingScrollSequence = 0;
+    year = selectedYear;
+    filteredIds = idsForYear(base, selectedYear);
+    yearCounts = base.yearCounts;
+    totalBeforeYear = base.totalBeforeYear;
+    totalResults = filteredIds.length;
+    initialFilterReady = true;
+    filterBusy = false;
+    syncRoute();
+  }
+
   const filteredRecords = $derived(filteredIds.map(id => recordMap[id]).filter((record): record is CatalogRecord => !!record));
-  const yearGridBaseActive = $derived(
-    viewMode === 'grid' &&
-    !!yearGridBaseSignature &&
-    yearGridBaseSignature === currentYearGridContextKey
+  const activeYearGridBase = $derived(
+    !favoritesOnly && !query.trim() &&
+    yearGridBaseFilterSignature === yearGridContextKey(false)
+      ? yearGridBasesByMode[mode] ?? null
+      : null
   );
-  const yearGridRecords = $derived(yearGridBaseActive
-    ? yearGridBaseIds.map(id => recordMap[id]).filter((record): record is CatalogRecord => !!record)
+  const yearGridBaseActive = $derived(viewMode === 'grid' && !!activeYearGridBase);
+  const yearGridRecords = $derived(yearGridBaseActive && activeYearGridBase
+    ? activeYearGridBase.ids.map(id => recordMap[id]).filter((record): record is CatalogRecord => !!record)
     : filteredRecords);
+
   const isSearching = $derived(query.trim().length > 0);
   const isNetflix = $derived(mode.startsWith('netflix-'));
   const isPopularity = $derived(mode.startsWith('popularity-'));
@@ -307,17 +338,46 @@
             requestId: response.requestId, ids: response.ids?.length,
             years: Object.keys(response.yearCounts || {}).length, totalBeforeYear: response.totalBeforeYear
           });
-          filteredIds = response.ids;
-          yearCounts = response.yearCounts;
-          totalBeforeYear = response.totalBeforeYear;
-          totalResults = response.total;
-          if (Array.isArray(response.baseIds) && !query.trim()) {
-            yearGridBaseIds = [...response.baseIds];
-            yearGridBaseSignature = yearGridContextKey();
-          } else {
-            yearGridBaseIds = [];
-            yearGridBaseSignature = '';
+          const nextSectionBases: Partial<Record<CatalogMode, YearGridBase>> = {};
+          for (const base of response.sectionBases || []) {
+            nextSectionBases[base.mode] = {
+              ids: base.ids,
+              yearCounts: base.yearCounts,
+              totalBeforeYear: base.totalBeforeYear
+            };
           }
+          if (!query.trim() && Object.keys(nextSectionBases).length) {
+            yearGridBasesByMode = nextSectionBases;
+            yearGridBaseFilterSignature = yearGridContextKey(false);
+          } else if (query.trim()) {
+            yearGridBasesByMode = {};
+            yearGridBaseFilterSignature = '';
+          }
+
+          const activeBase = !query.trim() && yearGridBaseFilterSignature === yearGridContextKey(false) &&
+            !favoritesOnly ? yearGridBasesByMode[mode] : null;
+          if (activeBase) {
+            filteredIds = idsForYear(activeBase, year);
+            yearCounts = activeBase.yearCounts;
+            totalBeforeYear = activeBase.totalBeforeYear;
+            totalResults = filteredIds.length;
+          } else if (!query.trim() && favoritesOnly) {
+            const favoritesBase: YearGridBase = {
+              ids: response.baseIds,
+              yearCounts: response.yearCounts,
+              totalBeforeYear: response.totalBeforeYear
+            };
+            filteredIds = idsForYear(favoritesBase, year);
+            yearCounts = favoritesBase.yearCounts;
+            totalBeforeYear = favoritesBase.totalBeforeYear;
+            totalResults = filteredIds.length;
+          } else {
+            filteredIds = response.ids;
+            yearCounts = response.yearCounts;
+            totalBeforeYear = response.totalBeforeYear;
+            totalResults = response.total;
+          }
+          inFlightFilterContextKey = '';
           initialFilterReady = true;
           filterBusy = false;
           if (!synopsisWarmScheduled) {
@@ -515,8 +575,6 @@
       fastYearCounts[key] = (fastYearCounts[key] || 0) + 1;
     }
     const fastTotalBeforeYear = list.length;
-    if (year !== 'all') list = list.filter(record => record.year === year);
-
     const direction = sortDirection === 'desc' ? -1 : 1;
     const tie = (a: CatalogRecord, b: CatalogRecord) =>
       (Number(a.rank) || 0) - (Number(b.rank) || 0) ||
@@ -546,24 +604,25 @@
       return tie(a, b);
     });
 
-    filteredIds = list.map(record => record.uid);
-    if (year === 'all') {
-      yearGridBaseIds = [...filteredIds];
-      yearGridBaseSignature = yearGridContextKey();
-    }
+    const baseIds = list.map(record => record.uid);
+    filteredIds = year === 'all' ? baseIds : baseIds.filter(id => recordMap[id]?.year === year);
+    yearGridBasesByMode = {
+      [mode]: { ids: baseIds, yearCounts: fastYearCounts, totalBeforeYear: fastTotalBeforeYear }
+    };
+    yearGridBaseFilterSignature = yearGridContextKey(false);
     yearCounts = fastYearCounts;
     totalBeforeYear = fastTotalBeforeYear;
-    totalResults = list.length;
+    totalResults = filteredIds.length;
     initialFilterReady = true;
     return list.length > 0;
   }
 
   function runFilter() {
     if (!workerReady || !worker || status !== 'ready') return;
-    const nextGridContext = yearGridContextKey();
-    if (yearGridBaseSignature && yearGridBaseSignature !== nextGridContext) {
-      yearGridBaseIds = [];
-      yearGridBaseSignature = '';
+    const nextGridContext = yearGridContextKey(false);
+    if (yearGridBaseFilterSignature && yearGridBaseFilterSignature !== nextGridContext) {
+      yearGridBasesByMode = {};
+      yearGridBaseFilterSignature = '';
     }
     requestSequence++;
     filterBusy = true;
@@ -586,6 +645,7 @@
       onlyWatched,
       popularityCategory
     };
+    inFlightFilterContextKey = sectionRequestKey();
     try {
       worker.postMessage(request);
     } catch (error) {
@@ -603,15 +663,20 @@
   }
 
   function setMode(next: CatalogMode) {
-    if (mode !== next) {
-      clearWatchedArmed = false;
-      window.clearTimeout(clearWatchedTimer);
-      clearWatchedTimer = 0;
-    }
+    if (mode === next) return;
+    clearWatchedArmed = false;
+    window.clearTimeout(clearWatchedTimer);
+    clearWatchedTimer = 0;
     mode = next;
     if (favoritesOnly) {
       favoritesOnly = false;
       year = yearBeforeFavorites;
+    }
+    const cachedBase = !query.trim() && yearGridBaseFilterSignature === yearGridContextKey(false)
+      ? yearGridBasesByMode[mode] : null;
+    if (cachedBase) {
+      applyYearGridBase(cachedBase, year);
+      return;
     }
     runFilter();
   }
@@ -630,11 +695,8 @@
   }
 
   function selectYear(next: YearSelection) {
-    const contextAtStart = yearGridContextKey();
-    const hasCachedBase = yearGridBaseSignature === contextAtStart;
     const sequence = ++yearScrollSequence;
     const view = document.getElementById('archive-view');
-    // Preserve the existing heading alignment and page-height reservation.
     view?.style.removeProperty('--year-scroll-spacer');
     const sticky = document.getElementById('sticky-dock');
     const pinned = sticky?.getBoundingClientRect().height || 0;
@@ -642,32 +704,19 @@
       view.style.minHeight = `${view.offsetHeight}px`;
       yearScrollReservation = true;
     }
-
-    if (hasCachedBase) {
-      // The worker already applied mode, search-independent filters, and sorting.
-      // A year switch is now just a small local array selection: no image-decode
-      // gate and no new worker request are needed.
-      const nextIds = next === 'all'
-        ? [...yearGridBaseIds]
-        : yearGridBaseIds.filter(id => recordMap[id]?.year === next);
-
-      requestSequence++; // Ignore any older worker reply that is still in flight.
-      pendingScrollSequence = 0;
-      filteredIds = nextIds;
-      year = next;
-      totalBeforeYear = yearGridBaseIds.length;
-      totalResults = nextIds.length;
-      initialFilterReady = true;
-      filterBusy = false;
-      syncRoute();
+    const cachedBase = !query.trim() && yearGridBaseFilterSignature === yearGridContextKey(false) &&
+      !favoritesOnly ? yearGridBasesByMode[mode] : null;
+    if (cachedBase) {
+      applyYearGridBase(cachedBase, next);
       void scrollToResults(sequence);
       return;
     }
-
-    // First filter pass in a newly selected section: let the worker calculate
-    // its base list once; subsequent year clicks in that section are immediate.
-    pendingScrollSequence = sequence;
     year = next;
+    pendingScrollSequence = sequence;
+    if (filterBusy && inFlightFilterContextKey === sectionRequestKey()) {
+      syncRoute();
+      return;
+    }
     runFilter();
   }
 

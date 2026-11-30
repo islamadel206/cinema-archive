@@ -89,7 +89,24 @@ function compareRecords(a: CatalogRecord, b: CatalogRecord, request: FilterReque
   return tie();
 }
 
-function filter(request: FilterRequest): FilterResponse {
+const SECTION_MODES: FilterRequest['mode'][] = [
+  'series', 'movie', 'netflix-series', 'netflix-movie',
+  'popularity-series', 'popularity-movie'
+];
+const recordYearById = new Map<string, number>();
+
+interface FilterBase {
+  ids: string[];
+  yearCounts: Record<string, number>;
+  totalBeforeYear: number;
+}
+
+function buildBase(
+  source: FilterRequest,
+  mode: FilterRequest['mode'],
+  favoritesOnly: boolean
+): FilterBase {
+  const request: FilterRequest = { ...source, mode, favoritesOnly, year: 'all' };
   const query = normalize(request.query);
   const tokens = query.split(' ').filter(Boolean);
   const globalSearch = tokens.length > 0;
@@ -104,7 +121,6 @@ function filter(request: FilterRequest): FilterResponse {
     if (request.favoritesOnly) {
       if (!favorites.has(record.uid)) return false;
     } else if (!recordMatchesMode(record, request.mode)) return false;
-
     if (request.mode.startsWith('popularity') && !request.favoritesOnly &&
       !popularityAllowed.has(record.uid)) return false;
     if (request.popularityCategory !== 'all' && request.mode.startsWith('popularity')
@@ -134,16 +150,29 @@ function filter(request: FilterRequest): FilterResponse {
   for (const record of list) yearCounts[String(record.year)] = (yearCounts[String(record.year)] || 0) + 1;
   const totalBeforeYear = list.length;
   list.sort((a, b) => compareRecords(a, b, request));
-  const baseIds = list.map(record => record.uid);
-  if (!globalSearch && request.year !== 'all') list = list.filter(record => record.year === request.year);
+  return { ids: list.map(record => record.uid), yearCounts, totalBeforeYear };
+}
 
+function filter(request: FilterRequest): FilterResponse {
+  const currentBase = buildBase(request, request.mode, request.favoritesOnly);
+  const queryIsActive = normalize(request.query).length > 0;
+  const ids = queryIsActive || request.year === 'all'
+    ? currentBase.ids
+    : currentBase.ids.filter(id => recordYearById.get(id) === request.year);
+  const sectionBases = queryIsActive ? [] : SECTION_MODES.map(mode => ({
+    mode,
+    ...(mode === request.mode && !request.favoritesOnly
+      ? currentBase
+      : buildBase(request, mode, false))
+  }));
   return {
     requestId: request.requestId,
-    ids: list.map(record => record.uid),
-    baseIds,
-    yearCounts,
-    totalBeforeYear,
-    total: list.length
+    ids,
+    baseIds: currentBase.ids,
+    sectionBases,
+    yearCounts: currentBase.yearCounts,
+    totalBeforeYear: currentBase.totalBeforeYear,
+    total: ids.length
   };
 }
 
@@ -151,6 +180,8 @@ ctx.onmessage = (event: MessageEvent) => {
   const message = event.data;
   if (message?.type === 'INIT' && Array.isArray(message.records)) {
     records = message.records as CatalogRecord[];
+    recordYearById.clear();
+    for (const record of records) recordYearById.set(record.uid, record.year);
     preparePopularityExclusions();
     ctx.postMessage({ type: 'READY', count: records.length, popularityAvailable: popularityAllowed.size });
   } else if (message?.type === 'FILTER') {
