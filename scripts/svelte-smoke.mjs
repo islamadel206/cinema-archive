@@ -178,6 +178,7 @@ console.log('Complete synopsis coverage passed: ' + recordsWithDetailFields + '/
 
 let cacheTestMode = false;
 let cacheTestQuotaPosterHits = 0;
+let cacheTestQuotaCatalogHits = 0;
 let cacheTestQuotaDocumentHits = 0;
 let cacheTestFixtureHits = 0;
 let cacheTestBatchPosterHits = 0;
@@ -245,7 +246,8 @@ const server = createServer(async (request, response) => {
       cacheTestSynopsisHits++;
     }
     if (cacheTestMode && url.pathname === prefix + 'data/catalog.json') {
-      cacheTestCatalogHits++;
+      if (url.searchParams.get('v') === 'sw-cache-quota-test') cacheTestQuotaCatalogHits++;
+      else cacheTestCatalogHits++;
       if (url.searchParams.get('v') === 'sw-cache-new-version') {
         await new Promise(resolveDelay => setTimeout(resolveDelay, 400));
       }
@@ -762,7 +764,7 @@ try {
   assert.ok(serviceWorkerSource.includes(imageRequestGuard), 'The production Service Worker image interception guard changed unexpectedly.');
   serviceWorkerSource = serviceWorkerSource.replace(imageRequestGuard, imageRequestTestGuard);
   assert.ok(serviceWorkerSource.includes(imageRequestTestGuard), 'The localhost-only image interception rule was not applied.');
-  const posterQuotaStart = "async function posterResponse(request) {\\n  let cache = null;";
+  const posterQuotaStart = "async function posterResponse(request) {\n  let cache = null;";
   const posterQuotaReplacement = [
     "async function posterResponse(request) {",
     "  const forceQuotaTest = new URL(request.url).pathname.endsWith('/__cache_test__/quota-poster.svg');",
@@ -772,22 +774,22 @@ try {
     "    return originalCacheOpen(name);",
     "  };",
     "  let cache = null;"
-  ].join("\\n");
+  ].join("\n");
   assert.ok(serviceWorkerSource.includes(posterQuotaStart), 'The poster quota test hook could not locate posterResponse.');
   serviceWorkerSource = serviceWorkerSource.replace(posterQuotaStart, posterQuotaReplacement);
   const posterQuotaCatch = [
     "  } catch {",
     "    // CacheStorage may be unavailable or over quota. The image still loads via network."
-  ].join("\\n");
+  ].join("\n");
   const posterQuotaCatchReplacement = [
     "  } catch {",
     "    if (forceQuotaTest) caches.open = originalCacheOpen;",
     "    // CacheStorage may be unavailable or over quota. The image still loads via network."
-  ].join("\\n");
+  ].join("\n");
   assert.ok(serviceWorkerSource.includes(posterQuotaCatch), 'The poster quota test hook could not locate the cache failure branch.');
   serviceWorkerSource = serviceWorkerSource.replace(posterQuotaCatch, posterQuotaCatchReplacement);
 
-  const catalogQuotaStart = "async function dataResponse(request) {\\n  let cache;";
+  const catalogQuotaStart = "async function dataResponse(request) {\n  let cache;";
   const catalogQuotaReplacement = [
     "async function dataResponse(request) {",
     "  const forceQuotaTest = new URL(request.url).searchParams.get('v') === 'sw-cache-quota-test';",
@@ -797,18 +799,18 @@ try {
     "    return originalCacheOpen(name);",
     "  };",
     "  let cache;"
-  ].join("\\n");
+  ].join("\n");
   assert.ok(serviceWorkerSource.includes(catalogQuotaStart), 'The catalog quota test hook could not locate dataResponse.');
   serviceWorkerSource = serviceWorkerSource.replace(catalogQuotaStart, catalogQuotaReplacement);
   const catalogQuotaCatch = [
     "  } catch {",
     "    return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };"
-  ].join("\\n");
+  ].join("\n");
   const catalogQuotaCatchReplacement = [
     "  } catch {",
     "    if (forceQuotaTest) caches.open = originalCacheOpen;",
     "    return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };"
-  ].join("\\n");
+  ].join("\n");
   assert.ok(serviceWorkerSource.includes(catalogQuotaCatch), 'The catalog quota test hook could not locate the cache failure branch.');
   serviceWorkerSource = serviceWorkerSource.replace(catalogQuotaCatch, catalogQuotaCatchReplacement);
 
@@ -818,7 +820,7 @@ try {
     "        cache = await caches.open(APP_CACHE);",
     "      } catch {",
     "        return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };"
-  ].join("\\n");
+  ].join("\n");
   const documentQuotaReplacement = [
     "      const forceQuotaTest = url.pathname.endsWith('/__cache_test__/quota-document.html');",
     "      const originalCacheOpen = caches.open.bind(caches);",
@@ -832,7 +834,7 @@ try {
     "      } catch {",
     "        if (forceQuotaTest) caches.open = originalCacheOpen;",
     "        return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };"
-  ].join("\\n");
+  ].join("\n");
   assert.ok(serviceWorkerSource.includes(documentQuotaStart), 'The document quota test hook could not locate the document fetch branch.');
   serviceWorkerSource = serviceWorkerSource.replace(documentQuotaStart, documentQuotaReplacement);
 
@@ -909,9 +911,9 @@ try {
       const payload = await response.json();
       return { status: response.status, count: payload.records?.length || 0 };
     }, quotaCatalogUrl);
-    assert.ok(quotaCatalog.status === 200 && quotaCatalog.count >= 100 && cacheTestCatalogHits === 2,
+    assert.ok(quotaCatalog.status === 200 && quotaCatalog.count >= 100 && cacheTestQuotaCatalogHits === 1,
       'The catalog must load from the network when CacheStorage is full: ' +
-      JSON.stringify({ quotaCatalog, networkHits: cacheTestCatalogHits }));
+      JSON.stringify({ quotaCatalog, networkHits: cacheTestQuotaCatalogHits }));
     console.log('Cache quota fallback passed for poster and catalog network delivery.');
 
     const quotaDocumentPage = await cacheContext.newPage();
@@ -1160,7 +1162,8 @@ try {
     const children = row ? [...row.children] : [];
     const rect = button?.getBoundingClientRect();
     return {
-      count: document.querySelectorAll('.archive-export-button').length,
+      count: document.querySelectorAll('.sort-export-button').length,
+      backupButtons: document.querySelectorAll('.backup-export-button').length,
       directChild: !!button && row?.classList.contains('filter-bottomline'),
       followsWatchFilters: !!button && children.indexOf(button) === children.findIndex(child => child.classList.contains('watch-filters')) + 1,
       standaloneRows: document.querySelectorAll('.archive-export-row').length,
@@ -1170,7 +1173,7 @@ try {
       label: button?.getAttribute('aria-label') || ''
     };
   });
-  assert.ok(exportControlLayout.count === 1 &&
+  assert.ok(exportControlLayout.count === 1 && exportControlLayout.backupButtons === 2 &&
     exportControlLayout.directChild &&
     exportControlLayout.followsWatchFilters &&
     exportControlLayout.standaloneRows === 0 &&
@@ -2186,7 +2189,7 @@ try {
 
   // ZIP export is generated in a worker-friendly streaming path and includes its audit manifests.
   const downloadPromise = page.waitForEvent('download');
-  await page.locator('.archive-export-button').click();
+  await page.locator('.sort-export-button').click();
   const archiveDownload = await downloadPromise;
   assert.equal(archiveDownload.suggestedFilename(), 'Cinema_Archive_Posters_2013_2026.zip');
   const archivePath = await archiveDownload.path();
@@ -2254,9 +2257,10 @@ try {
 
   // Probe the deployed Cloudflare image Worker against a real known poster URL.
   // This is diagnostic (not a hard gate) because third-party availability can vary.
-  const liveWorkerUrl = new URL('https://cinema-archive.islamnew2040.workers.dev/image');
+  const liveWorkerUrl = new URL('/image', workerConfig.baseUrl);
   liveWorkerUrl.searchParams.set('url', 'https://images.metahub.space/poster/small/tt2442560/img');
   liveWorkerUrl.searchParams.set('size', 'card');
+  liveWorkerUrl.searchParams.set('format', 'webp');
   const liveWorkerAbort = new AbortController();
   const liveWorkerTimer = setTimeout(() => liveWorkerAbort.abort(), 15000);
   try {
@@ -2275,7 +2279,7 @@ try {
       bytes: liveWorkerBytes.byteLength,
       corsOrigin: liveWorkerResponse.headers.get('access-control-allow-origin'),
       cacheControl: liveWorkerResponse.headers.get('cache-control'),
-      passed: liveWorkerResponse.ok && /^image\//i.test(liveWorkerType) &&
+      passed: liveWorkerResponse.ok && liveWorkerType.split(';')[0].trim().toLowerCase() === 'image/webp' &&
         liveWorkerBytes.byteLength > 500 &&
         liveWorkerResponse.headers.get('access-control-allow-origin') === 'https://islamadel206.github.io'
     };
@@ -2295,9 +2299,10 @@ try {
     for (let start = 0; start < posterSample.length; start += 4) {
       const batch = posterSample.slice(start, start + 4);
       const results = await Promise.all(batch.map(async source => {
-        const url = new URL('https://cinema-archive.islamnew2040.workers.dev/image');
+        const url = new URL('/image', workerConfig.baseUrl);
         url.searchParams.set('url', source);
         url.searchParams.set('size', 'card');
+        url.searchParams.set('format', 'webp');
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 15000);
         try {
@@ -2307,7 +2312,7 @@ try {
           });
           const contentType = response.headers.get('content-type') || '';
           const bytes = await response.arrayBuffer();
-          if (!response.ok || !/^image\//i.test(contentType) || bytes.byteLength === 0) {
+          if (!response.ok || contentType.split(';')[0].trim().toLowerCase() !== 'image/webp' || bytes.byteLength === 0) {
             return { error: 'HTTP ' + response.status + ' ' + contentType };
           }
           return { bytes: bytes.byteLength, type: contentType };
