@@ -97,35 +97,50 @@ function imageOptions(size) {
 }
 
 const MAX_IMAGE_REDIRECTS = 3;
+const IMAGE_UPSTREAM_TIMEOUT_MS = 15_000;
 
 // Do not let fetch() follow a redirect before the next URL has passed the
-// same strict host/path allowlist as the original image URL.
+// same strict host/path allowlist as the original image URL. One deadline
+// covers the complete redirect chain rather than resetting at every hop.
 async function fetchAllowedImage(sourceUrl, init) {
   let current = new URL(sourceUrl);
-  for (let redirects = 0; redirects <= MAX_IMAGE_REDIRECTS; redirects++) {
-    if (!allowedImageTarget(current)) {
-      throw new Error("image redirect target is not allowed");
-    }
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(
+    new DOMException("image upstream timed out", "TimeoutError")
+  ), IMAGE_UPSTREAM_TIMEOUT_MS);
 
-    const response = await fetch(current.toString(), { ...init, redirect: "manual" });
-    if (response.status < 300 || response.status >= 400) return response;
+  try {
+    for (let redirects = 0; redirects <= MAX_IMAGE_REDIRECTS; redirects++) {
+      if (!allowedImageTarget(current)) {
+        throw new Error("image redirect target is not allowed");
+      }
 
-    const location = response.headers.get("Location");
-    try { await response.body?.cancel(); } catch {}
-    if (!location || redirects >= MAX_IMAGE_REDIRECTS) {
-      throw new Error("image redirect limit exceeded");
-    }
+      const response = await fetch(current.toString(), {
+        ...init,
+        redirect: "manual",
+        signal: controller.signal
+      });
+      if (response.status < 300 || response.status >= 400) return response;
 
-    let next;
-    try { next = new URL(location, current); } catch {
-      throw new Error("invalid image redirect");
+      const location = response.headers.get("Location");
+      try { await response.body?.cancel(); } catch {}
+      if (!location || redirects >= MAX_IMAGE_REDIRECTS) {
+        throw new Error("image redirect limit exceeded");
+      }
+
+      let next;
+      try { next = new URL(location, current); } catch {
+        throw new Error("invalid image redirect");
+      }
+      if (!allowedImageTarget(next)) {
+        throw new Error("image redirect target is not allowed");
+      }
+      current = next;
     }
-    if (!allowedImageTarget(next)) {
-      throw new Error("image redirect target is not allowed");
-    }
-    current = next;
+    throw new Error("image redirect limit exceeded");
+  } finally {
+    clearTimeout(timeoutId);
   }
-  throw new Error("image redirect limit exceeded");
 }
 
 function imageErrorResponse(message,status,headers){
@@ -160,6 +175,8 @@ async function imageResponse(sourceUrl,size,headers,accept){
       responseHeaders.set("Cache-Control","public, max-age=86400, stale-while-revalidate=604800");
       responseHeaders.set("Vary","Origin, Accept");
       responseHeaders.set("X-Content-Type-Options","nosniff");
+      responseHeaders.set("X-Cinema-Archive-Image-Mode","transformed");
+      responseHeaders.set("X-Cinema-Archive-Image-Variant",size);
       return new Response(transformed.body,{status:transformed.status,headers:responseHeaders});
     }
     try{await transformed.body?.cancel()}catch{}
@@ -184,6 +201,8 @@ async function imageResponse(sourceUrl,size,headers,accept){
   responseHeaders.set("Cache-Control","public, max-age=86400, stale-while-revalidate=604800");
   responseHeaders.set("Vary","Origin, Accept");
   responseHeaders.set("X-Content-Type-Options","nosniff");
+  responseHeaders.set("X-Cinema-Archive-Image-Mode","original-fallback");
+  responseHeaders.set("X-Cinema-Archive-Image-Variant",size);
   return new Response(original.body,{status:original.status,headers:responseHeaders});
 }
 
