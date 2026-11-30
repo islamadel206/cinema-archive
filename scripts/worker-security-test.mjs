@@ -129,10 +129,20 @@ assert.equal(missingReferrer.status, 403,
 const allowedReferrerUrl = new URL(endpoint);
 allowedReferrerUrl.searchParams.set('url', allowedSource);
 allowedReferrerUrl.searchParams.set('size', 'card');
-const allowedReferrer = await worker.fetch(new Request(allowedReferrerUrl, {
-  method: 'GET',
-  headers: { Referer: 'https://islamadel206.github.io/cinema-archive/' }
-}));
+const originalFetchForReferer = globalThis.fetch;
+globalThis.fetch = async () => new Response(new Uint8Array([1, 2, 3, 4]), {
+  status: 200,
+  headers: { 'Content-Type': 'image/webp' }
+});
+let allowedReferrer;
+try {
+  allowedReferrer = await worker.fetch(new Request(allowedReferrerUrl, {
+    method: 'GET',
+    headers: { Referer: 'https://islamadel206.github.io/cinema-archive/' }
+  }));
+} finally {
+  globalThis.fetch = originalFetchForReferer;
+}
 assert.equal(allowedReferrer.status, 200,
   'A valid site Referer must continue to support ordinary cross-origin image elements.');
 
