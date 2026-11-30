@@ -40,11 +40,9 @@
       : bypassDelivery ? effectiveRawSource : imageSource || initialPoster?.src || ''
   );
   const resolvedImageSrcSet = $derived(
-    proxyFallbackUsed && effectiveRawSource
+    !bypassDelivery && effectiveRawSource
       ? `${deliveryUrl(effectiveRawSource, 'card')} 342w, ${deliveryUrl(effectiveRetinaSource, 'retina')} 684w`
-      : !bypassDelivery && effectiveRawSource && effectiveRetinaSource !== effectiveRawSource
-        ? `${effectiveRawSource} 342w, ${effectiveRetinaSource} 684w`
-        : undefined
+      : undefined
   );
   const alternateSources = $derived.by(() => [...new Set([
     originalSourceUrl(record.poster?.f),
