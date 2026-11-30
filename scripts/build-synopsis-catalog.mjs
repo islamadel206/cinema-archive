@@ -1776,6 +1776,34 @@ if (process.argv.includes("--check")) {
   if (!herIdentity || savedImdbId(herIdentity, null) !== "tt1798709") {
     throw new Error("Poster-manifest IMDb identity lookup failed for Her (2013).");
   }
+  const imdbFixtureHtml = '<script type="application/ld+json">' + JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Movie",
+    "name": "Her",
+    "datePublished": "2013-10-12",
+    "duration": "PT2H6M",
+    "director": [{ "@type": "Person", "name": "Spike Jonze" }],
+    "actor": [
+      { "@type": "Person", "name": "Joaquin Phoenix" },
+      { "@type": "Person", "name": "Amy Adams" },
+      { "@type": "Person", "name": "Scarlett Johansson" }
+    ],
+    "countryOfOrigin": { "@type": "Country", "name": "United States" },
+    "inLanguage": "English",
+    "productionCompany": [{ "@type": "Organization", "name": "Annapurna Pictures" }]
+  }) + '</script>';
+  const imdbFixture = parseImdbTitlePage(
+    imdbFixtureHtml, herIdentity, "tt1798709", "https://www.imdb.com/title/tt1798709/"
+  );
+  if (!imdbFixture || imdbFixture.directors[0] !== "Spike Jonze" ||
+      imdbFixture.cast.length !== 3 || imdbFixture.runtime !== "PT2H6M" ||
+      imdbFixture.countries[0] !== "United States" ||
+      imdbFixture.languages[0] !== "English" ||
+      imdbFixture.productionCompanies[0] !== "Annapurna Pictures" ||
+      parseImdbTitlePage(imdbFixtureHtml, herIdentity, "tt0000000", "https://www.imdb.com/title/tt0000000/") ||
+      parseImdbTitlePage(imdbFixtureHtml, { ...herIdentity, year: 2014 }, "tt1798709", "https://www.imdb.com/title/tt1798709/")) {
+    throw new Error("IMDb JSON-LD metadata parser or exact work-identity checks failed.");
+  }
   const conflictingIdentity = { ...herIdentity, imdb_id: "tt0000002" };
   if (savedImdbId(conflictingIdentity, null) !== "") {
     throw new Error("Conflicting source and poster IMDb IDs must fail closed.");
