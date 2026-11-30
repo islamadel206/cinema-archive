@@ -400,10 +400,37 @@
           }
           if (!warmScheduled) {
             warmScheduled = true;
-            // Kick off persistent poster caching immediately after the first grid paint.
-            // The worker fills Cache Storage in the background; visible cards never wait.
+            // Prioritize the first visible row of every archive section in the
+            // existing background cache queue. The current section's first
+            // fourteen visible cards are already loading eagerly, so let the
+            // remaining sections enter Cache Storage before distant archive rows.
+            const activeWarmBase = (response.sectionBases || [])
+              .find(base => base.mode === mode);
+            let warmRecords = records;
+            if (activeWarmBase) {
+              const currentVisibleIds = idsForYear(activeWarmBase, year).slice(0, 14);
+              const currentVisibleSet = new Set(currentVisibleIds);
+              const skipFillIds = activeWarmBase.ids
+                .filter(id => !currentVisibleSet.has(id))
+                .slice(0, Math.max(0, 14 - currentVisibleIds.length));
+              const otherSectionFirstRows = (response.sectionBases || [])
+                .filter(base => base.mode !== mode)
+                .flatMap(base => base.ids.slice(0, 14));
+              const priorityIds = new Set([
+                ...currentVisibleIds,
+                ...skipFillIds,
+                ...otherSectionFirstRows
+              ]);
+              const orderedIds = [
+                ...priorityIds,
+                ...records.map(record => record.uid)
+              ];
+              warmRecords = [...new Set(orderedIds)]
+                .map(id => recordMap[id])
+                .filter((record): record is CatalogRecord => !!record);
+            }
             requestAnimationFrame(() => requestAnimationFrame(() => {
-              void warmPosterCatalog(records);
+              void warmPosterCatalog(warmRecords);
             }));
           }
         };
