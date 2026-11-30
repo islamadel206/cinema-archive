@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, rename } from "node:fs/promises";
+import { readFile, writeFile, mkdir, rename, rm } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -2473,4 +2473,5 @@ console.log("Wrote " + OUT_PATH);
 const missingAfterBuild = catalogCoverage(uniqueRecords, Object.fromEntries(entries)).missing;
 console.log("Records: " + entries.length + " · stories: " + plotCount + " · detail rows: " + detailsCount + " · quality-passed details: " + completeDetailsCount + " · Oscar records: " + oscarCount + " · Wikidata records: " + wikidataCount + " · works with other awards: " + otherAwardCount + " · AwardDB full records: " + awardDbCount + " · reused in this run: " + reusedCount);
 console.log("Missing-data audit after backfill: " + JSON.stringify(missingAfterBuild));
-console.log("The checkpoint file is kept until the final catalog commit succeeds; a cancelled run can resume without losing completed batches.");
+await rm(CHECKPOINT_PATH, { force: true });
+console.log("Completed catalog written and local checkpoint removed; the workflow stages both the catalog update and checkpoint deletion in one final commit.");
