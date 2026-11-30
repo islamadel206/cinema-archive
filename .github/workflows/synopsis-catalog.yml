@@ -56,14 +56,8 @@ jobs:
           AWARDDB_API_KEY: ${{ secrets.AWARDDB_API_KEY }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: |
-          changed_full_build="$(jq -r '[.commits[]? | ((.added // []) + (.modified // []) + (.removed // []))[]] | any(. == "assets/js/data.js" or . == "assets/data/posters.json" or . == "scripts/build-synopsis-catalog.mjs")' "$GITHUB_EVENT_PATH" 2>/dev/null || echo false)"
-          if [[ "$GITHUB_EVENT_NAME" == "push" && "$changed_full_build" != "true" ]]; then
-            echo "Refreshing award records only; preserving existing stories and work details."
-            node scripts/build-synopsis-catalog.mjs --refresh-awards-only
-          else
-            echo "Running complete missing-details backfill; populated details and verified stories are preserved."
-            node scripts/build-synopsis-catalog.mjs --refresh-missing-details
-          fi
+          echo "Running complete missing-details backfill; populated original details and verified stories are preserved."
+          node scripts/build-synopsis-catalog.mjs --refresh-missing-details
       - name: Commit catalog when changed
         if: github.event_name != 'pull_request'
         env:
