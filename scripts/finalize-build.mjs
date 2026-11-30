@@ -88,7 +88,7 @@ function renderPoster(record, index) {
         <img src="${escapeHtml(source)}"${responsiveSrcset}
           sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
           alt="" width="342" height="513" loading="eager"
-          fetchpriority="${index < 2 ? 'high' : 'auto'}" decoding="async"
+          fetchpriority="${index < 8 ? 'high' : 'auto'}" decoding="async"
           referrerpolicy="strict-origin-when-cross-origin" />
       </picture>`
     : `<div class="poster-placeholder" aria-hidden="true"><b>${escapeHtml(initials)}</b><span>${escapeHtml(record.title)}</span></div>`;
@@ -246,7 +246,7 @@ async function finalize() {
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029')
 
-  const preloadLinks = defaultSnapshot.records.slice(0, 2).flatMap(record => {
+  const preloadLinks = defaultSnapshot.records.slice(0, 8).flatMap(record => {
     const small = safePoster(record.poster?.u) || safePoster(record.poster_url);
     if (!small) return [];
     const large = safePoster(record.poster?.f) || small;
