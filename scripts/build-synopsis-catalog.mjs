@@ -1,4 +1,6 @@
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, rename } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
@@ -7,6 +9,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_PATH = path.join(ROOT, "assets/js/data.js");
 const POSTER_MANIFEST_PATH = path.join(ROOT, "assets/data/posters.json");
 const OUT_PATH = path.join(ROOT, "assets/data/synopsis-catalog.json");
+const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
+const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
+const CHECKPOINT_SCHEMA_VERSION = 1;
+const CHECKPOINT_PIPELINE_VERSION = "2026-11-quality-v3-checkpoint-v1";
+const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
 const REQUEST_TIMEOUT = 9000;
@@ -1745,6 +1752,69 @@ function validReusable(entry, record) {
     entry.details?.fields?.length && Array.isArray(entry.details.fields) &&
     entry.details.fields.every(field => typeof field?.label === "string" && typeof field?.value === "string");
 }
+
+function checkpointEntryIsCurrent(checkpoint, record) {
+  const key = recordUid(record);
+  const entry = checkpoint?.records?.[key];
+  return !!entry &&
+    checkpoint.completed?.[key] === signature(record) &&
+    entry.signature === signature(record) &&
+    entry.title === normalize(record.title) &&
+    Number(entry.year) === Number(record.year) &&
+    entry.kind === record.kind;
+}
+function checkpointIsCompatible(checkpoint, baseCatalogDigest) {
+  return checkpoint?.schemaVersion === CHECKPOINT_SCHEMA_VERSION &&
+    checkpoint?.pipelineVersion === CHECKPOINT_PIPELINE_VERSION &&
+    checkpoint?.baseCatalogDigest === baseCatalogDigest &&
+    checkpoint.completed && typeof checkpoint.completed === "object" &&
+    checkpoint.records && typeof checkpoint.records === "object";
+}
+function catalogCoverage(records, entriesByKey) {
+  const present = { director: 0, cast: 0, runtime: 0, country: 0, language: 0, story: 0 };
+  let processed = 0;
+  for (const record of records) {
+    const entry = entriesByKey[recordUid(record)];
+    if (!entry) continue;
+    processed++;
+    if (isUsefulDetailValue(detailValue(entry, "المخرجون"))) present.director++;
+    if (isUsefulDetailValue(detailValue(entry, "أبرز الممثلين"))) present.cast++;
+    if (isUsefulDetailValue(detailValue(entry, "المدة / متوسط مدة الحلقة"))) present.runtime++;
+    if (isUsefulDetailValue(detailValue(entry, "بلد الإنتاج / المنشأ"))) present.country++;
+    if (isUsefulDetailValue(detailValue(entry, "اللغة الأصلية"))) present.language++;
+    if (entry.plot?.verified === true) present.story++;
+  }
+  const missing = Object.fromEntries(Object.entries(present).map(([key, value]) => [key, records.length - value]));
+  return { processed, total: records.length, present, missing };
+}
+async function persistCatalogCheckpoint(checkpoint) {
+  await mkdir(path.dirname(CHECKPOINT_PATH), { recursive: true });
+  const temporaryPath = CHECKPOINT_PATH + ".tmp";
+  await writeFile(temporaryPath, JSON.stringify(checkpoint));
+  await rename(temporaryPath, CHECKPOINT_PATH);
+
+  const shouldPush = process.env.SYNOPSIS_CHECKPOINT_PUSH === "true" &&
+    process.env.GITHUB_ACTIONS === "true" &&
+    process.env.GITHUB_REF === "refs/heads/main";
+  if (!shouldPush) return;
+
+  const options = { cwd: ROOT, stdio: "inherit", timeout: 120000, maxBuffer: 8 * 1024 * 1024 };
+  execFileSync("git", ["add", "--", CHECKPOINT_RELATIVE_PATH], options);
+  const staged = execFileSync("git", ["diff", "--cached", "--name-only"], {
+    cwd: ROOT, encoding: "utf8", maxBuffer: 8 * 1024 * 1024
+  }).trim();
+  if (!staged) return;
+
+  const completedCount = Object.keys(checkpoint.completed).length;
+  execFileSync("git", [
+    "-c", "user.name=github-actions[bot]",
+    "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+    "commit", "-m", "chore: save synopsis checkpoint " + completedCount + "/" + checkpoint.total
+  ], options);
+  execFileSync("git", ["pull", "--rebase", "origin", "main"], options);
+  execFileSync("git", ["push", "origin", "HEAD:main"], options);
+  console.log("Checkpoint durably pushed to main (" + completedCount + "/" + checkpoint.total + ").");
+}
 async function buildRecord(record, previous) {
   const mark = signature(record);
   const age = now - Number(previous?.lastAttemptAt || 0);
@@ -1917,6 +1987,25 @@ if (process.argv.includes("--check")) {
   );
   if (!herIdentity || savedImdbId(herIdentity, null) !== "tt1798709") {
     throw new Error("Poster-manifest IMDb identity lookup failed for Her (2013).");
+  }
+  const checkpointFixtureKey = recordUid(herIdentity);
+  const checkpointFixture = {
+    schemaVersion: CHECKPOINT_SCHEMA_VERSION,
+    pipelineVersion: CHECKPOINT_PIPELINE_VERSION,
+    baseCatalogDigest: "fixture-digest",
+    completed: { [checkpointFixtureKey]: signature(herIdentity) },
+    records: { [checkpointFixtureKey]: {
+      signature: signature(herIdentity),
+      title: normalize(herIdentity.title),
+      year: Number(herIdentity.year),
+      kind: herIdentity.kind
+    } }
+  };
+  if (!checkpointIsCompatible(checkpointFixture, "fixture-digest") ||
+      !checkpointEntryIsCurrent(checkpointFixture, herIdentity) ||
+      checkpointEntryIsCurrent(checkpointFixture, { ...herIdentity, year: 2014 }) ||
+      checkpointIsCompatible(checkpointFixture, "different-catalog-digest")) {
+    throw new Error("Synopsis checkpoint resume and source-change protection checks failed.");
   }
   const imdbFixtureHtml = '<script type="application/ld+json">' + JSON.stringify({
     "@context": "https://schema.org",
@@ -2171,11 +2260,49 @@ if (process.argv.includes("--check")) {
   process.exit(0);
 }
 let previous = { records: {} };
+let previousCatalogText = "";
 try {
-  previous = JSON.parse(await readFile(OUT_PATH, "utf8"));
+  previousCatalogText = await readFile(OUT_PATH, "utf8");
+  previous = JSON.parse(previousCatalogText);
   if (!previous || typeof previous.records !== "object") previous = { records: {} };
 } catch {}
-const previousRecords = previous.records || {};
+const previousRecords = { ...(previous.records || {}) };
+const baseCatalogDigest = createHash("sha256").update(previousCatalogText).digest("hex");
+
+let checkpoint = null;
+if (!AWARDS_ONLY_REFRESH) {
+  let storedCheckpoint = null;
+  try {
+    storedCheckpoint = JSON.parse(await readFile(CHECKPOINT_PATH, "utf8"));
+  } catch {}
+  if (checkpointIsCompatible(storedCheckpoint, baseCatalogDigest)) {
+    checkpoint = storedCheckpoint;
+    checkpoint.total = uniqueRecords.length;
+    for (const record of uniqueRecords) {
+      if (checkpointEntryIsCurrent(checkpoint, record)) {
+        previousRecords[recordUid(record)] = checkpoint.records[recordUid(record)];
+      }
+    }
+    const resumedCount = uniqueRecords.filter(record => checkpointEntryIsCurrent(checkpoint, record)).length;
+    console.log("Resuming synopsis catalog from durable checkpoint: " +
+      resumedCount + "/" + uniqueRecords.length + " records already saved; " +
+      (uniqueRecords.length - resumedCount) + " remain.");
+  } else {
+    if (storedCheckpoint) {
+      console.log("Ignoring stale or incompatible checkpoint; the source catalog changed or the checkpoint version is obsolete.");
+    }
+    checkpoint = {
+      schemaVersion: CHECKPOINT_SCHEMA_VERSION,
+      pipelineVersion: CHECKPOINT_PIPELINE_VERSION,
+      baseCatalogDigest,
+      createdAt: new Date(now).toISOString(),
+      updatedAt: new Date(now).toISOString(),
+      total: uniqueRecords.length,
+      completed: {},
+      records: {}
+    };
+  }
+}
 await preloadWikidataAwards(uniqueRecords, previousRecords);
 
 if (process.argv.includes("--refresh-awards-only")) {
@@ -2228,51 +2355,99 @@ if (process.argv.includes("--refresh-awards-only")) {
 }
 
 await preloadWikidataDetails(uniqueRecords, previousRecords);
-let plotCount = 0, detailsCount = 0, completeDetailsCount = 0, reusedCount = 0, oscarCount = 0, awardDbCount = 0, wikidataCount = 0, otherAwardCount = 0;
-const entries = await mapLimit(uniqueRecords, WORKERS, async record => {
-  const key = recordUid(record);
-  const old = previousRecords[key];
-  let entry;
-  try { entry = await buildRecord(record, old); }
-  catch (error) {
-    const sameWork = old?.title === normalize(record.title) &&
-      Number(old?.year) === Number(record.year) && old?.kind === record.kind;
-    if (sameWork) {
-      // Even a provider/network failure must never erase an already-populated
-      // detail, supplementary field, verified plot, award ledger or work ID.
-      const fallbackFields = mergeDetailsFields(
-        makeDetails(record, null, null, null, null, savedImdbId(record, old)),
-        old?.details?.fields
-      );
-      entry = {
-        ...old,
-        signature: signature(record),
-        title: normalize(record.title),
-        year: Number(record.year),
-        kind: record.kind,
-        lastAttemptAt: now,
-        details: {
-          ...(old.details || {}),
+let reusedCount = 0;
+const remainingRecords = uniqueRecords.filter(record => !checkpointEntryIsCurrent(checkpoint, record));
+const batchCount = Math.ceil(remainingRecords.length / CHECKPOINT_BATCH_SIZE);
+const initiallyCompleted = uniqueRecords.length - remainingRecords.length;
+console.log("Starting resumable catalog build: " + uniqueRecords.length + " records · " +
+  initiallyCompleted + " restored from checkpoint · " + remainingRecords.length +
+  " remaining · batches of " + CHECKPOINT_BATCH_SIZE + ".");
+
+for (let offset = 0; offset < remainingRecords.length; offset += CHECKPOINT_BATCH_SIZE) {
+  const batchRecords = remainingRecords.slice(offset, offset + CHECKPOINT_BATCH_SIZE);
+  const batchNumber = Math.floor(offset / CHECKPOINT_BATCH_SIZE) + 1;
+  const results = await mapLimit(batchRecords, WORKERS, async record => {
+    const key = recordUid(record);
+    const old = previousRecords[key];
+    let entry;
+    try { entry = await buildRecord(record, old); }
+    catch (error) {
+      const sameWork = old?.title === normalize(record.title) &&
+        Number(old?.year) === Number(record.year) && old?.kind === record.kind;
+      console.warn("Metadata fallback for " + record.title + " (" + record.year + "): " +
+        String(error?.message || error || "unknown error").slice(0, 240));
+      if (sameWork) {
+        // Provider failures never erase populated details, verified stories, awards or work IDs.
+        const fallbackFields = mergeDetailsFields(
+          makeDetails(record, null, null, null, null, savedImdbId(record, old)),
+          old?.details?.fields
+        );
+        entry = {
+          ...old,
+          signature: signature(record),
           title: normalize(record.title),
           year: Number(record.year),
           kind: record.kind,
-          savedAt: now,
-          fields: fallbackFields
-        },
-        plot: old?.plot?.verified === true ? old.plot : null,
-        ...(old?.awards ? { awards: old.awards } : {})
-      };
-    } else {
-      entry = {
-        signature: signature(record), title: normalize(record.title), year: Number(record.year), kind: record.kind,
-        lastAttemptAt: now,
-        details: { title: normalize(record.title), year: Number(record.year), kind: record.kind,
-          savedAt: now, fields: makeDetails(record, null, null) },
-        plot: null
-      };
+          lastAttemptAt: now,
+          details: {
+            ...(old.details || {}),
+            title: normalize(record.title),
+            year: Number(record.year),
+            kind: record.kind,
+            savedAt: now,
+            fields: fallbackFields
+          },
+          plot: old?.plot?.verified === true ? old.plot : null,
+          ...(old?.awards ? { awards: old.awards } : {})
+        };
+      } else {
+        entry = {
+          signature: signature(record), title: normalize(record.title), year: Number(record.year), kind: record.kind,
+          lastAttemptAt: now,
+          details: { title: normalize(record.title), year: Number(record.year), kind: record.kind,
+            savedAt: now, fields: makeDetails(record, null, null) },
+          plot: null
+        };
+      }
     }
+    if (old && entry.lastAttemptAt === old.lastAttemptAt) reusedCount++;
+    return [key, entry];
+  });
+
+  for (let index = 0; index < results.length; index++) {
+    const [key, entry] = results[index];
+    const record = batchRecords[index];
+    checkpoint.records[key] = entry;
+    checkpoint.completed[key] = signature(record);
+    previousRecords[key] = entry;
   }
-  completed++;
+  checkpoint.updatedAt = new Date().toISOString();
+  await persistCatalogCheckpoint(checkpoint);
+
+  const savedCount = uniqueRecords.filter(record => checkpointEntryIsCurrent(checkpoint, record)).length;
+  const coverage = catalogCoverage(uniqueRecords, previousRecords);
+  console.log("Batch " + batchNumber + "/" + batchCount + " saved · " +
+    savedCount + "/" + uniqueRecords.length + " records durably complete · " +
+    "verified stories " + coverage.present.story + "/" + uniqueRecords.length + " · " +
+    "missing director " + coverage.missing.director +
+    ", cast " + coverage.missing.cast +
+    ", runtime " + coverage.missing.runtime +
+    ", country " + coverage.missing.country +
+    ", language " + coverage.missing.language +
+    ", story " + coverage.missing.story + ".");
+}
+
+const entries = uniqueRecords.map(record => {
+  const key = recordUid(record);
+  const entry = previousRecords[key];
+  if (!entry || !checkpointEntryIsCurrent(checkpoint, record)) {
+    throw new Error("Missing or outdated synopsis record after batch processing: " + key);
+  }
+  return [key, entry];
+});
+let plotCount = 0, detailsCount = 0, completeDetailsCount = 0, oscarCount = 0;
+let awardDbCount = 0, wikidataCount = 0, otherAwardCount = 0;
+for (const [, entry] of entries) {
   if (entry.plot?.verified) plotCount++;
   if (entry.details?.fields?.length) detailsCount++;
   if (usefulCoreDetailsCount(entry) >= 4) completeDetailsCount++;
@@ -2280,12 +2455,7 @@ const entries = await mapLimit(uniqueRecords, WORKERS, async record => {
   if (entry.awards?.source === "AwardDB" && entry.awards?.other?.status === "available") awardDbCount++;
   if (String(entry.awards?.source || "").includes("Wikidata")) wikidataCount++;
   if (entry.awards?.other?.status === "available") otherAwardCount++;
-  if (old && entry.lastAttemptAt === old.lastAttemptAt) reusedCount++;
-  if (completed % 25 === 0 || completed === uniqueRecords.length) {
-    console.log("Processed " + completed + "/" + uniqueRecords.length + " · stories " + plotCount + " · detail rows " + detailsCount + " · quality-passed details " + completeDetailsCount + " · Oscar records " + oscarCount + " · full award records " + awardDbCount);
-  }
-  return [key, entry];
-});
+}
 const output = {
   schemaVersion: SCHEMA_VERSION,
   generatedAt: new Date(now).toISOString(),
@@ -2297,17 +2467,7 @@ const output = {
 await mkdir(path.dirname(OUT_PATH), { recursive: true });
 await writeFile(OUT_PATH, JSON.stringify(output));
 console.log("Wrote " + OUT_PATH);
-const missingAfterBuild = { director: 0, cast: 0, runtime: 0, country: 0, language: 0, story: 0 };
-for (const [key, entry] of entries) {
-  const record = uniqueRecords.find(item => recordUid(item) === key);
-  if (!record) continue;
-  const value = label => detailValue(entry, label);
-  if (!isUsefulDetailValue(value("المخرجون"))) missingAfterBuild.director++;
-  if (!isUsefulDetailValue(value("أبرز الممثلين"))) missingAfterBuild.cast++;
-  if (!isUsefulDetailValue(value("المدة / متوسط مدة الحلقة"))) missingAfterBuild.runtime++;
-  if (!isUsefulDetailValue(value("بلد الإنتاج / المنشأ"))) missingAfterBuild.country++;
-  if (!isUsefulDetailValue(value("اللغة الأصلية"))) missingAfterBuild.language++;
-  if (entry.plot?.verified !== true) missingAfterBuild.story++;
-}
-console.log("Records: " + entries.length + " · stories: " + plotCount + " · detail rows: " + detailsCount + " · quality-passed details: " + completeDetailsCount + " · Oscar records: " + oscarCount + " · Wikidata records: " + wikidataCount + " · works with other awards: " + otherAwardCount + " · AwardDB full records: " + awardDbCount + " · reused: " + reusedCount);
+const missingAfterBuild = catalogCoverage(uniqueRecords, Object.fromEntries(entries)).missing;
+console.log("Records: " + entries.length + " · stories: " + plotCount + " · detail rows: " + detailsCount + " · quality-passed details: " + completeDetailsCount + " · Oscar records: " + oscarCount + " · Wikidata records: " + wikidataCount + " · works with other awards: " + otherAwardCount + " · AwardDB full records: " + awardDbCount + " · reused in this run: " + reusedCount);
 console.log("Missing-data audit after backfill: " + JSON.stringify(missingAfterBuild));
+console.log("The checkpoint file is kept until the final catalog commit succeeds; a cancelled run can resume without losing completed batches.");
