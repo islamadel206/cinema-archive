@@ -55,6 +55,8 @@ jobs:
         env:
           AWARDDB_API_KEY: ${{ secrets.AWARDDB_API_KEY }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          SYNOPSIS_BATCH_SIZE: "50"
+          SYNOPSIS_CHECKPOINT_PUSH: "true"
         run: |
           echo "Running complete missing-details backfill; populated original details and verified stories are preserved."
           node scripts/build-synopsis-catalog.mjs --refresh-missing-details
@@ -65,7 +67,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/data/synopsis-catalog.json
+          git add -A -- assets/data/synopsis-catalog.json .github/cache/synopsis-catalog-checkpoint.json
           if git diff --cached --quiet; then
             echo "Synopsis catalog is already up to date."
             exit 0
