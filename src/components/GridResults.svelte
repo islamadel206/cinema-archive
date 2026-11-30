@@ -6,7 +6,6 @@
     records: CatalogRecord[];
     activeYear?: number | 'all';
     retainHiddenYears?: boolean;
-    preloadYear?: number | null;
     favorites: string[];
     watched: string[];
     onFavorite: (record: CatalogRecord) => void;
@@ -15,7 +14,7 @@
   }
 
   let {
-    records, activeYear = 'all', retainHiddenYears = false, preloadYear = null,
+    records, activeYear = 'all', retainHiddenYears = false,
     favorites, watched, onFavorite, onWatched, onStory
   }: Props = $props();
 
@@ -29,24 +28,17 @@
   const positionById = $derived(
     new Map(visibleRecords.map((record, index) => [record.uid, index + 1]))
   );
-  const preloadPositionById = $derived(
-    new Map((preloadYear === null ? [] : records.filter(record => record.year === preloadYear))
-      .map((record, index) => [record.uid, index]))
-  );
+
 </script>
 
 <div class="results-grid" data-result-count={visibleRecords.length}>
   {#each records as record, index (record.uid)}
     {@const activeInYear = !retainHiddenYears || activeYear === 'all' || record.year === activeYear}
-    {@const preloading = preloadYear === record.year}
     {@const visiblePosition = positionById.get(record.uid) ?? index + 1}
-    {@const posterIndex = preloading
-      ? (preloadPositionById.get(record.uid) ?? 999999)
-      : activeInYear ? visiblePosition - 1 : 999999}
+    {@const posterIndex = activeInYear ? visiblePosition - 1 : 999999}
     <PosterCard
       {record}
       index={posterIndex}
-      preload={preloading}
       visible={activeInYear}
       stableLayout={retainHiddenYears && activeYear !== 'all' && activeInYear}
       position={visiblePosition}

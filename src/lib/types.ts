@@ -71,6 +71,8 @@ export interface FilterRequest {
 export interface FilterResponse {
   requestId: number;
   ids: string[];
+  /** Already-filtered, sorted IDs before applying the year selector. */
+  baseIds: string[];
   yearCounts: Record<string, number>;
   totalBeforeYear: number;
   total: number;

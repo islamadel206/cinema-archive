@@ -89,12 +89,8 @@
   let synopsisWarmScheduled = false;
   let stopSynopsisPrefetch: (() => void) | null = null;
   let filterBusy = $state(false);
-  // Keep the current year on screen until its replacement posters are loaded and decoded.
-  let preloadYear = $state<number | null>(null);
-  let pendingYear = $state<YearSelection | null>(null);
-  let yearPreloadSequence = 0;
-  // Preserve the current filter's complete all-years grid while the user
-  // moves between years. PosterCard instances therefore remain mounted.
+  // Preserve the current filter's complete pre-year result set so year changes
+  // can be applied locally without waiting for another worker round-trip.
   let yearGridBaseIds = $state<string[]>([]);
   let yearGridBaseSignature = $state('');
   let exporting = $state(false);
@@ -315,9 +311,12 @@
           yearCounts = response.yearCounts;
           totalBeforeYear = response.totalBeforeYear;
           totalResults = response.total;
-          if (year === 'all') {
-            yearGridBaseIds = [...response.ids];
+          if (Array.isArray(response.baseIds) && !query.trim()) {
+            yearGridBaseIds = [...response.baseIds];
             yearGridBaseSignature = yearGridContextKey();
+          } else {
+            yearGridBaseIds = [];
+            yearGridBaseSignature = '';
           }
           initialFilterReady = true;
           filterBusy = false;
@@ -561,11 +560,6 @@
 
   function runFilter() {
     if (!workerReady || !worker || status !== 'ready') return;
-    if (preloadYear !== null || pendingYear !== null) {
-      yearPreloadSequence++;
-      preloadYear = null;
-      pendingYear = null;
-    }
     const nextGridContext = yearGridContextKey();
     if (yearGridBaseSignature && yearGridBaseSignature !== nextGridContext) {
       yearGridBaseIds = [];
@@ -635,56 +629,12 @@
     runFilter();
   }
 
-  async function waitForYearPosters(targetYear: number, sequence: number): Promise<void> {
-    await tick();
-    await new Promise<void>(resolve => requestAnimationFrame(() =>
-      requestAnimationFrame(() => resolve())
-    ));
-
-    const cards = [...document.querySelectorAll<HTMLElement>(
-      `.poster-card[data-record-year="${targetYear}"]`
-    )];
-    if (!cards.length) return;
-
-    const deadline = Date.now() + 12000;
-    while (sequence === yearPreloadSequence) {
-      if (cards.every(card => card.dataset.posterReady === 'true')) return;
-      if (Date.now() >= deadline) {
-        if (DEBUG) console.warn('[CINEMA DEBUG] Year poster prewarm timed out', {
-          targetYear,
-          ready: cards.filter(card => card.dataset.posterReady === 'true').length,
-          total: cards.length
-        });
-        return;
-      }
-      await new Promise(resolve => window.setTimeout(resolve, 40));
-    }
-  }
-
-  async function selectYear(next: YearSelection) {
-    const selection = ++yearPreloadSequence;
+  function selectYear(next: YearSelection) {
     const contextAtStart = yearGridContextKey();
-    pendingYear = next;
-    preloadYear = null;
-
-    if (typeof next === 'number' && yearGridBaseSignature === contextAtStart) {
-      const expectedCards = yearGridBaseIds.filter(id => recordMap[id]?.year === next).length;
-      const mountedCards = document.querySelectorAll(
-        `.poster-card[data-record-year="${next}"]`
-      ).length;
-      if (expectedCards > 0 && mountedCards === expectedCards) {
-        preloadYear = next;
-        await waitForYearPosters(next, selection);
-      }
-    }
-
-    if (selection !== yearPreloadSequence || contextAtStart !== yearGridContextKey()) return;
-    pendingYear = null;
-    preloadYear = null;
-
+    const hasCachedBase = yearGridBaseSignature === contextAtStart;
     const sequence = ++yearScrollSequence;
     const view = document.getElementById('archive-view');
-    // Remove the previous short-list spacer before measuring the new result set.
+    // Preserve the existing heading alignment and page-height reservation.
     view?.style.removeProperty('--year-scroll-spacer');
     const sticky = document.getElementById('sticky-dock');
     const pinned = sticky?.getBoundingClientRect().height || 0;
@@ -692,6 +642,30 @@
       view.style.minHeight = `${view.offsetHeight}px`;
       yearScrollReservation = true;
     }
+
+    if (hasCachedBase) {
+      // The worker already applied mode, search-independent filters, and sorting.
+      // A year switch is now just a small local array selection: no image-decode
+      // gate and no new worker request are needed.
+      const nextIds = next === 'all'
+        ? [...yearGridBaseIds]
+        : yearGridBaseIds.filter(id => recordMap[id]?.year === next);
+
+      requestSequence++; // Ignore any older worker reply that is still in flight.
+      pendingScrollSequence = 0;
+      filteredIds = nextIds;
+      year = next;
+      totalBeforeYear = yearGridBaseIds.length;
+      totalResults = nextIds.length;
+      initialFilterReady = true;
+      filterBusy = false;
+      syncRoute();
+      void scrollToResults(sequence);
+      return;
+    }
+
+    // First filter pass in a newly selected section: let the worker calculate
+    // its base list once; subsequent year clicks in that section are immediate.
     pendingScrollSequence = sequence;
     year = next;
     runFilter();
@@ -1058,9 +1032,8 @@
       <button class:active={year === 'all'} class="year-pill all-years" type="button" aria-pressed={year === 'all'}
         onclick={() => selectYear('all')}><b>الكل</b><small>{initialFilterReady ? formatCount(totalBeforeYear) : ''}</small></button>
       {#each yearOptions as item (item.year)}
-        <button class:active={year === item.year} class:pending={pendingYear === item.year}
+        <button class:active={year === item.year}
           class="year-pill" type="button" aria-pressed={year === item.year}
-          aria-busy={pendingYear === item.year}
           onclick={() => selectYear(item.year)}><b>{item.year}</b><small>{item.count}</small></button>
       {/each}
     </div>
@@ -1227,7 +1200,6 @@
             onWatched={toggleWatched}
             onStory={openStory}
             onSelectYear={selectYear}
-            preloadYear={preloadYear}
           />
         {/each}
       </div>
@@ -1236,7 +1208,6 @@
         records={yearGridRecords}
         activeYear={year}
         retainHiddenYears={yearGridBaseActive}
-         preloadYear={preloadYear}
         {favorites}
         {watched}
         onFavorite={toggleFavorite}
