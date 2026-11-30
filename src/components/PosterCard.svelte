@@ -109,6 +109,8 @@
           imageFailed = false;
           imageDecoded = false;
         }
+      } catch {
+        // Keep the deterministic title placeholder if the metadata lookup fails.
       } finally {
         resolutionSettled = true;
       }
