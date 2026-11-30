@@ -1,4 +1,6 @@
 const APP_CACHE = 'cinema-archive-shell-v5';
+const IMAGE_WORKER_ORIGIN = '__CINEMA_WORKER_ORIGIN__';
+const LEGACY_IMAGE_WORKER_ORIGIN = 'https://cinema-archive.islamnew2040.workers.dev';
 // Keep the existing poster cache generation so already-downloaded posters remain instant.
 const POSTER_CACHE = 'cinema-poster-cache-v3';
 const META_CACHE = 'cinema-poster-meta-v3';
@@ -6,8 +8,8 @@ const META_CACHE = 'cinema-poster-meta-v3';
 const SYNOPSIS_CACHE = 'cinema-archive-synopsis-v1';
 const POSTER_LIMIT = 2000;
 const TRIM_TARGET = 1850;
-const APP_ASSET_LIMIT = 24;
-const APP_ASSET_TRIM_TARGET = 18;
+const APP_ASSET_LIMIT = 64;
+const APP_ASSET_TRIM_TARGET = 48;
 const META_TOUCH_INTERVAL = 6 * 60 * 60 * 1000;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
 const metaTouchTimes = new Map();
@@ -34,15 +36,22 @@ function trustedSourceUrl(value) {
   }
 }
 
+function isImageWorkerUrl(url) {
+  return (url.origin === IMAGE_WORKER_ORIGIN || url.origin === LEGACY_IMAGE_WORKER_ORIGIN) &&
+    url.pathname === '/image';
+}
+
 function trustedPosterUrl(value) {
   try {
     const url = new URL(value);
-    const host = url.hostname.toLowerCase();
-    if (host.endsWith('.workers.dev')) {
+    if (isImageWorkerUrl(url)) {
       const source = url.searchParams.get('url');
       const size = url.searchParams.get('size');
+      const format = url.searchParams.get('format') || 'auto';
       return url.protocol === 'https:' && !url.username && !url.password && !url.port && !url.hash &&
-        url.pathname === '/image' && ['card', 'retina'].includes(size) && trustedSourceUrl(source);
+        ['card', 'retina'].includes(size) &&
+        ['auto', 'webp', 'avif', 'jpeg'].includes(format) &&
+        trustedSourceUrl(source);
     }
     return trustedSourceUrl(value);
   } catch {
@@ -190,7 +199,7 @@ async function cacheLoadedPoster(url, deferTrim = false) {
   if (promoted) return true;
 
   const parsedUrl = new URL(url);
-  const workerImage = parsedUrl.hostname.toLowerCase().endsWith('.workers.dev');
+  const workerImage = isImageWorkerUrl(parsedUrl);
   const sameOriginImage = parsedUrl.origin === self.location.origin;
   const controller = new AbortController();
   const timeoutId = self.setTimeout(() => controller.abort(), 30000);
@@ -239,6 +248,35 @@ async function cachePosterBatch(urls) {
   return { total: unique.length, cached };
 }
 
+async function cacheAppAssetBatch(urls) {
+  const unique = [...new Set(urls.filter(value => {
+    try {
+      const url = new URL(value, self.registration.scope);
+      return url.origin === self.location.origin &&
+        url.pathname.startsWith(SCOPE_PATH + 'assets/') &&
+        /\.(?:m?js|css|woff2?|svg)$/i.test(url.pathname);
+    } catch {
+      return false;
+    }
+  }))].slice(0, 40);
+  if (!unique.length) return { total: 0, cached: 0 };
+  const cache = await caches.open(APP_CACHE);
+  let cached = 0;
+  for (const url of unique) {
+    try {
+      const response = await fetch(url, { credentials: 'same-origin', cache: 'no-cache' });
+      if (!response.ok) continue;
+      await cache.put(url, response.clone());
+      await touchAppAsset(cache, url);
+      cached++;
+    } catch {
+      // Asset pinning is best-effort; normal network requests remain the fallback.
+    }
+  }
+  await trimAppAssetCache(cache).catch(() => {});
+  return { total: unique.length, cached };
+}
+
 self.addEventListener('message', event => {
   const data = event.data;
   if (!data) return;
@@ -246,6 +284,12 @@ self.addEventListener('message', event => {
   // A returning visitor may be on the first page load, before this worker
   // controls the document. Batch messages let the active worker persist the
   // entire poster catalog directly into Cache Storage anyway.
+  if (data.type === 'CACHE_APP_ASSETS' && Array.isArray(data.urls)) {
+    const task = cacheAppAssetBatch(data.urls.slice(0, 40)).catch(() => ({ total: 0, cached: 0 }));
+    event.waitUntil(task);
+    return;
+  }
+
   if (data.type === 'CACHE_POSTERS' && Array.isArray(data.urls)) {
     const port = event.ports?.[0];
     const task = cachePosterBatch(data.urls.slice(0, 96))
@@ -273,7 +317,7 @@ self.addEventListener('message', event => {
 // Plain <img> requests are no-cors, so their responses are opaque and cannot be
 // verified or cached. Our image Worker allows CORS: ask it for a readable response.
 async function fetchPoster(request) {
-  if (new URL(request.url).hostname.endsWith('.workers.dev')) {
+  if (isImageWorkerUrl(new URL(request.url))) {
     try {
       return await fetch(request.url, { mode: 'cors', credentials: 'omit', cache: 'force-cache' });
     } catch {
@@ -287,32 +331,37 @@ async function fetchPoster(request) {
 }
 
 async function posterResponse(request) {
-  const cache = await caches.open(POSTER_CACHE);
-  const cached = await cachedPoster(cache, request.url);
-  if (cached) {
-    return { response: cached.response, maintenance: cached.maintenance };
-  }
-  const metaCache = await caches.open(META_CACHE);
-  const promoted = await promoteLegacyPoster(cache, metaCache, request.url);
-  if (promoted) return { response: promoted, maintenance: Promise.resolve() };
-
+  let cache = null;
+  let metaCache = null;
   try {
-    const response = await fetchPoster(request);
-    let maintenance = Promise.resolve();
-    if (cacheablePosterResponse(response)) {
-      // Clone before the first await: the page starts consuming the body immediately.
-      const copy = response.clone();
-      maintenance = (async () => {
-        const metaCache = await caches.open(META_CACHE);
-        await cache.put(request.url, copy);
-        await savePosterMeta(metaCache, request.url);
-        await trimPosterCache(cache, metaCache);
-      })().catch(() => {});
-    }
-    return { response, maintenance };
-  } catch (error) {
-    throw error;
+    cache = await caches.open(POSTER_CACHE);
+    const cached = await cachedPoster(cache, request.url);
+    if (cached) return { response: cached.response, maintenance: cached.maintenance };
+    metaCache = await caches.open(META_CACHE);
+    const promoted = await promoteLegacyPoster(cache, metaCache, request.url);
+    if (promoted) return { response: promoted, maintenance: Promise.resolve() };
+  } catch {
+    // CacheStorage may be unavailable or over quota. The image still loads via network.
   }
+
+  const response = await fetchPoster(request);
+  let maintenance = Promise.resolve();
+  if (cache) {
+    try {
+      if (!metaCache) metaCache = await caches.open(META_CACHE);
+      if (cacheablePosterResponse(response)) {
+        const copy = response.clone();
+        maintenance = (async () => {
+          await cache.put(request.url, copy);
+          await savePosterMeta(metaCache, request.url);
+          await trimPosterCache(cache, metaCache);
+        })().catch(() => {});
+      }
+    } catch {
+      // A quota error only disables this cache write; preserve the network response.
+    }
+  }
+  return { response, maintenance };
 }
 
 function appAssetMetaKey(url) {
@@ -388,8 +437,19 @@ async function migrateLegacyAppCaches() {
 }
 
 async function appAssetResponse(request) {
-  const cache = await caches.open(APP_CACHE);
-  const cached = await cache.match(request);
+  let cache;
+  try {
+    cache = await caches.open(APP_CACHE);
+  } catch {
+    return { response: await fetch(request), maintenance: Promise.resolve() };
+  }
+
+  let cached = null;
+  try {
+    cached = await cache.match(request);
+  } catch {
+    return { response: await fetch(request), maintenance: Promise.resolve() };
+  }
   if (cached) {
     return {
       response: cached,
@@ -437,16 +497,30 @@ async function storeCurrentData(cache, request, response) {
 }
 
 async function dataResponse(request) {
-  const cache = await caches.open(APP_CACHE);
-  const cached = await cache.match(request);
+  let cache;
+  try {
+    cache = await caches.open(APP_CACHE);
+  } catch {
+    return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };
+  }
+
+  let cached = null;
+  try {
+    cached = await cache.match(request);
+  } catch {
+    return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };
+  }
   if (cached) return { response: cached, maintenance: Promise.resolve() };
 
-  // Exact content hashes keep these URLs stable across code-only deployments.
-  // If the underlying data really changed, serve the previous compatible JSON
-  // immediately while fetching and storing the new hash in the background.
-  const previous = await cache.match(request, { ignoreSearch: true });
+  const previous = await cache.match(request, { ignoreSearch: true }).catch(() => null);
   const update = fetch(request, { cache: 'no-cache' }).then(async response => {
-    if (response.ok) await storeCurrentData(cache, request, response);
+    if (response.ok) {
+      try {
+        await storeCurrentData(cache, request, response);
+      } catch {
+        // Deliver the fresh response even if the browser cannot persist it.
+      }
+    }
     return response;
   }).catch(error => {
     console.warn('[CINÉMA ARCHIVE] Background data refresh failed for ' + request.url, error);
@@ -454,12 +528,8 @@ async function dataResponse(request) {
   });
 
   if (previous) {
-    return {
-      response: previous,
-      maintenance: update.then(() => undefined)
-    };
+    return { response: previous, maintenance: update.then(() => undefined) };
   }
-
   const response = await update;
   if (!response) throw new Error('Archive data is unavailable and no cached copy exists.');
   return { response, maintenance: Promise.resolve() };
@@ -476,27 +546,38 @@ function staleSynopsisResponse(response) {
 }
 
 async function synopsisResponse(request) {
-  const cache = await caches.open(SYNOPSIS_CACHE);
-  const cached = await cache.match(request);
+  let cache;
+  try {
+    cache = await caches.open(SYNOPSIS_CACHE);
+  } catch {
+    return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };
+  }
+  let cached = null;
+  try {
+    cached = await cache.match(request);
+  } catch {
+    return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };
+  }
   if (cached) return { response: cached, maintenance: Promise.resolve() };
 
-  // Keep a previous version available until the replacement is safely stored.
-  const previous = await cache.match(request, { ignoreSearch: true });
-  const legacyCache = await caches.open(APP_CACHE);
-  const legacy = await legacyCache.match(request);
-  const legacyPrevious = await legacyCache.match(request, { ignoreSearch: true });
+  const previous = await cache.match(request, { ignoreSearch: true }).catch(() => null);
+  let legacy = null;
+  let legacyPrevious = null;
+  try {
+    const legacyCache = await caches.open(APP_CACHE);
+    legacy = await legacyCache.match(request);
+    legacyPrevious = await legacyCache.match(request, { ignoreSearch: true });
+  } catch {
+    // The network remains usable without an old synopsis cache.
+  }
   const stale = previous || legacy || legacyPrevious;
 
   const update = fetch(request, { cache: 'no-cache' }).then(async response => {
     const contentType = (response.headers.get('content-type') || '').toLowerCase();
     if (response.ok && (contentType.includes('application/json') || contentType.includes('+json'))) {
       try {
-        // Commit the new immutable version first; retire the old same-year copy only
-        // after Cache Storage confirms the replacement is present.
         await cache.put(request, response.clone());
-        if (!(await cache.match(request))) {
-          throw new Error('The refreshed synopsis was not found in Cache Storage.');
-        }
+        if (!(await cache.match(request))) throw new Error('The refreshed synopsis was not found in Cache Storage.');
         const path = new URL(request.url).pathname;
         const obsolete = (await cache.keys()).filter(key =>
           new URL(key.url).pathname === path && key.url !== request.url
@@ -513,12 +594,8 @@ async function synopsisResponse(request) {
   });
 
   if (stale) {
-    return {
-      response: staleSynopsisResponse(stale),
-      maintenance: update.then(() => undefined)
-    };
+    return { response: staleSynopsisResponse(stale), maintenance: update.then(() => undefined) };
   }
-
   const response = await update;
   if (!response) throw new Error('Synopsis data is unavailable and no cached copy exists.');
   return { response, maintenance: Promise.resolve() };
@@ -564,10 +641,19 @@ self.addEventListener('fetch', event => {
 
   if (request.destination === 'document') {
     const task = (async () => {
-      const cache = await caches.open(APP_CACHE);
-      const cached = await cache.match(request);
+      let cache;
+      try {
+        cache = await caches.open(APP_CACHE);
+      } catch {
+        return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };
+      }
+      const cached = await cache.match(request).catch(() => null);
       const update = fetch(request, { cache: 'no-cache' }).then(async response => {
-        if (response.ok) await cache.put(request, response.clone());
+        if (response.ok) {
+          try { await cache.put(request, response.clone()); } catch {
+            // Keep the fetched HTML usable even if the cache is full.
+          }
+        }
         return response;
       }).catch(() => null);
 
