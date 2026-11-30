@@ -4002,3 +4002,27 @@ dialog.synopsis-dialog .detail-inline-toggle b {
 .result-count .count-pending {
   visibility: hidden;
 }
+
+
+/* A visible recovery action for story/detail requests that time out. */
+.detail-retry-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border: 1px solid #785044;
+  border-radius: 7px;
+  background: #211920;
+  color: #e7c7a3;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.detail-retry-action:hover,
+.detail-retry-action:focus-visible {
+  border-color: #c29468;
+  color: #fff;
+  outline: none;
+}
