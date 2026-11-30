@@ -1885,52 +1885,101 @@ try {
     { timeout: 10000 }
   );
 
-  const verifyFastSectionYearSwitch = async (sectionButton, sectionLabel, subtabIndex = null) => {
-    await sectionButton.click();
-    if (subtabIndex !== null) await page.locator('.sub-tabs button').nth(subtabIndex).click();
-    await page.waitForFunction(() =>
-      document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true' &&
-      document.querySelectorAll('.year-pill:not(.all-years)').length > 0,
-      null,
-      { timeout: 15000 }
-    );
-    const targetButton = page.locator('.year-pill:not(.all-years):not(.active)').first();
-    await targetButton.waitFor({ state: 'visible', timeout: 5000 });
-    const target = (await targetButton.locator('b').innerText()).trim();
+  const modeButtonsForFastYear = page.locator('.mode-tabs button');
+  const yearButtonIndex = async year => page.locator('.year-pill:not(.all-years)').evaluateAll(
+    (buttons, target) => buttons.findIndex(button => button.querySelector('b')?.textContent?.trim() === target),
+    year
+  );
+  const selectFastYear = async year => {
+    const index = await yearButtonIndex(year);
+    assert.ok(index >= 0, `The year ${year} must be present in the year rail.`);
     const startedAt = Date.now();
-    await targetButton.click();
-    await page.waitForFunction(year => {
-      const selected = document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim();
-      return selected === year &&
-        document.querySelector('.results-heading h1')?.textContent?.includes(year);
-    }, target, { timeout: 2000 });
-    const elapsedMs = Date.now() - startedAt;
-    assert.ok(elapsedMs < 1000,
-      `Year selection should be immediate in ${sectionLabel}: ${elapsedMs}ms`);
-    await page.locator('.year-pill.all-years').click();
-    await page.waitForFunction(() =>
-      document.querySelector('.year-pill.all-years')?.getAttribute('aria-pressed') === 'true',
-      null,
+    await page.locator('.year-pill:not(.all-years)').nth(index).click();
+    await page.waitForFunction(value =>
+      document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim() === value &&
+      document.querySelector('.results-heading h1')?.textContent?.includes(value) &&
+      document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true',
+      year,
       { timeout: 2000 }
     );
-    console.log(`Fast cached year selection passed for ${sectionLabel}: ${elapsedMs}ms`);
+    const elapsedMs = Date.now() - startedAt;
+    assert.ok(elapsedMs < 1000, `Cached year selection for ${year} should be immediate: ${elapsedMs}ms`);
+    return elapsedMs;
   };
 
-  const modeButtonsForFastYear = page.locator('.mode-tabs button');
-  await verifyFastSectionYearSwitch(modeButtonsForFastYear.nth(0), 'المسلسلات');
-  await verifyFastSectionYearSwitch(modeButtonsForFastYear.nth(1), 'الأفلام');
-  await verifyFastSectionYearSwitch(modeButtonsForFastYear.nth(2), 'Netflix · مسلسلات');
-  await verifyFastSectionYearSwitch(modeButtonsForFastYear.nth(3), 'Netflix · أفلام');
-  await verifyFastSectionYearSwitch(modeButtonsForFastYear.nth(4), 'الشعبية العالمية · أفلام', 0);
-  await verifyFastSectionYearSwitch(modeButtonsForFastYear.nth(4), 'الشعبية العالمية · مسلسلات', 1);
-  await modeButtonsForFastYear.nth(0).click();
+  // Explicitly reproduce the reported path: start on 2013 in Series, switch
+  // straight to Movies without returning to "All", then keep doing that across
+  // all six sections while preserving the active year and avoiding busy states.
+  const initial2013Index = await yearButtonIndex('2013');
+  assert.ok(initial2013Index >= 0, 'The regression fixture must contain year 2013.');
+  await page.locator('.year-pill:not(.all-years)').nth(initial2013Index).click();
   await page.waitForFunction(() =>
-    document.querySelector('.mode-tabs button.active')?.textContent?.includes('المسلسلات') &&
-    document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true',
+    document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim() === '2013',
     null,
-    { timeout: 15000 }
+    { timeout: 2000 }
   );
 
+  const switchSectionWithYearSelected = async (buttonIndex, sectionLabel, subtabIndex = null) => {
+    const preservedYear = (await page.locator('.year-pill.active:not(.all-years) b').innerText()).trim();
+    const startedAt = Date.now();
+    await modeButtonsForFastYear.nth(buttonIndex).click();
+    if (subtabIndex !== null) {
+      await page.locator('.sub-tabs button').nth(subtabIndex).click();
+    }
+    await page.waitForFunction(({ year, buttonIndex, subtabIndex }) => {
+      const activeMode = document.querySelector('.mode-tabs button.active');
+      const activeSubtab = document.querySelector('.sub-tabs button.active');
+      const selectedYear = document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim();
+      return !!activeMode &&
+        (buttonIndex === 4 ? !!activeSubtab &&
+          activeSubtab.textContent?.trim() === (subtabIndex === 0 ? 'أفلام' : 'مسلسلات')
+          : activeMode === document.querySelectorAll('.mode-tabs button')[buttonIndex]) &&
+        selectedYear === year &&
+        document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true' &&
+        !document.querySelector('.results-loading-grid');
+    }, { year: preservedYear, buttonIndex, subtabIndex }, { timeout: 2000 });
+    const modeElapsedMs = Date.now() - startedAt;
+    assert.ok(modeElapsedMs < 1000,
+      `Switching to ${sectionLabel} with year ${preservedYear} selected must be instant: ${modeElapsedMs}ms`);
+
+    const availableYears = await page.locator('.year-pill:not(.all-years)').evaluateAll((buttons, current) =>
+      buttons.map(button => button.querySelector('b')?.textContent?.trim() || '')
+        .filter(value => value && value !== current),
+      preservedYear
+    );
+    assert.ok(availableYears.length > 0, `${sectionLabel} must expose another selectable year.`);
+    const nextYear = availableYears[0];
+    const yearElapsedMs = await selectFastYear(nextYear);
+    console.log(`Year-preserving section switch passed for ${sectionLabel}: mode ${modeElapsedMs}ms, year ${yearElapsedMs}ms, selected ${nextYear}.`);
+  };
+
+  const firstMovieSwitchAt = Date.now();
+  await modeButtonsForFastYear.nth(1).click();
+  await page.waitForFunction(() =>
+    document.querySelector('.mode-tabs button.active')?.textContent?.trim() === 'الأفلام' &&
+    document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim() === '2013' &&
+    document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true' &&
+    !document.querySelector('.results-loading-grid'),
+    null,
+    { timeout: 2000 }
+  );
+  const firstMovieSwitchMs = Date.now() - firstMovieSwitchAt;
+  assert.ok(firstMovieSwitchMs < 1000,
+    `Series 2013 → Movies 2013 must not fall back to worker loading: ${firstMovieSwitchMs}ms`);
+  console.log(`Direct 2013 Series → Movies switch passed: ${firstMovieSwitchMs}ms.`);
+  const firstMovieYears = await page.locator('.year-pill:not(.all-years)').evaluateAll(buttons =>
+    buttons.map(button => button.querySelector('b')?.textContent?.trim() || '').filter(Boolean)
+  );
+  const nextMovieYear = firstMovieYears.find(value => value !== '2013');
+  assert.ok(nextMovieYear, 'Movies must provide a year different from 2013.');
+  const movieYearElapsed = await selectFastYear(nextMovieYear);
+  console.log(`Cached movie year selection passed: ${movieYearElapsed}ms.`);
+
+  await switchSectionWithYearSelected(2, 'Netflix · مسلسلات');
+  await switchSectionWithYearSelected(3, 'Netflix · أفلام');
+  await switchSectionWithYearSelected(4, 'الشعبية العالمية · أفلام', 0);
+  await switchSectionWithYearSelected(4, 'الشعبية العالمية · مسلسلات', 1);
+  await switchSectionWithYearSelected(0, 'المسلسلات');
   // Search is global even while another year / collection was selected.
   const search = page.locator('.global-search input');
   await search.fill('Peaky Blinders');
