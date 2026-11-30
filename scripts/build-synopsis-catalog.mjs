@@ -1462,7 +1462,7 @@ function makeDetails(record, identity, tvmaze, wikidata, tmdb, resolvedImdbId = 
     toPeople(wikidata?.languages || []), tmdbDetail.original_language));
   const network = firstValue(toPeople(meta.network || meta.networks), show.network?.name, show.webChannel?.name,
     toPeople(tmdbDetail.networks || []), record.netflix ? "Netflix" : null);
-  const id = identity?.id || resolvedImdbId || tmdb?.imdbId || savedImdbId(record, null) || "";
+  const id = identity?.id || resolvedImdbId || tmdb?.imdbId || "";
   const unavailable = "غير متاح في المصدر حاليًا";
   const sources = [
     identity ? "Cinemeta / IMDb ID" : "",
@@ -2041,11 +2041,42 @@ const entries = await mapLimit(uniqueRecords, WORKERS, async record => {
   let entry;
   try { entry = await buildRecord(record, old); }
   catch (error) {
-    entry = validReusable(old, record) ? { ...old, ...awardEntryPatch(record, old, null), details: { ...old.details, savedAt: now }, lastAttemptAt: now } : {
-      signature: signature(record), title: normalize(record.title), year: Number(record.year), kind: record.kind,
-      lastAttemptAt: now, details: { title: normalize(record.title), year: Number(record.year), kind: record.kind, savedAt: now, fields: makeDetails(record, null, null) },
-      plot: null
-    };
+    const sameWork = old?.title === normalize(record.title) &&
+      Number(old?.year) === Number(record.year) && old?.kind === record.kind;
+    if (sameWork) {
+      // Even a provider/network failure must never erase an already-populated
+      // detail, supplementary field, verified plot, award ledger or work ID.
+      const fallbackFields = mergeDetailsFields(
+        makeDetails(record, null, null, null, null, savedImdbId(record, old)),
+        old?.details?.fields
+      );
+      entry = {
+        ...old,
+        signature: signature(record),
+        title: normalize(record.title),
+        year: Number(record.year),
+        kind: record.kind,
+        lastAttemptAt: now,
+        details: {
+          ...(old.details || {}),
+          title: normalize(record.title),
+          year: Number(record.year),
+          kind: record.kind,
+          savedAt: now,
+          fields: fallbackFields
+        },
+        plot: old?.plot?.verified === true ? old.plot : null,
+        ...(old?.awards ? { awards: old.awards } : {})
+      };
+    } else {
+      entry = {
+        signature: signature(record), title: normalize(record.title), year: Number(record.year), kind: record.kind,
+        lastAttemptAt: now,
+        details: { title: normalize(record.title), year: Number(record.year), kind: record.kind,
+          savedAt: now, fields: makeDetails(record, null, null) },
+        plot: null
+      };
+    }
   }
   completed++;
   if (entry.plot?.verified) plotCount++;
