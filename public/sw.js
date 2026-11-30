@@ -1,5 +1,6 @@
 const APP_CACHE = 'cinema-archive-shell-v5';
 const IMAGE_WORKER_ORIGIN = '__CINEMA_WORKER_ORIGIN__';
+const LEGACY_IMAGE_WORKER_ORIGIN = 'https://cinema-archive.islamnew2040.workers.dev';
 // Keep the existing poster cache generation so already-downloaded posters remain instant.
 const POSTER_CACHE = 'cinema-poster-cache-v3';
 const META_CACHE = 'cinema-poster-meta-v3';
@@ -36,7 +37,7 @@ function trustedSourceUrl(value) {
 }
 
 function isImageWorkerUrl(url) {
-  return (url.origin === IMAGE_WORKER_ORIGIN || url.hostname.toLowerCase().endsWith('.workers.dev')) &&
+  return (url.origin === IMAGE_WORKER_ORIGIN || url.origin === LEGACY_IMAGE_WORKER_ORIGIN) &&
     url.pathname === '/image';
 }
 

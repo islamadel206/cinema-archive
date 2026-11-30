@@ -2,6 +2,7 @@ import type { CatalogRecord } from './types';
 import workerConfig from '../../assets/data/worker-config.json';
 
 const workerBase = new URL(workerConfig.baseUrl).origin;
+const legacyWorkerBase = 'https://cinema-archive.islamnew2040.workers.dev';
 const pendingResolution = new Map<string, Promise<string | null>>();
 const resolved = new Map<string, string>();
 const waiting: Array<() => void> = [];
@@ -45,7 +46,7 @@ function trustedSourceUrl(value: string): boolean {
 }
 
 function isWorkerImageUrl(url: URL): boolean {
-  return (url.origin === workerBase || url.hostname.toLowerCase().endsWith('.workers.dev')) &&
+  return (url.origin === workerBase || url.origin === legacyWorkerBase) &&
     url.pathname === '/image';
 }
 

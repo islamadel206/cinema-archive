@@ -19,9 +19,9 @@ Cloudflare documents `workers.dev` as a Free/hobby-oriented hostname and recomme
 
 ## Storage and cache safety
 
-CacheStorage is best-effort: if opening a cache or writing an entry fails, the Service Worker returns the network response instead of failing the page or image. Background poster warming checks `navigator.storage.estimate()`, reserves space, and skips or limits bulk downloads when free storage is low. Favorites and watched marks can be exported/imported as a JSON backup; browser cache bytes are intentionally not part of that backup.
+CacheStorage is best-effort: if opening a cache or writing an entry fails, the Service Worker returns the network response instead of failing the page or image. The Chromium suite injects `QuotaExceededError` into image, catalog, and document requests to verify those fallbacks. Background poster warming checks `navigator.storage.estimate()`, reserves space, and skips or limits bulk downloads when free storage is low. Favorites and watched marks can be exported/imported as a JSON backup; browser cache bytes are intentionally not part of that backup. Failed localStorage writes are surfaced in the UI so a visitor knows that the current changes exist only in the current session.
 
-The first visit also asks the active Service Worker to pin the current hashed JavaScript/CSS entry bundles. This reduces the risk that cached HTML from a rolling deployment references a bundle that has already been deleted.
+The first visit also asks the active Service Worker to pin the current hashed JavaScript/CSS entry bundles. Old bundles are kept under a small LRU budget to bridge the short HTML revalidation window. This reduces the risk that cached HTML from a rolling deployment references a bundle that has already been deleted.
 
 ## Rate limiting
 

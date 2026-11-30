@@ -746,13 +746,20 @@
     runFilter();
   }
 
+  function persistWatchPreferences(): void {
+    try {
+      localStorage.setItem(HIDE_WATCHED_KEY, hideWatched ? '1' : '0');
+      localStorage.setItem(ONLY_WATCHED_KEY, onlyWatched ? '1' : '0');
+      if (backupMessage.startsWith('مساحة تخزين المتصفح ممتلئة')) backupMessage = '';
+    } catch {
+      backupMessage = 'مساحة تخزين المتصفح ممتلئة؛ تفضيلات المشاهدة تعمل في الجلسة الحالية فقط. نزّل «نسخة بياناتي» لحفظ المفضلة والمشاهدة.';
+    }
+  }
+
   function setHideWatched(enabled: boolean) {
     hideWatched = enabled;
     if (enabled) onlyWatched = false;
-    try {
-      localStorage.setItem(HIDE_WATCHED_KEY, enabled ? '1' : '0');
-      localStorage.setItem(ONLY_WATCHED_KEY, onlyWatched ? '1' : '0');
-    } catch {}
+    persistWatchPreferences();
     runFilter();
   }
 
@@ -777,10 +784,7 @@
   function setOnlyWatched(enabled: boolean) {
     onlyWatched = enabled;
     if (enabled) hideWatched = false;
-    try {
-      localStorage.setItem(ONLY_WATCHED_KEY, enabled ? '1' : '0');
-      localStorage.setItem(HIDE_WATCHED_KEY, hideWatched ? '1' : '0');
-    } catch {}
+    persistWatchPreferences();
     runFilter();
   }
 
@@ -795,10 +799,7 @@
       favoritesOnly = false;
       year = yearBeforeFavorites;
     }
-    try {
-      localStorage.setItem(HIDE_WATCHED_KEY, '0');
-      localStorage.setItem(ONLY_WATCHED_KEY, '0');
-    } catch {}
+    persistWatchPreferences();
     runFilter();
   }
 
