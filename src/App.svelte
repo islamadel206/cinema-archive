@@ -936,6 +936,21 @@
     if (activeRecord?.uid === record.uid) activeRecord = null;
   }
 
+  function searchPerson(personName: string) {
+    const person = String(personName || '').replace(/\s+/g, ' ').trim();
+    if (!person) return;
+
+    window.clearTimeout(searchTimer);
+    query = person;
+    year = 'all';
+    favoritesOnly = false;
+    pendingScrollSequence = 0;
+    document.getElementById('archive-view')?.style.removeProperty('--year-scroll-spacer');
+    activeRecord = null;
+    runFilter();
+    scrollToTop();
+  }
+
   async function downloadPosterArchive() {
     const selectedRecords = TEST_EXPORT ? exportRecords.slice(0, 3) : exportRecords;
     if (exporting || !selectedRecords.length || status !== 'ready') return;
@@ -999,8 +1014,8 @@
       type="search"
       value={query}
       oninput={(event) => { query = event.currentTarget.value; scheduleSearch(); }}
-      placeholder="ابحث عن فيلم أو مسلسل…"
-      aria-label="بحث شامل في كل المكتبة"
+      placeholder="ابحث عن فيلم أو مسلسل أو شخص…"
+      aria-label="بحث شامل عن الأعمال والممثلين والمخرجين في كل المكتبة"
       autocomplete="off"
       spellcheck="false"
     />
@@ -1244,6 +1259,7 @@
       {records}
       onClose={() => closeSynopsis(dialogRecord)}
       onSelectRecord={(record: CatalogRecord) => activeRecord = record}
+      onSearchPerson={searchPerson}
     />
   {/key}
 {/if}

@@ -54,6 +54,9 @@ const posterManifest = JSON.parse(await read('assets/data/posters.json'));
 if (posterManifest.version !== 1 || !posterManifest.posters) throw new Error('Poster manifest is invalid.');
 const posterMap = posterManifest.posters;
 
+const synopsis = JSON.parse(await read('assets/data/synopsis-catalog.json'));
+if (synopsis.schemaVersion !== 1 || !synopsis.records) throw new Error('Synopsis catalog is invalid.');
+
 const sourceGroups = [
   exported.SERIES,
   exported.MOVIES,
@@ -119,11 +122,19 @@ for (const [groupIndex, group] of sourceGroups.entries()) {
     const genreAliases = genreSearchTerms
       .filter(([label]) => record.genres?.includes(label) || record.genreTags.includes(label))
       .map(([, aliases]) => aliases);
+    const synopsisFields = synopsis.records?.[record.uid]?.details?.fields;
+    const personSearchTerms = [...new Set((Array.isArray(synopsisFields) ? synopsisFields : [])
+      .filter(field => ['المخرجون', 'أبرز الممثلين'].includes(String(field?.label || '').trim()))
+      .flatMap(field => String(field?.value || '').split(/[،,;|]/))
+      .map(name => name.replace(/\s+/g, ' ').trim())
+      .filter(name => name.length >= 2 && !/^(غير متاح|جارٍ|غير محدد|لا ينطبق)/i.test(name)))];
+    record.peopleSearchNames = personSearchTerms;
     record.searchText = [
       ...record.searchAliases, record.slugTitle, record.year, record.premiere_date,
       record.genres, ...genreAliases, record.popOrigin, record.popEdition, record.popNote,
       record.popSourceName, record.catalog_scope, record.original_title, record.country,
-      record.network, record.kind === 'movie' ? 'movie film فيلم افلام' : 'series tv show مسلسل مسلسلات'
+      record.network,
+      record.kind === 'movie' ? 'movie film فيلم افلام' : 'series tv show مسلسل مسلسلات'
     ].filter(Boolean).join(' ');
     records.push(record);
   }
@@ -191,8 +202,6 @@ await writeFile(output('missing-posters.json'), JSON.stringify({
   }))
 }));
 
-const synopsis = JSON.parse(await read('assets/data/synopsis-catalog.json'));
-if (synopsis.schemaVersion !== 1 || !synopsis.records) throw new Error('Synopsis catalog is invalid.');
 
 // Refuse to publish a catalog whose records cannot resolve their own details.
 // Normalize titles exactly like the synopsis builder to catch stale IDs and accidental cross-links.

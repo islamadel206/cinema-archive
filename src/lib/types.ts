@@ -42,6 +42,8 @@ export interface CatalogRecord {
   data_checked_on?: string;
   searchText: string;
   searchAliases?: string[];
+  /** Exact full names from the director and featured-cast credits. */
+  peopleSearchNames?: string[];
   [key: string]: unknown;
 }
 export interface CatalogPayload {

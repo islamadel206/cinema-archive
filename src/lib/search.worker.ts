@@ -4,6 +4,7 @@ import type { CatalogRecord, FilterRequest, FilterResponse } from './types';
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 let records: CatalogRecord[] = [];
 const popularityAllowed = new Set<string>();
+const creditedPersonNames = new Set<string>();
 
 function preparePopularityExclusions(): void {
   popularityAllowed.clear();
@@ -115,6 +116,13 @@ function buildBase(
 
   let list = records.filter(record => {
     if (globalSearch) {
+      // If the whole query is a known credited person's full name, match that
+      // exact credit only. This avoids common name tokens accidentally pulling
+      // in hundreds of unrelated records.
+      if (creditedPersonNames.has(query)) {
+        return Array.isArray(record.peopleSearchNames) &&
+          record.peopleSearchNames.some(name => normalize(name) === query);
+      }
       const haystack = normalize(record.searchText || record.title);
       return tokens.every(token => haystack.includes(token));
     }
@@ -181,7 +189,16 @@ ctx.onmessage = (event: MessageEvent) => {
   if (message?.type === 'INIT' && Array.isArray(message.records)) {
     records = message.records as CatalogRecord[];
     recordYearById.clear();
-    for (const record of records) recordYearById.set(record.uid, record.year);
+    creditedPersonNames.clear();
+    for (const record of records) {
+      recordYearById.set(record.uid, record.year);
+      if (Array.isArray(record.peopleSearchNames)) {
+        for (const name of record.peopleSearchNames) {
+          const normalized = normalize(name);
+          if (normalized) creditedPersonNames.add(normalized);
+        }
+      }
+    }
     preparePopularityExclusions();
     ctx.postMessage({ type: 'READY', count: records.length, popularityAvailable: popularityAllowed.size });
   } else if (message?.type === 'FILTER') {

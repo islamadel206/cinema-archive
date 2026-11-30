@@ -127,7 +127,7 @@ function renderBootView(series, years) {
         <span class="brand-mark"><svg viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="11"/><rect class="inner" x="9" y="8.5" width="30" height="31" rx="3.5"/><path class="holes" d="M12 12h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4zm20-20h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4z"/><path class="play" d="M20 16.5 32 24 20 31.5z"/></svg></span>
         <span class="brand-copy"><b>CINÉMA</b><small>THE CINEMA ARCHIVE</small></span>
       </a>
-      <div class="global-search"><span>⌕</span><span>ابحث عن فيلم أو مسلسل…</span></div>
+      <div class="global-search"><span>⌕</span><span>ابحث عن فيلم أو مسلسل أو شخص…</span></div>
       <button class="my-list-button" type="button"><span>♡</span><b>قائمتي</b><small>0</small></button>
     </header>
 
