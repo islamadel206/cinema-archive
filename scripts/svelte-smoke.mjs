@@ -703,6 +703,7 @@ try {
       firstFourteenImages: firstFourteenImages.length,
       eagerImages: firstFourteenImages.filter(image => image.loading === 'eager').length,
       highPriorityImages: firstEightImages.filter(image => image.fetchPriority === 'high').length,
+      expectedHighPriorityImages: firstEightImages.length,
       hiddenHighPriorityImages: document.querySelectorAll(
         '.results-grid .poster-card[hidden] img[fetchpriority="high"]'
       ).length
@@ -710,9 +711,7 @@ try {
   });
   assert.ok(selectedYearPriority.firstFourteenImages > 0 &&
     selectedYearPriority.eagerImages === selectedYearPriority.firstFourteenImages &&
-    selectedYearPriority.highPriorityImages === Math.min(8,
-      [...document.querySelectorAll('.results-grid .poster-card:not([hidden])')]
-        .slice(0, 8).filter(card => card.querySelector('img')).length) &&
+    selectedYearPriority.highPriorityImages === selectedYearPriority.expectedHighPriorityImages &&
     selectedYearPriority.hiddenHighPriorityImages === 0,
     'The selected year must promote its own first fourteen posters and keep hidden years from stealing high network priority: ' +
     JSON.stringify(selectedYearPriority));
