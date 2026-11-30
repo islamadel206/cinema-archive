@@ -32,11 +32,13 @@
 
 <div class="results-grid" data-result-count={visibleRecords.length}>
   {#each records as record, index (record.uid)}
+    {@const activeInYear = !retainHiddenYears || activeYear === 'all' || record.year === activeYear}
+    {@const visiblePosition = positionById.get(record.uid) ?? index + 1}
     <PosterCard
       {record}
-      {index}
-      visible={!retainHiddenYears || activeYear === 'all' || record.year === activeYear}
-      position={positionById.get(record.uid) ?? index + 1}
+      index={activeInYear ? visiblePosition - 1 : 999999}
+      visible={activeInYear}
+      position={visiblePosition}
       favorite={favorites.includes(record.uid)}
       watched={watched.includes(record.uid)}
       onFavorite={() => onFavorite(record)}
