@@ -10,13 +10,14 @@
     index?: number;
     position: number;
     visible?: boolean;
+    preload?: boolean;
     onFavorite: () => void;
     onWatched: () => void;
     onStory: () => void;
   }
 
   let {
-    record, favorite, watched, index = 0, position, visible = true,
+    record, favorite, watched, index = 0, position, visible = true, preload = false,
     onFavorite, onWatched, onStory
   }: Props = $props();
   let shell: HTMLElement;
@@ -24,6 +25,9 @@
   let rawSource = $state('');
   let retinaSource = $state('');
   let imageFailed = $state(false);
+  let imageDecoded = $state(false);
+  let resolutionSettled = $state(false);
+  let resolutionTask: Promise<void> | null = null;
   let bypassDelivery = $state(false);
   let alternateUsed = false;
   let recoveryUsed = false;
@@ -66,6 +70,16 @@
     : `https://egydead.fyi/?s=${encodeURIComponent(record.title + ' ' + record.year)}`);
   const rating = $derived(record.imdb_rating != null && Number(record.imdb_rating) > 0
     ? Number(record.imdb_rating).toFixed(1) : '');
+  const posterReady = $derived(
+    imageDecoded || imageFailed || (resolutionSettled && !resolvedImageSource)
+  );
+
+  // Resolve source-less cards while they are still hidden in the pending year.
+  $effect(() => {
+    if (preload && !resolvedImageSource && !resolutionSettled) {
+      void resolveWhenVisible();
+    }
+  });
 
   onMount(() => {
     // Prime the first visible poster rows immediately; defer only below-the-fold images.
@@ -82,25 +96,45 @@
     });
   });
 
-  async function resolveWhenVisible() {
-    const found = await resolvePoster(record);
-    if (found && safeImageUrl(found)) {
-      rawSource = found;
-      retinaSource = found;
-      bypassDelivery = false;
-      imageSource = found;
-      imageFailed = false;
-    }
+  function resolveWhenVisible(): Promise<void> {
+    if (resolutionTask) return resolutionTask;
+    resolutionTask = (async () => {
+      try {
+        const found = await resolvePoster(record);
+        if (found && safeImageUrl(found)) {
+          rawSource = found;
+          retinaSource = found;
+          bypassDelivery = false;
+          imageSource = found;
+          imageFailed = false;
+          imageDecoded = false;
+        }
+      } finally {
+        resolutionSettled = true;
+      }
+    })();
+    return resolutionTask;
   }
 
-  function onImageLoad(event: Event) {
+  async function onImageLoad(event: Event) {
     imageFailed = false;
+    imageDecoded = false;
     const image = event.currentTarget as HTMLImageElement;
-    // Cache the URL that was really displayed, so the next visit can reuse it.
-    cachePosterIfUncontrolled(image.currentSrc || image.src);
+    const displayedSource = image.currentSrc || image.src;
+    try {
+      await image.decode();
+    } catch {
+      // Ignore transient decode errors; naturalWidth still identifies a usable image.
+    }
+    if (image.isConnected && (image.currentSrc || image.src) === displayedSource &&
+        image.complete && image.naturalWidth > 0) {
+      imageDecoded = true;
+    }
+    cachePosterIfUncontrolled(displayedSource);
   }
 
   async function onImageError(event: Event) {
+    imageDecoded = false;
     const directSource = rawSource || initialRawSource;
     const image = event.currentTarget as HTMLImageElement;
     const failedSource = image.currentSrc || image.src || '';
@@ -143,7 +177,9 @@
   }
 </script>
 
-<article class="poster-card" hidden={!visible} data-record-id={record.uid} data-record-year={record.year} bind:this={shell}>
+<article class="poster-card" hidden={!visible} data-record-id={record.uid}
+  data-record-year={record.year} data-poster-ready={posterReady ? 'true' : 'false'}
+  bind:this={shell}>
   <a class="poster-link" href={externalSearch} target="_blank" rel="noopener noreferrer"
      referrerpolicy="no-referrer">
     <div class="poster-frame">
@@ -160,7 +196,7 @@
           alt="بوستر {record.title}"
           width="342"
           height="513"
-          loading={index < 14 ? 'eager' : 'lazy'}
+          loading={preload || index < 14 ? 'eager' : 'lazy'}
           fetchpriority={index < 8 ? 'high' : 'auto'}
           decoding="async"
           referrerpolicy="strict-origin-when-cross-origin"
