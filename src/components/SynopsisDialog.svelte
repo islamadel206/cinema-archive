@@ -245,25 +245,38 @@
     }
   }
 
+  let synopsisRequestId = 0;
+
+  async function loadSynopsisDetails(): Promise<void> {
+    const requestId = ++synopsisRequestId;
+    loading = true;
+    error = '';
+
+    try {
+      const payload = await loadSynopsisForRecord(record);
+      if (requestId !== synopsisRequestId) return;
+      entry = payload;
+      if (!payload) {
+        error = 'تعذر الوصول إلى سجل موثوق لهذا العمل. تحقق من اتصال الإنترنت ثم حاول مرة أخرى.';
+      }
+    } catch {
+      if (requestId !== synopsisRequestId) return;
+      error = 'انتهت مهلة تحميل المعلومات أو تعذر الاتصال. يمكنك إعادة المحاولة دون تحديث الصفحة.';
+    } finally {
+      if (requestId === synopsisRequestId) loading = false;
+    }
+  }
+
   onMount(() => {
     if (!dialog.open) dialog.showModal();
     expanded = false;
     awardsExpanded = false;
     void prepareMainPoster();
     prepareRelatedPosters();
-
-    void loadSynopsisForRecord(record).then(payload => {
-      entry = payload;
-      if (!payload) {
-        error = 'لم يتم العثور على سجل موثوق لهذا العمل. أعد تحميل الصفحة لتحديث بيانات الأرشيف.';
-      }
-    }).catch(() => {
-      error = 'تعذر الوصول إلى ملفات المعلومات. حاول تحديث الصفحة؛ سيعيد الأرشيف محاولة التحميل من المصدر الاحتياطي.';
-    }).finally(() => {
-      loading = false;
-    });
+    void loadSynopsisDetails();
 
     return () => {
+      synopsisRequestId++;
       if (dialog.open) dialog.close();
     };
   });
@@ -399,6 +412,11 @@
         <div class="detail-unavailable">
           <b>{error ? 'تعذر تحميل القصة' : 'لا توجد قصة موثقة متاحة حاليًا'}</b>
           <p>{error || 'لم نعثر على ملخص اجتاز التحقق من هوية العمل وخلوه من الحرق. بقية المعلومات الفنية والجوائز تظل متاحة أدناه.'}</p>
+          {#if error}
+            <button class="detail-retry-action" type="button" onclick={() => void loadSynopsisDetails()}>
+              إعادة المحاولة
+            </button>
+          {/if}
         </div>
       {/if}
     </section>
