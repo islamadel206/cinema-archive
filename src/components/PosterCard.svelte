@@ -41,11 +41,19 @@
         ? deliveryUrl(effectiveRawSource, 'card')
         : imageSource || initialPoster?.src || ''
   );
-  const resolvedImageSrcSet = $derived(
-    !bypassDelivery && effectiveRawSource
-      ? `${deliveryUrl(effectiveRawSource, 'card')} 342w, ${deliveryUrl(effectiveRetinaSource, 'retina')} 684w`
-      : undefined
-  );
+  const resolvedImageSrcSet = $derived.by(() => {
+    if (bypassDelivery || !effectiveRawSource) return undefined;
+
+    // Keep the complete first-screen set on direct CDN URLs so image preload
+    // and LCP do not wait for the extra Worker round trip.
+    if (index < 14) {
+      return effectiveRetinaSource && effectiveRetinaSource !== effectiveRawSource
+        ? `${effectiveRawSource} 342w, ${effectiveRetinaSource} 684w`
+        : undefined;
+    }
+
+    return `${deliveryUrl(effectiveRawSource, 'card')} 342w, ${deliveryUrl(effectiveRetinaSource, 'retina')} 684w`;
+  });
   const alternateSources = $derived.by(() => [...new Set([
     originalSourceUrl(record.poster?.f),
     ...(Array.isArray(record.poster_fallbacks) ? record.poster_fallbacks.map(originalSourceUrl) : [])
