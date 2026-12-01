@@ -13,7 +13,7 @@ const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v12-wikidata-search-identity-fallback";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v13-wikipedia-section-recovery";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -68,7 +68,7 @@ const EN_ADDITIONAL_STORY_SIGNAL = /\b(?:spend(?:s|ing)?|solv(?:e|es|ed|ing)|com
 const EN_SPOILER_CUES = /\b(eventually|ultimately|in the end|by the end|in the finale|series finale|final battle|final confrontation|it is revealed|is revealed to be|reveals that|turns out to be|it turns out|discovers that|finds out that|learns that|uncovers (?:a|the) secret|the truth about|the killer is|the murderer is|the identity of the|is actually|secretly working|secretly|dies|is killed|gets killed|is murdered|is betrayed|sacrifices himself|sacrifices herself|ends with|ending with|the twist is|plot twist|is responsible for|following the murder of|after killing|his true identity|her true identity)\b/i;
 const AR_SPOILER_CUES = /(في النهاية|في نهاية المطاف|في الختام|في الحلقة الأخيرة|في الموسم الأخير|المعركة الأخيرة|المواجهة الأخيرة|النهاية الصادمة|يكشف في النهاية|تكشف في النهاية|يتضح أن|يتبين أن|تكشف الحقيقة|يُكشف أن|يتم الكشف عن|ثم يكتشف|ثم تكتشف|يكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|تكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|يموت|تَموت|يُقتل|تُقتل|يُغتال|تُغتال|يخون|تخون|ينتهي الأمر|تنتهي القصة|في الحقيقة هو|في الحقيقة هي|يتضح لاحقًا|يتبين لاحقًا|لاحقًا يكتشف|لاحقاً يكتشف)/i;
 const AR_STORY_SIGNAL = /(تدور(?:\s+أحداث)?|تتمحور|يركز|تركز|يتابع|يتتبع|يروي|تروي|يرصد|يتناول|يحكي|تحكي|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يبدأ|تبدأ|ينطلق|تنطلق|يقع|تقع أحداث|تجد|يجد|يحاول|تحاول|يكتشف|تكتشف|يعيش|تعيش|يعمل|تعمل|يتورط|تتورط|يُجبر|تُجبر|يجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|يعود|تعود|ينتقم|تنتقم|تتبع|تدور حول|تدور في|تروي قصة|يحكي قصة)/i;
-const AR_ADDITIONAL_STORY_SIGNAL = /(يلتقي|تلتقي|ينضم|تنضم|يضطر|تضطر|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يُكلف|يكلف|تُكلف|تكلف|يتعين عليه|يتعين عليها|يتوجب عليه|يتوجب عليها|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|يستعين|تستعين|يتلقى|تتلقى|يستقبل|تستقبل|يقود|تقود|ينقذ|تنقذ|يدخل|تدخل|يخرج|تخرج|يتعرض|تتعرض|يحصل على|تحصل على|يصبح|تصبح|يمتلك|تمتلك|يملك|تملك|يُرسل|ترسل|يعود|تعود|يكتسب|تكتسب|يكتشف نفسه|تكتشف نفسها|ينطلق في|تنطلق في|يبدأ في|تبدأ في|يتحول|تتحول|يواجه|تواجه)/i;
+const AR_ADDITIONAL_STORY_SIGNAL = /(يلتقي|تلتقي|ينضم|تنضم|يضطر|تضطر|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يُكلف|يكلف|تُكلف|تكلف|يتعين عليه|يتعين عليها|يتوجب عليه|يتوجب عليها|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|يستعين|تستعين|يتلقى|تتلقى|يستقبل|تستقبل|يقود|تقود|ينقذ|تنقذ|يدخل|تدخل|يخرج|تخرج|يتعرض|تتعرض|يحصل على|تحصل على|يصبح|تصبح|يمتلك|تمتلك|يملك|تملك|يُرسل|ترسل|يعود|تعود|يكتسب|تكتسب|يكتشف نفسه|تكتشف نفسها|ينطلق في|تنطلق في|يبدأ في|تبدأ في|يتحول|تتحول|يواجه|تواجه|يتعاون|تتعاون|يتعقب|تتعقب|يختار|تختار|يفقد|تفقد|يخسر|تخسر|يهرب|تهرب|ينجو|تنجو|يواجه ماضيه|تواجه ماضيها|يتحدى|تتحدى|يعمل على|تعمل على|يسعى إلى|تسعى إلى|يسعى وراء|تسعى وراء|يعثر على|تعثر على|يشتبه|تشتبه|يصارع|تصارع|تتشابك|تتقاطع|تتغير حياته|تنقلب حياتها|تجبره|يدفعه|تقوده|تدفعها|يتولى|تتولى|يشارك|تشارك|يرافق|ترافق|يؤسس|تؤسس|يستكشف|تستكشف|يكتشف أن|تكتشف أن|يشرع في|تشرع في)/i;
 const AR_BIOGRAPHY_CUES = /(وُلِد|ولد في|ولدت في|من مواليد|توفي في|مسيرته الفنية|حياته المهنية|ممثلة أمريكية|ممثل أمريكي|مخرج أمريكي|مخرجة أمريكية|كاتب أمريكي|مغني أمريكي)/i;
 
 function normalize(value) {
@@ -745,9 +745,19 @@ function extractWikipediaSectionText(html) {
 }
 
 function selectWikipediaPlotSections(sections, language = "en") {
+  // Keep this list deliberately focused on narrative sections. The candidate
+  // itself is still passed through spoiler and narrative-quality validation.
   const headings = language === "ar"
-    ? ["القصة", "ملخص القصة", "ملخص الأحداث", "الحبكة", "أحداث الفيلم", "الأحداث"]
-    : ["plot", "plot summary", "plot synopsis", "synopsis", "storyline", "premise", "story"];
+    ? [
+        "القصة", "ملخص القصة", "ملخص الحبكة", "الحبكة", "ملخص الأحداث",
+        "الأحداث الرئيسية", "أحداث الفيلم", "قصة الفيلم", "قصة المسلسل",
+        "قصة العمل", "الملخص", "ملخص", "الأحداث", "نظرة عامة"
+      ]
+    : [
+        "plot", "plot summary", "plot synopsis", "synopsis", "storyline",
+        "premise", "story", "summary", "overview", "plot outline",
+        "story summary", "narrative", "plot details"
+      ];
   const rank = new Map(headings.map((heading, index) => [normalize(heading), index]));
   return (Array.isArray(sections) ? sections : [])
     .filter(section => section && rank.has(normalize(section.line)) &&
@@ -757,7 +767,7 @@ function selectWikipediaPlotSections(sections, language = "en") {
       const bRank = rank.get(normalize(b.line));
       return aRank - bRank || Number(a.toclevel || 99) - Number(b.toclevel || 99);
     })
-    .slice(0, 3);
+    .slice(0, 5);
 }
 
 function parseWikipediaPlotSectionCandidate(payload, expectedTitle, record, qid, section, language = "en") {
@@ -1722,17 +1732,24 @@ function wikidataExactTitleSearchIds(results, title) {
 }
 
 async function searchWikidataStoryEntityCandidates(request) {
-  const params = new URLSearchParams({
-    action: "wbsearchentities",
-    format: "json",
-    language: "en",
-    uselang: "en",
-    type: "item",
-    limit: "10",
-    search: String(request.title || "")
-  });
-  const payload = await requestJson(WIKIDATA_API + "?" + params.toString(), "wikidata");
-  return wikidataExactTitleSearchIds(payload?.search, request.title);
+  // Search exact labels/aliases in the title's likely source languages. Each
+  // candidate is only a lead: the following SPARQL check must still prove
+  // release year, work class and any IMDb identifier before it can be linked.
+  const candidates = new Set();
+  for (const language of ["en", "fr", "ar"]) {
+    const params = new URLSearchParams({
+      action: "wbsearchentities",
+      format: "json",
+      language,
+      uselang: language,
+      type: "item",
+      limit: "50",
+      search: String(request.title || "")
+    });
+    const payload = await requestJson(WIKIDATA_API + "?" + params.toString(), "wikidata");
+    for (const id of wikidataExactTitleSearchIds(payload?.search, request.title)) candidates.add(id);
+  }
+  return [...candidates];
 }
 
 function wikidataStoryRequestKey(request) {
@@ -3308,6 +3325,30 @@ if (process.argv.includes("--check")) {
       !titleQueryFixture.includes('wd:Q11424') ||
       !titleQueryFixture.includes('wd:Q5398426')) {
     throw new Error("Exact-title Wikidata query escaping, year, IMDb or work-type constraints failed.");
+  }
+
+  const englishPlotSectionsFixture = selectWikipediaPlotSections([
+    { line: "Cast", number: "1", toclevel: 1 },
+    { line: "Production", number: "2", toclevel: 1 },
+    { line: "Summary", number: "3", toclevel: 1 },
+    { line: "Plot", number: "4", toclevel: 1 },
+    { line: "Awards", number: "5", toclevel: 1 }
+  ], "en");
+  const arabicPlotSectionsFixture = selectWikipediaPlotSections([
+    { line: "طاقم العمل", number: "1", toclevel: 1 },
+    { line: "الإنتاج", number: "2", toclevel: 1 },
+    { line: "ملخص القصة", number: "3", toclevel: 1 },
+    { line: "قصة الفيلم", number: "4", toclevel: 1 }
+  ], "ar");
+  const expandedArabicSignalFixture = isNarrativeArabicPlot(
+    "تتغير حياة شاب بعد حادث غامض، ويضطر إلى الهرب من المدينة بينما يتعاون مع صديق قديم لكشف سر يهدد أسرته."
+  );
+  if (englishPlotSectionsFixture.map(item => item.line).join("|") !== "Plot|Summary" ||
+      arabicPlotSectionsFixture.map(item => item.line).join("|") !== "ملخص القصة|قصة الفيلم" ||
+      !expandedArabicSignalFixture) {
+    throw new Error("Expanded Wikipedia plot-heading or Arabic narrative fixtures failed: " +
+      JSON.stringify({ english: englishPlotSectionsFixture, arabic: arabicPlotSectionsFixture,
+        arabicSignal: expandedArabicSignalFixture }));
   }
 
   const searchedTitleFixtures = wikidataExactTitleSearchIds([
