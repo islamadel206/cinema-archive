@@ -3743,7 +3743,7 @@ if (process.argv.includes("--check")) {
   const narrativeFixtures = [
     "Vikings transports us to a world of brutal warfare and fierce rivalries, where a young farmer dreams of exploring and raiding distant shores.",
     "After a violent attack, a former boxer assumes the identity of a sheriff and tries to build a new life in a small town.",
-    "The series follows a group of friends whose adventures unfold as they confront danger and protect their families."
+    "The series follows a group of friends whose adventures unfold as they confront danger and protect their families, while their choices test the friendships that hold them together."
   ];
   if (narrativeFixtures.some(value => !isNarrativePlot(value))) {
     throw new Error("Expanded narrative signals rejected a valid story premise.");
