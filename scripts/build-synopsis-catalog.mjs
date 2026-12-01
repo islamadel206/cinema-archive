@@ -2077,6 +2077,37 @@ const uniqueRecords = [...new Map(records.map(record => [recordUid(record), reco
     const poster = posterManifest.posters[recordUid(record)];
     return poster ? { ...record, poster } : record;
   });
+if (process.argv.includes("--check-imdb-story")) {
+  const sampleIds = ["tt2306299", "tt2356777", "tt2802850", "tt2560140", "tt2017109", "tt2243973"];
+  const sampleRecords = sampleIds.map(id =>
+    uniqueRecords.find(record => savedImdbId(record, null) === id)
+  ).filter(Boolean);
+  if (sampleRecords.length < 4) {
+    throw new Error("IMDb story smoke test could not resolve at least four exact catalog fixtures.");
+  }
+  const results = await mapLimit(sampleRecords, 2, async record => {
+    const imdbId = savedImdbId(record, null);
+    const page = await getImdbTitleDetails(record, imdbId).catch(() => null);
+    const candidate = choosePlot(record, null, null, null, page);
+    return {
+      title: record.title,
+      year: record.year,
+      imdbId,
+      pageVerified: !!page,
+      descriptionLength: String(page?.meta?.description || "").length,
+      narrativeCandidate: !!candidate,
+      source: candidate?.source || ""
+    };
+  });
+  const usable = results.filter(item => item.narrativeCandidate);
+  console.log("IMDb verified story fallback smoke test: " +
+    JSON.stringify({ tested: results.length, verifiedPages: results.filter(item => item.pageVerified).length,
+      narrativeCandidates: usable.length, results }));
+  if (!usable.length) {
+    throw new Error("IMDb title pages returned no exact-match description accepted by the spoiler-safe narrative validator.");
+  }
+  process.exit(0);
+}
 if (process.argv.includes("--check-wikidata-details")) {
   const catalogIds = uniqueRecords.map(record => savedImdbId(record, null))
     .filter(id => /^tt\d{5,12}$/.test(String(id || "")));
