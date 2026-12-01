@@ -537,10 +537,14 @@ async function dataResponse(request) {
     return null;
   });
 
-  if (previous) {
+  const isDailyYearIndex = new URL(request.url).pathname === SCOPE_PATH + 'data/year-search-index.json';
+  if (previous && !isDailyYearIndex) {
     return { response: previous, maintenance: update.then(() => undefined) };
   }
   const response = await update;
+  if (!response && previous) {
+    return { response: previous, maintenance: Promise.resolve() };
+  }
   if (!response) throw new Error('Archive data is unavailable and no cached copy exists.');
   return { response, maintenance: Promise.resolve() };
 }
