@@ -10,6 +10,7 @@ const DATA_PATH = path.join(ROOT, "assets/js/data.js");
 const POSTER_MANIFEST_PATH = path.join(ROOT, "assets/data/posters.json");
 const OUT_PATH = path.join(ROOT, "assets/data/synopsis-catalog.json");
 const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
+const CURATED_DETAILS_PATH = path.join(ROOT, "assets/data/synopsis-curated-overrides.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
 const CHECKPOINT_BRANCH = "synopsis-checkpoints";
@@ -4255,6 +4256,30 @@ if (process.argv.includes("--check")) {
   if (!byteFixture.length || byteFixture.some(chunk => Buffer.byteLength(chunk, "utf8") > 40)) {
     throw new Error("MyMemory translation chunks exceeded the documented request byte limit.");
   }
+  const curatedFixture = JSON.parse(await readFile(CURATED_DETAILS_PATH, "utf8"));
+  if (curatedFixture.schemaVersion !== 1 || !curatedFixture.records ||
+      typeof curatedFixture.records !== "object" || Array.isArray(curatedFixture.records)) {
+    throw new Error("Curated detail overrides are missing or invalid.");
+  }
+  const knownOverrideIds = new Set(uniqueRecords.map(recordUid));
+  for (const [key, patch] of Object.entries(curatedFixture.records)) {
+    if (!knownOverrideIds.has(key) || !patch || typeof patch !== "object" ||
+        !patch.fields || typeof patch.fields !== "object" || Array.isArray(patch.fields) ||
+        !Array.isArray(patch.sources) || !patch.sources.length) {
+      throw new Error("Invalid curated detail override: " + key);
+    }
+    for (const [label, value] of Object.entries(patch.fields)) {
+      if (!label.trim() || typeof value !== "string" || !value.trim() || !isUsefulDetailValue(value)) {
+        throw new Error("Invalid curated detail field in " + key + ": " + label);
+      }
+    }
+    for (const field of patch.extraFields || []) {
+      if (!field || typeof field.label !== "string" || !field.label.trim() ||
+          typeof field.value !== "string" || !field.value.trim() || !isUsefulDetailValue(field.value)) {
+        throw new Error("Invalid curated extra detail field in " + key);
+      }
+    }
+  }
   console.log("Synopsis catalog parser OK: " + uniqueRecords.length + " unique records.");
   console.log("Award summary check OK: AwardDB and OscarBase count official work-level award units.");
   const wikidataFixture = makeWikidataAwardsSummary([
@@ -4591,6 +4616,77 @@ const entries = uniqueRecords.map(record => {
   }
   return [key, entry];
 });
+
+// Apply small, auditable editorial corrections after automated enrichment.
+// These overrides only touch named detail fields; stories, identity, awards and posters stay intact.
+const curatedOverrides = JSON.parse(await readFile(CURATED_DETAILS_PATH, "utf8"));
+if (curatedOverrides.schemaVersion !== 1 || !curatedOverrides.records ||
+    typeof curatedOverrides.records !== "object" || Array.isArray(curatedOverrides.records)) {
+  throw new Error("Curated detail overrides are missing or invalid.");
+}
+const sourceRecordsByUid = new Map(uniqueRecords.map(record => [recordUid(record), record]));
+const catalogEntriesByUid = new Map(entries);
+let curatedOverrideCount = 0;
+for (const [key, patch] of Object.entries(curatedOverrides.records)) {
+  const record = sourceRecordsByUid.get(key);
+  const entry = catalogEntriesByUid.get(key);
+  if (!record || !entry || !entry.details) {
+    throw new Error("Curated detail override points to a missing catalog record: " + key);
+  }
+  if (!patch || typeof patch !== "object" || !patch.fields ||
+      typeof patch.fields !== "object" || Array.isArray(patch.fields) ||
+      !Array.isArray(patch.sources) || !patch.sources.length) {
+    throw new Error("Malformed curated detail override: " + key);
+  }
+  const fields = Array.isArray(entry.details.fields) ? entry.details.fields : [];
+  entry.details.fields = fields;
+  const applyField = (label, value) => {
+    if (typeof label !== "string" || !label.trim() ||
+        typeof value !== "string" || !value.trim() || !isUsefulDetailValue(value)) {
+      throw new Error("Unsafe curated detail value in " + key + ": " + String(label));
+    }
+    const current = fields.find(field => field?.label === label);
+    if (current) current.value = value;
+    else fields.push({ label, value });
+  };
+  for (const [label, value] of Object.entries(patch.fields)) applyField(label, value);
+  for (const field of patch.extraFields || []) applyField(field?.label, field?.value);
+
+  const sourceNames = [...new Set(patch.sources.map(value => String(value || "").trim()).filter(Boolean))];
+  if (!sourceNames.length) throw new Error("Curated detail override has no source labels: " + key);
+  let sourceField = fields.find(field => field?.label === "مصادر التفاصيل");
+  if (!sourceField) {
+    sourceField = { label: "مصادر التفاصيل", value: "" };
+    fields.push(sourceField);
+  }
+  const existingSources = String(sourceField.value || "").split("·")
+    .map(value => value.trim()).filter(isUsefulDetailValue);
+  sourceField.value = [...new Set([...existingSources, ...sourceNames])].join(" · ");
+
+  const requiredCoreLabels = [
+    "المدة / متوسط مدة الحلقة", "المخرجون", "أبرز الممثلين",
+    "بلد الإنتاج / المنشأ", "اللغة الأصلية"
+  ];
+  if (record.kind === "series") requiredCoreLabels.push("عدد المواسم", "حالة العرض");
+  entry.details.quality = {
+    ...(entry.details.quality || {}),
+    filledCoreFields: requiredCoreLabels.filter(label =>
+      isUsefulDetailValue(fields.find(field => field?.label === label)?.value)
+    ).length,
+    totalCoreFields: requiredCoreLabels.length,
+    curatedOverrideSources: sourceNames,
+    refreshedAt: now
+  };
+  entry.details.curatedOverride = {
+    schemaVersion: 1,
+    appliedAt: new Date(now).toISOString(),
+    sources: sourceNames
+  };
+  entry.details.savedAt = now;
+  curatedOverrideCount++;
+}
+console.log("Applied " + curatedOverrideCount + " source-verified curated detail overrides.");
+
 let plotCount = 0, detailsCount = 0, completeDetailsCount = 0, oscarCount = 0;
 let awardDbCount = 0, wikidataCount = 0, otherAwardCount = 0;
 for (const record of uniqueRecords) {
