@@ -858,12 +858,14 @@
     "ca-archive-series-2013-peaky-blinders": {
       "sources": [
         "Netflix Tudum — Peaky Blinders sixth and final season, March 2022",
+        "IMDb Full Cast & Crew — Peaky Blinders (tt2442560)",
         "Netflix — Peaky Blinders official title page"
       ],
       "fields": {
         "عدد المواسم": "6",
         "حالة العرض": "منتهٍ",
-        "أبرز الممثلين": "Cillian Murphy، Paul Anderson، Sophie Rundle، Helen McCrory، Ned Dennehy، Finn Cole، Natasha O'Keeffe، Harry Kirton، Joe Cole، Annabelle Wallis"
+        "المخرجون": "Otto Bathurst، Tom Harper، Colm McCarthy، Tim Mielants، David Caffrey، Anthony Byrne",
+        "أبرز الممثلين": "Cillian Murphy، Paul Anderson، Sophie Rundle، Helen McCrory، Ned Dennehy، Finn Cole، Natasha O'Keeffe، Harry Kirton، Joe Cole، Annabelle Wallis، Tom Hardy، Sam Claflin"
       }
     },
     "ca-archive-series-2024-shogun": {
@@ -876,6 +878,19 @@
         "عدد المواسم": "2 (الأول معروض والثاني مكتمل التصوير ولم يُعرض بعد)",
         "المخرجون": "Frederick E.O. Toye، Jonathan van Tulleken، Charlotte Brändström، Takeshi Fukunaga، Hiromi Kamata، Emmanuel Osei-Kuffour، Anthony Byrne، Kate Herron، Justin Marks",
         "أبرز الممثلين": "Hiroyuki Sanada، Cosmo Jarvis، Anna Sawai، Tadanobu Asano، Fumi Nikaidô، Takehiro Hira، Yûko Miyamoto، Yuka Kouri، Ren Meguro، Asami Mizukawa، Masataka Kubota، Jun Kunimura"
+      }
+    },
+    "ca-netflix-series-2013-peaky-blinders": {
+      "sources": [
+        "Netflix Tudum — Peaky Blinders sixth and final season, March 2022",
+        "IMDb Full Cast & Crew — Peaky Blinders (tt2442560)",
+        "Netflix — Peaky Blinders official title page"
+      ],
+      "fields": {
+        "عدد المواسم": "6",
+        "حالة العرض": "منتهٍ",
+        "المخرجون": "Otto Bathurst، Tom Harper، Colm McCarthy، Tim Mielants، David Caffrey، Anthony Byrne",
+        "أبرز الممثلين": "Cillian Murphy، Paul Anderson، Sophie Rundle، Helen McCrory، Ned Dennehy، Finn Cole، Natasha O'Keeffe، Harry Kirton، Joe Cole، Annabelle Wallis، Tom Hardy، Sam Claflin"
       }
     }
   }
