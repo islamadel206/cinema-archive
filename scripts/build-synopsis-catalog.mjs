@@ -2252,11 +2252,11 @@ if (process.argv.includes("--check-wikidata")) {
 if (process.argv.includes("--check-wikidata-wikipedia-story")) {
   const fixtures = [
     { imdbId: "tt2306299", qid: "Q2579463" },
-    { imdbId: "tt2356777", qid: "Q143390" },
-    { imdbId: "tt2802850", qid: "Q151515" },
     { imdbId: "tt2560140", qid: "Q22126305" },
-    { imdbId: "tt5174583", qid: "Q5174583" },
-    { imdbId: "tt2372162", qid: "Q7099650" }
+    { imdbId: "tt2395695", qid: "Q5174583" },
+    { imdbId: "tt2372162", qid: "Q7099650" },
+    { imdbId: "tt2294189", qid: "Q7733188" },
+    { imdbId: "tt5311514", qid: "Q21697406" }
   ].map(fixture => ({
     ...fixture,
     record: uniqueRecords.find(record => savedImdbId(record, null) === fixture.imdbId)
