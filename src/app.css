@@ -4477,7 +4477,8 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
 }
 @keyframes add-work-spin { to { transform: rotate(360deg); } }
 @media (max-width: 760px) {
-  .archive-add-work-button { min-height: 34px; padding-inline: 9px; font-size: 10px; }
+  /* Keep the new toolbar action aligned with the compact ZIP control on phones. */
+  .archive-add-work-button { min-height: 26px; padding: 2px 8px; font-size: 9px; line-height: 1.1; }
   .add-work-shell { gap: 13px; padding: 14px; }
   .add-work-results { grid-template-columns: 1fr; max-height: 44dvh; }
 }
