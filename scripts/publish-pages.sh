@@ -121,6 +121,7 @@ console.log(JSON.stringify({
   verifiedStory: entry.plot?.verified === true
 }));
 NODE
+      fi
     else
       # Full code/config changes retain the complete security, type, build and
       # browser regression gates before anything is published.
