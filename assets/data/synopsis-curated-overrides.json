@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "description": "Source-verified detail corrections for archive entries. Applied after provider enrichment; existing story text and catalog identity remain untouched.",
+  "records": {
+    "ca-popularity-series-2000-black-books-community": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Martin Dennis، Graham Linehan، Nick Wood"
+      }
+    },
+    "ca-popularity-series-2018-the-bodyguard-community": {
+      "sources": [
+        "World Productions",
+        "TVmaze",
+        "TheTVDB"
+      ],
+      "fields": {
+        "المدة / متوسط مدة الحلقة": "60 دقيقة",
+        "عدد المواسم": "1",
+        "حالة العرض": "منتهٍ",
+        "المخرجون": "Thomas Vincent، John Strickland",
+        "الشبكة / منصة العرض": "BBC One",
+        "شركة الإنتاج": "World Productions"
+      },
+      "extraFields": [
+        {
+          "label": "عدد الحلقات",
+          "value": "6"
+        }
+      ]
+    },
+    "ca-popularity-series-2020-scam-1992-community": {
+      "sources": [
+        "TVmaze",
+        "SonyLIV"
+      ],
+      "fields": {
+        "المدة / متوسط مدة الحلقة": "52 دقيقة",
+        "عدد المواسم": "1",
+        "حالة العرض": "منتهٍ",
+        "الشبكة / منصة العرض": "SonyLIV"
+      },
+      "extraFields": [
+        {
+          "label": "عدد الحلقات",
+          "value": "10"
+        }
+      ]
+    },
+    "ca-popularity-movie-2022-the-blue-caftan-community": {
+      "sources": [
+        "Festival de Cannes",
+        "IFFR 2023",
+        "Red Sea International Film Festival"
+      ],
+      "fields": {
+        "المدة / متوسط مدة الحلقة": "118 دقيقة",
+        "المخرجون": "Maryam Touzani",
+        "أبرز الممثلين": "Lubna Azabal، Saleh Bakri، Ayoub Missioui",
+        "بلد الإنتاج / المنشأ": "المغرب، فرنسا، بلجيكا، الدنمارك",
+        "اللغة الأصلية": "Arabic"
+      },
+      "extraFields": [
+        {
+          "label": "كتاب السيناريو",
+          "value": "Maryam Touzani، Nabil Ayouch"
+        },
+        {
+          "label": "شركة الإنتاج",
+          "value": "Ali n' Productions، Velvet Films، Snowglobe"
+        }
+      ]
+    },
+    "ca-archive-series-2022-monster-dahmer": {
+      "sources": [
+        "Netflix Media Center",
+        "Netflix Tudum",
+        "American Film Institute",
+        "TheTVDB"
+      ],
+      "fields": {
+        "المدة / متوسط مدة الحلقة": "52 دقيقة",
+        "عدد المواسم": "1",
+        "حالة العرض": "منتهٍ",
+        "المخرجون": "Carl Franklin، Clement Virgo، Jennifer Lynch، Paris Barclay، Gregg Araki",
+        "أبرز الممثلين": "Evan Peters، Richard Jenkins، Molly Ringwald، Michael Learned، Niecy Nash",
+        "بلد الإنتاج / المنشأ": "United States",
+        "اللغة الأصلية": "English",
+        "الشبكة / منصة العرض": "Netflix"
+      },
+      "extraFields": [
+        {
+          "label": "مبتكرو العمل",
+          "value": "Ryan Murphy، Ian Brennan"
+        },
+        {
+          "label": "عدد الحلقات",
+          "value": "10"
+        }
+      ]
+    },
+    "ca-netflix-series-2022-dahmer": {
+      "sources": [
+        "Netflix Media Center",
+        "Netflix Tudum",
+        "American Film Institute",
+        "TheTVDB"
+      ],
+      "fields": {
+        "المدة / متوسط مدة الحلقة": "52 دقيقة",
+        "عدد المواسم": "1",
+        "حالة العرض": "منتهٍ",
+        "المخرجون": "Carl Franklin، Clement Virgo، Jennifer Lynch، Paris Barclay، Gregg Araki",
+        "أبرز الممثلين": "Evan Peters، Richard Jenkins، Molly Ringwald، Michael Learned، Niecy Nash",
+        "بلد الإنتاج / المنشأ": "United States",
+        "اللغة الأصلية": "English",
+        "الشبكة / منصة العرض": "Netflix"
+      },
+      "extraFields": [
+        {
+          "label": "مبتكرو العمل",
+          "value": "Ryan Murphy، Ian Brennan"
+        },
+        {
+          "label": "عدد الحلقات",
+          "value": "10"
+        }
+      ]
+    },
+    "ca-archive-series-2023-special-ops-lioness": {
+      "sources": [
+        "Paramount+",
+        "Paramount Press Express",
+        "IMDb Full Cast & Crew",
+        "TheTVDB"
+      ],
+      "fields": {
+        "المدة / متوسط مدة الحلقة": "49 دقيقة",
+        "عدد المواسم": "3",
+        "حالة العرض": "مستمر",
+        "المخرجون": "Michael Friedman، John Hillcoat، Stephen Kay، Anthony Byrne، Paul Cameron، Taylor Sheridan، D.J. Caruso، Robert McLachlan",
+        "الشبكة / منصة العرض": "Paramount+",
+        "شركة الإنتاج": "101 Studios، Blossom Films، Cinestar Pictures، MTV Entertainment Studios، Paramount Television Studios"
+      },
+      "extraFields": [
+        {
+          "label": "مبتكر العمل",
+          "value": "Taylor Sheridan"
+        }
+      ]
+    },
+    "ca-archive-movie-2024-flow": {
+      "sources": [
+        "El Gouna Film Festival",
+        "Festival de Cannes"
+      ],
+      "fields": {
+        "المدة / متوسط مدة الحلقة": "85 دقيقة",
+        "أبرز الممثلين": "لا يوجد طاقم تمثيل صوتي تقليدي؛ الفيلم بلا حوار",
+        "اللغة الأصلية": "بلا حوار"
+      }
+    }
+  }
+}
