@@ -652,8 +652,47 @@ async function fetchWikidataWikipediaCandidate(record, qid, articleTitle) {
 
 async function getWikidataWikipediaCandidate(record) {
   const article = wikidataWikipediaPagesByUid.get(recordUid(record));
-  if (!article) return null;
+  if (!article?.title) return null;
   return fetchWikidataWikipediaCandidate(record, article.qid, article.title);
+}
+
+async function fetchWikidataArabicWikipediaCandidate(record, qid, articleTitle) {
+  if (!/^Q\d+$/.test(String(qid || "")) || !String(articleTitle || "").trim()) return null;
+  const params = new URLSearchParams({
+    action: "query",
+    format: "json",
+    formatversion: "2",
+    prop: "extracts|pageprops",
+    ppprop: "wikibase_item",
+    exintro: "1",
+    explaintext: "1",
+    redirects: "1",
+    titles: String(articleTitle)
+  });
+  const url = "https://ar.wikipedia.org/w/api.php?" + params.toString();
+  const payload = await requestJson(url, "wikipedia");
+  const pages = Array.isArray(payload?.query?.pages) ? payload.query.pages : [];
+  if (pages.length !== 1) return null;
+  const page = pages[0];
+  // The Arabic page must point back to the exact same Wikidata work entity.
+  if (String(page?.pageprops?.wikibase_item || "") !== qid || page?.missing) return null;
+  const lead = String(page.extract || "").split(/\n\s*\n/)[0].trim();
+  const arabic = premiseOnly(removeNonPlotSentences(decodeHtml(lead)), 2450, AR_SPOILER_CUES);
+  if (!isNarrativeArabicPlot(arabic)) return null;
+  const canonicalTitle = String(page.title || articleTitle).trim();
+  return {
+    arabic,
+    source: "Wikipedia (Arabic)",
+    url: "https://ar.wikipedia.org/wiki/" + encodeURIComponent(canonicalTitle.replace(/ /g, "_")),
+    wikidataId: qid,
+    wikipediaTitle: canonicalTitle
+  };
+}
+
+async function getWikidataArabicWikipediaCandidate(record) {
+  const article = wikidataWikipediaPagesByUid.get(recordUid(record));
+  if (!article?.arabicTitle) return null;
+  return fetchWikidataArabicWikipediaCandidate(record, article.qid, article.arabicTitle);
 }
 
 function toPeople(value) {
