@@ -320,34 +320,42 @@
     },
     "ca-archive-series-2015-daredevil": {
       "sources": [
-        "IMDb Full Cast & Crew"
+        "IMDb Full Cast & Crew",
+        "McKinley Memorial Library — Marvel television series season guide"
       ],
       "fields": {
-        "المخرجون": "Phil Abraham، Stephen Surjik، Peter Hoar، Ken Girotti، Euros Lyn، Farren Blackburn، Marc Jobst، Alex Garcia Lopez، Steven S. DeKnight، Guy Ferland، Nick Gomez"
+        "المخرجون": "Phil Abraham، Stephen Surjik، Peter Hoar، Ken Girotti، Euros Lyn، Farren Blackburn، Marc Jobst، Alex Garcia Lopez، Steven S. DeKnight، Guy Ferland، Nick Gomez",
+        "عدد المواسم": "3"
       }
     },
     "ca-netflix-series-2015-daredevil": {
       "sources": [
-        "IMDb Full Cast & Crew"
+        "IMDb Full Cast & Crew",
+        "McKinley Memorial Library — Marvel television series season guide"
       ],
       "fields": {
-        "المخرجون": "Phil Abraham، Stephen Surjik، Peter Hoar، Ken Girotti، Euros Lyn، Farren Blackburn، Marc Jobst، Alex Garcia Lopez، Steven S. DeKnight، Guy Ferland، Nick Gomez"
+        "المخرجون": "Phil Abraham، Stephen Surjik، Peter Hoar، Ken Girotti، Euros Lyn، Farren Blackburn، Marc Jobst، Alex Garcia Lopez، Steven S. DeKnight، Guy Ferland، Nick Gomez",
+        "عدد المواسم": "3"
       }
     },
     "ca-archive-series-2015-jessica-jones": {
       "sources": [
-        "IMDb Full Cast & Crew"
+        "IMDb Full Cast & Crew",
+        "McKinley Memorial Library — Marvel television series season guide"
       ],
       "fields": {
-        "المخرجون": "Stephen Surjik، Jennifer Getzinger، Uta Briesewitz، Rosemary Rodriguez، Simon Cellan Jones، S.J. Clarkson، David Petrarca، Mairzee Almas، Neasa Hardiman، John Dahl"
+        "المخرجون": "Stephen Surjik، Jennifer Getzinger، Uta Briesewitz، Rosemary Rodriguez، Simon Cellan Jones، S.J. Clarkson، David Petrarca، Mairzee Almas، Neasa Hardiman، John Dahl",
+        "عدد المواسم": "3"
       }
     },
     "ca-netflix-series-2015-jessica-jones": {
       "sources": [
-        "IMDb Full Cast & Crew"
+        "IMDb Full Cast & Crew",
+        "McKinley Memorial Library — Marvel television series season guide"
       ],
       "fields": {
-        "المخرجون": "Stephen Surjik، Jennifer Getzinger، Uta Briesewitz، Rosemary Rodriguez، Simon Cellan Jones، S.J. Clarkson، David Petrarca، Mairzee Almas، Neasa Hardiman، John Dahl"
+        "المخرجون": "Stephen Surjik، Jennifer Getzinger، Uta Briesewitz، Rosemary Rodriguez، Simon Cellan Jones، S.J. Clarkson، David Petrarca، Mairzee Almas، Neasa Hardiman، John Dahl",
+        "عدد المواسم": "3"
       }
     },
     "ca-popularity-series-2015-the-last-man-on-earth-community": {
@@ -361,21 +369,25 @@
     "ca-archive-series-2016-legends-of-tomorrow": {
       "sources": [
         "IMDb episode credits",
-        "TheTVDB"
+        "TheTVDB",
+        "The CW / TVLine — series run and cancellation after seven seasons"
       ],
       "fields": {
-        "المخرجون": "Glen Winter، Dermott Downs، Kevin Mock، David Geddes، Alexandra La Roche، Gregory Smith، Mairzee Almas، Eric Laneuville، Antonio Negret، Michael Grossman، Thor Freudenthal"
+        "المخرجون": "Glen Winter، Dermott Downs، Kevin Mock، David Geddes، Alexandra La Roche، Gregory Smith، Mairzee Almas، Eric Laneuville، Antonio Negret، Michael Grossman، Thor Freudenthal",
+        "عدد المواسم": "7"
       }
     },
     "ca-archive-series-2016-luke-cage": {
       "sources": [
         "IMDb Full Cast & Crew",
         "Australian Classification",
-        "Apple TV"
+        "Apple TV",
+        "McKinley Memorial Library — Marvel television series season guide"
       ],
       "fields": {
         "المخرجون": "Andy Goddard، Marc Jobst، Clark Johnson، Stephen Surjik، Paul McGuigan، Phil Abraham، Magnus Martens، Sam Miller، Vincenzo Natali، Guillermo Navarro، Tom Shankland، George Tillman Jr.، Neema Barnette، Alex Garcia Lopez، Everardo Gout، Rashaad Ernesto Green، Steph Green",
-        "اللغة الأصلية": "English"
+        "اللغة الأصلية": "English",
+        "عدد المواسم": "2"
       }
     },
     "ca-popularity-series-2016-animal-kingdom-community": {
@@ -388,34 +400,42 @@
     },
     "ca-archive-series-2017-iron-fist": {
       "sources": [
-        "IMDb Full Cast & Crew"
+        "IMDb Full Cast & Crew",
+        "McKinley Memorial Library — Marvel television series season guide"
       ],
       "fields": {
-        "المخرجون": "Stephen Surjik، John Dahl، Farren Blackburn، Uta Briesewitz، Deborah Chow، Andy Goddard، Peter Hoar، RZA، Miguel Sapochnik، Tom Shankland، Kevin Tancharoen، Jet Wilkinson"
+        "المخرجون": "Stephen Surjik، John Dahl، Farren Blackburn، Uta Briesewitz، Deborah Chow، Andy Goddard، Peter Hoar، RZA، Miguel Sapochnik، Tom Shankland، Kevin Tancharoen، Jet Wilkinson",
+        "عدد المواسم": "2"
       }
     },
     "ca-netflix-series-2017-iron-fist": {
       "sources": [
-        "IMDb Full Cast & Crew"
+        "IMDb Full Cast & Crew",
+        "McKinley Memorial Library — Marvel television series season guide"
       ],
       "fields": {
-        "المخرجون": "Stephen Surjik، John Dahl، Farren Blackburn، Uta Briesewitz، Deborah Chow، Andy Goddard، Peter Hoar، RZA، Miguel Sapochnik، Tom Shankland، Kevin Tancharoen، Jet Wilkinson"
+        "المخرجون": "Stephen Surjik، John Dahl، Farren Blackburn، Uta Briesewitz، Deborah Chow، Andy Goddard، Peter Hoar، RZA، Miguel Sapochnik، Tom Shankland، Kevin Tancharoen، Jet Wilkinson",
+        "عدد المواسم": "2"
       }
     },
     "ca-archive-series-2017-the-defenders": {
       "sources": [
-        "IMDb Full Cast & Crew"
+        "IMDb Full Cast & Crew",
+        "McKinley Memorial Library — Marvel television series season guide"
       ],
       "fields": {
-        "المخرجون": "S.J. Clarkson، Phil Abraham، Farren Blackburn، Uta Briesewitz، Félix Enríquez Alcalá، Peter Hoar، Stephen Surjik"
+        "المخرجون": "S.J. Clarkson، Phil Abraham، Farren Blackburn، Uta Briesewitz، Félix Enríquez Alcalá، Peter Hoar، Stephen Surjik",
+        "عدد المواسم": "1"
       }
     },
     "ca-netflix-series-2017-the-defenders": {
       "sources": [
-        "IMDb Full Cast & Crew"
+        "IMDb Full Cast & Crew",
+        "McKinley Memorial Library — Marvel television series season guide"
       ],
       "fields": {
-        "المخرجون": "S.J. Clarkson، Phil Abraham، Farren Blackburn، Uta Briesewitz، Félix Enríquez Alcalá، Peter Hoar، Stephen Surjik"
+        "المخرجون": "S.J. Clarkson، Phil Abraham، Farren Blackburn، Uta Briesewitz، Félix Enríquez Alcalá، Peter Hoar، Stephen Surjik",
+        "عدد المواسم": "1"
       }
     },
     "ca-archive-series-2018-you": {
@@ -477,27 +497,33 @@
     "ca-archive-series-2019-love-death-robots": {
       "sources": [
         "American Film Institute",
-        "IMDb Full Cast & Crew"
+        "IMDb Full Cast & Crew",
+        "Netflix Media Center / Netflix Tudum"
       ],
       "fields": {
-        "المخرجون": "Dave Wilson، Víctor Maldonado، Alfredo Torres Martínez، Alberto Mielgo، Oliver Thomas، Javier Recio Gracia، Gabriele Pennacchioli، Jon Yeo، Franck Balson، Owen Sullivan، Tim Miller، István Zorkóczy، Damian Nenow، Jerome Chen، Robert Valley، Patrick Osborne، Jennifer Yuh Nelson، Simon Otto، Carlos Stevens، David Fincher"
+        "المخرجون": "Dave Wilson، Víctor Maldonado، Alfredo Torres Martínez، Alberto Mielgo، Oliver Thomas، Javier Recio Gracia، Gabriele Pennacchioli، Jon Yeo، Franck Balson، Owen Sullivan، Tim Miller، István Zorkóczy، Damian Nenow، Jerome Chen، Robert Valley، Patrick Osborne، Jennifer Yuh Nelson، Simon Otto، Carlos Stevens، David Fincher",
+        "حالة العرض": "آخر موسم متاح: الرابع (2025)."
       }
     },
     "ca-netflix-series-2019-love-death-robots": {
       "sources": [
         "American Film Institute",
-        "IMDb Full Cast & Crew"
+        "IMDb Full Cast & Crew",
+        "Netflix Media Center / Netflix Tudum"
       ],
       "fields": {
-        "المخرجون": "Dave Wilson، Víctor Maldonado، Alfredo Torres Martínez، Alberto Mielgo، Oliver Thomas، Javier Recio Gracia، Gabriele Pennacchioli، Jon Yeo، Franck Balson، Owen Sullivan، Tim Miller، István Zorkóczy، Damian Nenow، Jerome Chen، Robert Valley، Patrick Osborne، Jennifer Yuh Nelson، Simon Otto، Carlos Stevens، David Fincher"
+        "المخرجون": "Dave Wilson، Víctor Maldonado، Alfredo Torres Martínez، Alberto Mielgo، Oliver Thomas، Javier Recio Gracia، Gabriele Pennacchioli، Jon Yeo، Franck Balson، Owen Sullivan، Tim Miller، István Zorkóczy، Damian Nenow، Jerome Chen، Robert Valley، Patrick Osborne، Jennifer Yuh Nelson، Simon Otto، Carlos Stevens، David Fincher",
+        "حالة العرض": "آخر موسم متاح: الرابع (2025)."
       }
     },
     "ca-popularity-series-2019-delhi-crime-community": {
       "sources": [
-        "IMDb Full Cast & Crew"
+        "IMDb Full Cast & Crew",
+        "Netflix Media Center / Netflix Tudum"
       ],
       "fields": {
-        "المخرجون": "Richie Mehta، Tanuj Chopra"
+        "المخرجون": "Richie Mehta، Tanuj Chopra",
+        "حالة العرض": "آخر موسم متاح: الثالث (2025)."
       }
     },
     "ca-popularity-series-2019-quicksand-community": {
@@ -527,10 +553,12 @@
     },
     "ca-netflix-series-2022-love-life-everything-in-between": {
       "sources": [
-        "Netflix Media Center"
+        "Netflix Media Center",
+        "Netflix official title page"
       ],
       "fields": {
-        "المخرجون": "Khairy Beshara، Kaouther Ben Hania، Hany Abu-Assad، Amira Diab، Michel Kammoun، Mahmoud Sabbagh، Sandra Bassal، Abdulmohsen Aldhabaan، Hicham Lasri"
+        "المخرجون": "Khairy Beshara، Kaouther Ben Hania، Hany Abu-Assad، Amira Diab، Michel Kammoun، Mahmoud Sabbagh، Sandra Bassal، Abdulmohsen Aldhabaan، Hicham Lasri",
+        "حالة العرض": "منتهٍ؛ عمل مختارات من موسم واحد يضم 8 حلقات."
       }
     },
     "ca-netflix-series-2023-bloodhounds": {
@@ -581,6 +609,233 @@
       ],
       "fields": {
         "اللغة الأصلية": "Hindi"
+      }
+    },
+    "ca-archive-series-2013-agents-of-s-h-i-e-l-d": {
+      "sources": [
+        "McKinley Memorial Library — Marvel television series season guide"
+      ],
+      "fields": {
+        "عدد المواسم": "7"
+      }
+    },
+    "ca-archive-series-2014-cosmos-a-spacetime-odyssey": {
+      "sources": [
+        "Google Play TV — Cosmos: A Spacetime Odyssey, Season 1"
+      ],
+      "fields": {
+        "عدد المواسم": "1"
+      }
+    },
+    "ca-archive-series-2015-agent-carter": {
+      "sources": [
+        "McKinley Memorial Library — Marvel television series season guide"
+      ],
+      "fields": {
+        "عدد المواسم": "2"
+      }
+    },
+    "ca-popularity-series-2015-deutschland-83-community": {
+      "sources": [
+        "UFA Fiction — Deutschland89 official production page"
+      ],
+      "fields": {
+        "عدد المواسم": "3"
+      }
+    },
+    "ca-archive-series-2017-the-punisher": {
+      "sources": [
+        "McKinley Memorial Library — Marvel television series season guide"
+      ],
+      "fields": {
+        "عدد المواسم": "2"
+      }
+    },
+    "ca-archive-series-2018-jack-ryan": {
+      "sources": [
+        "Paramount Global Content / About Amazon"
+      ],
+      "fields": {
+        "عدد المواسم": "4"
+      }
+    },
+    "ca-popularity-series-2019-zerozerozero-community": {
+      "sources": [
+        "Sky Atlantic — official episode guide"
+      ],
+      "fields": {
+        "عدد المواسم": "1"
+      }
+    },
+    "ca-archive-series-2014-fargo": {
+      "sources": [
+        "FX Networks — Fargo Year Five catalogue"
+      ],
+      "fields": {
+        "حالة العرض": "آخر موسم متاح رسميًا: الخامس؛ لا يوجد موعد لموسم جديد معلن."
+      }
+    },
+    "ca-archive-series-2017-the-orville": {
+      "sources": [
+        "TVLine — Seth MacFarlane interview, March 2026",
+        "Production List — Film & Television Industry Alliance"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الرابع مكتوب؛ لم يُعلن موعد عرضه بعد."
+      }
+    },
+    "ca-archive-series-2018-mirzapur": {
+      "sources": [
+        "Prime Video / NDTV — Mirzapur Season 4 writing update, November 2026"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الرابع قيد الكتابة."
+      }
+    },
+    "ca-archive-series-2020-jujutsu-kaisen": {
+      "sources": [
+        "Crunchyroll News — Season 4 production announcement, March 2026"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الرابع قيد الإنتاج؛ لم يُعلن موعد عرضه بعد."
+      }
+    },
+    "ca-popularity-series-2020-paatal-lok-community": {
+      "sources": [
+        "Prime Video catalogue"
+      ],
+      "fields": {
+        "حالة العرض": "آخر موسم متاح: الثاني؛ لا يوجد موعد رسمي لموسم ثالث."
+      }
+    },
+    "ca-archive-series-2021-aspirants": {
+      "sources": [
+        "TheTVDB — series and season listing"
+      ],
+      "fields": {
+        "حالة العرض": "مستمر."
+      }
+    },
+    "ca-archive-series-2021-lupin": {
+      "sources": [
+        "Netflix Media Center / Netflix Tudum"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الرابع متاح منذ أكتوبر 2026."
+      }
+    },
+    "ca-netflix-series-2021-lupin": {
+      "sources": [
+        "Netflix Media Center / Netflix Tudum"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الرابع متاح منذ أكتوبر 2026."
+      }
+    },
+    "ca-archive-series-2022-cyberpunk-edgerunners": {
+      "sources": [
+        "CD PROJEKT RED — Edgerunners 2 premiere announcement, October 2026"
+      ],
+      "fields": {
+        "حالة العرض": "الجزء الثاني متاح على Netflix منذ 20 أكتوبر 2026."
+      }
+    },
+    "ca-netflix-series-2022-cyberpunk-edgerunners": {
+      "sources": [
+        "CD PROJEKT RED — Edgerunners 2 premiere announcement, October 2026"
+      ],
+      "fields": {
+        "حالة العرض": "الجزء الثاني متاح على Netflix منذ 20 أكتوبر 2026."
+      }
+    },
+    "ca-archive-series-2022-the-terminal-list": {
+      "sources": [
+        "About Amazon — Prime Video season announcement"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الثاني متاح على Prime Video منذ أكتوبر 2026."
+      }
+    },
+    "ca-popularity-series-2022-the-rehearsal-community": {
+      "sources": [
+        "HBO Max catalogue / HBO Pressroom",
+        "HBO Pressroom — Season 2 announcement, February 2025"
+      ],
+      "fields": {
+        "حالة العرض": "موسمان متاحان؛ يناقش HBO أفكارًا محتملة لموسم ثالث دون إعلان تجديد."
+      }
+    },
+    "ca-archive-series-2023-hijack": {
+      "sources": [
+        "Apple TV Press — Hijack Season 2 episode guide, March 2026"
+      ],
+      "fields": {
+        "حالة العرض": "آخر موسم معروض: الثاني؛ انتهى عرضه في 4 مارس 2026."
+      }
+    },
+    "ca-archive-series-2023-sapne-vs-everyone": {
+      "sources": [
+        "TheTVDB — series and season listing"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الثاني انتهى عرضه في مايو 2026؛ لم يُعلن موعد موسم ثالث."
+      }
+    },
+    "ca-netflix-series-2023-the-exchange": {
+      "sources": [
+        "Netflix Media Center — The Exchange, Season 2 announcement"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الثاني معلن من Netflix؛ موعد عرضه لم يُحدد بعد."
+      }
+    },
+    "ca-popularity-series-2023-deadloch-community": {
+      "sources": [
+        "About Amazon — Prime Video season announcement"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الثاني متاح على Prime Video منذ 20 مارس 2026."
+      }
+    },
+    "ca-archive-series-2024-solo-leveling": {
+      "sources": [
+        "Crunchyroll News / Aniplex — Beyond the System movie announcement, July 2026"
+      ],
+      "fields": {
+        "عدد المواسم": "2",
+        "حالة العرض": "موسمان معروضان؛ فيلم تكملة بعنوان Beyond the System معلن عنه."
+      }
+    },
+    "ca-archive-series-2024-dark-matter": {
+      "sources": [
+        "Apple TV Press — Dark Matter Season 2 episode guide, 2026"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الثاني اكتمل عرضه في 30 أكتوبر 2026."
+      }
+    },
+    "ca-netflix-series-2024-black-doves": {
+      "sources": [
+        "Netflix Media Center / Netflix Tudum"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الثاني متاح على Netflix منذ 5 نوفمبر 2026."
+      }
+    },
+    "ca-popularity-series-2025-dope-thief-community": {
+      "sources": [
+        "Apple TV — Dope Thief series listing"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الأول هو آخر موسم مدرج حاليًا؛ لا يوجد موعد لموسم ثانٍ معلن."
+      }
+    },
+    "ca-archive-series-2026-lanterns": {
+      "sources": [
+        "HBO / Warner Bros. Discovery — Lanterns 2026 release information"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الأول عُرض في 2026."
       }
     }
   }
