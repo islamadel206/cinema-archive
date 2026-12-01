@@ -2795,6 +2795,44 @@ if (process.argv.includes("--check")) {
       oscarBaseFixture.items?.length !== 2 || !oscarBaseFixture.items.some(item => /Best Picture/i.test(item.category))) {
     throw new Error("OscarBase official nomination de-duplication check failed: " + JSON.stringify(oscarBaseFixture));
   }
+  const narrativeFixtures = [
+    "Vikings transports us to a world of brutal warfare and fierce rivalries, where a young farmer dreams of exploring and raiding distant shores.",
+    "After a violent attack, a former boxer assumes the identity of a sheriff and tries to build a new life in a small town.",
+    "The series follows a group of friends whose adventures unfold as they confront danger and protect their families."
+  ];
+  if (narrativeFixtures.some(value => !isNarrativePlot(value))) {
+    throw new Error("Expanded narrative signals rejected a valid story premise.");
+  }
+  const arabicStoryFixture = "تدور أحداث المسلسل حول عائلة تعيش في مدينة صغيرة، حيث يواجه أفرادها صراعات متزايدة ويحاولون حماية بعضهم البعض وسط أسرار ومخاطر تهدد حياتهم اليومية.";
+  if (!isNarrativeArabicPlot(arabicStoryFixture) ||
+      isNarrativeArabicPlot("ولد الممثل في مدينة صغيرة وبدأ مسيرته الفنية في سن مبكرة.")) {
+    throw new Error("Arabic narrative validation accepted biography text or rejected a valid synopsis.");
+  }
+  const arabicWikiFixture = parseVerifiedArabicWikipediaPage({
+    title: "بيكي بلايندرز",
+    pageprops: { wikibase_item: "Q14944179" },
+    extract: arabicStoryFixture
+  }, "Q14944179", "بيكي بلايندرز");
+  if (!arabicWikiFixture || arabicWikiFixture.wikidataId !== "Q14944179" ||
+      parseVerifiedArabicWikipediaPage({
+        title: "بيكي بلايندرز",
+        pageprops: { wikibase_item: "Q999999" },
+        extract: arabicStoryFixture
+      }, "Q14944179", "بيكي بلايندرز")) {
+    throw new Error("Arabic Wikipedia story must pass exact Wikidata QID matching.");
+  }
+  const myMemoryFixture = parseMyMemoryTranslation({
+    responseStatus: 200,
+    responseData: { translatedText: "تدور أحداث المسلسل حول عائلة تواجه سلسلة من التحديات." }
+  });
+  if (!myMemoryFixture || !isNarrativeArabicPlot(myMemoryFixture) ||
+      parseMyMemoryTranslation({ responseStatus: 403, responseData: { translatedText: "رفض" } })) {
+    throw new Error("MyMemory response parsing or Arabic story validation failed.");
+  }
+  const byteFixture = splitTranslationChunksByBytes("Vikings explores family conflict and power struggles across distant lands.", 40);
+  if (!byteFixture.length || byteFixture.some(chunk => Buffer.byteLength(chunk, "utf8") > 40)) {
+    throw new Error("MyMemory translation chunks exceeded the documented request byte limit.");
+  }
   console.log("Synopsis catalog parser OK: " + uniqueRecords.length + " unique records.");
   console.log("Award summary check OK: AwardDB and OscarBase count official work-level award units.");
   const wikidataFixture = makeWikidataAwardsSummary([
