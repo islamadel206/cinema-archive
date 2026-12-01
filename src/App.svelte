@@ -1660,7 +1660,7 @@
         </div>
         <div class="add-work-admin">
           <label for="add-work-admin-token">رمز الإدارة الخاص بالمالك</label>
-          <input id="add-work-admin-token" type="password" autocomplete="current-password"
+          <input id="add-work-admin-token" type="password" autocomplete="off"
             bind:value={addWorkAdminToken} minlength="32" maxlength="512"
             placeholder="أدخل الرمز الإداري السري"
             aria-describedby="add-work-admin-help" />
@@ -1678,7 +1678,7 @@
         {/if}
         {#if addWorkMessage}<p class="add-work-message" role="status">{addWorkMessage}</p>{/if}
         <div class="add-work-actions">
-          <button class="add-work-back" type="button" onclick={() => { addWorkPhase = 'search'; addWorkSelected = null; addWorkTurnstileToken = ''; }}>
+          <button class="add-work-back" type="button" onclick={() => { addWorkPhase = 'search'; addWorkSelected = null; addWorkTurnstileToken = ''; addWorkAdminToken = ''; }}>
             رجوع للنتائج
           </button>
           <button class="add-work-submit" type="button"
