@@ -299,10 +299,13 @@
     if (!addWorkYearIndexPromise) {
       addWorkYearIndexPromise = (async () => {
         const url = new URL(BASE + 'data/year-search-index.json', location.origin);
+        // The daily index uses a date-keyed URL so the Service Worker can
+        // refresh yesterday's cached copy without delaying ordinary archive data.
+        url.searchParams.set('v', new Date().toISOString().slice(0, 10));
         const response = await fetch(url, {
           method: 'GET',
           headers: { Accept: 'application/json' },
-          cache: 'force-cache'
+          cache: 'no-store'
         });
         if (!response.ok) {
           throw new Error('تعذر تحميل فهرس السنوات (HTTP ' + response.status + '). حاول مرة أخرى.');
