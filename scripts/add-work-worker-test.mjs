@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict';
+import worker from '../cinema-proxy-worker.js';
+
+const endpoint = 'https://cinema-archive.test/add-work';
+const origin = 'https://islamadel206.github.io';
+const requestId = 'cinema-add-work-test-2026-12-01';
+const input = {
+  title: 'The Test Work',
+  kind: 'movie',
+  year: 2026,
+  imdb_id: 'tt1234567',
+  request_id: requestId,
+  turnstile_token: 'turnstile-token-for-tests'
+};
+
+async function withFetch(mock, callback) {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    return mock(String(url), init, calls.length);
+  };
+  try {
+    return await callback(calls);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+function request(url = endpoint, body = input, requestOrigin = origin, method = 'POST') {
+  return new Request(url, {
+    method,
+    headers: {
+      Origin: requestOrigin,
+      ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {})
+    },
+    ...(method === 'POST' ? { body: JSON.stringify(body) } : {})
+  });
+}
+
+const missingConfig = await worker.fetch(request(), {});
+assert.equal(missingConfig.status, 503, 'The API must stay disabled until server-only credentials are configured.');
+
+const forbiddenOrigin = await worker.fetch(request(endpoint, input, 'https://evil.example'), {
+  GITHUB_TOKEN: 'test-token',
+  TURNSTILE_SECRET: 'test-secret'
+});
+assert.equal(forbiddenOrigin.status, 403, 'Only the exact GitHub Pages origin may submit requests.');
+
+const invalidPayload = await worker.fetch(request(endpoint, { ...input, imdb_id: 'not-an-imdb-id' }), {
+  GITHUB_TOKEN: 'test-token',
+  TURNSTILE_SECRET: 'test-secret'
+});
+assert.equal(invalidPayload.status, 400, 'Malformed IMDb IDs must be rejected before any upstream request.');
+
+const rejectedVerification = await withFetch(async url => {
+  assert.ok(url.includes('siteverify'), 'Turnstile must be checked before the GitHub workflow is dispatched.');
+  return Response.json({
+    success: false,
+    hostname: 'islamadel206.github.io',
+    action: 'add_work'
+  });
+}, async calls => {
+  const response = await worker.fetch(request(), {
+    GITHUB_TOKEN: 'test-token',
+    TURNSTILE_SECRET: 'test-secret'
+  });
+  assert.equal(response.status, 403, 'Failed human verification must be rejected.');
+  assert.equal(calls.length, 1, 'No GitHub call may occur after failed verification.');
+  return response;
+});
+
+const success = await withFetch(async (url, init) => {
+  if (url.includes('siteverify')) {
+    const body = new URLSearchParams(init.body);
+    assert.equal(body.get('secret'), undefined, 'The secret must be submitted only to Turnstile, never echoed to the browser.');
+    return Response.json({
+      success: true,
+      hostname: 'islamadel206.github.io',
+      action: 'add_work'
+    });
+  }
+  assert.ok(url.endsWith('/actions/workflows/add-work.yml/dispatches'));
+  assert.equal(init.method, 'POST');
+  assert.equal(init.headers.Authorization, 'Bearer github-test-token');
+  const payload = JSON.parse(init.body);
+  assert.equal(payload.ref, 'main');
+  assert.equal(payload.inputs.title, input.title);
+  assert.equal(payload.inputs.kind, input.kind);
+  assert.equal(payload.inputs.year, '2026');
+  assert.equal(payload.inputs.imdb_id, input.imdb_id);
+  assert.equal(payload.inputs.request_id, input.request_id);
+  return new Response(null, { status: 204 });
+}, async calls => {
+  const response = await worker.fetch(request(), {
+    GITHUB_TOKEN: 'github-test-token',
+    TURNSTILE_SECRET: 'turnstile-test-secret'
+  });
+  assert.equal(response.status, 202, 'A verified request must be accepted.');
+  const result = await response.json();
+  assert.equal(result.accepted, true);
+  assert.equal(result.request_id, requestId);
+  assert.equal(calls.length, 2, 'The endpoint should verify Turnstile and dispatch exactly one workflow.');
+});
+
+const statusUrl = 'https://cinema-archive.test/add-work/status?id=' + requestId;
+await withFetch(async (url, init) => {
+  assert.ok(url.includes('/actions/workflows/add-work.yml/runs'));
+  assert.equal(init.headers.Authorization, 'Bearer github-test-token');
+  return Response.json({
+    workflow_runs: [{
+      display_title: 'CINEMA ADD ' + requestId + ' - The Test Work',
+      status: 'completed',
+      conclusion: 'success',
+      html_url: 'https://github.com/islamadel206/cinema-archive/actions/runs/123456'
+    }]
+  });
+}, async () => {
+  const response = await worker.fetch(request(statusUrl, null, origin, 'GET'), {
+    GITHUB_TOKEN: 'github-test-token'
+  });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.found, true);
+  assert.equal(result.status, 'completed');
+  assert.equal(result.conclusion, 'success');
+  assert.equal(result.run_url, 'https://github.com/islamadel206/cinema-archive/actions/runs/123456');
+});
+
+console.log('Secure add-work API, Turnstile enforcement, GitHub dispatch, and status tests passed.');
