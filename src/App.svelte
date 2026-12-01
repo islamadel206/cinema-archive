@@ -427,6 +427,11 @@
     return value && Number.isFinite(value) ? value.toFixed(1) : '—';
   }
 
+  function isAddWorkYearQuery(value: string): boolean {
+    return /^((?:19|20)\d{2})$/.test(normalizeAddWorkDigits(value.trim()));
+  }
+
+
   function loadTurnstileApi(): Promise<void> {
     if ((window as TurnstileWindow).turnstile) return Promise.resolve();
     if (addWorkScriptLoading) return addWorkScriptLoading;
@@ -1863,7 +1868,7 @@
       {/if}
       {#if addWorkResults.length}
         <div class="add-work-results-head">
-          <b>{/^((?:19|20)\d{2})$/.test(normalizeAddWorkDigits(addWorkQuery.trim())) ? 'أعلى الأعمال في سنة ' + normalizeAddWorkDigits(addWorkQuery.trim()) : 'نتائج البحث'}</b>
+          <b>{isAddWorkYearQuery(addWorkQuery) ? 'أعلى الأعمال في سنة ' + normalizeAddWorkDigits(addWorkQuery.trim()) : 'نتائج البحث'}</b>
           <span>مرتبة حسب التقييم ثم عدد الأصوات · {addWorkResults.length} نتيجة</span>
         </div>
         <div class="add-work-results">
