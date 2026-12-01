@@ -66,7 +66,7 @@ jobs:
           node --check assets/js/data.js
           node --check scripts/build-synopsis-catalog.mjs
           node scripts/build-synopsis-catalog.mjs --check
-          node scripts/build-synopsis-catalog.mjs --check --only-uid=ca-archive-series-2011-game-of-thrones
+          node scripts/build-synopsis-catalog.mjs --check --only-uid=ca-archive-series-2013-peaky-blinders
       - name: Validate Wikidata v2 details endpoint
         if: github.event_name == 'pull_request'
         run: node scripts/build-synopsis-catalog.mjs --check-wikidata-details
