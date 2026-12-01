@@ -4439,7 +4439,7 @@ if (process.argv.includes("--check")) {
     { label: "مصادر التفاصيل", value: "Original source" }
   ]);
   const mergedValue = label => mergeFixture.find(field => field.label === label)?.value || "";
-  if (mergedValue("المخرجون") !== "Original Director" ||
+  if (mergedValue("المخرجون") !== "New Director، Original Director" ||
       mergedValue("أبرز الممثلين") !== "New Cast" ||
       mergedValue("المدة / متوسط مدة الحلقة") !== "119 دقيقة" ||
       mergedValue("بلد الإنتاج / المنشأ") !== "Original Country" ||
