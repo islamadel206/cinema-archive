@@ -193,11 +193,28 @@ console.log('Complete synopsis coverage passed: ' + recordsWithDetailFields + '/
 
 const normalizeSearchAudit = normalizeWorkTitle;
 
+const searchableCreditLabels = new Set([
+  'المخرجون', 'أبرز الممثلين', 'مدير التصوير', 'كتاب السيناريو'
+]);
+for (const record of publishedCatalog.records) {
+  const entry = synopsisShards.get(String(record.year))?.records?.[record.uid];
+  const indexedNames = new Set((record.peopleSearchNames || []).map(normalizeSearchAudit));
+  for (const field of entry?.details?.fields || []) {
+    if (!searchableCreditLabels.has(String(field?.label || '').trim())) continue;
+    for (const rawName of String(field.value || '').split(/[،,;|]/)) {
+      const name = rawName.replace(/\\s+/g, ' ').trim();
+      if (name.length < 2 || /^(غير متاح|جارٍ|غير محدد|لا ينطبق)/i.test(name)) continue;
+      assert.ok(indexedNames.has(normalizeSearchAudit(name)),
+        `Searchable ${field.label} credit is missing from peopleSearchNames for ${record.uid}: ${name}`);
+    }
+  }
+}
+
 const creditedPeople = new Map();
 for (const record of publishedCatalog.records) {
   const entry = synopsisShards.get(String(record.year))?.records?.[record.uid];
   for (const field of entry?.details?.fields || []) {
-    if (!['المخرجون', 'أبرز الممثلين'].includes(String(field?.label || '').trim())) continue;
+    if (!searchableCreditLabels.has(String(field?.label || '').trim())) continue;
     for (const rawName of String(field.value || '').split(/[،,;|]/)) {
       const name = rawName.replace(/\s+/g, ' ').trim();
       const key = normalizeSearchAudit(name);
@@ -225,7 +242,7 @@ const personSearchFixture = [...creditedPeople.values()]
   .filter(person => person.sourceRecord && person.expectedIds.length >= 2)
   .sort((a, b) => b.expectedIds.length - a.expectedIds.length)[0];
 assert.ok(personSearchFixture,
-  'The archive must contain at least one credited director or actor with multiple searchable works.');
+  'The archive must contain at least one searchable person credit with multiple works.');
 if (personSearchFixture) {
   console.log('Clickable people-search fixture prepared: ' + JSON.stringify({
     name: personSearchFixture.name,
@@ -233,6 +250,49 @@ if (personSearchFixture) {
     expectedWorks: personSearchFixture.expectedIds.length
   }));
 }
+
+function buildCrewSearchFixture(label) {
+  const candidates = new Map();
+  for (const record of publishedCatalog.records) {
+    if (record.catalogSection !== 'series') continue;
+    const entry = synopsisShards.get(String(record.year))?.records?.[record.uid];
+    const field = (entry?.details?.fields || []).find(item =>
+      String(item?.label || '').trim() === label
+    );
+    if (!field) continue;
+    // The first two names are the ones initially visible in the dialog.
+    for (const rawName of String(field.value || '').split(/[،,;|]/).slice(0, 2)) {
+      const name = rawName.replace(/\\s+/g, ' ').trim();
+      const key = normalizeSearchAudit(name);
+      if (name.length < 4 || key.split(' ').filter(Boolean).length < 2) continue;
+      if (!candidates.has(key)) candidates.set(key, { name, sourceRecord: record });
+    }
+  }
+
+  return [...candidates.values()].map(person => {
+    const matching = publishedCatalog.records.filter(record =>
+      Array.isArray(record.peopleSearchNames) &&
+      record.peopleSearchNames.some(name =>
+        normalizeSearchAudit(name) === normalizeSearchAudit(person.name)
+      )
+    );
+    const works = new Map();
+    for (const record of matching) {
+      const identity = record.workIdentity ||
+        `${record.kind}|${normalizeSearchAudit(record.title)}|${record.year}`;
+      if (!works.has(identity)) works.set(identity, record.uid);
+    }
+    return { ...person, expectedIds: [...works.values()] };
+  }).filter(person => person.sourceRecord && person.expectedIds.length >= 1)
+    .sort((a, b) => b.expectedIds.length - a.expectedIds.length)[0] || null;
+}
+
+const cinematographerSearchFixture = buildCrewSearchFixture('مدير التصوير');
+const screenwriterSearchFixture = buildCrewSearchFixture('كتاب السيناريو');
+assert.ok(cinematographerSearchFixture,
+  'At least one visible cinematographer credit must be searchable.');
+assert.ok(screenwriterSearchFixture,
+  'At least one visible screenwriter credit must be searchable.');
 
 let cacheTestMode = false;
 let cacheTestQuotaPosterHits = 0;
@@ -760,8 +820,8 @@ try {
   console.log('Warmed story, details and awards render passed: ' +
     JSON.stringify({ ...warmedStoryMetrics, elapsedMs: warmedStoryElapsedMs }));
 
-  // A director or cast member in a work's detail card must launch a global
-  // search containing every distinct credited work for that person.
+  // A director, cast member, cinematographer, or screenwriter in a work's
+  // detail card must launch a global search for every distinct credited work.
   const personSourceCard = page.locator(
     '.poster-card[data-record-id="' + personSearchFixture.sourceRecord.uid + '"]'
   );
@@ -795,6 +855,49 @@ try {
     works: actualPersonWorkIds.length,
     sourceWork: personSearchFixture.sourceRecord.title
   }));
+
+  for (const [role, fixture] of [
+    ['مدير التصوير', cinematographerSearchFixture],
+    ['كاتب السيناريو', screenwriterSearchFixture]
+  ]) {
+    const sourceCard = page.locator(
+      '.poster-card[data-record-id="' + fixture.sourceRecord.uid + '"]'
+    );
+    await sourceCard.locator('.story-action').click();
+    const sourceDialog = page.locator('dialog.synopsis-dialog[open]');
+    await sourceDialog.waitFor({ state: 'visible', timeout: 7000 });
+    const creditButton = sourceDialog.getByRole('button', {
+      name: 'عرض جميع أعمال ' + fixture.name,
+      exact: true
+    }).first();
+    await creditButton.waitFor({ state: 'visible', timeout: 7000 });
+    await creditButton.click();
+    await page.waitForFunction(expected => {
+      const input = document.querySelector('.global-search input');
+      const heading = document.querySelector('.results-heading h1')?.textContent?.trim();
+      const grid = document.querySelector('.results-grid');
+      return input?.value === expected.name &&
+        heading === 'نتائج البحث في كل المكتبة' &&
+        !document.querySelector('dialog.synopsis-dialog[open]') &&
+        Number(grid?.getAttribute('data-result-count')) === expected.expectedIds.length;
+    }, fixture, { timeout: 10000 });
+    const actualIds = await page.locator('.results-grid .poster-card:not([hidden])')
+      .evaluateAll(cards => cards.map(card => card.getAttribute('data-record-id')).filter(Boolean));
+    assert.deepEqual([...actualIds].sort(), [...fixture.expectedIds].sort(),
+      `Clicking a ${role} credit must return every distinct matching work.`);
+    console.log(`Clickable ${role} global search passed: ` + JSON.stringify({
+      person: fixture.name,
+      works: actualIds.length,
+      sourceWork: fixture.sourceRecord.title
+    }));
+    await page.locator('.global-search input').fill('');
+    await page.waitForFunction(initialCount => {
+      const heading = document.querySelector('.results-heading h1')?.textContent?.trim();
+      const count = Number(document.querySelector('.results-grid')?.getAttribute('data-result-count'));
+      return !document.querySelector('.global-search input')?.value &&
+        heading === 'أرشيف المسلسلات' && count === initialCount;
+    }, initial.cards, { timeout: 10000 });
+  }
   await page.locator('.global-search input').fill('');
   await page.waitForFunction(initialCount => {
     const heading = document.querySelector('.results-heading h1')?.textContent?.trim();
