@@ -2253,6 +2253,59 @@ function isVerifiedStory(entry, record) {
     String(plot.sourceUrl || "").startsWith("https://");
 }
 
+function shareVerifiedStoriesAcrossDuplicateCatalogRecords(records, entriesByKey) {
+  const groups = new Map();
+  for (const record of records) {
+    const key = recordUid(record);
+    const entry = entriesByKey[key];
+    if (!entry) continue;
+    const imdbId = savedImdbId(record, entry);
+    if (!/^tt\d{5,12}$/.test(imdbId)) continue;
+    const identityKey = [imdbId, normalize(record.title), Number(record.year), record.kind].join("|");
+    if (!groups.has(identityKey)) groups.set(identityKey, []);
+    groups.get(identityKey).push({ record, key, entry, imdbId });
+  }
+
+  const updated = [];
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const sources = group.filter(({ record, entry, imdbId }) =>
+      isVerifiedStory(entry, record) &&
+      (!entry.plot?.workId || String(entry.plot.workId).trim() === imdbId)
+    ).sort((a, b) => Number(b.entry.plot?.t || 0) - Number(a.entry.plot?.t || 0));
+    if (!sources.length) continue;
+
+    const source = sources[0];
+    for (const target of group) {
+      if (target.key === source.key) continue;
+      const current = entriesByKey[target.key];
+      // Never replace an existing verified plot, even if its other metadata needs review.
+      if (!current || current.plot?.verified === true || isVerifiedStory(current, target.record)) continue;
+
+      entriesByKey[target.key] = {
+        ...current,
+        signature: signature(target.record),
+        title: normalize(target.record.title),
+        year: Number(target.record.year),
+        kind: target.record.kind,
+        lastAttemptAt: now,
+        plot: { ...source.entry.plot },
+        storyAudit: {
+          ...(source.entry.storyAudit || {}),
+          schemaVersion: 1,
+          status: "verified",
+          reason: "verified-story-shared-from-exact-imdb-identity",
+          attemptedAt: now,
+          sharedFromUid: source.key,
+          sharedImdbId: source.imdbId
+        }
+      };
+      updated.push(target.record);
+    }
+  }
+  return updated;
+}
+
 function checkpointEntryNeedsRefresh(checkpoint, record, refreshMissing) {
   if (!checkpointEntryIsCurrent(checkpoint, record)) return true;
   if (!refreshMissing) return false;
@@ -2803,6 +2856,65 @@ if (process.argv.includes("--check")) {
       auditFixture.status !== "partial") {
     throw new Error("Verified story coverage and run-delta audit checks failed: " + JSON.stringify(auditFixture));
   }
+  const sharedSourceRecord = {
+    title: "Shared Fixture", year: 2020, kind: "series",
+    collectionKey: "archive", imdb_id: "tt1234567"
+  };
+  const sharedTargetRecord = {
+    title: "Shared Fixture", year: 2020, kind: "series",
+    collectionKey: "netflix", imdb_id: "tt1234567"
+  };
+  const mismatchedTargetRecord = {
+    title: "Shared Fixture", year: 2020, kind: "series",
+    collectionKey: "popularity", imdb_id: "tt7654321"
+  };
+  const sharedFixturePlot = {
+    ...verifiedStoryFixture.plot,
+    workTitle: normalize(sharedSourceRecord.title),
+    workYear: sharedSourceRecord.year,
+    workKind: sharedSourceRecord.kind,
+    workId: "tt1234567"
+  };
+  const sharedFixtureEntries = {
+    [recordUid(sharedSourceRecord)]: {
+      signature: signature(sharedSourceRecord),
+      title: normalize(sharedSourceRecord.title),
+      year: sharedSourceRecord.year,
+      kind: sharedSourceRecord.kind,
+      details: { fields: [{ label: "المخرجون", value: "مخرج موثق" }] },
+      plot: sharedFixturePlot,
+      storyAudit: { schemaVersion: 1, status: "verified", reason: "existing-verified-story-preserved", sourceChecks: [] }
+    },
+    [recordUid(sharedTargetRecord)]: {
+      signature: signature(sharedTargetRecord),
+      title: normalize(sharedTargetRecord.title),
+      year: sharedTargetRecord.year,
+      kind: sharedTargetRecord.kind,
+      details: { fields: [{ label: "المخرجون", value: "بيانات أصلية محفوظة" }] },
+      plot: null,
+      storyAudit: { schemaVersion: 1, status: "missing", reason: "translation-quality-rejected", sourceChecks: [] }
+    },
+    [recordUid(mismatchedTargetRecord)]: {
+      signature: signature(mismatchedTargetRecord),
+      title: normalize(mismatchedTargetRecord.title),
+      year: mismatchedTargetRecord.year,
+      kind: mismatchedTargetRecord.kind,
+      details: { fields: [{ label: "المخرجون", value: "هوية مختلفة" }] },
+      plot: null,
+      storyAudit: { schemaVersion: 1, status: "missing", reason: "no-source-candidate", sourceChecks: [] }
+    }
+  };
+  const sharedFixtureUpdates = shareVerifiedStoriesAcrossDuplicateCatalogRecords(
+    [sharedSourceRecord, sharedTargetRecord, mismatchedTargetRecord],
+    sharedFixtureEntries
+  );
+  if (sharedFixtureUpdates.length !== 1 ||
+      !isVerifiedStory(sharedFixtureEntries[recordUid(sharedTargetRecord)], sharedTargetRecord) ||
+      detailValue(sharedFixtureEntries[recordUid(sharedTargetRecord)], "المخرجون") !== "بيانات أصلية محفوظة" ||
+      sharedFixtureEntries[recordUid(mismatchedTargetRecord)].plot) {
+    throw new Error("Exact-IMDb cross-collection story sharing or original-detail preservation check failed.");
+  }
+
   const imdbFixtureHtml = '<script type="application/ld+json">' + JSON.stringify({
     "@context": "https://schema.org",
     "@type": "Movie",
@@ -3246,6 +3358,16 @@ console.log("MyMemory daily budget: " + myMemoryCharsUsed + "/" +
   (MYMEMORY_EMAIL ? 45000 : 4500) + " characters already used (UTC " + utcDay + ").");
 let reusedCount = 0;
 const refreshMissingStories = process.argv.includes("--refresh-missing-details");
+const sharedBeforeRun = shareVerifiedStoriesAcrossDuplicateCatalogRecords(uniqueRecords, previousRecords);
+for (const record of sharedBeforeRun) {
+  const key = recordUid(record);
+  checkpoint.records[key] = previousRecords[key];
+  checkpoint.completed[key] = signature(record);
+}
+if (sharedBeforeRun.length) {
+  console.log("Reused " + sharedBeforeRun.length +
+    " verified stories across duplicate archive/Netflix/popularity records with the exact same IMDb identity.");
+}
 const remainingRecords = uniqueRecords.filter(record =>
   checkpointEntryNeedsRefresh(checkpoint, record, refreshMissingStories)
 );
@@ -3325,6 +3447,16 @@ for (let offset = 0; offset < remainingRecords.length; offset += CHECKPOINT_BATC
     checkpoint.records[key] = entry;
     checkpoint.completed[key] = signature(record);
     previousRecords[key] = entry;
+  }
+  const sharedAfterBatch = shareVerifiedStoriesAcrossDuplicateCatalogRecords(uniqueRecords, previousRecords);
+  for (const record of sharedAfterBatch) {
+    const key = recordUid(record);
+    checkpoint.records[key] = previousRecords[key];
+    checkpoint.completed[key] = signature(record);
+  }
+  if (sharedAfterBatch.length) {
+    console.log("Shared " + sharedAfterBatch.length +
+      " newly verified stories with exact-IMDb duplicate records; original per-record details were preserved.");
   }
   checkpoint.updatedAt = new Date().toISOString();
   await persistCatalogCheckpoint(checkpoint);
