@@ -2327,12 +2327,13 @@ async function buildRecord(record, previous) {
   let translationChars = 0;
   let arabicCandidate = null;
   if (candidate) {
+    const myMemoryUsageBefore = myMemoryCharsUsed;
     const translated = await translatePlot(candidate.english).catch(() => null);
+    translationChars = Math.max(0, myMemoryCharsUsed - myMemoryUsageBefore);
     if (translated?.text) {
       const safeArabic = premiseOnly(translated.text, 2450, AR_SPOILER_CUES);
       if (safeArabic.length >= 90 && isNarrativeArabicPlot(safeArabic)) {
         translationProvider = translated.provider || "unknown";
-        translationChars = Number(translated.charsUsed) || 0;
         plot = {
           text: safeArabic,
           sourceUrl: candidate.url,
@@ -2995,6 +2996,14 @@ if (process.argv.includes("--refresh-awards-only")) {
 
 await preloadWikidataDetails(uniqueRecords, previousRecords);
 await preloadWikidataWikipediaTitles(uniqueRecords, previousRecords);
+const utcDay = new Date(now).toISOString().slice(0, 10);
+myMemoryCharsUsed = Object.values(previousRecords).reduce((sum, entry) => {
+  const attemptedAt = Number(entry?.storyAudit?.attemptedAt || 0);
+  if (!attemptedAt || new Date(attemptedAt).toISOString().slice(0, 10) !== utcDay) return sum;
+  return sum + Math.max(0, Number(entry?.storyAudit?.translationChars) || 0);
+}, 0);
+console.log("MyMemory daily budget: " + myMemoryCharsUsed + "/" +
+  (MYMEMORY_EMAIL ? 45000 : 4500) + " characters already used (UTC " + utcDay + ").");
 let reusedCount = 0;
 const refreshMissingStories = process.argv.includes("--refresh-missing-details");
 const remainingRecords = uniqueRecords.filter(record =>
