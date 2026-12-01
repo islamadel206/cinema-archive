@@ -160,6 +160,7 @@
   let addWorkAdminToken = $state('');
   let addWorkSessionToken = $state(savedAddWorkSession?.token || '');
   let addWorkSessionExpiresAt = $state(savedAddWorkSession?.expiresAt || 0);
+  let addWorkSessionPersisted = $state(!!savedAddWorkSession);
   let addWorkRememberDevice = $state(true);
   let addWorkRequestId = '';
   let addWorkRunUrl = '';
@@ -335,9 +336,11 @@
     if (!token || !Number.isFinite(expiresAt) || expiresAt <= Math.floor(Date.now() / 1000)) return;
     addWorkSessionToken = token;
     addWorkSessionExpiresAt = expiresAt;
+    addWorkSessionPersisted = false;
     try {
       if (addWorkRememberDevice) {
         localStorage.setItem(ADD_WORK_SESSION_KEY, JSON.stringify({ token, expiresAt }));
+        addWorkSessionPersisted = true;
       } else {
         localStorage.removeItem(ADD_WORK_SESSION_KEY);
       }
@@ -349,6 +352,7 @@
   function forgetAddWorkSession(): void {
     addWorkSessionToken = '';
     addWorkSessionExpiresAt = 0;
+    addWorkSessionPersisted = false;
     try { localStorage.removeItem(ADD_WORK_SESSION_KEY); } catch {}
   }
 
@@ -1747,9 +1751,13 @@
           <div class="add-work-session-active" role="status">
             <div>
               <b>الدخول الإداري مفعّل على هذا الجهاز</b>
-              <small>لن تحتاج إدخال الرمز في الإضافات التالية حتى {new Date(addWorkSessionExpiresAt * 1000).toLocaleDateString('ar-EG')}.</small>
+              {#if addWorkSessionPersisted}
+                <small>لن تحتاج إدخال الرمز لمدة 30 يومًا، حتى {new Date(addWorkSessionExpiresAt * 1000).toLocaleDateString('ar-EG')}.</small>
+              {:else}
+                <small>الجلسة متاحة طوال بقاء الصفحة مفتوحة فقط.</small>
+              {/if}
             </div>
-            <button type="button" onclick={forgetAddWorkSession}>تسجيل الخروج</button>
+            <button type="button" onclick={forgetAddWorkSession}>إزالة التذكّر</button>
           </div>
         {:else}
           <div class="add-work-admin">
@@ -1764,6 +1772,7 @@
             <input type="checkbox" bind:checked={addWorkRememberDevice} />
             <span>تذكر هذا الجهاز لمدة 30 يومًا</span>
           </label>
+          <small class="add-work-remember-note">احفظ التذكّر على جهازك الشخصي فقط، وليس على جهاز مشترك.</small>
         {/if}
         {#if !ADD_WORK_SITE_KEY}
           <p class="add-work-setup-warning">
