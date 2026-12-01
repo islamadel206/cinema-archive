@@ -22,7 +22,9 @@ publish() {
     commit_subject=$(git log -1 --format=%s)
     catalog_uid=""
     catalog_only=false
-    if [[ "$commit_subject" =~ \[catalog-only:([a-z0-9-]+)\] ]]; then
+    # POSIX alnum honors the runner's UTF-8 locale so Arabic/non-Latin slugs
+    # remain eligible for the fast data-only path as well.
+    if [[ "$commit_subject" =~ \[catalog-only:([[:alnum:]-]+)\] ]]; then
       catalog_uid="${BASH_REMATCH[1]}"
       catalog_only=true
       while IFS= read -r changed_path; do
