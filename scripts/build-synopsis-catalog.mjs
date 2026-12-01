@@ -2585,7 +2585,8 @@ async function preloadWikidataDetails(records, previousRecords) {
     if (!imdbId) continue;
     const cached = old?.details?.wikidata;
     const age = now - Number(cached?.checkedAt || 0);
-    if (cached?.schemaVersion === WIKIDATA_DETAILS_VERSION && age >= 0 && age < AWARDS_REFRESH_TTL) {
+    if (cached?.schemaVersion === WIKIDATA_DETAILS_VERSION && age >= 0 &&
+        age < AWARDS_REFRESH_TTL && !hasWeakCreditDetails(record, old)) {
       wikidataDetailsByImdb.set(imdbId, cached);
       continue;
     }
@@ -3174,7 +3175,7 @@ function hasMissingWikidataDetails(entry) {
 }
 
 function shouldLookupWikidataDetails(record, entry, cached = entry?.details?.wikidata) {
-  if (hasMissingWikidataDetails(entry)) return true;
+  if (hasMissingWikidataDetails(entry) || hasWeakCreditDetails(record, entry)) return true;
   const hasVerifiedWorkEntity = /^Q\d+$/.test(String(cached?.entityId || ""));
   // A missing story without a cached Wikidata entity still needs an exact
   // IMDb-to-QID lookup so its English/Arabic Wikipedia sitelinks can be checked.
@@ -4066,13 +4067,18 @@ if (process.argv.includes("--check")) {
     missingStoryWithQid: shouldLookupWikidataDetails(wikidataLookupRecord, cachedQidFixture),
     verifiedStory: isVerifiedStory(verifiedCompleteFixture, wikidataLookupRecord),
     verifiedCompleteNeedsLookup: shouldLookupWikidataDetails(wikidataLookupRecord, verifiedCompleteFixture),
-    incompleteVerifiedNeedsLookup: shouldLookupWikidataDetails(wikidataLookupRecord, incompleteVerifiedFixture)
+    incompleteVerifiedNeedsLookup: shouldLookupWikidataDetails(wikidataLookupRecord, incompleteVerifiedFixture),
+    weakVerifiedCreditsNeedLookup: shouldLookupWikidataDetails(wikidataLookupRecord, {
+      ...verifiedCompleteFixture,
+      details: weakCreditsFixture.details
+    })
   };
   if (!wikidataLookupChecks.missingStoryWithoutQid ||
       wikidataLookupChecks.missingStoryWithQid ||
       !wikidataLookupChecks.verifiedStory ||
       wikidataLookupChecks.verifiedCompleteNeedsLookup ||
-      !wikidataLookupChecks.incompleteVerifiedNeedsLookup) {
+      !wikidataLookupChecks.incompleteVerifiedNeedsLookup ||
+      !wikidataLookupChecks.weakVerifiedCreditsNeedLookup) {
     throw new Error("Wikidata story-identity discovery fixture failed: " + JSON.stringify(wikidataLookupChecks));
   }
 
