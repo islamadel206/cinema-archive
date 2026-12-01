@@ -856,6 +856,14 @@ try {
     works: actualPersonWorkIds.length,
     sourceWork: personSearchFixture.sourceRecord.title
   }));
+  // Restore the full initial series grid before opening another source card.
+  await page.locator('.global-search input').fill('');
+  await page.waitForFunction(initialCount => {
+    const heading = document.querySelector('.results-heading h1')?.textContent?.trim();
+    const count = Number(document.querySelector('.results-grid')?.getAttribute('data-result-count'));
+    return !document.querySelector('.global-search input')?.value &&
+      heading === 'أرشيف المسلسلات' && count === initialCount;
+  }, initial.cards, { timeout: 10000 });
 
   for (const [role, fixture] of [
     ['مدير التصوير', cinematographerSearchFixture],
