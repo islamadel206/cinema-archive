@@ -251,9 +251,10 @@ async function main() {
   };
 
   const closing = findArrayClosingBracket(source, listName);
-  const lineStart = source.lastIndexOf('\n', closing) + 1;
-  const updated = source.slice(0, lineStart) + '  ' + JSON.stringify(record) + ',\n' +
-    source.slice(lineStart);
+  const beforeClosing = source.slice(0, closing).trimEnd();
+  const separator = beforeClosing.endsWith(',') ? '' : ',';
+  const updated = beforeClosing + separator + '\n  ' + JSON.stringify(record) + '\n' +
+    source.slice(closing);
   parseData(updated);
   await writeFile(DATA_PATH, updated, 'utf8');
 
