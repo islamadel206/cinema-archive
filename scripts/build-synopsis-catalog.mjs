@@ -3395,7 +3395,7 @@ if (process.argv.includes("--check")) {
     { line: "قصة الفيلم", number: "4", toclevel: 1 }
   ], "ar");
   const expandedArabicSignalFixture = isNarrativeArabicPlot(
-    "تتغير حياة شاب بعد حادث غامض، ويضطر إلى الهرب من المدينة بينما يتعاون مع صديق قديم لكشف سر يهدد أسرته."
+    "تتغير حياة شاب بعد حادث غامض، ويضطر إلى الهرب من المدينة بينما يتعاون مع صديق قديم لكشف سر يهدد أسرته. لكن أشخاصًا يراقبون خطواتهما ويحاولون منعهما من الوصول إلى الحقيقة، فيخوضان رحلة محفوفة بالمخاطر لحماية من يحبّان."
   );
   if (englishPlotSectionsFixture.map(item => item.line).join("|") !== "Plot|Summary" ||
       arabicPlotSectionsFixture.map(item => item.line).join("|") !== "ملخص القصة|قصة الفيلم" ||
