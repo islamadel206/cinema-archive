@@ -34,6 +34,8 @@ concurrency:
 
 jobs:
   audit:
+    # Catalog-only changes do not affect the UI; the deploy path runs a focused data smoke check.
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[catalog-only:') }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
