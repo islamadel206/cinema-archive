@@ -918,6 +918,78 @@
       "fields": {
         "المخرجون": "Bill D'Elia، Stephen Cragg، Laura Innes، Michael Smith، Jet Wilkinson، Mike Listo، Cherie Nowlan، Stephen Williams، John Terlesky، Jennifer Getzinger، Zetna Fuentes، Michael Offer"
       }
+    },
+    "ca-archive-series-2017-money-heist": {
+      "sources": [
+        "IMDb Full Cast & Crew — Money Heist (tt6468322)"
+      ],
+      "fields": {
+        "المخرجون": "Jesús Colmenar، Alex Rodrigo، Koldo Serra، Alejandro Bazzano، Javier Quintas، Miguel Ángel Vivas، Albert Pintó"
+      }
+    },
+    "ca-netflix-series-2017-money-heist": {
+      "sources": [
+        "IMDb Full Cast & Crew — Money Heist (tt6468322)"
+      ],
+      "fields": {
+        "المخرجون": "Jesús Colmenar، Alex Rodrigo، Koldo Serra، Alejandro Bazzano، Javier Quintas، Miguel Ángel Vivas، Albert Pintó"
+      }
+    },
+    "ca-archive-series-2015-ash-vs-evil-dead": {
+      "sources": [
+        "IMDb Full Cast & Crew — Ash vs Evil Dead (tt4189022)"
+      ],
+      "fields": {
+        "المخرجون": "Mark Beesley، Rick Jacobson، Tony Tilse، M.J. Bassett، David Frazee، Michael Hurst، Daniel Nettheim، Sam Raimi، Regan Hall، Andres Meza-Valdes"
+      }
+    },
+    "ca-archive-series-2017-castlevania": {
+      "sources": [
+        "IMDb Full Cast & Crew — Castlevania (tt6517102)"
+      ],
+      "fields": {
+        "المخرجون": "Sam Deats، Adam Deats، Spencer Wan، Amanda Sitareh B."
+      }
+    },
+    "ca-netflix-series-2017-castlevania": {
+      "sources": [
+        "IMDb Full Cast & Crew — Castlevania (tt6517102)"
+      ],
+      "fields": {
+        "المخرجون": "Sam Deats، Adam Deats، Spencer Wan، Amanda Sitareh B."
+      }
+    },
+    "ca-popularity-series-2013-utopia-community": {
+      "sources": [
+        "IMDb Full Cast & Crew — Utopia (tt2384811)"
+      ],
+      "fields": {
+        "المخرجون": "Marc Munden، Alex Garcia Lopez، Wayne Che Yip، Samuel Donovan"
+      }
+    },
+    "ca-popularity-series-2011-the-hour-community": {
+      "sources": [
+        "IMDb Full Cast & Crew — The Hour (tt1778108)"
+      ],
+      "fields": {
+        "المخرجون": "Jamie Payne، Harry Bradbeer، Coky Giedroyc، Sandra Goldbacher، Catherine Morshead"
+      }
+    },
+    "ca-popularity-series-2021-the-newsreader-community": {
+      "sources": [
+        "IMDb Full Cast & Crew — The Newsreader (tt13925142)"
+      ],
+      "fields": {
+        "المخرجون": "Emma Freeman"
+      }
+    },
+    "ca-netflix-series-2020-sweet-home": {
+      "sources": [
+        "IMDb Full Cast & Crew — Sweet Home (tt11612120)"
+      ],
+      "fields": {
+        "المخرجون": "Lee Eung-bok، Park So-hyun، Jang Young-woo"
+      }
     }
   }
 }
