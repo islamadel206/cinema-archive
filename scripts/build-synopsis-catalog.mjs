@@ -4758,6 +4758,31 @@ if (process.argv.includes("--check")) {
       }
     }
   }
+  const peakyArchivePatch = curatedFixture.records["ca-archive-series-2013-peaky-blinders"];
+  const peakyNetflixPatch = curatedFixture.records["ca-netflix-series-2013-peaky-blinders"];
+  const peakyArchiveFields = peakyArchivePatch?.fields || {};
+  const peakyNetflixFields = peakyNetflixPatch?.fields || {};
+  if (peakyArchiveFields["عدد المواسم"] !== "6" ||
+      peakyNetflixFields["عدد المواسم"] !== "6" ||
+      peakyArchiveFields["حالة العرض"] !== "منتهٍ" ||
+      peakyNetflixFields["حالة العرض"] !== "منتهٍ" ||
+      peakyArchiveFields["المخرجون"] !== peakyNetflixFields["المخرجون"] ||
+      peakyArchiveFields["أبرز الممثلين"] !== peakyNetflixFields["أبرز الممثلين"] ||
+      !peakyArchiveFields["المخرجون"]?.includes("Anthony Byrne")) {
+    throw new Error("Peaky Blinders archive/Netflix detail parity regression detected.");
+  }
+  const directorCreditFixtures = [
+    ["ca-archive-series-2013-agents-of-s-h-i-e-l-d", "Kevin Tancharoen", "Jeph Loeb"],
+    ["ca-archive-series-2013-the-originals", "Matthew Hastings", "Joseph Morgan"],
+    ["ca-archive-series-2014-silicon-valley", "Mike Judge", "Tim Suhrstedt"],
+    ["ca-archive-series-2014-how-to-get-away-with-murder", "Bill D'Elia", "Michael A. Price"]
+  ];
+  for (const [key, expectedDirector, incorrectDirector] of directorCreditFixtures) {
+    const directors = String(curatedFixture.records[key]?.fields?.["المخرجون"] || "");
+    if (!directors.includes(expectedDirector) || directors.includes(incorrectDirector)) {
+      throw new Error("Curated director-credit regression detected for " + key + ": " + directors);
+    }
+  }
   console.log("Synopsis catalog parser OK: " + uniqueRecords.length + " unique records.");
   console.log("Award summary check OK: AwardDB and OscarBase count official work-level award units.");
   const wikidataFixture = makeWikidataAwardsSummary([
