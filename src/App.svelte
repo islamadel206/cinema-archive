@@ -462,7 +462,7 @@
           String(payload?.error || 'تعذر إرسال طلب الإضافة.'));
       }
       addWorkPhase = 'processing';
-      addWorkMessage = 'تم قبول الطلب. يجري الآن التحقق من البيانات وتجهيز البوستر والتفاصيل والطاقم والقصة، ثم الاختبار والنشر.';
+      addWorkMessage = 'تم قبول الطلب. يجري الآن تجهيز بيانات العمل والبوستر والتفاصيل والطاقم والقصة، ثم فحوصات الكتالوج والبناء والنشر.';
       addWorkTurnstileToken = '';
       addWorkAdminToken = '';
       addWorkSubmitting = false;
@@ -1801,7 +1801,7 @@
         <span class="add-work-spinner large"></span>
         <h3>جاري تجهيز العمل</h3>
         <p>{addWorkMessage}</p>
-        <small>العملية تشمل فحص التكرار، جلب البيانات، تحديث الكتالوج، اختبارات المتصفح، ثم النشر.</small>
+        <small>تشمل العملية فحص التكرار، تجهيز بيانات العمل والبوستر والتفاصيل، فحوصات الكتالوج والبناء والأمان، ثم النشر. لا يُشغَّل اختبار المتصفح الكامل عند إضافة عمل واحد.</small>
         {#if addWorkRunUrl}<a href={addWorkRunUrl} target="_blank" rel="noreferrer">متابعة سجل التنفيذ على GitHub ↗</a>{/if}
       </div>
     {:else if addWorkPhase === 'complete'}
