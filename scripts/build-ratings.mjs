@@ -23,11 +23,16 @@ vm.runInContext(`${await readFile('assets/js/data.js', 'utf8')}\n;globalThis.rec
 const posters = JSON.parse(await readFile('assets/data/posters.json', 'utf8')).posters;
 
 const wanted = new Map(); // uid -> IMDb id
+const onlyUid = String(process.argv.find(value => value.startsWith('--only-uid='))?.slice('--only-uid='.length) || '').trim();
 for (const record of sandbox.records) {
-  if (Number(record.imdb_rating) > 0 && record.imdb_votes && record.imdb_votes !== '—') continue;
   const uid = uidFor(record);
+  if (onlyUid && uid !== onlyUid) continue;
+  if (Number(record.imdb_rating) > 0 && record.imdb_votes && record.imdb_votes !== '—') continue;
   const id = record.imdb_id || posters[uid]?.id;
   if (/^tt\d{5,12}$/.test(id || '')) wanted.set(uid, id);
+}
+if (onlyUid && !sandbox.records.some(record => uidFor(record) === onlyUid)) {
+  throw new Error('The requested rating UID is not present in the source catalog: ' + onlyUid);
 }
 if (process.argv.includes('--check')) {
   console.log(`Ratings parser OK: ${wanted.size} titles need a rating.`);
@@ -65,7 +70,7 @@ let previous = {};
 try { previous = JSON.parse(await readFile(OUT, 'utf8')).ratings || {}; } catch (error) {
   if (error.code !== 'ENOENT') throw error;
 }
-const ratings = {};
+const ratings = onlyUid ? { ...previous } : {};
 for (const [uid, id] of [...wanted].sort(([a], [b]) => a.localeCompare(b))) {
   // A title missing from one response keeps its last known value.
   const value = found.get(id) || (previous[uid]?.id === id ? previous[uid] : null);
