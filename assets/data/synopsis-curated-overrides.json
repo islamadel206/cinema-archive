@@ -161,6 +161,425 @@
         "أبرز الممثلين": "لا يوجد طاقم تمثيل صوتي تقليدي؛ الفيلم بلا حوار",
         "اللغة الأصلية": "بلا حوار"
       }
+    },
+    "ca-popularity-series-2005-spiral-community": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Frédéric Jardin، Jean-Marc Brondolo، Jean-Philippe Amar، Philippe Triboit، Pascal Chaumeil، Nicolas Guicheteau"
+      }
+    },
+    "ca-popularity-series-2006-life-on-mars-community": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "S.J. Clarkson، John Alexander، John McKay، Bharat Nalluri، Richard Clark، Andrew Gunn"
+      }
+    },
+    "ca-popularity-series-2007-the-black-donnellys-community": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Paul Haggis، Kevin Bray، Anthony Hemingway، Jeff King، Dan Lerner، Daniel Minahan، Bobby Moresco، Gloria Muzio، Deran Sarafian، T.J. Scott، Edwin Sherin"
+      }
+    },
+    "ca-popularity-series-2008-ashes-to-ashes-community": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Catherine Morshead، Jonny Campbell، David Drury، Bille Eltringham، Ben Bolt، Philip John، Jamie Payne، Alrick Riley"
+      }
+    },
+    "ca-popularity-series-2008-romanzo-criminale-community": {
+      "sources": [
+        "Crew United",
+        "Apple TV",
+        "Romanzo Criminale - La serie production credits"
+      ],
+      "fields": {
+        "المخرجون": "Stefano Sollima"
+      }
+    },
+    "ca-popularity-series-2010-rake-community": {
+      "sources": [
+        "IMDb Full Cast & Crew",
+        "Screen Australia"
+      ],
+      "fields": {
+        "المخرجون": "Peter Duncan، Rowan Woods، Jessica Hobbs، Jeffrey Walker، Kate Dennis، Rachel Ward، Jonathan Teplitzky"
+      }
+    },
+    "ca-popularity-series-2010-rubicon-community": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Jeremy Podeswa، Brad Anderson، Ed Bianchi، Henry Bromell، Allen Coulter، Guy Ferland، Nick Gomez، Keith Gordon، Seith Mann، Alik Sakharov"
+      }
+    },
+    "ca-popularity-series-2011-wilfred-community": {
+      "sources": [
+        "FX Networks",
+        "elCinema",
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Randall Einhorn، Victor Nelli Jr."
+      }
+    },
+    "ca-archive-series-2013-orange-is-the-new-black": {
+      "sources": [
+        "Rotten Tomatoes",
+        "Moviefone",
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Andrew McCarthy، Phil Abraham، Michael Trim، Jodie Foster، Uta Briesewitz، Constantine Makris، Sian Heder، Jesse Peretz، Nicole Holofcener، Tricia Brock"
+      }
+    },
+    "ca-netflix-series-2013-orange-is-the-new-black": {
+      "sources": [
+        "Rotten Tomatoes",
+        "Moviefone",
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Andrew McCarthy، Phil Abraham، Michael Trim، Jodie Foster، Uta Briesewitz، Constantine Makris، Sian Heder، Jesse Peretz، Nicole Holofcener، Tricia Brock"
+      }
+    },
+    "ca-archive-series-2013-hannibal": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Michael Rymer، Guillermo Navarro، Vincenzo Natali، David Slade، Tim Hunter، John Dahl، Peter Medak"
+      }
+    },
+    "ca-archive-series-2013-the-following": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Marcos Siega، Nicole Kassell، Joshua Butler، Liz Friedlander، Rob Seidenglanz، Adam Davidson، Phil Abraham"
+      }
+    },
+    "ca-netflix-series-2013-hemlock-grove": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "David Straiton، Deran Sarafian، Russell Lee Fine، T.J. Scott، David Semel، Peter Cornwell، Eli Roth، Billy Gierhart، Sanaa Hamri، Vincenzo Natali"
+      }
+    },
+    "ca-popularity-series-2013-rectify-community": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Stephen Gyllenhaal، Billy Gierhart، Ray McKinnon، Nicole Kassell، Jim McKay، Scott Teems"
+      }
+    },
+    "ca-archive-series-2014-bojack-horseman": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Amy Winfrey، J.C. Gonzalez، Aaron Long، Adam Parton، Anne Walker Farrell، Martin Cendreda، Joel Moser، Peter Merryman"
+      }
+    },
+    "ca-netflix-series-2014-bojack-horseman": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Amy Winfrey، J.C. Gonzalez، Aaron Long، Adam Parton، Anne Walker Farrell، Martin Cendreda، Joel Moser، Peter Merryman"
+      }
+    },
+    "ca-archive-series-2014-outlander": {
+      "sources": [
+        "Rotten Tomatoes",
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Brian Kelly، Anna Foerster، Richard Clark، John Dahl، Metin Hüseyin، Mike Barker، Jamie Payne"
+      }
+    },
+    "ca-archive-series-2014-last-week-tonight-with-john-oliver": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Paul Pennolino، Christopher Werner، Jim Hoskinson، Joe Perota، Bruce Leddy"
+      }
+    },
+    "ca-archive-series-2015-daredevil": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Phil Abraham، Stephen Surjik، Peter Hoar، Ken Girotti، Euros Lyn، Farren Blackburn، Marc Jobst، Alex Garcia Lopez، Steven S. DeKnight، Guy Ferland"
+      }
+    },
+    "ca-netflix-series-2015-daredevil": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Phil Abraham، Stephen Surjik، Peter Hoar، Ken Girotti، Euros Lyn، Farren Blackburn، Marc Jobst، Alex Garcia Lopez، Steven S. DeKnight، Guy Ferland"
+      }
+    },
+    "ca-archive-series-2015-jessica-jones": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Stephen Surjik، Jennifer Getzinger، Uta Briesewitz، Rosemary Rodriguez، Simon Cellan Jones، S.J. Clarkson، David Petrarca، Mairzee Almas، Neasa Hardiman، John Dahl"
+      }
+    },
+    "ca-netflix-series-2015-jessica-jones": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Stephen Surjik، Jennifer Getzinger، Uta Briesewitz، Rosemary Rodriguez، Simon Cellan Jones، S.J. Clarkson، David Petrarca، Mairzee Almas، Neasa Hardiman، John Dahl"
+      }
+    },
+    "ca-popularity-series-2015-the-last-man-on-earth-community": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "John Solomon، Jason Woliner، David Noel، Payman Benz، Peter Atencio، Claire Scanlon، Phil Lord، Christopher Miller، Jared Hess، Maggie Carey"
+      }
+    },
+    "ca-archive-series-2016-legends-of-tomorrow": {
+      "sources": [
+        "IMDb episode credits",
+        "TheTVDB"
+      ],
+      "fields": {
+        "المخرجون": "Glen Winter، Dermott Downs، Kevin Mock، David Geddes، Alexandra La Roche، Gregory Smith، Mairzee Almas، Eric Laneuville، Antonio Negret، Michael Grossman، Thor Freudenthal"
+      }
+    },
+    "ca-archive-series-2016-luke-cage": {
+      "sources": [
+        "IMDb Full Cast & Crew",
+        "Australian Classification",
+        "Apple TV"
+      ],
+      "fields": {
+        "المخرجون": "Andy Goddard، Marc Jobst، Clark Johnson، Stephen Surjik، Paul McGuigan، Phil Abraham، Magnus Martens، Sam Miller، Vincenzo Natali، Guillermo Navarro، Tom Shankland، George Tillman Jr.، Neema Barnette، Alex Garcia Lopez، Everardo Gout، Rashaad Ernesto Green، Steph Green",
+        "اللغة الأصلية": "English"
+      }
+    },
+    "ca-popularity-series-2016-animal-kingdom-community": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Nick Copus، John Wells، David Rodriguez، Christopher Chulack، Larry Teng، Shawn Hatosy، Cherie Nowlan"
+      }
+    },
+    "ca-archive-series-2017-iron-fist": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Stephen Surjik، John Dahl، Farren Blackburn، Uta Briesewitz، Deborah Chow، Andy Goddard، Peter Hoar، RZA، Miguel Sapochnik، Tom Shankland، Kevin Tancharoen، Jet Wilkinson"
+      }
+    },
+    "ca-netflix-series-2017-iron-fist": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Stephen Surjik، John Dahl، Farren Blackburn، Uta Briesewitz، Deborah Chow، Andy Goddard، Peter Hoar، RZA، Miguel Sapochnik، Tom Shankland، Kevin Tancharoen، Jet Wilkinson"
+      }
+    },
+    "ca-archive-series-2017-the-defenders": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "S.J. Clarkson، Phil Abraham، Farren Blackburn، Uta Briesewitz، Félix Enríquez Alcalá، Peter Hoar، Stephen Surjik"
+      }
+    },
+    "ca-netflix-series-2017-the-defenders": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "S.J. Clarkson، Phil Abraham، Farren Blackburn، Uta Briesewitz، Félix Enríquez Alcalá، Peter Hoar، Stephen Surjik"
+      }
+    },
+    "ca-archive-series-2018-you": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Silver Tree، Marcos Siega، John Scott، Harry Jierjian، Lee Toland Krieger، Pete Chatmon، Penn Badgley، Rachel Leiterman"
+      }
+    },
+    "ca-netflix-series-2018-you": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Silver Tree، Marcos Siega، John Scott، Harry Jierjian، Lee Toland Krieger، Pete Chatmon، Penn Badgley، Rachel Leiterman"
+      }
+    },
+    "ca-archive-series-2018-manifest": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Romeo Tirone، Michael Smith، Dean White، Claudia Yarmy، Marisol Adler، Craig Zisk، Paul Holahan، Ramaa Mosley، Sherwin Shilati"
+      }
+    },
+    "ca-netflix-series-2018-manifest": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Romeo Tirone، Michael Smith، Dean White، Claudia Yarmy، Marisol Adler، Craig Zisk، Paul Holahan، Ramaa Mosley، Sherwin Shilati"
+      }
+    },
+    "ca-popularity-series-2018-mr-inbetween-community": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Nash Edgerton"
+      }
+    },
+    "ca-archive-series-2019-euphoria": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Sam Levinson، Pippa Bianco، Augustine Frizzell، Jennifer Morrison"
+      }
+    },
+    "ca-archive-series-2019-demon-slayer": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Haruo Sotozaki، Shin'ya Shimomura، Takashi Suhara، Akihiko Uda، Hideki Hosokawa"
+      }
+    },
+    "ca-archive-series-2019-love-death-robots": {
+      "sources": [
+        "American Film Institute",
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Dave Wilson، Víctor Maldonado، Alfredo Torres Martínez، Alberto Mielgo، Oliver Thomas، Javier Recio Gracia، Gabriele Pennacchioli، Jon Yeo، Franck Balson، Owen Sullivan، Tim Miller، István Zorkóczy، Damian Nenow، Jerome Chen، Robert Valley، Patrick Osborne، Jennifer Yuh Nelson، Simon Otto، Carlos Stevens، David Fincher"
+      }
+    },
+    "ca-netflix-series-2019-love-death-robots": {
+      "sources": [
+        "American Film Institute",
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Dave Wilson، Víctor Maldonado، Alfredo Torres Martínez، Alberto Mielgo، Oliver Thomas، Javier Recio Gracia، Gabriele Pennacchioli، Jon Yeo، Franck Balson، Owen Sullivan، Tim Miller، István Zorkóczy، Damian Nenow، Jerome Chen، Robert Valley، Patrick Osborne، Jennifer Yuh Nelson، Simon Otto، Carlos Stevens، David Fincher"
+      }
+    },
+    "ca-popularity-series-2019-delhi-crime-community": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Richie Mehta، Tanuj Chopra"
+      }
+    },
+    "ca-popularity-series-2019-quicksand-community": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Per-Olav Sørensen، Lisa Farzaneh"
+      }
+    },
+    "ca-archive-series-2021-what-if": {
+      "sources": [
+        "IMDbPro",
+        "Rotten Tomatoes"
+      ],
+      "fields": {
+        "المخرجون": "Bryan Andrews، Stephan Franck"
+      }
+    },
+    "ca-archive-series-2021-clarkson-s-farm": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Gavin Whitehead، Kit Lynch Robinson، Will Yapp"
+      }
+    },
+    "ca-netflix-series-2022-love-life-everything-in-between": {
+      "sources": [
+        "Netflix Media Center"
+      ],
+      "fields": {
+        "المخرجون": "Khairy Beshara، Kaouther Ben Hania، Hany Abu-Assad، Amira Diab، Michel Kammoun، Mahmoud Sabbagh، Sandra Bassal، Abdulmohsen Aldhabaan، Hicham Lasri"
+      }
+    },
+    "ca-netflix-series-2023-bloodhounds": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Kim Joo-hwan"
+      }
+    },
+    "ca-netflix-series-2023-my-demon": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Kim Jang-Han"
+      }
+    },
+    "ca-popularity-series-2024-bodkin-community": {
+      "sources": [
+        "IMDb episode credits"
+      ],
+      "fields": {
+        "المخرجون": "Nash Edgerton، Bronwen Hughes"
+      }
+    },
+    "ca-netflix-series-2025-bet": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Simon Barry، Jacquie Gould، Craig Wallace، Joyce Wong"
+      }
+    },
+    "ca-netflix-series-2026-bass-x-machina": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Seung Woo Han، Kim Dong Wook، So Young Park"
+      }
+    },
+    "ca-popularity-movie-2012-gangs-of-wasseypur-community": {
+      "sources": [
+        "IMDb",
+        "Film at Lincoln Center",
+        "Apple TV"
+      ],
+      "fields": {
+        "اللغة الأصلية": "Hindi"
+      }
     }
   }
 }
