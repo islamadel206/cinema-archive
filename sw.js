@@ -514,15 +514,18 @@ async function dataResponse(request) {
     return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };
   }
 
+  const isDailyYearIndex = new URL(request.url).pathname === SCOPE_PATH + 'data/year-search-index.json';
   let cached = null;
   try {
     cached = await cache.match(request);
   } catch {
     return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };
   }
-  if (cached) return { response: cached, maintenance: Promise.resolve() };
+  if (cached && !isDailyYearIndex) {
+    return { response: cached, maintenance: Promise.resolve() };
+  }
 
-  const previous = await cache.match(request, { ignoreSearch: true }).catch(() => null);
+  const previous = cached || await cache.match(request, { ignoreSearch: true }).catch(() => null);
   const update = fetch(request, { cache: 'no-cache' }).then(async response => {
     if (response.ok) {
       try {
@@ -537,7 +540,8 @@ async function dataResponse(request) {
     return null;
   });
 
-  const isDailyYearIndex = new URL(request.url).pathname === SCOPE_PATH + 'data/year-search-index.json';
+  // The year index is refreshed daily at a stable URL. Revalidate it before
+  // serving a cached copy, but keep that copy as an offline/network-failure fallback.
   if (previous && !isDailyYearIndex) {
     return { response: previous, maintenance: update.then(() => undefined) };
   }
