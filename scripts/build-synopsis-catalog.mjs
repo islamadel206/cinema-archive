@@ -1361,16 +1361,25 @@ function wikidataClaimEntityIds(entity, property) {
     .filter(id => /^Q\d+$/.test(String(id || ""))))];
 }
 
-async function queryWikidataKeyCrew(rows, requestedIds = []) {
-  const workByImdb = new Map();
+async function queryWikidataKeyCrew(rows) {
+  const workCandidates = new Map();
   for (const row of Array.isArray(rows) ? rows : []) {
     const imdbId = wikidataDetailsValue(row, "imdb");
     const workUri = wikidataDetailsValue(row, "work");
     const workId = workUri.match(/\/(Q\d+)$/)?.[1] || "";
-    if (/^tt\d{5,12}$/.test(imdbId) && workId) workByImdb.set(imdbId, workId);
+    if (!/^tt\d{5,12}$/.test(imdbId) || !workId) continue;
+    const candidates = workCandidates.get(imdbId) || new Set();
+    candidates.add(workId);
+    workCandidates.set(imdbId, candidates);
   }
+  // Never attach crew from an ambiguous or conflicting Wikidata work identity.
+  const workByImdb = new Map([...workCandidates]
+    .filter(([, candidates]) => candidates.size === 1)
+    .map(([imdbId, candidates]) => [imdbId, [...candidates][0]]));
+  const ambiguous = [...workCandidates.values()].filter(candidates => candidates.size > 1).length;
+  if (ambiguous) console.warn("Wikidata crew identity check skipped " + ambiguous +
+    " IMDb IDs linked to multiple work entities.");
   const workIds = [...new Set(workByImdb.values())];
-  if (!workIds.length) return new Map();
   const works = await requestWikidataEntities(workIds, "claims");
   const personByImdb = new Map();
   const personIds = new Set();
@@ -1425,7 +1434,7 @@ async function preloadWikidataDetails(records, previousRecords) {
     if (!rows) { failed++; continue; }
     succeeded++;
     rowsCount += rows.length;
-    const keyCrew = await queryWikidataKeyCrew(rows, batch);
+    const keyCrew = await queryWikidataKeyCrew(rows);
     for (const id of batch) {
       const record = records.find(item => savedImdbId(item, previousRecords[recordUid(item)]) === id);
       const details = makeWikidataDetails(rows, id, record);
@@ -2071,7 +2080,7 @@ if (process.argv.includes("--check-wikidata-details")) {
   if (probeIds.length < 4) throw new Error("Wikidata details smoke test could not assemble a useful IMDb batch.");
   const rows = await queryWikidataDetails(probeIds);
   if (!rows) throw new Error("Wikidata v2 details endpoint did not return a valid response.");
-  const keyCrew = await queryWikidataKeyCrew(rows, probeIds);
+  const keyCrew = await queryWikidataKeyCrew(rows);
   const fixture = makeWikidataDetails(rows, "tt15398776", { year: 2023 });
   const apiCrew = keyCrew.get("tt15398776");
   if (fixture && apiCrew?.directors?.length) fixture.directors = apiCrew.directors;
@@ -2079,7 +2088,7 @@ if (process.argv.includes("--check-wikidata-details")) {
   console.log("Wikidata v2/API detail smoke test: " + JSON.stringify({
     probedIds: probeIds.length,
     returnedRows: rows.length,
-    oppeheimer: {
+    oppenheimer: {
       work: rows.find(row => wikidataDetailsValue(row, "imdb") === "tt15398776")
         ? wikidataDetailsValue(rows.find(row => wikidataDetailsValue(row, "imdb") === "tt15398776"), "work") : "",
       directors: fixture?.directors || [],
