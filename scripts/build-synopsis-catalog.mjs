@@ -4070,7 +4070,11 @@ if (process.argv.includes("--check")) {
     incompleteVerifiedNeedsLookup: shouldLookupWikidataDetails(wikidataLookupRecord, incompleteVerifiedFixture),
     weakVerifiedCreditsNeedLookup: shouldLookupWikidataDetails(wikidataLookupRecord, {
       ...verifiedCompleteFixture,
-      details: weakCreditsFixture.details
+      details: { fields: [
+        { label: "أبرز الممثلين", value: "Lead One، Lead Two" },
+        { label: "المخرجون", value: "Director One" },
+        { label: "عدد المواسم", value: "6" }
+      ] }
     })
   };
   if (!wikidataLookupChecks.missingStoryWithoutQid ||
