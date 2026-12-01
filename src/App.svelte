@@ -43,6 +43,23 @@
   const WATCHED_KEY = 'cinema-archive-watched-v1';
   const HIDE_WATCHED_KEY = 'cinema-archive-hide-watched-v1';
   const ONLY_WATCHED_KEY = 'cinema-archive-only-watched-v1';
+  const ADD_WORK_SESSION_KEY = 'cinema-archive-add-work-session-v1';
+  function readSavedAddWorkSession(): { token: string; expiresAt: number } | null {
+    try {
+      const raw = localStorage.getItem(ADD_WORK_SESSION_KEY);
+      if (!raw) return null;
+      const saved = JSON.parse(raw);
+      const token = typeof saved?.token === 'string' ? saved.token : '';
+      const expiresAt = Number(saved?.expiresAt);
+      if (token.length >= 32 && Number.isFinite(expiresAt) &&
+          expiresAt > Math.floor(Date.now() / 1000)) return { token, expiresAt };
+      localStorage.removeItem(ADD_WORK_SESSION_KEY);
+    } catch {
+      try { localStorage.removeItem(ADD_WORK_SESSION_KEY); } catch {}
+    }
+    return null;
+  }
+  const savedAddWorkSession = readSavedAddWorkSession();
   const BASE = import.meta.env.BASE_URL;
   const DEBUG = new URLSearchParams(location.search).has('debug');
   const TEST_EXPORT = DEBUG && new URLSearchParams(location.search).has('testExport');
@@ -141,6 +158,9 @@
   let addWorkMessage = $state('');
   let addWorkTurnstileToken = $state('');
   let addWorkAdminToken = $state('');
+  let addWorkSessionToken = $state(savedAddWorkSession?.token || '');
+  let addWorkSessionExpiresAt = $state(savedAddWorkSession?.expiresAt || 0);
+  let addWorkRememberDevice = $state(true);
   let addWorkRequestId = '';
   let addWorkRunUrl = '';
   let addWorkSearchController: AbortController | null = null;
@@ -311,6 +331,27 @@
     if (!addWorkDialog.open) addWorkDialog.showModal();
   }
 
+  function saveAddWorkSession(token: string, expiresAt: number): void {
+    if (!token || !Number.isFinite(expiresAt) || expiresAt <= Math.floor(Date.now() / 1000)) return;
+    addWorkSessionToken = token;
+    addWorkSessionExpiresAt = expiresAt;
+    try {
+      if (addWorkRememberDevice) {
+        localStorage.setItem(ADD_WORK_SESSION_KEY, JSON.stringify({ token, expiresAt }));
+      } else {
+        localStorage.removeItem(ADD_WORK_SESSION_KEY);
+      }
+    } catch {
+      addWorkMessage = 'تعذر حفظ جلسة الجهاز في المتصفح؛ ستظل متاحة حتى إغلاق الصفحة فقط.';
+    }
+  }
+
+  function forgetAddWorkSession(): void {
+    addWorkSessionToken = '';
+    addWorkSessionExpiresAt = 0;
+    try { localStorage.removeItem(ADD_WORK_SESSION_KEY); } catch {}
+  }
+
   function resetAddWorkForm(): void {
     if (addWorkPollTimer) window.clearTimeout(addWorkPollTimer);
     addWorkPollTimer = 0;
@@ -344,7 +385,7 @@
 
   async function submitAddWork(): Promise<void> {
     if (!addWorkSelected || !ADD_WORK_SITE_KEY || !addWorkTurnstileToken ||
-        addWorkAdminToken.trim().length < 32 || addWorkSubmitting) return;
+        (!addWorkSessionToken && addWorkAdminToken.trim().length < 32) || addWorkSubmitting) return;
     addWorkSubmitting = true;
     addWorkMessage = '';
     const requestId = 'cinema-add-' + crypto.randomUUID().replace(/-/g, '');
@@ -360,11 +401,27 @@
           imdb_id: addWorkSelected.id,
           request_id: requestId,
           turnstile_token: addWorkTurnstileToken,
-          admin_token: addWorkAdminToken.trim()
+          ...(addWorkSessionToken
+            ? { session_token: addWorkSessionToken }
+            : { admin_token: addWorkAdminToken.trim() })
         }),
         signal: AbortSignal.timeout(15000)
       });
       const payload = await response.json().catch(() => ({}));
+      if (typeof payload?.session_token === 'string' && Number.isFinite(Number(payload?.session_expires_at))) {
+        saveAddWorkSession(payload.session_token, Number(payload.session_expires_at));
+      }
+      if (String(payload?.error || '') === 'admin_session_invalid') {
+        forgetAddWorkSession();
+        addWorkTurnstileToken = '';
+        addWorkPhase = 'confirm';
+        addWorkMessage = 'انتهت جلسة الإدارة لهذا الجهاز. أدخل الرمز الإداري مرة أخرى لإعادة تفعيل التذكّر.';
+        const api = (window as TurnstileWindow).turnstile;
+        if (addWorkTurnstileWidget && api) {
+          try { api.reset(addWorkTurnstileWidget); } catch {}
+        }
+        return;
+      }
       if (!response.ok || payload?.accepted !== true) {
         if (String(payload?.error || '') === 'github_dispatch_failed') {
           const upstreamStatus = Number(payload?.status) || response.status;
@@ -390,6 +447,7 @@
           add_work_not_configured: 'ميزة الإضافة لم تُفعّل على الخادم بعد. يلزم إعداد مفاتيح الحماية والتفويض.',
           admin_access_not_configured: 'لم تُضبط صلاحية مدير الأرشيف على الخادم بعد.',
           admin_verification_failed: 'رمز الإدارة غير صحيح. أدخل الرمز الإداري الصحيح وحاول مرة أخرى.',
+          admin_session_invalid: 'انتهت جلسة الإدارة على هذا الجهاز. أدخل الرمز الإداري مرة أخرى.',
           human_verification_not_configured: 'إعداد الحماية الأمنية غير مكتمل على الخادم.',
           human_verification_failed: 'فشل التحقق الأمني. أعد التحقق ثم حاول مرة أخرى.',
           github_dispatch_failed: 'تعذر إرسال الطلب إلى خط تجهيز المستودع.',
@@ -1685,14 +1743,28 @@
           <b>ما الذي سيحدث بعد التأكيد؟</b>
           <p>سيُضاف العمل إلى الأرشيف الأساسي، ثم تُجهّز صورته وتقييمه وتفاصيله والطاقم والجوائز. القصة لن تُعرض إلا إذا اجتازت التحقق من المصدر وخلوها من الحرق.</p>
         </div>
-        <div class="add-work-admin">
-          <label for="add-work-admin-token">رمز الإدارة الخاص بالمالك</label>
-          <input id="add-work-admin-token" type="password" autocomplete="off"
-            bind:value={addWorkAdminToken} minlength="32" maxlength="512"
-            placeholder="أدخل الرمز الإداري السري"
-            aria-describedby="add-work-admin-help" />
-          <small id="add-work-admin-help">هذا الرمز لا يُحفظ في الموقع أو المتصفح؛ يُرسل مرة واحدة عبر اتصال HTTPS ويُتحقق منه داخل الخادم فقط.</small>
-        </div>
+        {#if addWorkSessionToken}
+          <div class="add-work-session-active" role="status">
+            <div>
+              <b>الدخول الإداري مفعّل على هذا الجهاز</b>
+              <small>لن تحتاج إدخال الرمز في الإضافات التالية حتى {new Date(addWorkSessionExpiresAt * 1000).toLocaleDateString('ar-EG')}.</small>
+            </div>
+            <button type="button" onclick={forgetAddWorkSession}>تسجيل الخروج</button>
+          </div>
+        {:else}
+          <div class="add-work-admin">
+            <label for="add-work-admin-token">رمز الإدارة الخاص بالمالك</label>
+            <input id="add-work-admin-token" type="password" autocomplete="current-password"
+              bind:value={addWorkAdminToken} minlength="32" maxlength="512"
+              placeholder="أدخل الرمز الإداري السري"
+              aria-describedby="add-work-admin-help" />
+            <small id="add-work-admin-help">أدخله مرة واحدة فقط. سنحفظ جلسة إدارية محدودة الصلاحية بدلًا من حفظ الرمز نفسه.</small>
+          </div>
+          <label class="add-work-remember-device">
+            <input type="checkbox" bind:checked={addWorkRememberDevice} />
+            <span>تذكر هذا الجهاز لمدة 30 يومًا</span>
+          </label>
+        {/if}
         {#if !ADD_WORK_SITE_KEY}
           <p class="add-work-setup-warning">
             البحث جاهز، لكن الإرسال يحتاج إعداد Cloudflare Turnstile ومفاتيح الحماية الإدارية على الخادم. لن نرسل أي طلب قبل اكتمال الإعداد.
@@ -1709,7 +1781,7 @@
             رجوع للنتائج
           </button>
           <button class="add-work-submit" type="button"
-            disabled={!ADD_WORK_SITE_KEY || !addWorkTurnstileToken || addWorkAdminToken.trim().length < 32 || addWorkSubmitting}
+            disabled={!ADD_WORK_SITE_KEY || !addWorkTurnstileToken || (!addWorkSessionToken && addWorkAdminToken.trim().length < 32) || addWorkSubmitting}
             onclick={submitAddWork}>
             {addWorkSubmitting ? 'جارٍ إرسال الطلب…' : 'تأكيد إضافة العمل'}
           </button>
