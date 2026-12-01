@@ -13,7 +13,7 @@ const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v6-wikipedia-sections";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v7-story-wikidata-discovery";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -1756,7 +1756,10 @@ async function preloadWikidataDetails(records, previousRecords) {
       wikidataDetailsByImdb.set(imdbId, cached);
       continue;
     }
-    if (!hasMissingWikidataDetails(old)) continue;
+    // Story recovery also needs a Wikidata QID, even when all visible metadata
+    // is already filled. Previously those records were skipped here, so the
+    // Wikipedia fallback never got a chance to discover their exact article.
+    if (!shouldLookupWikidataDetails(record, old, cached)) continue;
     ids.add(imdbId);
   }
   const uniqueIds = [...ids];
@@ -2233,6 +2236,14 @@ function hasMissingWikidataDetails(entry) {
     "المدة / متوسط مدة الحلقة", "المخرجون", "أبرز الممثلين",
     "بلد الإنتاج / المنشأ", "اللغة الأصلية"
   ].some(label => !isUsefulDetailValue(detailValue(entry, label)));
+}
+
+function shouldLookupWikidataDetails(record, entry, cached = entry?.details?.wikidata) {
+  if (hasMissingWikidataDetails(entry)) return true;
+  const hasVerifiedWorkEntity = /^Q\\d+$/.test(String(cached?.entityId || ""));
+  // A missing story without a cached Wikidata entity still needs an exact
+  // IMDb-to-QID lookup so its English/Arabic Wikipedia sitelinks can be checked.
+  return !isVerifiedStory(entry, record) && !hasVerifiedWorkEntity;
 }
 function mergeDetailsFields(freshFields, previousFields) {
   const previous = Array.isArray(previousFields) ? previousFields : [];
@@ -2886,6 +2897,47 @@ if (process.argv.includes("--check")) {
       sourceUrl: "https://example.com/story"
     }
   };
+  const wikidataLookupRecord = {
+    title: "Fixture Story", year: 2020, kind: "movie", collectionKey: "archive"
+  };
+  const completeDetailsFixture = {
+    details: {
+      fields: [
+        { label: "المدة / متوسط مدة الحلقة", value: "120 دقيقة" },
+        { label: "المخرجون", value: "Fixture Director" },
+        { label: "أبرز الممثلين", value: "Fixture Actor" },
+        { label: "بلد الإنتاج / المنشأ", value: "United States" },
+        { label: "اللغة الأصلية", value: "English" }
+      ]
+    }
+  };
+  const cachedQidFixture = {
+    ...completeDetailsFixture,
+    details: {
+      ...completeDetailsFixture.details,
+      wikidata: { entityId: "Q123456", schemaVersion: WIKIDATA_DETAILS_VERSION }
+    }
+  };
+  const verifiedCompleteFixture = {
+    ...completeDetailsFixture,
+    plot: {
+      ...verifiedStoryFixture.plot,
+      workTitle: normalize(wikidataLookupRecord.title),
+      workYear: wikidataLookupRecord.year,
+      workKind: wikidataLookupRecord.kind
+    }
+  };
+  const incompleteVerifiedFixture = {
+    ...verifiedCompleteFixture,
+    details: { fields: [{ label: "المدة / متوسط مدة الحلقة", value: "120 دقيقة" }] }
+  };
+  if (!shouldLookupWikidataDetails(wikidataLookupRecord, completeDetailsFixture) ||
+      shouldLookupWikidataDetails(wikidataLookupRecord, cachedQidFixture) ||
+      shouldLookupWikidataDetails(wikidataLookupRecord, verifiedCompleteFixture) ||
+      !shouldLookupWikidataDetails(wikidataLookupRecord, incompleteVerifiedFixture)) {
+    throw new Error("Wikidata story-identity discovery must run for missing stories without a QID, but skip verified/cached records.");
+  }
+
   const auditFixtureRecords = [
     { title: "Fixture Story", year: 2020, kind: "movie", collectionKey: "archive" },
     { title: "Missing Story", year: 2020, kind: "movie", collectionKey: "archive" }
