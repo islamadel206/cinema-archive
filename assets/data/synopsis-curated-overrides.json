@@ -844,6 +844,27 @@
       "fields": {
         "حالة العرض": "موسم واحد معروض؛ لم يُعلن تجديد موسم ثانٍ رسميًا حتى 1 ديسمبر 2026."
       }
+    },
+    "ca-archive-movie-2013-her": {
+      "sources": [
+        "Academy of Motion Picture Arts and Sciences — Her (2013) cast",
+        "Netflix — Her official title page"
+      ],
+      "fields": {
+        "المخرجون": "Spike Jonze",
+        "أبرز الممثلين": "Joaquin Phoenix، Scarlett Johansson، Amy Adams، Rooney Mara، Olivia Wilde، Chris Pratt، Matt Letscher، Portia Doubleday"
+      }
+    },
+    "ca-archive-series-2013-peaky-blinders": {
+      "sources": [
+        "Netflix Tudum — Peaky Blinders sixth and final season, March 2022",
+        "Netflix — Peaky Blinders official title page"
+      ],
+      "fields": {
+        "عدد المواسم": "6",
+        "حالة العرض": "منتهٍ",
+        "أبرز الممثلين": "Cillian Murphy، Paul Anderson، Sophie Rundle، Helen McCrory، Ned Dennehy، Finn Cole، Natasha O'Keeffe، Harry Kirton، Joe Cole، Annabelle Wallis"
+      }
     }
   }
 }
