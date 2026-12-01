@@ -58,7 +58,7 @@ async function verifyYearDiscovery() {
   const first = titles[0];
   const firstRating = Number(first?.rating?.aggregateRating);
   const firstVotes = Number(first?.rating?.voteCount);
-  if (!/^tt\\d{5,12}$/.test(String(first?.id || '')) ||
+  if (!/^tt\d{5,12}$/.test(String(first?.id || '')) ||
       !Number.isFinite(firstRating) || firstRating <= 0 || firstRating > 10 ||
       !Number.isSafeInteger(firstVotes) || firstVotes <= 0) {
     throw new Error('The live Worker year-search route returned no usable IMDb rating/vote data: ' +
