@@ -9,7 +9,27 @@ const RETRY_DELAY_MS = 15_000;
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+async function verifyAddWorkRoute() {
+  const url = new URL('/add-work', WORKER_BASE);
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Origin: 'https://untrusted.example',
+      'Content-Type': 'application/json'
+    },
+    body: '{}',
+    signal: AbortSignal.timeout(10_000)
+  });
+  const body = await response.json().catch(() => null);
+  if (response.status !== 403 || body?.error !== 'forbidden_origin') {
+    throw new Error('The live Worker does not expose the protected add-work route correctly: ' +
+      JSON.stringify({ status: response.status, body }));
+  }
+  console.log('Live add-work route security check passed: untrusted origins are rejected before credentials are checked.');
+}
+
 async function verifyWorker() {
+  await verifyAddWorkRoute();
   const url = new URL('/image', WORKER_BASE);
   url.searchParams.set('url', SOURCE);
   url.searchParams.set('size', 'card');

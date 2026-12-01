@@ -630,6 +630,38 @@ try {
     }
     return route.abort();
   });
+  await page.route(url => {
+    const target = new URL(url);
+    return target.hostname.endsWith('.workers.dev') && target.pathname === '/' &&
+      target.searchParams.has('url');
+  }, route => {
+    const requestUrl = new URL(route.request().url());
+    const target = new URL(requestUrl.searchParams.get('url'));
+    if (target.pathname.includes('/catalog/movie/')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ metas: [{
+          id: 'tt1234567',
+          type: 'movie',
+          name: 'CINEMA ADD TEST',
+          releaseInfo: '2024',
+          poster: 'https://image.tmdb.org/t/p/w500/cinema-add-test.jpg',
+          genres: ['Drama']
+        }] })
+      });
+    }
+    if (target.pathname.includes('/catalog/series/')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ metas: [] })
+      });
+    }
+    return route.abort();
+  });
   // Hold the search worker response for a full 1.5 seconds. The first cached
   // archive results and their poster <img> elements must paint before it replies.
   let delayedSearchWorkerHits = 0;
@@ -1571,14 +1603,18 @@ try {
 
   const exportControlLayout = await page.evaluate(() => {
     const button = document.querySelector('.filter-bottomline > .sort-export-button');
+    const addButton = document.querySelector('.filter-bottomline > .archive-add-work-button');
     const row = button?.parentElement;
     const children = row ? [...row.children] : [];
+    const watchIndex = children.findIndex(child => child.classList.contains('watch-filters'));
     const rect = button?.getBoundingClientRect();
     return {
       count: document.querySelectorAll('.sort-export-button').length,
       backupButtons: document.querySelectorAll('.backup-export-button').length,
       directChild: !!button && row?.classList.contains('filter-bottomline'),
-      followsWatchFilters: !!button && children.indexOf(button) === children.findIndex(child => child.classList.contains('watch-filters')) + 1,
+      addButtonDirectChild: !!addButton && addButton.parentElement === row,
+      followsWatchFilters: !!addButton && children.indexOf(addButton) === watchIndex + 1,
+      zipFollowsAddWork: !!button && !!addButton && children.indexOf(button) === children.indexOf(addButton) + 1,
       standaloneRows: document.querySelectorAll('.archive-export-row').length,
       width: rect?.width ?? 0,
       height: rect?.height ?? 0,
@@ -1587,14 +1623,36 @@ try {
     };
   });
   assert.ok(exportControlLayout.count === 1 && exportControlLayout.backupButtons === 0 &&
-    exportControlLayout.directChild &&
-    exportControlLayout.followsWatchFilters &&
+    exportControlLayout.directChild && exportControlLayout.addButtonDirectChild &&
+    exportControlLayout.followsWatchFilters && exportControlLayout.zipFollowsAddWork &&
     exportControlLayout.standaloneRows === 0 &&
     exportControlLayout.width > 0 && exportControlLayout.width <= 90 &&
     exportControlLayout.height <= 34 &&
     Number.parseFloat(exportControlLayout.marginInlineStart) > 0 &&
     exportControlLayout.label.includes('أرشيف البوسترات'),
-    `ZIP export should be the final compact action at the end of the filter row: ${JSON.stringify(exportControlLayout)}`);
+    `The add-work action should follow watch filters and ZIP should remain the final compact action: ${JSON.stringify(exportControlLayout)}`);
+
+  await page.locator('.archive-add-work-button').click();
+  await page.locator('dialog.add-work-dialog[open] #add-work-query').waitFor({ state: 'visible', timeout: 3000 });
+  assert.equal(await page.locator('.add-work-dialog h2').textContent(), 'إضافة عمل جديد',
+    'The toolbar add-work button must open the catalog manager dialog.');
+  await page.locator('#add-work-query').fill('CINEMA ADD TEST');
+  await page.locator('.add-work-search-row button[type="submit"]').click();
+  await page.locator('.add-work-result').waitFor({ state: 'visible', timeout: 5000 });
+  assert.equal(await page.locator('.add-work-result').count(), 1,
+    'The add-work search must merge movie/series discovery and show the matching movie only.');
+  await page.locator('.add-work-result').click();
+  assert.equal(await page.locator('.add-work-selected h3').textContent(), 'CINEMA ADD TEST',
+    'Selecting a search result must bind the exact confirmed title.');
+  assert.ok((await page.locator('.add-work-selected p').textContent()).includes('فيلم') &&
+    (await page.locator('.add-work-selected p').textContent()).includes('2024'),
+    'The selected result must preserve its verified work type and release year.');
+  assert.equal(await page.locator('#add-work-admin-token').count(), 1,
+    'The confirmation screen must require the owner-only admin credential.');
+  assert.equal(await page.locator('.add-work-submit').isDisabled(), true,
+    'The submission button must remain disabled until Turnstile and server configuration are active.');
+  await page.locator('.add-work-close').click();
+  await page.locator('dialog.add-work-dialog[open]').waitFor({ state: 'hidden', timeout: 3000 });
 
   await page.setViewportSize({ width: 390, height: 844 });
   // Wait for the responsive media query and layout pass before measuring the control.
@@ -1616,12 +1674,14 @@ try {
       right: rect.right,
       viewportWidth: window.innerWidth,
       directChild: row?.classList.contains('filter-bottomline'),
-      followsWatchFilters: children.indexOf(button) === children.findIndex(child => child.classList.contains('watch-filters')) + 1,
+      followsAddWork: children.indexOf(button) === children.findIndex(child => child.classList.contains('archive-add-work-button')) + 1,
+      addWorkFollowsWatchFilters: children.indexOf(document.querySelector('.archive-add-work-button')) ===
+        children.findIndex(child => child.classList.contains('watch-filters')) + 1,
       marginInlineStart: getComputedStyle(button).marginInlineStart
     };
   });
   assert.ok(mobileExportLayout.directChild &&
-    mobileExportLayout.followsWatchFilters &&
+    mobileExportLayout.followsAddWork && mobileExportLayout.addWorkFollowsWatchFilters &&
     mobileExportLayout.width > 0 && mobileExportLayout.width <= 90 &&
     mobileExportLayout.height <= 28 &&
     mobileExportLayout.right <= mobileExportLayout.viewportWidth &&

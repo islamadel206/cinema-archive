@@ -5,7 +5,8 @@
     PopularityCategory, SortMode, ViewMode, YearSelection
   } from './lib/types';
   import { loadCatalog, readInitialBootSnapshot, restoreArray, saveArray } from './lib/catalog';
-  import { warmPosterCatalog } from './lib/posters';
+  import { deliveryUrl, warmPosterCatalog } from './lib/posters';
+  import workerConfig from '../assets/data/worker-config.json';
   import { startSynopsisPrefetch } from './lib/synopsis';
   import type { ExportProgress } from './lib/export';
   import PosterCard from './components/PosterCard.svelte';
@@ -13,6 +14,31 @@
   import GridResults from './components/GridResults.svelte';
   import SynopsisDialog from './components/SynopsisDialog.svelte';
 
+  type AddWorkCandidate = {
+    id: string;
+    title: string;
+    year: number;
+    kind: 'movie' | 'series';
+    poster: string;
+    genres: string[];
+  };
+  type AddWorkPhase = 'search' | 'confirm' | 'processing' | 'complete' | 'failed';
+  type TurnstileApi = {
+    render: (container: HTMLElement, options: {
+      sitekey: string;
+      action: string;
+      theme?: 'light' | 'dark' | 'auto';
+      callback: (token: string) => void;
+      'expired-callback'?: () => void;
+      'error-callback'?: () => void;
+    }) => string;
+    reset: (widgetId?: string) => void;
+    remove?: (widgetId: string) => void;
+  };
+  type TurnstileWindow = Window & { turnstile?: TurnstileApi };
+
+  const WORKER_BASE = new URL(workerConfig.baseUrl).origin;
+  const ADD_WORK_SITE_KEY = String(workerConfig.turnstileSiteKey || '').trim();
   const FAVORITES_KEY = 'cinema-archive-favorites-v1';
   const WATCHED_KEY = 'cinema-archive-watched-v1';
   const HIDE_WATCHED_KEY = 'cinema-archive-hide-watched-v1';
@@ -105,6 +131,304 @@
   let clearWatchedArmed = $state(false);
   let clearWatchedTimer = 0;
 
+  let addWorkDialog: HTMLDialogElement | null = null;
+  let addWorkQuery = $state('');
+  let addWorkResults = $state<AddWorkCandidate[]>([]);
+  let addWorkSelected = $state<AddWorkCandidate | null>(null);
+  let addWorkPhase = $state<AddWorkPhase>('search');
+  let addWorkSearching = $state(false);
+  let addWorkSubmitting = $state(false);
+  let addWorkMessage = $state('');
+  let addWorkTurnstileToken = $state('');
+  let addWorkAdminToken = $state('');
+  let addWorkRequestId = '';
+  let addWorkRunUrl = '';
+  let addWorkSearchController: AbortController | null = null;
+  let addWorkPollTimer = 0;
+  let addWorkTurnstileWidget: string | null = null;
+  let addWorkScriptLoading: Promise<void> | null = null;
+
+  function normalizeAddWorkText(value: unknown): string {
+    return String(value ?? '').normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+      .replace(/[^a-z0-9\u0600-\u06FF]+/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  function addWorkYear(value: unknown): number | null {
+    const match = String(value ?? '').match(/\b((?:19|20)\d{2})\b/);
+    return match ? Number(match[1]) : null;
+  }
+
+  function addWorkCandidates(payload: unknown, kind: 'movie' | 'series'): AddWorkCandidate[] {
+    const rows = Array.isArray((payload as { metas?: unknown[] })?.metas)
+      ? (payload as { metas: Record<string, unknown>[] }).metas : [];
+    const acceptedTypes = kind === 'movie'
+      ? new Set(['movie', 'feature'])
+      : new Set(['series', 'tvseries', 'tvminiseries']);
+    const results: AddWorkCandidate[] = [];
+    for (const meta of rows) {
+      const id = String(meta?.id || '').trim();
+      const title = String(meta?.name || meta?.title || '').trim();
+      const type = String(meta?.type || kind).toLowerCase();
+      const year = addWorkYear(meta?.releaseInfo || meta?.released || meta?.year);
+      if (!/^tt\d{5,12}$/.test(id) || !title || !year ||
+          year < 1900 || year > 2200 || !acceptedTypes.has(type)) continue;
+      const poster = typeof meta?.poster === 'string' ? meta.poster : '';
+      const genres = Array.isArray(meta?.genres)
+        ? meta.genres.map(value => String(value || '').trim()).filter(Boolean).slice(0, 4)
+        : [];
+      results.push({ id, title, year, kind, poster, genres });
+    }
+    return results;
+  }
+
+  async function searchAddWorkKind(
+    kind: 'movie' | 'series',
+    searchText: string,
+    signal: AbortSignal
+  ): Promise<AddWorkCandidate[]> {
+    const target = 'https://v3-cinemeta.strem.io/catalog/' + kind +
+      '/top/search=' + encodeURIComponent(searchText) + '.json';
+    const proxy = new URL(WORKER_BASE);
+    proxy.searchParams.set('url', target);
+    const response = await fetch(proxy, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal
+    });
+    if (!response.ok) throw new Error('HTTP ' + response.status + ' من مصدر البحث.');
+    return addWorkCandidates(await response.json(), kind);
+  }
+
+  async function searchAddWork(): Promise<void> {
+    const value = addWorkQuery.trim();
+    if (value.length < 2 || addWorkSearching) return;
+    addWorkSearchController?.abort();
+    const controller = new AbortController();
+    addWorkSearchController = controller;
+    addWorkSearching = true;
+    addWorkMessage = '';
+    addWorkResults = [];
+    addWorkSelected = null;
+    try {
+      const responses = await Promise.allSettled([
+        searchAddWorkKind('movie', value, controller.signal),
+        searchAddWorkKind('series', value, controller.signal)
+      ]);
+      if (controller.signal.aborted) return;
+      const failures = responses.filter(item => item.status === 'rejected');
+      const results = responses.flatMap(item => item.status === 'fulfilled' ? item.value : []);
+      const unique = new Map<string, AddWorkCandidate>();
+      for (const item of results) {
+        const key = item.kind + '|' + item.id;
+        if (!unique.has(key)) unique.set(key, item);
+      }
+      const normalizedQuery = normalizeAddWorkText(value);
+      addWorkResults = [...unique.values()].sort((a, b) => {
+        const aExact = normalizeAddWorkText(a.title) === normalizedQuery ? 0 : 1;
+        const bExact = normalizeAddWorkText(b.title) === normalizedQuery ? 0 : 1;
+        return aExact - bExact || b.year - a.year || a.title.localeCompare(b.title);
+      }).slice(0, 20);
+      if (!addWorkResults.length) {
+        addWorkMessage = failures.length === 2
+          ? 'تعذر الاتصال بمصادر البحث حاليًا. جرّب مرة أخرى.'
+          : 'لم نعثر على نتيجة موثوقة بالعنوان ده. جرّب الاسم الإنجليزي أو أضف سنة الإصدار إلى البحث.';
+      } else if (failures.length) {
+        addWorkMessage = 'بعض مصادر البحث غير متاحة؛ النتائج المعروضة من المصدر الذي استجاب فقط.';
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        addWorkMessage = error instanceof Error ? error.message : 'تعذر البحث عن العمل.';
+      }
+    } finally {
+      if (!controller.signal.aborted) addWorkSearching = false;
+    }
+  }
+
+  function loadTurnstileApi(): Promise<void> {
+    if ((window as TurnstileWindow).turnstile) return Promise.resolve();
+    if (addWorkScriptLoading) return addWorkScriptLoading;
+    addWorkScriptLoading = new Promise<void>((resolve, reject) => {
+      const existing = document.querySelector<HTMLScriptElement>('script[data-cinema-turnstile]');
+      const script = existing || document.createElement('script');
+      const finish = () => resolve();
+      const fail = () => reject(new Error('تعذر تحميل خدمة التحقق الأمني.'));
+      script.addEventListener('load', finish, { once: true });
+      script.addEventListener('error', fail, { once: true });
+      if (!existing) {
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.async = true;
+        script.defer = true;
+        script.dataset.cinemaTurnstile = 'true';
+        document.head.appendChild(script);
+      } else if ((window as TurnstileWindow).turnstile) {
+        resolve();
+      }
+    }).catch(error => {
+      addWorkScriptLoading = null;
+      throw error;
+    });
+    return addWorkScriptLoading;
+  }
+
+  async function prepareAddWorkVerification(): Promise<void> {
+    if (!ADD_WORK_SITE_KEY) return;
+    try {
+      await loadTurnstileApi();
+      await tick();
+      const api = (window as TurnstileWindow).turnstile;
+      const container = document.getElementById('add-work-turnstile');
+      if (!api || !container || addWorkTurnstileWidget) return;
+      addWorkTurnstileWidget = api.render(container, {
+        sitekey: ADD_WORK_SITE_KEY,
+        action: 'add_work',
+        theme: 'dark',
+        callback: token => {
+          addWorkTurnstileToken = token;
+          addWorkMessage = '';
+        },
+        'expired-callback': () => {
+          addWorkTurnstileToken = '';
+          addWorkMessage = 'انتهت صلاحية التحقق الأمني. أكمل التحقق مرة أخرى.';
+        },
+        'error-callback': () => {
+          addWorkTurnstileToken = '';
+          addWorkMessage = 'تعذر إكمال التحقق الأمني. أعد المحاولة.';
+        }
+      });
+    } catch (error) {
+      addWorkMessage = error instanceof Error ? error.message : 'تعذر تهيئة التحقق الأمني.';
+    }
+  }
+
+  function openAddWork(): void {
+    if (!addWorkDialog) return;
+    if (addWorkPhase !== 'processing') resetAddWorkForm();
+    if (!addWorkDialog.open) addWorkDialog.showModal();
+  }
+
+  function resetAddWorkForm(): void {
+    if (addWorkPollTimer) window.clearTimeout(addWorkPollTimer);
+    addWorkPollTimer = 0;
+    addWorkSearchController?.abort();
+    addWorkSearchController = null;
+    const api = (window as TurnstileWindow).turnstile;
+    if (addWorkTurnstileWidget && api) {
+      try { api.remove?.(addWorkTurnstileWidget); } catch {}
+    }
+    addWorkTurnstileWidget = null;
+    addWorkQuery = '';
+    addWorkResults = [];
+    addWorkSelected = null;
+    addWorkPhase = 'search';
+    addWorkSearching = false;
+    addWorkSubmitting = false;
+    addWorkMessage = '';
+    addWorkTurnstileToken = '';
+    addWorkAdminToken = '';
+    addWorkRequestId = '';
+    addWorkRunUrl = '';
+  }
+
+  function chooseAddWork(candidate: AddWorkCandidate): void {
+    addWorkSelected = candidate;
+    addWorkPhase = 'confirm';
+    addWorkMessage = '';
+    addWorkTurnstileToken = '';
+    void prepareAddWorkVerification();
+  }
+
+  async function submitAddWork(): Promise<void> {
+    if (!addWorkSelected || !ADD_WORK_SITE_KEY || !addWorkTurnstileToken ||
+        addWorkAdminToken.trim().length < 32 || addWorkSubmitting) return;
+    addWorkSubmitting = true;
+    addWorkMessage = '';
+    const requestId = 'cinema-add-' + crypto.randomUUID().replace(/-/g, '');
+    addWorkRequestId = requestId;
+    try {
+      const response = await fetch(new URL('/add-work', WORKER_BASE), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          title: addWorkSelected.title,
+          kind: addWorkSelected.kind,
+          year: addWorkSelected.year,
+          imdb_id: addWorkSelected.id,
+          request_id: requestId,
+          turnstile_token: addWorkTurnstileToken,
+          admin_token: addWorkAdminToken.trim()
+        }),
+        signal: AbortSignal.timeout(15000)
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || payload?.accepted !== true) {
+        const messages: Record<string, string> = {
+          add_work_not_configured: 'ميزة الإضافة لم تُفعّل على الخادم بعد. يلزم إعداد مفاتيح الحماية والتفويض.',
+          admin_access_not_configured: 'لم تُضبط صلاحية مدير الأرشيف على الخادم بعد.',
+          admin_verification_failed: 'رمز الإدارة غير صحيح. أدخل الرمز الإداري الصحيح وحاول مرة أخرى.',
+          human_verification_not_configured: 'إعداد الحماية الأمنية غير مكتمل على الخادم.',
+          human_verification_failed: 'فشل التحقق الأمني. أعد التحقق ثم حاول مرة أخرى.',
+          github_dispatch_failed: 'تعذر إرسال الطلب إلى خط تجهيز المستودع.',
+          github_unavailable: 'خدمة GitHub غير متاحة مؤقتًا.',
+          human_verification_unavailable: 'خدمة التحقق الأمني غير متاحة مؤقتًا.'
+        };
+        throw new Error(messages[String(payload?.error || '')] ||
+          String(payload?.error || 'تعذر إرسال طلب الإضافة.'));
+      }
+      addWorkPhase = 'processing';
+      addWorkMessage = 'تم قبول الطلب. يجري الآن التحقق من البيانات وتجهيز البوستر والتفاصيل والطاقم والقصة، ثم الاختبار والنشر.';
+      addWorkTurnstileToken = '';
+      addWorkAdminToken = '';
+      addWorkSubmitting = false;
+      void pollAddWorkStatus(requestId);
+    } catch (error) {
+      addWorkPhase = 'failed';
+      addWorkAdminToken = '';
+      addWorkMessage = error instanceof Error ? error.message : 'تعذر إرسال طلب الإضافة.';
+    } finally {
+      addWorkSubmitting = false;
+    }
+  }
+
+  async function pollAddWorkStatus(requestId: string): Promise<void> {
+    if (addWorkPhase !== 'processing' || addWorkRequestId !== requestId) return;
+    try {
+      const url = new URL('/add-work/status', WORKER_BASE);
+      url.searchParams.set('id', requestId);
+      const response = await fetch(url, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(12000),
+        cache: 'no-store'
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const result = await response.json();
+      if (result?.run_url) addWorkRunUrl = String(result.run_url);
+      if (result?.status === 'completed') {
+        if (result.conclusion === 'success') {
+          addWorkPhase = 'complete';
+          addWorkMessage = 'اكتمل تجهيز العمل واجتاز الاختبارات، وتم تشغيل عملية نشر الموقع. حدّث الصفحة بعد اكتمال نشر GitHub Pages.';
+        } else {
+          addWorkPhase = 'failed';
+          addWorkMessage = 'لم تكتمل عملية الإضافة بنجاح. افتح سجل التشغيل لمعرفة خطوة الفشل؛ لم يتم اعتبار العمل منشورًا.';
+        }
+        return;
+      }
+    } catch {
+      addWorkMessage = 'الطلب ما زال محفوظًا في GitHub؛ تعذر تحديث الحالة الآن وسنحاول مجددًا.';
+    }
+    addWorkPollTimer = window.setTimeout(() => {
+      void pollAddWorkStatus(requestId);
+    }, 12000);
+  }
+
+  function addWorkKindLabel(kind: 'movie' | 'series'): string {
+    return kind === 'movie' ? 'فيلم' : 'مسلسل';
+  }
+
   function yearGridContextKey(favoritesOnlyValue = favoritesOnly): string {
     return JSON.stringify([
       query.trim(), ratingFloor, sortMode, sortDirection,
@@ -171,6 +495,13 @@
       const value = 2013 + index;
       return { year: value, count: Number(yearCounts[String(value)] || 0) };
     });
+    // Preserve the curated 2013–2026 rail while making newly added archive years selectable.
+    for (const [key, count] of Object.entries(yearCounts)) {
+      const value = Number(key);
+      if (!Number.isInteger(value) || value < 1900 || value > 2200 ||
+          values.some(item => item.year === value)) continue;
+      values.push({ year: value, count: Number(count) || 0 });
+    }
     if (typeof year === 'number' && !values.some(item => item.year === year)) values.push({ year, count: 0 });
     values.sort((a, b) => sortDirection === 'desc' ? b.year - a.year : a.year - b.year);
     return values;
@@ -492,6 +823,8 @@
       window.clearTimeout(searchTimer);
       finishYearScroll();
       window.clearTimeout(clearWatchedTimer);
+      if (addWorkPollTimer) window.clearTimeout(addWorkPollTimer);
+      addWorkSearchController?.abort();
     };
   });
 
@@ -1133,6 +1466,13 @@
             onclick={clearWatchedForSection}>{clearWatchedArmed ? 'اضغط للتأكيد' : `إلغاء المشاهدات · ${currentSectionWatched}`}</button>
         {/if}
       </div>
+      <button class="archive-add-work-button" type="button"
+        aria-label="إضافة فيلم أو مسلسل جديد إلى الأرشيف"
+        title="البحث عن عمل جديد وإضافته إلى الأرشيف"
+        disabled={status !== 'ready'}
+        onclick={openAddWork}>
+        <span aria-hidden="true">＋</span> إضافة عمل
+      </button>
       <button class="archive-export-button sort-export-button" type="button"
         aria-label={exporting ? 'جارٍ تجهيز أرشيف البوسترات' : 'تصدير أرشيف البوسترات بصيغة ZIP'}
         title="تصدير أرشيف البوسترات · تحميل ZIP"
@@ -1250,6 +1590,141 @@
     <span>↑</span><small>للأعلى</small>
   </button>
 {/if}
+
+<dialog class="add-work-dialog" bind:this={addWorkDialog}>
+  <div class="add-work-shell" dir="rtl">
+    <header class="add-work-header">
+      <div>
+        <span class="add-work-eyebrow">CINÉMA ARCHIVE · CATALOG MANAGER</span>
+        <h2>إضافة عمل جديد</h2>
+        <p>ابحث بالاسم، اختر النسخة الصحيحة، واترك تجهيز البيانات لخط الأرشيف.</p>
+      </div>
+      <button class="add-work-close" type="button" aria-label="إغلاق نافذة الإضافة"
+        onclick={() => addWorkDialog?.close()}>×</button>
+    </header>
+
+    {#if addWorkPhase === 'search'}
+      <form class="add-work-search" onsubmit={(event) => { event.preventDefault(); void searchAddWork(); }}>
+        <label for="add-work-query">اسم الفيلم أو المسلسل</label>
+        <div class="add-work-search-row">
+          <input id="add-work-query" type="search" bind:value={addWorkQuery}
+            placeholder="مثال: The Last of Us" autocomplete="off" spellcheck="false" />
+          <button type="submit" disabled={addWorkSearching || addWorkQuery.trim().length < 2}>
+            {addWorkSearching ? 'جارٍ البحث…' : 'بحث'}
+          </button>
+        </div>
+        <small>سيتم البحث في الأفلام والمسلسلات معًا، ثم التحقق من سنة الإصدار ونوع العمل ومعرّف IMDb.</small>
+      </form>
+
+      {#if addWorkSearching}
+        <div class="add-work-loading" role="status"><span class="add-work-spinner"></span> جاري البحث في مصادر البيانات…</div>
+      {/if}
+      {#if addWorkMessage}
+        <p class="add-work-message" role="status">{addWorkMessage}</p>
+      {/if}
+      {#if addWorkResults.length}
+        <div class="add-work-results-head">
+          <b>نتائج البحث</b>
+          <span>{addWorkResults.length} نتيجة كحد أقصى</span>
+        </div>
+        <div class="add-work-results">
+          {#each addWorkResults as item (item.kind + '-' + item.id)}
+            <button class="add-work-result" type="button" onclick={() => chooseAddWork(item)}>
+              {#if item.poster}
+                <img src={deliveryUrl(item.poster, 'card')} alt="" loading="lazy" />
+              {:else}
+                <span class="add-work-no-poster">CA</span>
+              {/if}
+              <span class="add-work-result-copy">
+                <b>{item.title}</b>
+                <span>{addWorkKindLabel(item.kind)} · {item.year}</span>
+                {#if item.genres.length}<small>{item.genres.slice(0, 3).join(' · ')}</small>{/if}
+                <small class="add-work-imdb-id">IMDb · {item.id}</small>
+              </span>
+              <span class="add-work-result-arrow" aria-hidden="true">←</span>
+            </button>
+          {/each}
+        </div>
+      {/if}
+    {:else if addWorkPhase === 'confirm' && addWorkSelected}
+      <div class="add-work-confirm">
+        <div class="add-work-selected">
+          {#if addWorkSelected.poster}
+            <img src={deliveryUrl(addWorkSelected.poster, 'retina')} alt="" />
+          {:else}
+            <span class="add-work-no-poster large">CA</span>
+          {/if}
+          <div>
+            <small>العمل المحدد</small>
+            <h3>{addWorkSelected.title}</h3>
+            <p>{addWorkKindLabel(addWorkSelected.kind)} · {addWorkSelected.year}</p>
+            <span>IMDb · {addWorkSelected.id}</span>
+          </div>
+        </div>
+        <div class="add-work-confirm-note">
+          <b>ما الذي سيحدث بعد التأكيد؟</b>
+          <p>سيُضاف العمل إلى الأرشيف الأساسي، ثم تُجهّز صورته وتقييمه وتفاصيله والطاقم والجوائز. القصة لن تُعرض إلا إذا اجتازت التحقق من المصدر وخلوها من الحرق.</p>
+        </div>
+        <div class="add-work-admin">
+          <label for="add-work-admin-token">رمز الإدارة الخاص بالمالك</label>
+          <input id="add-work-admin-token" type="password" autocomplete="off"
+            bind:value={addWorkAdminToken} minlength="32" maxlength="512"
+            placeholder="أدخل الرمز الإداري السري"
+            aria-describedby="add-work-admin-help" />
+          <small id="add-work-admin-help">هذا الرمز لا يُحفظ في الموقع أو المتصفح؛ يُرسل مرة واحدة عبر اتصال HTTPS ويُتحقق منه داخل الخادم فقط.</small>
+        </div>
+        {#if !ADD_WORK_SITE_KEY}
+          <p class="add-work-setup-warning">
+            البحث جاهز، لكن الإرسال يحتاج إعداد Cloudflare Turnstile ومفاتيح الحماية الإدارية على الخادم. لن نرسل أي طلب قبل اكتمال الإعداد.
+          </p>
+        {:else}
+          <div class="add-work-verification">
+            <span>تحقق أمني قبل إرسال الطلب</span>
+            <div id="add-work-turnstile"></div>
+          </div>
+        {/if}
+        {#if addWorkMessage}<p class="add-work-message" role="status">{addWorkMessage}</p>{/if}
+        <div class="add-work-actions">
+          <button class="add-work-back" type="button" onclick={() => { addWorkPhase = 'search'; addWorkSelected = null; addWorkTurnstileToken = ''; addWorkAdminToken = ''; }}>
+            رجوع للنتائج
+          </button>
+          <button class="add-work-submit" type="button"
+            disabled={!ADD_WORK_SITE_KEY || !addWorkTurnstileToken || addWorkAdminToken.trim().length < 32 || addWorkSubmitting}
+            onclick={submitAddWork}>
+            {addWorkSubmitting ? 'جارٍ إرسال الطلب…' : 'تأكيد إضافة العمل'}
+          </button>
+        </div>
+      </div>
+    {:else if addWorkPhase === 'processing'}
+      <div class="add-work-status">
+        <span class="add-work-spinner large"></span>
+        <h3>جاري تجهيز العمل</h3>
+        <p>{addWorkMessage}</p>
+        <small>العملية تشمل فحص التكرار، جلب البيانات، تحديث الكتالوج، اختبارات المتصفح، ثم النشر.</small>
+        {#if addWorkRunUrl}<a href={addWorkRunUrl} target="_blank" rel="noreferrer">متابعة سجل التنفيذ على GitHub ↗</a>{/if}
+      </div>
+    {:else if addWorkPhase === 'complete'}
+      <div class="add-work-status success">
+        <span class="add-work-status-icon">✓</span>
+        <h3>اكتملت عملية التجهيز</h3>
+        <p>{addWorkMessage}</p>
+        {#if addWorkRunUrl}<a href={addWorkRunUrl} target="_blank" rel="noreferrer">عرض تقرير الاختبارات والنشر ↗</a>{/if}
+        <button class="add-work-submit" type="button" onclick={() => { addWorkDialog?.close(); location.reload(); }}>
+          تحديث الموقع
+        </button>
+        <button class="add-work-back" type="button" onclick={resetAddWorkForm}>إضافة عمل آخر</button>
+      </div>
+    {:else if addWorkPhase === 'failed'}
+      <div class="add-work-status failed">
+        <span class="add-work-status-icon">!</span>
+        <h3>تعذر إكمال الإضافة</h3>
+        <p>{addWorkMessage}</p>
+        {#if addWorkRunUrl}<a href={addWorkRunUrl} target="_blank" rel="noreferrer">فتح سجل التشغيل لمعرفة السبب ↗</a>{/if}
+        <button class="add-work-back" type="button" onclick={resetAddWorkForm}>العودة والبدء من جديد</button>
+      </div>
+    {/if}
+  </div>
+</dialog>
 
 {#if activeRecord}
   {#key activeRecord.uid}
