@@ -2927,8 +2927,9 @@ const entries = uniqueRecords.map(record => {
 });
 let plotCount = 0, detailsCount = 0, completeDetailsCount = 0, oscarCount = 0;
 let awardDbCount = 0, wikidataCount = 0, otherAwardCount = 0;
-for (const [, entry] of entries) {
-  if (entry.plot?.verified) plotCount++;
+for (const record of uniqueRecords) {
+  const entry = previousRecords[recordUid(record)];
+  if (isVerifiedStory(entry, record)) plotCount++;
   if (entry.details?.fields?.length) detailsCount++;
   if (usefulCoreDetailsCount(entry) >= 4) completeDetailsCount++;
   if (entry.awards?.oscars) oscarCount++;
@@ -2936,19 +2937,50 @@ for (const [, entry] of entries) {
   if (String(entry.awards?.source || "").includes("Wikidata")) wikidataCount++;
   if (entry.awards?.other?.status === "available") otherAwardCount++;
 }
+const storyReport = buildStoryAuditSummary(uniqueRecords, baselineRecords, previousRecords, previous.generatedAt || null);
 const output = {
   schemaVersion: SCHEMA_VERSION,
   generatedAt: new Date(now).toISOString(),
   recordCount: entries.length,
   storyCount: plotCount,
   detailsCount,
+  storyAudit: storyReport,
   records: Object.fromEntries(entries)
 };
 await mkdir(path.dirname(OUT_PATH), { recursive: true });
 await writeFile(OUT_PATH, JSON.stringify(output));
+await writeFile(STORY_AUDIT_PATH, JSON.stringify(storyReport));
 console.log("Wrote " + OUT_PATH);
 const missingAfterBuild = catalogCoverage(uniqueRecords, Object.fromEntries(entries)).missing;
-console.log("Records: " + entries.length + " · stories: " + plotCount + " · detail rows: " + detailsCount + " · quality-passed details: " + completeDetailsCount + " · Oscar records: " + oscarCount + " · Wikidata records: " + wikidataCount + " · works with other awards: " + otherAwardCount + " · AwardDB full records: " + awardDbCount + " · reused in this run: " + reusedCount);
+console.log("Records: " + entries.length + " · verified stories: " + plotCount + " · detail rows: " + detailsCount + " · quality-passed details: " + completeDetailsCount + " · Oscar records: " + oscarCount + " · Wikidata records: " + wikidataCount + " · works with other awards: " + otherAwardCount + " · AwardDB full records: " + awardDbCount + " · reused in this run: " + reusedCount);
+console.log("STORY AUDIT: " + JSON.stringify({
+  status: storyReport.status,
+  coveragePercent: storyReport.coveragePercent,
+  verified: storyReport.verified,
+  missing: storyReport.missing,
+  newStories: storyReport.delta.newStories,
+  updatedStories: storyReport.delta.updatedStories,
+  preservedStories: storyReport.delta.preservedStories,
+  regressions: storyReport.delta.regressions,
+  missingReasons: storyReport.missingByReason
+}));
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const summaryLines = [
+    "## Synopsis story audit", "",
+    "| Metric | Result |", "|---|---:|",
+    "| Status | " + storyReport.status + " |",
+    "| Verified Arabic stories | " + storyReport.verified + " / " + storyReport.total + " |",
+    "| Coverage | " + storyReport.coveragePercent + "% |",
+    "| Missing stories | " + storyReport.missing + " |",
+    "| Newly verified this run | " + storyReport.delta.newStories + " |",
+    "| Updated existing stories | " + storyReport.delta.updatedStories + " |",
+    "| Preserved existing stories | " + storyReport.delta.preservedStories + " |",
+    "| Regressions | " + storyReport.delta.regressions + " |",
+    "", "### Missing-story reasons", "",
+    ...Object.entries(storyReport.missingByReason).map(([reason, count]) => "- " + reason + ": " + count)
+  ];
+  await appendFile(process.env.GITHUB_STEP_SUMMARY, summaryLines.join("\n") + "\n");
+}
 console.log("Missing-data audit after backfill: " + JSON.stringify(missingAfterBuild));
 await rm(CHECKPOINT_PATH, { force: true });
-console.log("Completed catalog written and local checkpoint removed; the workflow stages both the catalog update and checkpoint deletion in one final commit.");
+console.log("Catalog and story audit written; checkpoint removed after final integrity checks.");
