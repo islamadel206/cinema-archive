@@ -4490,3 +4490,36 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
   .add-work-no-poster.large { width: 74px; }
   .add-work-selected h3 { font-size: 14px; }
 }
+
+.add-work-admin {
+  display: grid;
+  gap: 7px;
+}
+.add-work-admin label {
+  color: #e0d5bf;
+  font-size: 10px;
+  font-weight: 850;
+}
+.add-work-admin input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1px solid #554a3b;
+  border-radius: 8px;
+  outline: none;
+  background: #0b1017;
+  color: #f2eee7;
+  font: inherit;
+  font-size: 12px;
+  direction: ltr;
+  text-align: left;
+}
+.add-work-admin input:focus {
+  border-color: #b99763;
+  box-shadow: 0 0 0 3px rgba(200,166,109,.11);
+}
+.add-work-admin small {
+  color: #8994a2;
+  font-size: 9px;
+  line-height: 1.65;
+}
