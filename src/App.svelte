@@ -366,6 +366,26 @@
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || payload?.accepted !== true) {
+        if (String(payload?.error || '') === 'github_dispatch_failed') {
+          const upstreamStatus = Number(payload?.status) || response.status;
+          let upstreamDetail = String(payload?.detail || '').trim();
+          try {
+            const parsedDetail = JSON.parse(upstreamDetail);
+            if (typeof parsedDetail?.message === 'string') {
+              upstreamDetail = parsedDetail.message;
+            }
+          } catch {
+            // Keep a plain-text upstream diagnostic when GitHub does not return JSON.
+          }
+          upstreamDetail = upstreamDetail
+            .replace(/(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})/g, '[secret hidden]')
+            .replace(/Bearer\s+[^\s,"]+/gi, 'Bearer [secret hidden]')
+            .slice(0, 280);
+          throw new Error(
+            'GitHub رفض تشغيل عملية الإضافة (HTTP ' + upstreamStatus + ')' +
+            (upstreamDetail ? ': ' + upstreamDetail : '. راجع صلاحيات GITHUB_TOKEN وإعداد Workflow.')
+          );
+        }
         const messages: Record<string, string> = {
           add_work_not_configured: 'ميزة الإضافة لم تُفعّل على الخادم بعد. يلزم إعداد مفاتيح الحماية والتفويض.',
           admin_access_not_configured: 'لم تُضبط صلاحية مدير الأرشيف على الخادم بعد.',
