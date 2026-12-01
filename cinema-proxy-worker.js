@@ -349,7 +349,8 @@ async function addWorkDispatch(request, env, headers) {
     signal: AbortSignal.timeout(12000)
   }).catch(() => null);
   if (!dispatch) return jsonApiResponse({ error: "github_unavailable" }, 502, headers);
-  if (dispatch.status !== 204) {
+  // GitHub's current workflow_dispatch API returns 200; accept 204 for older compatible responses.
+  if (dispatch.status !== 200 && dispatch.status !== 204) {
     const detail = await dispatch.text().catch(() => "");
     return jsonApiResponse({
       error: "github_dispatch_failed",

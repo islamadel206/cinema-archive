@@ -119,7 +119,7 @@ const success = await withFetch(async (url, init) => {
   assert.equal(payload.inputs.year, '2026');
   assert.equal(payload.inputs.imdb_id, input.imdb_id);
   assert.equal(payload.inputs.request_id, input.request_id);
-  return new Response(null, { status: 204 });
+  return Response.json({ workflow_run_id: 123456, run_url: 'https://api.github.com/repos/islamadel206/cinema-archive/actions/runs/123456', html_url: 'https://github.com/islamadel206/cinema-archive/actions/runs/123456' }, { status: 200 });
 }, async calls => {
   const response = await worker.fetch(request(), {
     GITHUB_TOKEN: 'github-test-token',
@@ -131,6 +131,27 @@ const success = await withFetch(async (url, init) => {
   assert.equal(result.accepted, true);
   assert.equal(result.request_id, requestId);
   assert.equal(calls.length, 2, 'The endpoint should verify Turnstile and dispatch exactly one workflow.');
+});
+
+// Keep compatibility with older GitHub responses that return 204 No Content.
+await withFetch(async url => {
+  if (url.includes('siteverify')) {
+    return Response.json({
+      success: true,
+      hostname: 'islamadel206.github.io',
+      action: 'add_work'
+    });
+  }
+  return new Response(null, { status: 204 });
+}, async () => {
+  const response = await worker.fetch(request(), {
+    GITHUB_TOKEN: 'github-test-token',
+    TURNSTILE_SECRET: 'turnstile-test-secret',
+    ADD_WORK_ADMIN_TOKEN: 'this-is-a-long-admin-secret-for-tests-only'
+  });
+  assert.equal(response.status, 202, 'Legacy 204 dispatch responses must remain accepted.');
+  const result = await response.json();
+  assert.equal(result.accepted, true);
 });
 
 const statusUrl = 'https://cinema-archive.test/add-work/status?id=' + requestId;
