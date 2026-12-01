@@ -2471,7 +2471,7 @@ if (process.argv.includes("--check")) {
   const verifiedStoryFixture = {
     plot: {
       verified: true, spoilerFree: true,
-      text: "قصة تجريبية موثقة وطويلة بما يكفي لاجتياز التحقق.",
+      text: "قصة تجريبية موثقة وطويلة بما يكفي لاجتياز التحقق، وتشرح بوضوح بداية الحكاية والشخصيات والصراع الأساسي الذي يواجهونه دون كشف أحداث النهاية أو حرق المفاجآت المهمة للمشاهد.",
       workTitle: "fixture story", workYear: 2020, workKind: "movie",
       sourceUrl: "https://example.com/story"
     }
