@@ -2156,7 +2156,11 @@ async function persistCatalogCheckpoint(checkpoint) {
     "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
     "commit", "-m", "chore: save synopsis checkpoint " + completedCount + "/" + checkpoint.total
   ], options);
-  execFileSync("git", ["pull", "--rebase", "origin", "main"], options);
+  execFileSync("git", [
+    "-c", "user.name=github-actions[bot]",
+    "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+    "pull", "--rebase", "origin", "main"
+  ], options);
   execFileSync("git", ["push", "origin", "HEAD:main"], options);
   console.log("Checkpoint durably pushed to main (" + completedCount + "/" + checkpoint.total + ").");
 }
