@@ -29,7 +29,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: live-lighthouse-audit
+  group: live-lighthouse-audit-v2
   cancel-in-progress: false
 
 jobs:
