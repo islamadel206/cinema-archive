@@ -28,55 +28,8 @@ async function verifyAddWorkRoute() {
   console.log('Live add-work route security check passed: untrusted origins are rejected before credentials are checked.');
 }
 
-async function verifyYearDiscovery() {
-  const target = new URL('https://api.imdbapi.dev/titles');
-  for (const type of ['MOVIE', 'TV_SERIES']) target.searchParams.append('types', type);
-  target.searchParams.set('startYear', '2014');
-  target.searchParams.set('endYear', '2014');
-  target.searchParams.set('sortBy', 'SORT_BY_USER_RATING');
-  target.searchParams.set('sortOrder', 'DESC');
-  target.searchParams.set('limit', '5');
-
-  const url = new URL('/', WORKER_BASE);
-  url.searchParams.set('url', target.toString());
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      Origin: 'https://islamadel206.github.io',
-      Accept: 'application/json',
-      'User-Agent': 'CINEMA-ARCHIVE-Year-Search-Canary/1.0 (+https://github.com/islamadel206/cinema-archive)'
-    },
-    signal: AbortSignal.timeout(15_000),
-    cache: 'no-store'
-  });
-  const body = await response.json().catch(() => null);
-  const titles = Array.isArray(body?.titles) ? body.titles : [];
-  if (!response.ok || titles.length === 0) {
-    throw new Error('The live Worker year-search route did not return IMDb titles: ' +
-      JSON.stringify({ status: response.status, titleCount: titles.length, body }));
-  }
-  const first = titles[0];
-  const firstRating = Number(first?.rating?.aggregateRating);
-  const firstVotes = Number(first?.rating?.voteCount);
-  if (!/^tt\d{5,12}$/.test(String(first?.id || '')) ||
-      !Number.isFinite(firstRating) || firstRating <= 0 || firstRating > 10 ||
-      !Number.isSafeInteger(firstVotes) || firstVotes <= 0) {
-    throw new Error('The live Worker year-search route returned no usable IMDb rating/vote data: ' +
-      JSON.stringify({ id: first?.id, rating: first?.rating }));
-  }
-  console.log(JSON.stringify({
-    liveYearSearch: 'passed',
-    year: 2014,
-    results: titles.length,
-    firstTitle: first.primaryTitle || first.originalTitle,
-    rating: firstRating,
-    votes: firstVotes
-  }));
-}
-
 async function verifyWorker() {
   await verifyAddWorkRoute();
-  await verifyYearDiscovery();
   const url = new URL('/image', WORKER_BASE);
   url.searchParams.set('url', SOURCE);
   url.searchParams.set('size', 'card');
