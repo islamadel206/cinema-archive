@@ -2260,7 +2260,7 @@ function shareVerifiedStoriesAcrossDuplicateCatalogRecords(records, entriesByKey
     const entry = entriesByKey[key];
     if (!entry) continue;
     const imdbId = savedImdbId(record, entry);
-    if (!/^tt\\d{5,12}$/.test(imdbId)) continue;
+    if (!/^tt\d{5,12}$/.test(imdbId)) continue;
     const identityKey = [imdbId, normalize(record.title), Number(record.year), record.kind].join("|");
     if (!groups.has(identityKey)) groups.set(identityKey, []);
     groups.get(identityKey).push({ record, key, entry, imdbId });
