@@ -4165,14 +4165,25 @@ if (process.argv.includes("--check")) {
   const curatedStoryFixtures = CURATED_OFFICIAL_STORIES.map(item =>
     getCuratedOfficialStory({ title: item.titles[0], year: item.year, kind: item.kind }, item.imdbId)
   );
-  if (curatedStoryFixtures.length !== 28 ||
-      curatedStoryFixtures.some(item => !item || item.text.length < 120 ||
-        !isNarrativeArabicPlot(item.text) || !String(item.sourceUrl || "").startsWith("https://")) ||
-      getCuratedOfficialStory({ title: "The Blue Caftan", year: 2023, kind: "movie" }, "tt17679584") ||
-      getCuratedOfficialStory({ title: "The Blue Caftan", year: 2022, kind: "series" }, "tt17679584") ||
-      getCuratedOfficialStory({ title: "Monster: The Jeffrey Dahmer Story", year: 2022, kind: "series" }, "tt9999999") ||
-      getCuratedOfficialStory({ title: "Micmacs", year: 2009, kind: "movie" }, "tt0000001")) {
-    throw new Error("Curated official synopsis fallbacks must pass exact title/year/type/IMDb and Arabic quality checks.");
+  const curatedStoryFailures = CURATED_OFFICIAL_STORIES.flatMap((item, index) => {
+    const result = curatedStoryFixtures[index];
+    const issues = [];
+    if (!result) issues.push("rejected-by-narrative-or-identity-gate");
+    if (result && result.text.length < 120) issues.push("text-too-short:" + result.text.length);
+    if (result && !isNarrativeArabicPlot(result.text)) issues.push("narrative-gate-failed");
+    if (result && !String(result.sourceUrl || "").startsWith("https://")) issues.push("source-url-invalid");
+    return issues.length ? [{ title: item.titles[0], year: item.year, kind: item.kind, issues }] : [];
+  });
+  const mismatchChecks = {
+    wrongYearAccepted: !!getCuratedOfficialStory({ title: "The Blue Caftan", year: 2023, kind: "movie" }, "tt17679584"),
+    wrongTypeAccepted: !!getCuratedOfficialStory({ title: "The Blue Caftan", year: 2022, kind: "series" }, "tt17679584"),
+    wrongImdbAccepted: !!getCuratedOfficialStory({ title: "Monster: The Jeffrey Dahmer Story", year: 2022, kind: "series" }, "tt9999999"),
+    wrongMicmacsImdbAccepted: !!getCuratedOfficialStory({ title: "Micmacs", year: 2009, kind: "movie" }, "tt0000001")
+  };
+  if (curatedStoryFixtures.length !== 28 || curatedStoryFailures.length ||
+      Object.values(mismatchChecks).some(Boolean)) {
+    throw new Error("Curated official synopsis fallbacks failed: " +
+      JSON.stringify({ expected: 28, actual: curatedStoryFixtures.length, curatedStoryFailures, mismatchChecks }));
   }
   const arabicStoryFixture = "تدور أحداث المسلسل حول عائلة تواجه سلسلة من التحديات في مدينة صغيرة، حيث يحاول أفرادها حماية بعضهم البعض وكشف الأسرار التي تهدد حياتهم ومستقبلهم، بينما تتشابك علاقاتهم وتزداد الصراعات بينهم مع مرور الوقت.";
   if (!isNarrativeArabicPlot(arabicStoryFixture) ||
