@@ -1285,7 +1285,7 @@ async function queryWikidataDetails(imdbIds) {
 
 
 async function requestWikidataEntities(ids, props = "claims|labels") {
-  const validIds = [...new Set((ids || []).filter(id => /^Q\\d+$/.test(String(id || ""))))];
+  const validIds = [...new Set((ids || []).filter(id => /^Q\d+$/.test(String(id || ""))))];
   if (!validIds.length) return {};
   const output = {};
   for (let offset = 0; offset < validIds.length; offset += 50) {
@@ -1358,7 +1358,7 @@ function wikidataClaimEntityIds(entity, property) {
   return [...new Set(statements
     .filter(statement => statement?.rank !== "deprecated")
     .map(statement => statement?.mainsnak?.datavalue?.value?.id)
-    .filter(id => /^Q\\d+$/.test(String(id || ""))))];
+    .filter(id => /^Q\d+$/.test(String(id || ""))))];
 }
 
 async function queryWikidataKeyCrew(rows, requestedIds = []) {
@@ -1366,8 +1366,8 @@ async function queryWikidataKeyCrew(rows, requestedIds = []) {
   for (const row of Array.isArray(rows) ? rows : []) {
     const imdbId = wikidataDetailsValue(row, "imdb");
     const workUri = wikidataDetailsValue(row, "work");
-    const workId = workUri.match(/\\/(Q\\d+)$/)?.[1] || "";
-    if (/^tt\\d{5,12}$/.test(imdbId) && workId) workByImdb.set(imdbId, workId);
+    const workId = workUri.match(/\/(Q\d+)$/)?.[1] || "";
+    if (/^tt\d{5,12}$/.test(imdbId) && workId) workByImdb.set(imdbId, workId);
   }
   const workIds = [...new Set(workByImdb.values())];
   if (!workIds.length) return new Map();
@@ -2064,7 +2064,7 @@ const uniqueRecords = [...new Map(records.map(record => [recordUid(record), reco
   });
 if (process.argv.includes("--check-wikidata-details")) {
   const catalogIds = uniqueRecords.map(record => savedImdbId(record, null))
-    .filter(id => /^tt\\d{5,12}$/.test(String(id || "")));
+    .filter(id => /^tt\d{5,12}$/.test(String(id || "")));
   const probeIds = [...new Set([
     "tt15398776", "tt1798709", "tt0167260", "tt6751668", ...catalogIds
   ])].slice(0, WIKIDATA_DETAILS_BATCH_SIZE);
