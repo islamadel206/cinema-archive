@@ -1684,12 +1684,12 @@ function wikidataStoryEntityQuery(requests) {
       "<http://www.wikidata.org/entity/" + String(request.entityId) + ">"
     ].join(" ") + ")"
   ).join("\n");
-  return \`PREFIX wd: <http://www.wikidata.org/entity/>
+  return `PREFIX wd: <http://www.wikidata.org/entity/>
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 SELECT DISTINCT ?requestedTitle ?requestedYear ?requestedKind ?requestedImdb ?work
 WHERE {
   VALUES (?requestedTitle ?requestedYear ?requestedKind ?requestedImdb ?work) {
-\${values}
+${values}
   }
   ?work wdt:P577|wdt:P580|wdt:P571 ?workDate .
   FILTER(YEAR(?workDate) = ?requestedYear)
@@ -1700,7 +1700,8 @@ WHERE {
   )
   OPTIONAL { ?work wdt:P345 ?foundImdb . }
   FILTER(?requestedImdb = "" || !BOUND(?foundImdb) || ?foundImdb = ?requestedImdb)
-}\`;
+}
+`;
 }
 
 function wikidataExactTitleSearchIds(results, title) {
