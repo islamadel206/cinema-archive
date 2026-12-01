@@ -5083,7 +5083,10 @@ for (const record of uniqueRecords) {
   for (const group of [entry?.awards?.oscars, entry?.awards?.other]) {
     for (const item of group?.items || []) {
       const id = String(item?.id || "").trim();
-      if (!/^https?:\\/\\/www\\.wikidata\\.org\\/entity\\/Q\\d+$/i.test(id)) continue;
+      if (!id.startsWith("http://www.wikidata.org/entity/") &&
+          !id.startsWith("https://www.wikidata.org/entity/")) continue;
+      const qid = id.slice(id.lastIndexOf("/") + 1);
+      if (qid[0] !== "Q" || !/^[0-9]+$/.test(qid.slice(1))) continue;
       item.id = id + "|" + String(item.year || "undated");
       normalizedWikidataAwardEventIds++;
     }
