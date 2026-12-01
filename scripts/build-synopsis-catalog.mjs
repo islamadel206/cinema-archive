@@ -1529,7 +1529,7 @@ async function preloadWikidataWikipediaTitles(records, previousRecords) {
   for (const record of records) {
     const key = recordUid(record);
     const old = previousRecords[key];
-    if (old?.plot?.verified === true) continue;
+    if (isVerifiedStory(old, record)) continue;
     if (!old || old.title !== normalize(record.title) ||
         Number(old.year) !== Number(record.year) || old.kind !== record.kind) continue;
     const imdbId = savedImdbId(record, old);
@@ -2127,7 +2127,7 @@ function catalogCoverage(records, entriesByKey) {
     if (isUsefulDetailValue(detailValue(entry, "المدة / متوسط مدة الحلقة"))) present.runtime++;
     if (isUsefulDetailValue(detailValue(entry, "بلد الإنتاج / المنشأ"))) present.country++;
     if (isUsefulDetailValue(detailValue(entry, "اللغة الأصلية"))) present.language++;
-    if (entry.plot?.verified === true) present.story++;
+    if (isVerifiedStory(entry, record)) present.story++;
   }
   const missing = Object.fromEntries(Object.entries(present).map(([key, value]) => [key, records.length - value]));
   return { processed, total: records.length, present, missing };
@@ -2166,14 +2166,14 @@ async function buildRecord(record, previous) {
   const sameWork = previous?.title === normalize(record.title) &&
     Number(previous?.year) === Number(record.year) && previous?.kind === record.kind;
   const missingCoreDetails = hasMissingRequiredDetails(record, previous);
-  const missingPlot = previous?.plot?.verified !== true;
+  const missingPlot = !isVerifiedStory(previous, record);
   const forceMissingRefresh = process.argv.includes("--refresh-missing-details") &&
     (missingCoreDetails || missingPlot);
   const hasSavedImdbId = !!savedImdbId(record, previous);
   const metadataNeedsRefresh = missingCoreDetails && hasSavedImdbId &&
     previous?.details?.wikidata?.schemaVersion !== WIKIDATA_DETAILS_VERSION;
   if (!missingCoreDetails && !metadataNeedsRefresh && validReusable(previous, record) &&
-      previous.plot?.verified === true && typeof previous.plot.text === "string" &&
+      isVerifiedStory(previous, record) &&
       usefulCoreDetailsCount(previous) >= 4 && age >= 0 && age < SUCCESS_TTL) {
     const awards = await refreshAwards(record, previous).catch(() => null);
     return { ...previous, ...awardEntryPatch(record, previous, awards), details: { ...previous.details, savedAt: now }, lastAttemptAt: previous.lastAttemptAt || now };
@@ -2243,12 +2243,12 @@ async function buildRecord(record, previous) {
       translationFailure = true;
     }
   }
-  if (sameWork && previous?.plot?.verified === true) plot = previous.plot;
+  if (sameWork && isVerifiedStory(previous, record)) plot = previous.plot;
   const tmdbConfigured = !!String(process.env.TMDB_API_KEY || "").trim();
   const storyAudit = {
     schemaVersion: 1,
     status: plot?.verified === true ? "verified" : "missing",
-    reason: sameWork && previous?.plot?.verified === true
+    reason: sameWork && isVerifiedStory(previous, record)
       ? "existing-verified-story-preserved"
       : (plot?.verified === true ? "new-story-verified"
         : (translationFailure ? "translation-failed"
@@ -2891,7 +2891,7 @@ for (let offset = 0; offset < remainingRecords.length; offset += CHECKPOINT_BATC
             savedAt: now,
             fields: fallbackFields
           },
-          plot: old?.plot?.verified === true ? old.plot : null,
+          plot: isVerifiedStory(old, record) ? old.plot : null,
           ...(old?.awards ? { awards: old.awards } : {})
         };
       } else {
