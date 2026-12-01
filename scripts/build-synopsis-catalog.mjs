@@ -13,7 +13,7 @@ const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v10-exact-title-wikidata-story-discovery";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v11-batched-wikidata-story-discovery";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -1650,16 +1650,22 @@ ${values}
   ?work rdfs:label ?workLabel .
   FILTER(LANG(?workLabel) = "en")
   FILTER(LCASE(STR(?workLabel)) = LCASE(?requestedTitle))
+  {
+    ?work wdt:P577 ?workDate .
+  } UNION {
+    ?work wdt:P580 ?workDate .
+  } UNION {
+    ?work wdt:P571 ?workDate .
+  }
+  FILTER(YEAR(?workDate) = ?requestedYear)
+  {
+    FILTER(?requestedKind = "movie")
+    ?work wdt:P31/wdt:P279* wd:Q11424 .
+  } UNION {
+    FILTER(?requestedKind = "series")
+    ?work wdt:P31/wdt:P279* wd:Q5398426 .
+  }
   OPTIONAL { ?work wdt:P345 ?foundImdb . }
-  OPTIONAL { ?work wdt:P577 ?releaseDate . }
-  OPTIONAL { ?work wdt:P580 ?startDate . }
-  OPTIONAL { ?work wdt:P571 ?inceptionDate . }
-  BIND(COALESCE(YEAR(?releaseDate), YEAR(?startDate), YEAR(?inceptionDate)) AS ?actualYear)
-  FILTER(?actualYear = ?requestedYear)
-  FILTER(
-    (?requestedKind = "movie" && EXISTS { ?work wdt:P31/wdt:P279* wd:Q11424 }) ||
-    (?requestedKind = "series" && EXISTS { ?work wdt:P31/wdt:P279* wd:Q5398426 })
-  )
   FILTER(?requestedImdb = "" || ?foundImdb = ?requestedImdb)
 }`;
 }
@@ -1696,56 +1702,86 @@ function mapWikidataStoryTitleMatches(requests, rows) {
 
 async function queryWikidataStoryTitleMatches(requests) {
   if (!requests.length) return [];
-  const query = wikidataStoryTitleQuery(requests);
-  const wait = Math.max(0, wikidataDetailsNextAt - Date.now());
-  wikidataDetailsNextAt = Date.now() + wait + 1350;
-  if (wait) await sleep(wait);
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 45000);
-    try {
-      const response = await fetch(WIKIDATA_DETAILS_SPARQL, {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "User-Agent": "CinemaArchiveMetadata/1.0 (https://github.com/islamadel206/cinema-archive)",
-          "Accept": "application/sparql-results+json",
-          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
-        },
-        body: "query=" + encodeURIComponent(query)
-      });
-      if (response.status === 429 || response.status >= 500) {
-        if (attempt === 0) {
-          const retry = Number(response.headers.get("retry-after"));
-          await sleep(Math.min(12000, Math.max(1800, retry * 1000 || 1800)));
-          continue;
+  const batchSize = 8;
+  const batches = Math.ceil(requests.length / batchSize);
+  const allRows = [];
+  let succeeded = 0;
+  let failed = 0;
+  console.log("Wikidata exact-title story discovery: " + requests.length +
+    " identities in " + batches + " small batches.");
+
+  for (let offset = 0; offset < requests.length; offset += batchSize) {
+    const batch = requests.slice(offset, offset + batchSize);
+    const query = wikidataStoryTitleQuery(batch);
+    const wait = Math.max(0, wikidataDetailsNextAt - Date.now());
+    wikidataDetailsNextAt = Date.now() + wait + 1500;
+    if (wait) await sleep(wait);
+    let batchRows = null;
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 30000);
+      try {
+        const response = await fetch(WIKIDATA_DETAILS_SPARQL, {
+          method: "POST",
+          signal: controller.signal,
+          headers: {
+            "User-Agent": "CinemaArchiveMetadata/1.0 (https://github.com/islamadel206/cinema-archive)",
+            "Accept": "application/sparql-results+json",
+            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+          },
+          body: "query=" + encodeURIComponent(query)
+        });
+        if (response.status === 429 || response.status >= 500) {
+          if (attempt === 0) {
+            const retry = Number(response.headers.get("retry-after"));
+            await sleep(Math.min(10000, Math.max(1800, retry * 1000 || 1800)));
+            continue;
+          }
+          console.warn("Wikidata exact-title batch " + (Math.floor(offset / batchSize) + 1) +
+            "/" + batches + " failed with HTTP " + response.status + ".");
+          break;
         }
-        console.warn("Wikidata story-title lookup failed with HTTP " + response.status + ".");
-        return null;
+        if (!response.ok) {
+          const detail = (await response.text().catch(() => "")).replace(/\\s+/g, " ").slice(0, 220);
+          console.warn("Wikidata exact-title batch " + (Math.floor(offset / batchSize) + 1) +
+            "/" + batches + " rejected with HTTP " + response.status +
+            (detail ? ": " + detail : "") + ".");
+          break;
+        }
+        const result = await response.json();
+        if (!Array.isArray(result?.results?.bindings)) {
+          console.warn("Wikidata exact-title batch " + (Math.floor(offset / batchSize) + 1) +
+            "/" + batches + " returned an unexpected response.");
+          break;
+        }
+        batchRows = result.results.bindings;
+        break;
+      } catch (error) {
+        if (attempt === 1) {
+          console.warn("Wikidata exact-title batch " + (Math.floor(offset / batchSize) + 1) +
+            "/" + batches + " failed (" + String(error?.name || "Error") + "): " +
+            String(error?.message || error).slice(0, 180));
+        } else {
+          await sleep(900);
+        }
+      } finally {
+        clearTimeout(timer);
       }
-      if (!response.ok) {
-        console.warn("Wikidata story-title lookup rejected with HTTP " + response.status + ".");
-        return null;
-      }
-      const result = await response.json();
-      if (!Array.isArray(result?.results?.bindings)) {
-        console.warn("Wikidata story-title lookup returned an unexpected response.");
-        return null;
-      }
-      return result.results.bindings;
-    } catch (error) {
-      if (attempt === 1) {
-        console.warn("Wikidata story-title lookup failed after retry (" +
-          String(error?.name || "Error") + "): " +
-          String(error?.message || error).slice(0, 180));
-        return null;
-      }
-      await sleep(900);
-    } finally {
-      clearTimeout(timer);
     }
+
+    if (batchRows) {
+      succeeded++;
+      allRows.push(...batchRows);
+    } else {
+      failed++;
+    }
+    console.log("Wikidata exact-title batches: " + succeeded + " succeeded · " +
+      failed + " failed · " + allRows.length + " candidate rows.");
   }
-  return null;
+  console.log("Wikidata exact-title story discovery complete: " + succeeded +
+    "/" + batches + " batches · " + allRows.length + " candidate rows.");
+  return succeeded ? allRows : null;
 }
 
 
@@ -3154,6 +3190,17 @@ if (process.argv.includes("--check")) {
       !arabicNarrativeSignalChecks.productionMetadataRejected) {
     throw new Error("Arabic narrative signal recovery or metadata rejection fixtures failed: " +
       JSON.stringify(arabicNarrativeSignalChecks));
+  }
+
+  const titleQueryFixture = wikidataStoryTitleQuery([
+    { title: 'Fixture "Quoted" Work', year: 2020, kind: "movie", imdbId: "tt1234567" }
+  ]);
+  if (!titleQueryFixture.includes('"Fixture \\"Quoted\\" Work"') ||
+      !titleQueryFixture.includes('"tt1234567"') ||
+      !titleQueryFixture.includes('YEAR(?workDate) = ?requestedYear') ||
+      !titleQueryFixture.includes('wd:Q11424') ||
+      !titleQueryFixture.includes('wd:Q5398426')) {
+    throw new Error("Exact-title Wikidata query escaping, year, IMDb or work-type constraints failed.");
   }
 
   const titleDiscoveryFixtures = mapWikidataStoryTitleMatches([
