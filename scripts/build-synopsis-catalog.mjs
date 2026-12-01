@@ -4775,12 +4775,34 @@ if (process.argv.includes("--check")) {
     ["ca-archive-series-2013-agents-of-s-h-i-e-l-d", "Kevin Tancharoen", "Jeph Loeb"],
     ["ca-archive-series-2013-the-originals", "Matthew Hastings", "Joseph Morgan"],
     ["ca-archive-series-2014-silicon-valley", "Mike Judge", "Tim Suhrstedt"],
-    ["ca-archive-series-2014-how-to-get-away-with-murder", "Bill D'Elia", "Michael A. Price"]
+    ["ca-archive-series-2014-how-to-get-away-with-murder", "Bill D'Elia", "Michael A. Price"],
+    ["ca-archive-series-2017-money-heist", "Jesús Colmenar", "Álex Pina"],
+    ["ca-netflix-series-2017-money-heist", "Jesús Colmenar", "Álex Pina"],
+    ["ca-archive-series-2015-ash-vs-evil-dead", "Rick Jacobson", "Bruce Campbell"],
+    ["ca-archive-series-2017-castlevania", "Sam Deats", "Meredith Layne"],
+    ["ca-netflix-series-2017-castlevania", "Sam Deats", "Meredith Layne"],
+    ["ca-popularity-series-2013-utopia-community", "Alex Garcia Lopez", "Dennis Kelly"],
+    ["ca-popularity-series-2011-the-hour-community", "Jamie Payne", "Abi Morgan"],
+    ["ca-popularity-series-2021-the-newsreader-community", "Emma Freeman", "Earle Dresner"],
+    ["ca-netflix-series-2020-sweet-home", "Jang Young-woo", "Kate Marley"]
   ];
   for (const [key, expectedDirector, incorrectDirector] of directorCreditFixtures) {
     const directors = String(curatedFixture.records[key]?.fields?.["المخرجون"] || "");
     if (!directors.includes(expectedDirector) || directors.includes(incorrectDirector)) {
       throw new Error("Curated director-credit regression detected for " + key + ": " + directors);
+    }
+  }
+  const duplicatedCreditPairs = [
+    ["ca-archive-series-2013-peaky-blinders", "ca-netflix-series-2013-peaky-blinders"],
+    ["ca-archive-series-2017-money-heist", "ca-netflix-series-2017-money-heist"],
+    ["ca-archive-series-2017-castlevania", "ca-netflix-series-2017-castlevania"]
+  ];
+  for (const [left, right] of duplicatedCreditPairs) {
+    const a = curatedFixture.records[left]?.fields || {};
+    const b = curatedFixture.records[right]?.fields || {};
+    if (!a["المخرجون"] || a["المخرجون"] !== b["المخرجون"] ||
+        (a["أبرز الممثلين"] && b["أبرز الممثلين"] && a["أبرز الممثلين"] !== b["أبرز الممثلين"])) {
+      throw new Error("Duplicate archive/Netflix credits diverged: " + left + " / " + right);
     }
   }
   console.log("Synopsis catalog parser OK: " + uniqueRecords.length + " unique records.");
