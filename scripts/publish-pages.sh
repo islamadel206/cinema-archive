@@ -71,12 +71,12 @@ if (index.version !== 1 || years.length < 1 || count < 50) {
     JSON.stringify({ version: index.version, years: years.length, count }));
 }
 for (const [year, rows] of Object.entries(index.byYear)) {
-  if (!/^\\d{4}$/.test(year) || !Array.isArray(rows) || rows.length > 100) {
+  if (!/^\d{4}$/.test(year) || !Array.isArray(rows) || rows.length > 100) {
     throw new Error('Invalid year-search bucket: ' + year);
   }
   for (let i = 0; i < rows.length; i++) {
     const item = rows[i];
-    if (!/^tt\\d{5,12}$/.test(item.id) ||
+    if (!/^tt\d{5,12}$/.test(item.id) ||
         !['movie', 'series'].includes(item.kind) ||
         Number(item.year) !== Number(year) ||
         !Number.isFinite(item.rating) || item.rating <= 0 || item.rating > 10 ||
@@ -101,27 +101,26 @@ console.log(JSON.stringify({
 }));
 NODE
       else
-        node - "$catalog_uid" <<'NODE'
-  const fs = require('node:fs');
-  const uid = process.argv[2];
-  const catalog = JSON.parse(fs.readFileSync('dist/data/catalog.json', 'utf8'));
-  const synopsis = JSON.parse(fs.readFileSync('assets/data/synopsis-catalog.json', 'utf8'));
-  const posters = JSON.parse(fs.readFileSync('assets/data/posters.json', 'utf8'));
-  const record = catalog.records.find(item => item.uid === uid);
-  const entry = synopsis.records?.[uid];
-  if (!record) throw new Error('New work is missing from the production catalog: ' + uid);
-  if (!entry) throw new Error('New work is missing from the synopsis catalog: ' + uid);
-  const detailFields = Array.isArray(entry.details?.fields) ? entry.details.fields.length : 0;
-  console.log(JSON.stringify({
-    catalogOnlySmoke: true,
-    uid,
-    title: record.title,
-    posterPresent: !!posters.posters?.[uid]?.u,
-    detailFields,
-    verifiedStory: entry.plot?.verified === true
-  }));
-  NODE
-      fi
+node - "$catalog_uid" <<'NODE'
+const fs = require('node:fs');
+const uid = process.argv[2];
+const catalog = JSON.parse(fs.readFileSync('dist/data/catalog.json', 'utf8'));
+const synopsis = JSON.parse(fs.readFileSync('assets/data/synopsis-catalog.json', 'utf8'));
+const posters = JSON.parse(fs.readFileSync('assets/data/posters.json', 'utf8'));
+const record = catalog.records.find(item => item.uid === uid);
+const entry = synopsis.records?.[uid];
+if (!record) throw new Error('New work is missing from the production catalog: ' + uid);
+if (!entry) throw new Error('New work is missing from the synopsis catalog: ' + uid);
+const detailFields = Array.isArray(entry.details?.fields) ? entry.details.fields.length : 0;
+console.log(JSON.stringify({
+  catalogOnlySmoke: true,
+  uid,
+  title: record.title,
+  posterPresent: !!posters.posters?.[uid]?.u,
+  detailFields,
+  verifiedStory: entry.plot?.verified === true
+}));
+NODE
     else
       # Full code/config changes retain the complete security, type, build and
       # browser regression gates before anything is published.
