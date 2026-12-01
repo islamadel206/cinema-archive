@@ -123,6 +123,8 @@ for (const [groupIndex, group] of sourceGroups.entries()) {
       .filter(([label]) => record.genres?.includes(label) || record.genreTags.includes(label))
       .map(([, aliases]) => aliases);
     const synopsisFields = synopsis.records?.[record.uid]?.details?.fields;
+    // Index every credited role exposed as a searchable person in the detail dialog.
+    // The worker uses these exact names to distinguish people searches from title searches.
     const personSearchTerms = [...new Set((Array.isArray(synopsisFields) ? synopsisFields : [])
       .filter(field => [
         'المخرجون', 'أبرز الممثلين', 'مدير التصوير', 'كتاب السيناريو'
