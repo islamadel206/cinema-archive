@@ -13,7 +13,7 @@ const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v11-batched-wikidata-story-discovery";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v12-wikidata-search-identity-fallback";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -128,6 +128,10 @@ async function requestJson(url, lane = "general") {
     } else if (lane === "wikipedia") {
       const wait = Math.max(0, wikipediaNextAt - Date.now());
       wikipediaNextAt = Date.now() + wait + 300;
+      if (wait) await sleep(wait);
+    } else if (lane === "wikidata") {
+      const wait = Math.max(0, wikidataApiNextAt - Date.now());
+      wikidataApiNextAt = Date.now() + wait + 350;
       if (wait) await sleep(wait);
     }
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -1670,6 +1674,75 @@ ${values}
 }`;
 }
 
+function wikidataStoryEntityQuery(requests) {
+  const values = requests.map(request =>
+    "(" + [
+      sparqlString(request.title),
+      Number(request.year),
+      sparqlString(request.kind),
+      sparqlString(request.imdbId || ""),
+      "<http://www.wikidata.org/entity/" + String(request.entityId) + ">"
+    ].join(" ") + ")"
+  ).join("\n");
+  return \`PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+SELECT DISTINCT ?requestedTitle ?requestedYear ?requestedKind ?requestedImdb ?work
+WHERE {
+  VALUES (?requestedTitle ?requestedYear ?requestedKind ?requestedImdb ?work) {
+\${values}
+  }
+  ?work wdt:P577|wdt:P580|wdt:P571 ?workDate .
+  FILTER(YEAR(?workDate) = ?requestedYear)
+  ?work wdt:P31/wdt:P279* ?workClass .
+  FILTER(
+    (?requestedKind = "movie" && ?workClass = wd:Q11424) ||
+    (?requestedKind = "series" && (?workClass = wd:Q5398426 || ?workClass = wd:Q15416))
+  )
+  OPTIONAL { ?work wdt:P345 ?foundImdb . }
+  FILTER(?requestedImdb = "" || !BOUND(?foundImdb) || ?foundImdb = ?requestedImdb)
+}\`;
+}
+
+function wikidataExactTitleSearchIds(results, title) {
+  const expected = normalize(title);
+  if (!expected) return [];
+  return [...new Set((Array.isArray(results) ? results : [])
+    .filter(item => {
+      const candidates = [
+        item?.label,
+        item?.match?.text,
+        ...(Array.isArray(item?.aliases) ? item.aliases.map(alias =>
+          typeof alias === "string" ? alias : alias?.value || "") : [])
+      ];
+      return candidates.some(candidate => normalize(candidate) === expected);
+    })
+    .map(item => String(item?.id || "").trim())
+    .filter(id => /^Q\d+$/.test(id)))];
+}
+
+async function searchWikidataStoryEntityCandidates(request) {
+  const params = new URLSearchParams({
+    action: "wbsearchentities",
+    format: "json",
+    language: "en",
+    uselang: "en",
+    type: "item",
+    limit: "10",
+    search: String(request.title || "")
+  });
+  const payload = await requestJson(WIKIDATA_API + "?" + params.toString(), "wikidata");
+  return wikidataExactTitleSearchIds(payload?.search, request.title);
+}
+
+function wikidataStoryRequestKey(request) {
+  return [
+    String(request.title || "").trim(),
+    Number(request.year),
+    String(request.kind || ""),
+    String(request.imdbId || "")
+  ].join("|");
+}
+
 function mapWikidataStoryTitleMatches(requests, rows) {
   const matches = new Map();
   for (const row of Array.isArray(rows) ? rows : []) {
@@ -1700,19 +1773,19 @@ function mapWikidataStoryTitleMatches(requests, rows) {
   return { resolved, ambiguous };
 }
 
-async function queryWikidataStoryTitleMatches(requests) {
+async function queryWikidataStoryTitleMatches(requests, queryBuilder = wikidataStoryTitleQuery, phase = "exact-title") {
   if (!requests.length) return [];
   const batchSize = 8;
   const batches = Math.ceil(requests.length / batchSize);
   const allRows = [];
   let succeeded = 0;
   let failed = 0;
-  console.log("Wikidata exact-title story discovery: " + requests.length +
+  console.log("Wikidata " + phase + " story lookup: " + requests.length +
     " identities in " + batches + " small batches.");
 
   for (let offset = 0; offset < requests.length; offset += batchSize) {
     const batch = requests.slice(offset, offset + batchSize);
-    const query = wikidataStoryTitleQuery(batch);
+    const query = queryBuilder(batch);
     const wait = Math.max(0, wikidataDetailsNextAt - Date.now());
     wikidataDetailsNextAt = Date.now() + wait + 1500;
     if (wait) await sleep(wait);
@@ -1738,20 +1811,20 @@ async function queryWikidataStoryTitleMatches(requests) {
             await sleep(Math.min(10000, Math.max(1800, retry * 1000 || 1800)));
             continue;
           }
-          console.warn("Wikidata exact-title batch " + (Math.floor(offset / batchSize) + 1) +
+          console.warn("Wikidata " + phase + " batch " + (Math.floor(offset / batchSize) + 1) +
             "/" + batches + " failed with HTTP " + response.status + ".");
           break;
         }
         if (!response.ok) {
           const detail = (await response.text().catch(() => "")).replace(/\\s+/g, " ").slice(0, 220);
-          console.warn("Wikidata exact-title batch " + (Math.floor(offset / batchSize) + 1) +
+          console.warn("Wikidata " + phase + " batch " + (Math.floor(offset / batchSize) + 1) +
             "/" + batches + " rejected with HTTP " + response.status +
             (detail ? ": " + detail : "") + ".");
           break;
         }
         const result = await response.json();
         if (!Array.isArray(result?.results?.bindings)) {
-          console.warn("Wikidata exact-title batch " + (Math.floor(offset / batchSize) + 1) +
+          console.warn("Wikidata " + phase + " batch " + (Math.floor(offset / batchSize) + 1) +
             "/" + batches + " returned an unexpected response.");
           break;
         }
@@ -1759,7 +1832,7 @@ async function queryWikidataStoryTitleMatches(requests) {
         break;
       } catch (error) {
         if (attempt === 1) {
-          console.warn("Wikidata exact-title batch " + (Math.floor(offset / batchSize) + 1) +
+          console.warn("Wikidata " + phase + " batch " + (Math.floor(offset / batchSize) + 1) +
             "/" + batches + " failed (" + String(error?.name || "Error") + "): " +
             String(error?.message || error).slice(0, 180));
         } else {
@@ -1776,10 +1849,10 @@ async function queryWikidataStoryTitleMatches(requests) {
     } else {
       failed++;
     }
-    console.log("Wikidata exact-title batches: " + succeeded + " succeeded · " +
+    console.log("Wikidata " + phase + " batches: " + succeeded + " succeeded · " +
       failed + " failed · " + allRows.length + " candidate rows.");
   }
-  console.log("Wikidata exact-title story discovery complete: " + succeeded +
+  console.log("Wikidata " + phase + " lookup complete: " + succeeded +
     "/" + batches + " batches · " + allRows.length + " candidate rows.");
   return succeeded ? allRows : null;
 }
@@ -1974,41 +2047,74 @@ async function preloadWikidataStoryEntitiesByTitle(records, previousRecords) {
       kind: record.kind,
       imdbId: /^tt\d{5,12}$/.test(String(imdbId || "")) ? String(imdbId) : ""
     };
-    const requestKey = [request.title, request.year, request.kind, request.imdbId].join("|");
+    const requestKey = wikidataStoryRequestKey(request);
     if (!unique.has(requestKey)) unique.set(requestKey, request);
   }
   const requests = [...unique.values()];
   if (!requests.length) {
-    console.log("Wikidata exact-title story discovery: no unresolved story identities need lookup.");
+    console.log("Wikidata story identity discovery: no unresolved story identities need lookup.");
     return;
   }
-  const rows = await queryWikidataStoryTitleMatches(requests);
-  if (!rows) {
-    console.warn("Wikidata exact-title story discovery unavailable; continuing with existing verified sources.");
-    return;
+
+  const exactRows = await queryWikidataStoryTitleMatches(requests);
+  const exactResult = mapWikidataStoryTitleMatches(requests, exactRows || []);
+  const resolved = new Map(exactResult.resolved);
+
+  // A label-only SPARQL lookup can miss items whose English label differs from
+  // the exact title or whose IMDb property is absent. Search labels and aliases,
+  // then independently verify year, media type and any IMDb ID before accepting.
+  const unresolved = requests.filter(request => !resolved.has(request.uid));
+  let searchedCandidateCount = 0;
+  let searchedResult = { resolved: new Map(), ambiguous: 0 };
+  if (unresolved.length) {
+    const searchedRequests = [];
+    for (const request of unresolved) {
+      const entityIds = await searchWikidataStoryEntityCandidates(request);
+      if (!entityIds.length) continue;
+      searchedCandidateCount += entityIds.length;
+      for (const entityId of entityIds) searchedRequests.push({ ...request, entityId });
+    }
+    console.log("Wikidata exact-title API search: " + unresolved.length +
+      " unresolved identities · " + searchedCandidateCount + " exact label/alias candidates.");
+    if (searchedRequests.length) {
+      const searchedRows = await queryWikidataStoryTitleMatches(
+        searchedRequests, wikidataStoryEntityQuery, "searched-entity-verification"
+      );
+      searchedResult = mapWikidataStoryTitleMatches(unresolved, searchedRows || []);
+      for (const [uid, entity] of searchedResult.resolved) resolved.set(uid, entity);
+    }
   }
-  const result = mapWikidataStoryTitleMatches(requests, rows);
-  for (const [uid, entity] of result.resolved) wikidataStoryEntityByUid.set(uid, entity);
-  // Duplicate collection records share the same exact title/year/type/IMDb tuple.
+
+  for (const [uid, entity] of resolved) wikidataStoryEntityByUid.set(uid, entity);
+
+  // Propagate one verified work identity to duplicate collection records using
+  // the same raw-title/year/type/IMDb tuple, without touching their own details.
+  const resolvedByTuple = new Map();
+  for (const request of requests) {
+    const entity = resolved.get(request.uid);
+    if (entity) resolvedByTuple.set(wikidataStoryRequestKey(request), entity);
+  }
   for (const record of records) {
     const key = recordUid(record);
     const imdbId = savedImdbId(record, previousRecords[key]);
-    const tuple = [
-      normalize(record.title), Number(record.year), record.kind,
-      /^tt\d{5,12}$/.test(String(imdbId || "")) ? String(imdbId) : ""
-    ].join("|");
-    const request = requests.find(item =>
-      [item.title, item.year, item.kind, item.imdbId].join("|") === tuple
-    );
-    if (request && result.resolved.has(request.uid)) {
-      wikidataStoryEntityByUid.set(key, result.resolved.get(request.uid));
-    }
+    const tuple = wikidataStoryRequestKey({
+      title: String(record.title || "").trim(),
+      year: Number(record.year),
+      kind: record.kind,
+      imdbId: /^tt\d{5,12}$/.test(String(imdbId || "")) ? String(imdbId) : ""
+    });
+    const entity = resolvedByTuple.get(tuple);
+    if (entity) wikidataStoryEntityByUid.set(key, entity);
   }
-  console.log("Wikidata exact-title story discovery: " + requests.length +
-    " identities checked · " + result.resolved.size + " unique matches · " +
-    result.ambiguous + " ambiguous matches rejected.");
-}
 
+  console.log("Wikidata story identity discovery: " + requests.length +
+    " identities checked · " + exactResult.resolved.size + " direct matches · " +
+    searchedResult.resolved.size + " search-verified matches · " +
+    (exactResult.ambiguous + searchedResult.ambiguous) + " ambiguous matches rejected.");
+  if (exactRows === null && !searchedCandidateCount) {
+    console.warn("Wikidata story identity discovery returned no usable response; existing verified sources remain unchanged.");
+  }
+}
 async function preloadWikidataWikipediaTitles(records, previousRecords) {
   const qidByUid = new Map();
   const qids = new Set();
@@ -3201,6 +3307,24 @@ if (process.argv.includes("--check")) {
       !titleQueryFixture.includes('wd:Q11424') ||
       !titleQueryFixture.includes('wd:Q5398426')) {
     throw new Error("Exact-title Wikidata query escaping, year, IMDb or work-type constraints failed.");
+  }
+
+  const searchedTitleFixtures = wikidataExactTitleSearchIds([
+    { id: "Q10", label: "Unrelated entry", match: { type: "alias", text: "Fixture Work" } },
+    { id: "Q11", label: "Fixture Work", match: { type: "label", text: "Fixture Work" } },
+    { id: "Q12", label: "Fixture Workplace", match: { type: "label", text: "Fixture Workplace" } },
+    { id: "not-a-qid", label: "Fixture Work", match: { type: "label", text: "Fixture Work" } }
+  ], "Fixture Work");
+  const searchedIdentityQueryFixture = wikidataStoryEntityQuery([
+    { title: "Fixture Work", year: 2020, kind: "movie", imdbId: "tt1234567", entityId: "Q123" }
+  ]);
+  if (searchedTitleFixtures.join(",") !== "Q10,Q11" ||
+      !searchedIdentityQueryFixture.includes("wd:Q123") ||
+      !searchedIdentityQueryFixture.includes("YEAR(?workDate) = ?requestedYear") ||
+      !searchedIdentityQueryFixture.includes("wd:Q11424") ||
+      !searchedIdentityQueryFixture.includes("wd:Q5398426") ||
+      !searchedIdentityQueryFixture.includes("!BOUND(?foundImdb)")) {
+    throw new Error("Wikidata search fallback exact title/alias and independent work identity checks failed.");
   }
 
   const titleDiscoveryFixtures = mapWikidataStoryTitleMatches([
