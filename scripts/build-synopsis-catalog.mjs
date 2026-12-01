@@ -2560,7 +2560,8 @@ if (process.argv.includes("--check-wikidata-wikipedia-story")) {
     { imdbId: "tt2395695", qid: "Q5174583" },
     { imdbId: "tt2372162", qid: "Q7099650" },
     { imdbId: "tt2294189", qid: "Q7733188" },
-    { imdbId: "tt5311514", qid: "Q21697406" }
+    { imdbId: "tt5311514", qid: "Q21697406" },
+    { imdbId: "tt2442560", qid: "Q14944179" }
   ].map(fixture => ({
     ...fixture,
     record: uniqueRecords.find(record => savedImdbId(record, null) === fixture.imdbId)
@@ -2572,24 +2573,36 @@ if (process.argv.includes("--check-wikidata-wikipedia-story")) {
   const entities = await requestWikidataEntities(qids, "sitelinks");
   const results = await mapLimit(fixtures, 3, async fixture => {
     const title = String(entities[fixture.qid]?.sitelinks?.enwiki?.title || "");
-    if (!title) return {
-      title: fixture.record.title, qid: fixture.qid,
-      pageVerified: false, narrativeCandidate: false, reason: "no English Wikipedia sitelink"
-    };
-    const candidate = await fetchWikidataWikipediaCandidate(fixture.record, fixture.qid, title);
+    const arabicTitle = String(entities[fixture.qid]?.sitelinks?.arwiki?.title || "");
+    const [candidate, arabicCandidate] = await Promise.all([
+      title ? fetchWikidataWikipediaCandidate(fixture.record, fixture.qid, title) : Promise.resolve(null),
+      arabicTitle ? fetchWikidataArabicWikipediaCandidate(fixture.record, fixture.qid, arabicTitle) : Promise.resolve(null)
+    ]);
     return {
-      title: fixture.record.title, qid: fixture.qid, wikipediaTitle: title,
+      title: fixture.record.title, qid: fixture.qid,
+      wikipediaTitle: title || null,
+      arabicWikipediaTitle: arabicTitle || null,
       pageVerified: !!candidate,
       narrativeCandidate: !!candidate,
-      source: candidate?.source || ""
+      arabicPageVerified: !!arabicCandidate,
+      arabicNarrativeCandidate: !!arabicCandidate,
+      source: candidate?.source || "",
+      arabicSource: arabicCandidate?.source || ""
     };
   });
   const usable = results.filter(item => item.narrativeCandidate);
   console.log("Wikidata-verified Wikipedia story smoke test: " +
     JSON.stringify({ tested: results.length, narrativeCandidates: usable.length, results }));
   if (!usable.length) {
-    throw new Error("No exact Wikidata-linked Wikipedia lead passed the spoiler-safe narrative validator.");
+    throw new Error("No exact Wikidata-linked English Wikipedia lead passed the spoiler-safe narrative validator.");
   }
+  const arabicFixture = results.find(item => item.qid === "Q14944179");
+  if (!arabicFixture?.arabicNarrativeCandidate) {
+    throw new Error("Arabic Wikipedia QID-matched story fallback failed its live narrative smoke test: " +
+      JSON.stringify(arabicFixture || null));
+  }
+  console.log("Arabic Wikipedia exact-QID story smoke test OK: " +
+    JSON.stringify({ title: arabicFixture.title, qid: arabicFixture.qid, arabicTitle: arabicFixture.arabicWikipediaTitle }));
   process.exit(0);
 }
 if (process.argv.includes("--check")) {
