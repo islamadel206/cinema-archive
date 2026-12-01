@@ -309,11 +309,17 @@ function parseImdbTitlePage(html, record, imdbId, sourceUrl) {
   const countries = [...new Set([...names(meta.countryOfOrigin), ...detailBlock("title-details-origin")])].slice(0, 5);
   const languages = [...new Set([...names(meta.inLanguage), ...detailBlock("title-details-languages")])].slice(0, 5);
   const productionCompanies = names(meta.productionCompany);
+  const metaTags = String(html || "").match(/<meta[^>]*>/gi) || [];
+  const descriptionTag = metaTags.find(tag =>
+    /(?:name|property)=["'](?:description|og:description)["']/i.test(tag) && /content=/i.test(tag)
+  );
+  const htmlDescription = descriptionTag?.match(/content=["']([^"']+)["']/i)?.[1] || "";
   return {
     id: validId,
     source: "IMDb",
     url: sourceUrl,
     meta,
+    description: decodeHtml(meta.description || htmlDescription),
     directors,
     cast,
     runtime: String(meta.duration || ""),
