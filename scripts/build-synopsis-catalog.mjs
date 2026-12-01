@@ -2726,6 +2726,7 @@ try {
   if (!previous || typeof previous.records !== "object") previous = { records: {} };
 } catch {}
 const previousRecords = { ...(previous.records || {}) };
+const baselineRecords = { ...previousRecords };
 const buildInputDigest = createHash("sha256")
   .update(previousCatalogText).update("\0")
   .update(source).update("\0")
@@ -2819,7 +2820,10 @@ if (process.argv.includes("--refresh-awards-only")) {
 await preloadWikidataDetails(uniqueRecords, previousRecords);
 await preloadWikidataWikipediaTitles(uniqueRecords, previousRecords);
 let reusedCount = 0;
-const remainingRecords = uniqueRecords.filter(record => !checkpointEntryIsCurrent(checkpoint, record));
+const refreshMissingStories = process.argv.includes("--refresh-missing-details");
+const remainingRecords = uniqueRecords.filter(record =>
+  checkpointEntryNeedsRefresh(checkpoint, record, refreshMissingStories)
+);
 const batchCount = Math.ceil(remainingRecords.length / CHECKPOINT_BATCH_SIZE);
 const initiallyCompleted = uniqueRecords.length - remainingRecords.length;
 console.log("Starting resumable catalog build: " + uniqueRecords.length + " records · " +
@@ -2873,6 +2877,19 @@ for (let offset = 0; offset < remainingRecords.length; offset += CHECKPOINT_BATC
         };
       }
     }
+    if (!isVerifiedStory(entry, record) && !entry.storyAudit) {
+      entry.storyAudit = {
+        schemaVersion: 1, status: "missing", reason: "processing-error",
+        attemptedAt: now, errorType: "record-processing-failed", sourceChecks: []
+      };
+    }
+    if (isVerifiedStory(entry, record) && !entry.storyAudit) {
+      entry.storyAudit = {
+        schemaVersion: 1, status: "verified", reason: "legacy-verified-story",
+        attemptedAt: Number(entry.plot?.t || entry.lastAttemptAt || now),
+        candidateSource: entry.plot?.source || null, sourceChecks: []
+      };
+    }
     if (old && entry.lastAttemptAt === old.lastAttemptAt) reusedCount++;
     return [key, entry];
   });
@@ -2890,7 +2907,7 @@ for (let offset = 0; offset < remainingRecords.length; offset += CHECKPOINT_BATC
   const savedCount = uniqueRecords.filter(record => checkpointEntryIsCurrent(checkpoint, record)).length;
   const coverage = catalogCoverage(uniqueRecords, previousRecords);
   console.log("Batch " + batchNumber + "/" + batchCount + " saved · " +
-    savedCount + "/" + uniqueRecords.length + " records durably complete · " +
+    savedCount + "/" + uniqueRecords.length + " records durably checkpointed · "
     "verified stories " + coverage.present.story + "/" + uniqueRecords.length + " · " +
     "missing director " + coverage.missing.director +
     ", cast " + coverage.missing.cast +
