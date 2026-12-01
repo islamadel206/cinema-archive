@@ -30,7 +30,7 @@ permissions:
 
 concurrency:
   group: pages-static-build
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-and-publish:
