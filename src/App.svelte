@@ -24,6 +24,7 @@
     rating: number | null;
     votes: number | null;
   };
+  type AddWorkYearIndex = { version: number; byYear: Record<string, AddWorkCandidate[]> };
   type AddWorkPhase = 'search' | 'confirm' | 'processing' | 'complete' | 'failed';
   type TurnstileApi = {
     render: (container: HTMLElement, options: {
@@ -167,6 +168,8 @@
   let addWorkRequestId = '';
   let addWorkRunUrl = '';
   let addWorkSearchController: AbortController | null = null;
+  let addWorkYearIndex: AddWorkYearIndex | null = null;
+  let addWorkYearIndexPromise: Promise<AddWorkYearIndex> | null = null;
   let addWorkPollTimer = 0;
   let addWorkTurnstileWidget: string | null = null;
   let addWorkScriptLoading: Promise<void> | null = null;
@@ -291,54 +294,46 @@
     }
   }
 
-  function addWorkApiKind(value: unknown): 'movie' | 'series' | null {
-    const kind = String(value ?? '').toUpperCase();
-    if (['MOVIE', 'TV_MOVIE'].includes(kind)) return 'movie';
-    if (['TV_SERIES', 'TV_MINI_SERIES'].includes(kind)) return 'series';
-    return null;
-  }
-
-  function addWorkYearCandidates(payload: unknown, year: number): AddWorkCandidate[] {
-    const root = payload as Record<string, unknown>;
-    const nested = root?.data && typeof root.data === 'object'
-      ? root.data as Record<string, unknown> : {};
-    const rows = [
-      root?.titles, root?.results, root?.items, nested?.titles, nested?.results,
-      root?.data
-    ].find(Array.isArray) as Record<string, unknown>[] | undefined;
-    if (!rows) return [];
-    const results: AddWorkCandidate[] = [];
-    for (const meta of rows) {
-      const id = String(meta?.id || '').trim();
-      const title = String(meta?.primaryTitle || meta?.originalTitle || meta?.title || '').trim();
-      const kind = addWorkApiKind(meta?.type);
-      const startYear = Number(meta?.startYear ?? meta?.year);
-      const image = meta?.primaryImage && typeof meta.primaryImage === 'object'
-        ? String((meta.primaryImage as Record<string, unknown>).url || '') : '';
-      const genres = Array.isArray(meta?.genres)
-        ? meta.genres.map(value => String(value || '').trim()).filter(Boolean).slice(0, 4) : [];
-      if (!/^tt\d{5,12}$/.test(id) || !title || !kind || startYear !== year) continue;
-      results.push({
-        id, title, kind, year: startYear,
-        poster: image, genres,
-        rating: candidateRating(meta), votes: candidateVotes(meta)
+  async function loadAddWorkYearIndex(): Promise<AddWorkYearIndex> {
+    if (addWorkYearIndex) return addWorkYearIndex;
+    if (!addWorkYearIndexPromise) {
+      addWorkYearIndexPromise = (async () => {
+        const url = new URL(BASE + 'data/year-search-index.json', location.origin);
+        const response = await fetch(url, {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          cache: 'force-cache'
+        });
+        if (!response.ok) {
+          throw new Error('تعذر تحميل فهرس السنوات (HTTP ' + response.status + '). حاول مرة أخرى.');
+        }
+        const payload = await response.json() as AddWorkYearIndex;
+        if (payload?.version !== 1 || !payload.byYear || typeof payload.byYear !== 'object') {
+          throw new Error('فهرس السنوات غير صالح حاليًا. حاول مرة أخرى بعد تحديث الموقع.');
+        }
+        addWorkYearIndex = payload;
+        return payload;
+      })().catch(error => {
+        addWorkYearIndexPromise = null;
+        throw error;
       });
     }
-    return results;
+    return addWorkYearIndexPromise;
   }
 
   async function searchAddWorkByYear(year: number, signal: AbortSignal): Promise<AddWorkCandidate[]> {
-    const target = new URL('https://api.imdbapi.dev/titles');
-    for (const type of ['MOVIE', 'TV_MOVIE', 'TV_SERIES', 'TV_MINI_SERIES']) {
-      target.searchParams.append('types', type);
-    }
-    target.searchParams.set('startYear', String(year));
-    target.searchParams.set('endYear', String(year));
-    target.searchParams.set('sortBy', 'SORT_BY_USER_RATING');
-    target.searchParams.set('sortOrder', 'DESC');
-    target.searchParams.set('limit', '50');
-    const payload = await fetchAddWorkProxy(target.toString(), signal);
-    return addWorkYearCandidates(payload, year);
+    const index = await loadAddWorkYearIndex();
+    if (signal.aborted) return [];
+    const rows = index.byYear[String(year)];
+    if (!Array.isArray(rows)) return [];
+    return rows.filter(item =>
+      item && /^tt\\d{5,12}$/.test(String(item.id || '')) &&
+      String(item.title || '').trim() &&
+      item.year === year &&
+      ['movie', 'series'].includes(item.kind) &&
+      Number.isFinite(item.rating) && item.rating > 0 && item.rating <= 10 &&
+      Number.isSafeInteger(item.votes) && item.votes > 0
+    ).slice(0, 100);
   }
 
   function sortAddWorkResults(items: AddWorkCandidate[], normalizedQuery: string): AddWorkCandidate[] {
@@ -375,7 +370,7 @@
         if (controller.signal.aborted) return;
         addWorkResults = sortAddWorkResults(results, '').slice(0, 50);
         if (!addWorkResults.length) {
-          addWorkMessage = 'لم نعثر على أعمال موثقة في هذه السنة، أو أن مصدر البحث لم يُرجع نتائج.';
+          addWorkMessage = 'لم نعثر على أعمال موثقة في السنة دي ضمن فهرس IMDb.';
         }
       } else {
         const responses = await Promise.allSettled([
@@ -1857,7 +1852,7 @@
             {addWorkSearching ? 'جارٍ البحث…' : 'بحث'}
           </button>
         </div>
-        <small>اكتب اسم العمل، أو سنة من 4 أرقام مثل 2014 لعرض أعلى الأفلام والمسلسلات تقييمًا. ويمكنك الجمع بين الاسم والسنة.</small>
+        <small>اكتب اسم العمل، أو سنة مثل 2014 لعرض أعلى الأفلام والمسلسلات تقييمًا. ويمكنك الجمع بين الاسم والسنة. فهرس السنوات يُحدّث يوميًا.</small>
       </form>
 
       {#if addWorkSearching}
