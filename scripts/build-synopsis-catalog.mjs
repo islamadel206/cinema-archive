@@ -679,7 +679,7 @@ function cleanWikipediaSourceText(text, language = "en") {
   let value = String(text || "").replace(/\[[0-9]+\]/g, " ");
   if (language === "ar") {
     value = value
-      .replace(/\[\s*(?:تحرير|عدل)(?:\s*\|\s*(?:مصدر التعديل|عدل المصدر|تعديل))?\s*\]/giu, " ")
+      .replace(/\[\s*(?:تحرير|عدل)(?:\s*\|\s*(?:مصدر التعديل|عدل المصدر|تحرير المصدر|تعديل))?\s*\]/giu, " ")
       .replace(/^\s*(?:الفرضية|ملخص القصة|ملخص الحبكة|ملخص الأحداث|الحبكة|القصة|مؤامرة|المؤامرة|الملخص|ملخص)\s*(?::|：|[-–—])?\s*/u, " ");
   } else {
     value = value
