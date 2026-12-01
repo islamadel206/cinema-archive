@@ -140,6 +140,7 @@
   let addWorkSubmitting = $state(false);
   let addWorkMessage = $state('');
   let addWorkTurnstileToken = $state('');
+  let addWorkAdminToken = $state('');
   let addWorkRequestId = '';
   let addWorkRunUrl = '';
   let addWorkSearchController: AbortController | null = null;
@@ -328,6 +329,7 @@
     addWorkSubmitting = false;
     addWorkMessage = '';
     addWorkTurnstileToken = '';
+    addWorkAdminToken = '';
     addWorkRequestId = '';
     addWorkRunUrl = '';
   }
@@ -341,7 +343,8 @@
   }
 
   async function submitAddWork(): Promise<void> {
-    if (!addWorkSelected || !ADD_WORK_SITE_KEY || !addWorkTurnstileToken || addWorkSubmitting) return;
+    if (!addWorkSelected || !ADD_WORK_SITE_KEY || !addWorkTurnstileToken ||
+        addWorkAdminToken.trim().length < 32 || addWorkSubmitting) return;
     addWorkSubmitting = true;
     addWorkMessage = '';
     const requestId = 'cinema-add-' + crypto.randomUUID().replace(/-/g, '');
@@ -356,7 +359,8 @@
           year: addWorkSelected.year,
           imdb_id: addWorkSelected.id,
           request_id: requestId,
-          turnstile_token: addWorkTurnstileToken
+          turnstile_token: addWorkTurnstileToken,
+          admin_token: addWorkAdminToken.trim()
         }),
         signal: AbortSignal.timeout(15000)
       });
@@ -364,6 +368,8 @@
       if (!response.ok || payload?.accepted !== true) {
         const messages: Record<string, string> = {
           add_work_not_configured: 'ميزة الإضافة لم تُفعّل على الخادم بعد. يلزم إعداد مفاتيح الحماية والتفويض.',
+          admin_access_not_configured: 'لم تُضبط صلاحية مدير الأرشيف على الخادم بعد.',
+          admin_verification_failed: 'رمز الإدارة غير صحيح. أدخل الرمز الإداري الصحيح وحاول مرة أخرى.',
           human_verification_not_configured: 'إعداد الحماية الأمنية غير مكتمل على الخادم.',
           human_verification_failed: 'فشل التحقق الأمني. أعد التحقق ثم حاول مرة أخرى.',
           github_dispatch_failed: 'تعذر إرسال الطلب إلى خط تجهيز المستودع.',
@@ -376,10 +382,12 @@
       addWorkPhase = 'processing';
       addWorkMessage = 'تم قبول الطلب. يجري الآن التحقق من البيانات وتجهيز البوستر والتفاصيل والطاقم والقصة، ثم الاختبار والنشر.';
       addWorkTurnstileToken = '';
+      addWorkAdminToken = '';
       addWorkSubmitting = false;
       void pollAddWorkStatus(requestId);
     } catch (error) {
       addWorkPhase = 'failed';
+      addWorkAdminToken = '';
       addWorkMessage = error instanceof Error ? error.message : 'تعذر إرسال طلب الإضافة.';
     } finally {
       addWorkSubmitting = false;
@@ -1650,9 +1658,17 @@
           <b>ما الذي سيحدث بعد التأكيد؟</b>
           <p>سيُضاف العمل إلى الأرشيف الأساسي، ثم تُجهّز صورته وتقييمه وتفاصيله والطاقم والجوائز. القصة لن تُعرض إلا إذا اجتازت التحقق من المصدر وخلوها من الحرق.</p>
         </div>
+        <div class="add-work-admin">
+          <label for="add-work-admin-token">رمز الإدارة الخاص بالمالك</label>
+          <input id="add-work-admin-token" type="password" autocomplete="current-password"
+            bind:value={addWorkAdminToken} minlength="32" maxlength="512"
+            placeholder="أدخل الرمز الإداري السري"
+            aria-describedby="add-work-admin-help" />
+          <small id="add-work-admin-help">هذا الرمز لا يُحفظ في الموقع أو المتصفح؛ يُرسل مرة واحدة عبر اتصال HTTPS ويُتحقق منه داخل الخادم فقط.</small>
+        </div>
         {#if !ADD_WORK_SITE_KEY}
           <p class="add-work-setup-warning">
-            البحث جاهز، لكن الإرسال يحتاج إعداد Cloudflare Turnstile ومفتاح GitHub السري على الخادم. لن نرسل أي طلب قبل اكتمال الحماية.
+            البحث جاهز، لكن الإرسال يحتاج إعداد Cloudflare Turnstile ومفاتيح الحماية الإدارية على الخادم. لن نرسل أي طلب قبل اكتمال الإعداد.
           </p>
         {:else}
           <div class="add-work-verification">
@@ -1666,7 +1682,7 @@
             رجوع للنتائج
           </button>
           <button class="add-work-submit" type="button"
-            disabled={!ADD_WORK_SITE_KEY || !addWorkTurnstileToken || addWorkSubmitting}
+            disabled={!ADD_WORK_SITE_KEY || !addWorkTurnstileToken || addWorkAdminToken.trim().length < 32 || addWorkSubmitting}
             onclick={submitAddWork}>
             {addWorkSubmitting ? 'جارٍ إرسال الطلب…' : 'تأكيد إضافة العمل'}
           </button>
