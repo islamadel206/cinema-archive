@@ -495,6 +495,13 @@
       const value = 2013 + index;
       return { year: value, count: Number(yearCounts[String(value)] || 0) };
     });
+    // Preserve the curated 2013–2026 rail while making newly added archive years selectable.
+    for (const [key, count] of Object.entries(yearCounts)) {
+      const value = Number(key);
+      if (!Number.isInteger(value) || value < 1900 || value > 2200 ||
+          values.some(item => item.year === value)) continue;
+      values.push({ year: value, count: Number(count) || 0 });
+    }
     if (typeof year === 'number' && !values.some(item => item.year === year)) values.push({ year, count: 0 });
     values.sort((a, b) => sortDirection === 'desc' ? b.year - a.year : a.year - b.year);
     return values;
