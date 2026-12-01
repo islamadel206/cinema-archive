@@ -112,3 +112,5 @@ jobs:
           git diff --check
           bash -n scripts/publish-pages.sh
           node --check scripts/worker-live-smoke.mjs
+          node --check scripts/build-year-search-index.mjs
+          node --check scripts/lib/year-search-index.mjs
