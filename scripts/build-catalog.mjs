@@ -124,7 +124,9 @@ for (const [groupIndex, group] of sourceGroups.entries()) {
       .map(([, aliases]) => aliases);
     const synopsisFields = synopsis.records?.[record.uid]?.details?.fields;
     const personSearchTerms = [...new Set((Array.isArray(synopsisFields) ? synopsisFields : [])
-      .filter(field => ['المخرجون', 'أبرز الممثلين'].includes(String(field?.label || '').trim()))
+      .filter(field => [
+        'المخرجون', 'أبرز الممثلين', 'مدير التصوير', 'كتاب السيناريو'
+      ].includes(String(field?.label || '').trim()))
       .flatMap(field => String(field?.value || '').split(/[،,;|]/))
       .map(name => name.replace(/\s+/g, ' ').trim())
       .filter(name => name.length >= 2 && !/^(غير متاح|جارٍ|غير محدد|لا ينطبق)/i.test(name)))];
