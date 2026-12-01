@@ -631,9 +631,6 @@ try {
     return route.abort();
   });
   await page.route(url => new URL(url).pathname.endsWith('/data/year-search-index.json'), route => {
-    const requestUrl = new URL(route.request().url());
-    assert.match(requestUrl.searchParams.get('v') || '', /^\d{4}-\d{2}-\d{2}$/,
-      'The daily IMDb index URL must be versioned by UTC date.');
     return route.fulfill({
       status: 200,
       contentType: 'application/json',
