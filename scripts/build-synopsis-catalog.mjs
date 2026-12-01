@@ -3319,13 +3319,18 @@ if (process.argv.includes("--check")) {
   const searchedIdentityQueryFixture = wikidataStoryEntityQuery([
     { title: "Fixture Work", year: 2020, kind: "movie", imdbId: "tt1234567", entityId: "Q123" }
   ]);
-  if (searchedTitleFixtures.join(",") !== "Q10,Q11" ||
-      !searchedIdentityQueryFixture.includes("wd:Q123") ||
-      !searchedIdentityQueryFixture.includes("YEAR(?workDate) = ?requestedYear") ||
-      !searchedIdentityQueryFixture.includes("wd:Q11424") ||
-      !searchedIdentityQueryFixture.includes("wd:Q5398426") ||
-      !searchedIdentityQueryFixture.includes("!BOUND(?foundImdb)")) {
-    throw new Error("Wikidata search fallback exact title/alias and independent work identity checks failed.");
+  const searchedIdentityChecks = {
+    exactLabelsAndAliases: searchedTitleFixtures.join(",") === "Q10,Q11",
+    selectedEntity: searchedIdentityQueryFixture.includes("wd:Q123"),
+    yearVerified: searchedIdentityQueryFixture.includes("YEAR(?workDate) = ?requestedYear"),
+    movieTypeVerified: searchedIdentityQueryFixture.includes("wd:Q11424"),
+    seriesTypeVerified: searchedIdentityQueryFixture.includes("wd:Q5398426"),
+    optionalImdbIdentity: searchedIdentityQueryFixture.includes("!BOUND(?foundImdb)")
+  };
+  if (Object.values(searchedIdentityChecks).some(value => !value)) {
+    throw new Error("Wikidata search fallback fixture failed: " +
+      JSON.stringify({ checks: searchedIdentityChecks, exactIds: searchedTitleFixtures,
+        query: searchedIdentityQueryFixture }));
   }
 
   const titleDiscoveryFixtures = mapWikidataStoryTitleMatches([
