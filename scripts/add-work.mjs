@@ -161,8 +161,33 @@ async function checkOnly() {
     if (new Set(data[key].map(uidFor)).size !== data[key].length) {
       throw new Error('يوجد تكرار في معرفات قائمة ' + key + '.');
     }
+    const closing = findArrayClosingBracket(source, key);
+    const beforeClosing = source.slice(0, closing).trimEnd();
+    const separator = beforeClosing.endsWith(',') ? '' : ',';
+    const probe = {
+      year: 2200,
+      rank: 999999,
+      title: '__CINEMA_ADD_WORK_INSERTION_PROBE__',
+      imdb_rating: null,
+      imdb_votes: '—',
+      kind: key === 'MOVIES' ? 'movie' : 'series',
+      genres: ''
+    };
+    const candidate = source.slice(0, closing).trimEnd() + separator + '\n  ' +
+      JSON.stringify(probe) + '\n' + source.slice(closing);
+    const parsed = parseData(candidate);
+    if (parsed[key].length !== data[key].length + 1 ||
+        parsed[key].at(-1)?.title !== probe.title) {
+      throw new Error('Safe insertion simulation failed for ' + key + '.');
+    }
+    for (const other of ['SERIES','MOVIES','NETFLIX_SERIES','NETFLIX_MOVIES','POPULARITY_RECORDS']) {
+      const expected = data[other].length + (other === key ? 1 : 0);
+      if (parsed[other].length !== expected) {
+        throw new Error('Insertion simulation unexpectedly changed ' + other + ' while testing ' + key + '.');
+      }
+    }
   }
-  console.log('Add-work parser check passed: ' + total + ' records.');
+  console.log('Add-work parser and in-memory insertion checks passed: ' + total + ' source records; movie and series insertion simulation OK.');
 }
 
 async function main() {
