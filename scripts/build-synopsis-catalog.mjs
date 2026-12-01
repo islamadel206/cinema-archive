@@ -1933,7 +1933,7 @@ async function preloadWikidataStoryEntitiesByTitle(records, previousRecords) {
     if (/^Q\d+$/.test(String(cached?.entityId || ""))) continue;
     const request = {
       uid: key,
-      title: normalize(record.title),
+      title: String(record.title || "").trim(),
       year: Number(record.year),
       kind: record.kind,
       imdbId: /^tt\d{5,12}$/.test(String(imdbId || "")) ? String(imdbId) : ""
