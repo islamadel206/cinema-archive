@@ -165,9 +165,11 @@ await withFetch(async (url, init) => {
   assert.equal(calls.length, 2);
 });
 
+const [sessionPayload, sessionSignature] = issuedSessionToken.split('.');
 const tamperedSessionInput = {
   ...sessionInput,
-  session_token: issuedSessionToken.slice(0, -1) + (issuedSessionToken.endsWith('a') ? 'b' : 'a')
+  session_token: sessionPayload + '.' +
+    (sessionSignature.startsWith('A') ? 'B' : 'A') + sessionSignature.slice(1)
 };
 await withFetch(async url => {
   assert.ok(url.includes('siteverify'));
