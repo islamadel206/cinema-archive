@@ -93,6 +93,7 @@
   const technicalLabels = /مصدر التقييم|تاريخ تدقيق|تنبيه جودة|مصادر التفاصيل|معرّف imdb|نوع الحضور|سياق النقاش|ملاحظة الترشيح|المجتمع المرجعي|^نوع العمل$/i;
   const secondaryDetails = $derived(
     usefulDetails.filter(field =>
+      normalizeDetailLabel(field.label) !== normalizeDetailLabel('أبرز الممثلين') &&
       !primaryLabels.some(label => normalizeDetailLabel(label) === normalizeDetailLabel(field.label)) &&
       !technicalLabels.test(field.label)
     )
