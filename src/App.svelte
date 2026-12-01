@@ -379,7 +379,7 @@
           }
           upstreamDetail = upstreamDetail
             .replace(/(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})/g, '[secret hidden]')
-            .replace(/Bearer\\s+[^\\s,"]+/gi, 'Bearer [secret hidden]')
+            .replace(/Bearer\s+[^\s,"]+/gi, 'Bearer [secret hidden]')
             .slice(0, 280);
           throw new Error(
             'GitHub رفض تشغيل عملية الإضافة (HTTP ' + upstreamStatus + ')' +
