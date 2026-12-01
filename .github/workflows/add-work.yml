@@ -45,10 +45,12 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Set up Node.js
+      - name: Set up Node.js with dependency caching
         uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
 
       - name: Install pinned dependencies
         run: npm ci --no-audit --no-fund
@@ -71,19 +73,22 @@ jobs:
       - name: Collect the new work rating without rewriting existing ratings
         run: node scripts/build-ratings.mjs --only-uid=${{ steps.add.outputs.uid }}
 
-      - name: Enrich details, cast, crew, awards, and verified spoiler-free story
+      - name: Enrich only the newly added work
         env:
           AWARDDB_API_KEY: ${{ secrets.AWARDDB_API_KEY }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
-          SYNOPSIS_BATCH_SIZE: "50"
-          SYNOPSIS_CHECKPOINT_PUSH: "true"
-        run: node scripts/build-synopsis-catalog.mjs --refresh-missing-details
+        run: node scripts/build-synopsis-catalog.mjs --only-uid=${{ steps.add.outputs.uid }}
 
       - name: Build the complete catalog and run application checks
         run: npm test
 
-      - name: Install Chromium
+      - name: Restore Playwright browser cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium and required system libraries
         run: npx playwright install --with-deps chromium
 
       - name: Exercise the production build in Chromium
