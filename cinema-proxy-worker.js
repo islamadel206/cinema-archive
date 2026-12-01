@@ -303,16 +303,6 @@ async function addWorkDispatch(request, env, headers) {
     return jsonApiResponse({ error: "invalid_add_work_input" }, 400, headers);
   }
 
-  let adminAuthorized = false;
-  try {
-    adminAuthorized = await verifyAdminToken(input.admin_token, adminSecret);
-  } catch {
-    return jsonApiResponse({ error: "admin_verification_unavailable" }, 503, headers);
-  }
-  if (!adminAuthorized) {
-    return jsonApiResponse({ error: "admin_verification_failed" }, 403, headers);
-  }
-
   let verification;
   try {
     verification = await verifyAddWorkHuman(request, env, input.turnstile_token);
@@ -324,6 +314,16 @@ async function addWorkDispatch(request, env, headers) {
   }
   if (!verification.ok) {
     return jsonApiResponse({ error: "human_verification_failed" }, 403, headers);
+  }
+
+  let adminAuthorized = false;
+  try {
+    adminAuthorized = await verifyAdminToken(input.admin_token, adminSecret);
+  } catch {
+    return jsonApiResponse({ error: "admin_verification_unavailable" }, 503, headers);
+  }
+  if (!adminAuthorized) {
+    return jsonApiResponse({ error: "admin_verification_failed" }, 403, headers);
   }
 
   const workflowUrl = "https://api.github.com/repos/islamadel206/cinema-archive/actions/workflows/add-work.yml/dispatches";
