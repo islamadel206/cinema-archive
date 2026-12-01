@@ -42,6 +42,12 @@ function request(url = endpoint, body = input, requestOrigin = origin, method = 
 const missingConfig = await worker.fetch(request(), {});
 assert.equal(missingConfig.status, 503, 'The API must stay disabled until server-only credentials are configured.');
 
+const missingAdminConfig = await worker.fetch(request(), {
+  GITHUB_TOKEN: 'test-token',
+  TURNSTILE_SECRET: 'test-secret'
+});
+assert.equal(missingAdminConfig.status, 503, 'The API must stay disabled until the owner-only admin token is configured.');
+
 const forbiddenOrigin = await worker.fetch(request(endpoint, input, 'https://evil.example'), {
   GITHUB_TOKEN: 'test-token',
   TURNSTILE_SECRET: 'test-secret'
@@ -50,7 +56,8 @@ assert.equal(forbiddenOrigin.status, 403, 'Only the exact GitHub Pages origin ma
 
 const invalidPayload = await worker.fetch(request(endpoint, { ...input, imdb_id: 'not-an-imdb-id' }), {
   GITHUB_TOKEN: 'test-token',
-  TURNSTILE_SECRET: 'test-secret'
+  TURNSTILE_SECRET: 'test-secret',
+  ADD_WORK_ADMIN_TOKEN: 'this-is-a-long-admin-secret-for-tests-only'
 });
 assert.equal(invalidPayload.status, 400, 'Malformed IMDb IDs must be rejected before any upstream request.');
 
