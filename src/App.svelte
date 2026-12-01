@@ -21,6 +21,8 @@
     kind: 'movie' | 'series';
     poster: string;
     genres: string[];
+    rating: number | null;
+    votes: number | null;
   };
   type AddWorkPhase = 'search' | 'confirm' | 'processing' | 'complete' | 'failed';
   type TurnstileApi = {
@@ -179,9 +181,39 @@
       .replace(/\s+/g, ' ').trim();
   }
 
+  function normalizeAddWorkDigits(value: unknown): string {
+    return String(value ?? '').replace(/[٠-٩۰-۹]/g, digit => {
+      const code = digit.charCodeAt(0);
+      return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+    });
+  }
+
   function addWorkYear(value: unknown): number | null {
-    const match = String(value ?? '').match(/\b((?:19|20)\d{2})\b/);
+    const match = normalizeAddWorkDigits(value).match(/\b((?:19|20)\d{2})\b/);
     return match ? Number(match[1]) : null;
+  }
+
+  function addWorkQueryParts(value: string): { yearOnly: number | null; title: string; yearFilter: number | null } {
+    const normalized = normalizeAddWorkDigits(value).trim();
+    const yearMatch = normalized.match(/^((?:19|20)\d{2})$/);
+    if (yearMatch) return { yearOnly: Number(yearMatch[1]), title: '', yearFilter: null };
+    const suffix = normalized.match(/^(.+?)\s+((?:19|20)\d{2})$/);
+    if (suffix) return { yearOnly: null, title: suffix[1].trim(), yearFilter: Number(suffix[2]) };
+    return { yearOnly: null, title: normalized, yearFilter: null };
+  }
+
+  function candidateRating(meta: Record<string, unknown>): number | null {
+    const ratingObject = meta?.rating && typeof meta.rating === 'object'
+      ? meta.rating as Record<string, unknown> : {};
+    const value = Number(ratingObject.aggregateRating ?? meta?.imdbRating ?? meta?.ratingValue);
+    return Number.isFinite(value) && value > 0 && value <= 10 ? value : null;
+  }
+
+  function candidateVotes(meta: Record<string, unknown>): number | null {
+    const ratingObject = meta?.rating && typeof meta.rating === 'object'
+      ? meta.rating as Record<string, unknown> : {};
+    const value = Number(ratingObject.voteCount ?? meta?.voteCount ?? meta?.imdbVotes);
+    return Number.isSafeInteger(value) && value > 0 ? value : null;
   }
 
   function addWorkCandidates(payload: unknown, kind: 'movie' | 'series'): AddWorkCandidate[] {
@@ -202,9 +234,22 @@
       const genres = Array.isArray(meta?.genres)
         ? meta.genres.map(value => String(value || '').trim()).filter(Boolean).slice(0, 4)
         : [];
-      results.push({ id, title, year, kind, poster, genres });
+      results.push({ id, title, year, kind, poster, genres, rating: candidateRating(meta), votes: candidateVotes(meta) });
     }
     return results;
+  }
+
+  async function fetchAddWorkProxy(target: string, signal: AbortSignal): Promise<unknown> {
+    const proxy = new URL(WORKER_BASE);
+    proxy.searchParams.set('url', target);
+    const response = await fetch(proxy, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal,
+      cache: 'no-store'
+    });
+    if (!response.ok) throw new Error('HTTP ' + response.status + ' من مصدر البحث.');
+    return response.json();
   }
 
   async function searchAddWorkKind(
@@ -214,20 +259,108 @@
   ): Promise<AddWorkCandidate[]> {
     const target = 'https://v3-cinemeta.strem.io/catalog/' + kind +
       '/top/search=' + encodeURIComponent(searchText) + '.json';
-    const proxy = new URL(WORKER_BASE);
-    proxy.searchParams.set('url', target);
-    const response = await fetch(proxy, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-      signal
+    return addWorkCandidates(await fetchAddWorkProxy(target, signal), kind);
+  }
+
+  async function addWorkRatings(candidates: AddWorkCandidate[], signal: AbortSignal): Promise<AddWorkCandidate[]> {
+    if (!candidates.length) return candidates;
+    const target = new URL('https://api.agregarr.org/api/ratings');
+    for (const item of candidates) target.searchParams.append('id', item.id);
+    try {
+      const payload = await fetchAddWorkProxy(target.toString(), signal);
+      const rows = Array.isArray(payload) ? payload :
+        Array.isArray((payload as { ratings?: unknown[] })?.ratings)
+          ? (payload as { ratings: Record<string, unknown>[] }).ratings : [];
+      const ratings = new Map<string, { rating: number; votes: number }>();
+      for (const row of rows as Record<string, unknown>[]) {
+        const id = String(row?.imdbId || row?.id || '');
+        const rating = Number(row?.rating);
+        const votes = Number(row?.votes);
+        if (/^tt\d{5,12}$/.test(id) && rating > 0 && rating <= 10 &&
+            Number.isSafeInteger(votes) && votes > 0) {
+          ratings.set(id, { rating, votes });
+        }
+      }
+      return candidates.map(item => {
+        const value = ratings.get(item.id);
+        return value ? { ...item, rating: value.rating, votes: value.votes } : item;
+      });
+    } catch (error) {
+      if (signal.aborted) throw error;
+      return candidates;
+    }
+  }
+
+  function addWorkApiKind(value: unknown): 'movie' | 'series' | null {
+    const kind = String(value ?? '').toUpperCase();
+    if (['MOVIE', 'TV_MOVIE'].includes(kind)) return 'movie';
+    if (['TV_SERIES', 'TV_MINI_SERIES'].includes(kind)) return 'series';
+    return null;
+  }
+
+  function addWorkYearCandidates(payload: unknown, year: number): AddWorkCandidate[] {
+    const root = payload as Record<string, unknown>;
+    const nested = root?.data && typeof root.data === 'object'
+      ? root.data as Record<string, unknown> : {};
+    const rows = [
+      root?.titles, root?.results, root?.items, nested?.titles, nested?.results,
+      root?.data
+    ].find(Array.isArray) as Record<string, unknown>[] | undefined;
+    if (!rows) return [];
+    const results: AddWorkCandidate[] = [];
+    for (const meta of rows) {
+      const id = String(meta?.id || '').trim();
+      const title = String(meta?.primaryTitle || meta?.originalTitle || meta?.title || '').trim();
+      const kind = addWorkApiKind(meta?.type);
+      const startYear = Number(meta?.startYear ?? meta?.year);
+      const image = meta?.primaryImage && typeof meta.primaryImage === 'object'
+        ? String((meta.primaryImage as Record<string, unknown>).url || '') : '';
+      const genres = Array.isArray(meta?.genres)
+        ? meta.genres.map(value => String(value || '').trim()).filter(Boolean).slice(0, 4) : [];
+      if (!/^tt\d{5,12}$/.test(id) || !title || !kind || startYear !== year) continue;
+      results.push({
+        id, title, kind, year: startYear,
+        poster: image, genres,
+        rating: candidateRating(meta), votes: candidateVotes(meta)
+      });
+    }
+    return results;
+  }
+
+  async function searchAddWorkByYear(year: number, signal: AbortSignal): Promise<AddWorkCandidate[]> {
+    const target = new URL('https://api.imdbapi.dev/titles');
+    for (const type of ['MOVIE', 'TV_MOVIE', 'TV_SERIES', 'TV_MINI_SERIES']) {
+      target.searchParams.append('types', type);
+    }
+    target.searchParams.set('startYear', String(year));
+    target.searchParams.set('endYear', String(year));
+    target.searchParams.set('sortBy', 'SORT_BY_USER_RATING');
+    target.searchParams.set('sortOrder', 'DESC');
+    target.searchParams.set('limit', '50');
+    const payload = await fetchAddWorkProxy(target.toString(), signal);
+    return addWorkYearCandidates(payload, year);
+  }
+
+  function sortAddWorkResults(items: AddWorkCandidate[], normalizedQuery: string): AddWorkCandidate[] {
+    return [...items].sort((a, b) => {
+      const ratingDifference = (b.rating ?? -1) - (a.rating ?? -1);
+      if (ratingDifference) return ratingDifference;
+      const voteDifference = (b.votes ?? 0) - (a.votes ?? 0);
+      if (voteDifference) return voteDifference;
+      const aExact = normalizedQuery && normalizeAddWorkText(a.title) === normalizedQuery ? 0 : 1;
+      const bExact = normalizedQuery && normalizeAddWorkText(b.title) === normalizedQuery ? 0 : 1;
+      return aExact - bExact || b.year - a.year || a.title.localeCompare(b.title);
     });
-    if (!response.ok) throw new Error('HTTP ' + response.status + ' من مصدر البحث.');
-    return addWorkCandidates(await response.json(), kind);
   }
 
   async function searchAddWork(): Promise<void> {
     const value = addWorkQuery.trim();
     if (value.length < 2 || addWorkSearching) return;
+    const queryParts = addWorkQueryParts(value);
+    if (!queryParts.yearOnly && queryParts.title.length < 2) {
+      addWorkMessage = 'اكتب اسم العمل أو سنة إصدار كاملة مثل 2014.';
+      return;
+    }
     addWorkSearchController?.abort();
     const controller = new AbortController();
     addWorkSearchController = controller;
@@ -236,39 +369,68 @@
     addWorkResults = [];
     addWorkSelected = null;
     try {
-      const responses = await Promise.allSettled([
-        searchAddWorkKind('movie', value, controller.signal),
-        searchAddWorkKind('series', value, controller.signal)
-      ]);
-      if (controller.signal.aborted) return;
-      const failures = responses.filter(item => item.status === 'rejected');
-      const results = responses.flatMap(item => item.status === 'fulfilled' ? item.value : []);
-      const unique = new Map<string, AddWorkCandidate>();
-      for (const item of results) {
-        const key = item.kind + '|' + item.id;
-        if (!unique.has(key)) unique.set(key, item);
-      }
-      const normalizedQuery = normalizeAddWorkText(value);
-      addWorkResults = [...unique.values()].sort((a, b) => {
-        const aExact = normalizeAddWorkText(a.title) === normalizedQuery ? 0 : 1;
-        const bExact = normalizeAddWorkText(b.title) === normalizedQuery ? 0 : 1;
-        return aExact - bExact || b.year - a.year || a.title.localeCompare(b.title);
-      }).slice(0, 20);
-      if (!addWorkResults.length) {
-        addWorkMessage = failures.length === 2
-          ? 'تعذر الاتصال بمصادر البحث حاليًا. جرّب مرة أخرى.'
-          : 'لم نعثر على نتيجة موثوقة بالعنوان ده. جرّب الاسم الإنجليزي أو أضف سنة الإصدار إلى البحث.';
-      } else if (failures.length) {
-        addWorkMessage = 'بعض مصادر البحث غير متاحة؛ النتائج المعروضة من المصدر الذي استجاب فقط.';
+      let results: AddWorkCandidate[] = [];
+      if (queryParts.yearOnly) {
+        results = await searchAddWorkByYear(queryParts.yearOnly, controller.signal);
+        if (controller.signal.aborted) return;
+        addWorkResults = sortAddWorkResults(results, '').slice(0, 50);
+        if (!addWorkResults.length) {
+          addWorkMessage = 'لم نعثر على أعمال موثقة في هذه السنة، أو أن مصدر البحث لم يُرجع نتائج.';
+        }
+      } else {
+        const responses = await Promise.allSettled([
+          searchAddWorkKind('movie', queryParts.title, controller.signal),
+          searchAddWorkKind('series', queryParts.title, controller.signal)
+        ]);
+        if (controller.signal.aborted) return;
+        const failures = responses.filter(item => item.status === 'rejected');
+        results = responses.flatMap(item => item.status === 'fulfilled' ? item.value : []);
+        if (queryParts.yearFilter) results = results.filter(item => item.year === queryParts.yearFilter);
+        const unique = new Map<string, AddWorkCandidate>();
+        for (const item of results) {
+          const key = item.kind + '|' + item.id;
+          if (!unique.has(key)) unique.set(key, item);
+        }
+        const uniqueResults = [...unique.values()].slice(0, 30);
+        results = await addWorkRatings(uniqueResults, controller.signal);
+        if (controller.signal.aborted) return;
+        addWorkResults = sortAddWorkResults(results, normalizeAddWorkText(queryParts.title)).slice(0, 20);
+        if (!addWorkResults.length) {
+          addWorkMessage = failures.length === 2
+            ? 'تعذر الاتصال بمصادر البحث حاليًا. جرّب مرة أخرى.'
+            : queryParts.yearFilter
+              ? 'لم نعثر على نتيجة موثوقة بالاسم والسنة المحددين. جرّب كتابة الاسم وحده أو السنة وحدها.'
+              : 'لم نعثر على نتيجة موثوقة بالعنوان ده. جرّب الاسم الإنجليزي أو أضف سنة الإصدار.';
+        } else if (failures.length) {
+          addWorkMessage = 'بعض مصادر البحث غير متاحة؛ النتائج المعروضة من المصدر الذي استجاب فقط.';
+        }
       }
     } catch (error) {
       if (!controller.signal.aborted) {
-        addWorkMessage = error instanceof Error ? error.message : 'تعذر البحث عن العمل.';
+        addWorkMessage = error instanceof Error ? error.message :
+          'تعذر البحث الآن. تأكد من اتصال البحث وحاول مرة أخرى.';
       }
     } finally {
       if (!controller.signal.aborted) addWorkSearching = false;
     }
   }
+
+  function formatAddWorkVotes(value: number | null): string {
+    if (!value || !Number.isFinite(value)) return 'لا توجد أصوات موثقة';
+    return new Intl.NumberFormat('en-US', {
+      notation: 'compact',
+      maximumFractionDigits: 1
+    }).format(value) + ' صوت';
+  }
+
+  function formatAddWorkRating(value: number | null): string {
+    return value && Number.isFinite(value) ? value.toFixed(1) : '—';
+  }
+
+  function isAddWorkYearQuery(value: string): boolean {
+    return /^((?:19|20)\d{2})$/.test(normalizeAddWorkDigits(value.trim()));
+  }
+
 
   function loadTurnstileApi(): Promise<void> {
     if ((window as TurnstileWindow).turnstile) return Promise.resolve();
@@ -1679,7 +1841,7 @@
       <div>
         <span class="add-work-eyebrow">CINÉMA ARCHIVE · CATALOG MANAGER</span>
         <h2>إضافة عمل جديد</h2>
-        <p>ابحث بالاسم، اختر النسخة الصحيحة، واترك تجهيز البيانات لخط الأرشيف.</p>
+        <p>ابحث باسم الفيلم أو المسلسل، أو اكتب سنة الإصدار لعرض أعلى الأعمال تقييمًا.</p>
       </div>
       <button class="add-work-close" type="button" aria-label="إغلاق نافذة الإضافة"
         onclick={() => addWorkDialog?.close()}>×</button>
@@ -1687,15 +1849,15 @@
 
     {#if addWorkPhase === 'search'}
       <form class="add-work-search" onsubmit={(event) => { event.preventDefault(); void searchAddWork(); }}>
-        <label for="add-work-query">اسم الفيلم أو المسلسل</label>
+        <label for="add-work-query">اسم العمل أو سنة الإصدار</label>
         <div class="add-work-search-row">
           <input id="add-work-query" type="search" bind:value={addWorkQuery}
-            placeholder="مثال: The Last of Us" autocomplete="off" spellcheck="false" />
+            placeholder="مثال: The Last of Us أو 2014" autocomplete="off" spellcheck="false" />
           <button type="submit" disabled={addWorkSearching || addWorkQuery.trim().length < 2}>
             {addWorkSearching ? 'جارٍ البحث…' : 'بحث'}
           </button>
         </div>
-        <small>سيتم البحث في الأفلام والمسلسلات معًا، ثم التحقق من سنة الإصدار ونوع العمل ومعرّف IMDb.</small>
+        <small>اكتب اسم العمل، أو سنة من 4 أرقام مثل 2014 لعرض أعلى الأفلام والمسلسلات تقييمًا. ويمكنك الجمع بين الاسم والسنة.</small>
       </form>
 
       {#if addWorkSearching}
@@ -1706,8 +1868,8 @@
       {/if}
       {#if addWorkResults.length}
         <div class="add-work-results-head">
-          <b>نتائج البحث</b>
-          <span>{addWorkResults.length} نتيجة كحد أقصى</span>
+          <b>{isAddWorkYearQuery(addWorkQuery) ? 'أعلى الأعمال في سنة ' + normalizeAddWorkDigits(addWorkQuery.trim()) : 'نتائج البحث'}</b>
+          <span>مرتبة حسب التقييم ثم عدد الأصوات · {addWorkResults.length} نتيجة</span>
         </div>
         <div class="add-work-results">
           {#each addWorkResults as item (item.kind + '-' + item.id)}
@@ -1720,6 +1882,10 @@
               <span class="add-work-result-copy">
                 <b>{item.title}</b>
                 <span>{addWorkKindLabel(item.kind)} · {item.year}</span>
+                <span class="add-work-result-stats">
+                  <b class="add-work-result-rating">★ {formatAddWorkRating(item.rating)}</b>
+                  <small>{formatAddWorkVotes(item.votes)}</small>
+                </span>
                 {#if item.genres.length}<small>{item.genres.slice(0, 3).join(' · ')}</small>{/if}
                 <small class="add-work-imdb-id">IMDb · {item.id}</small>
               </span>
@@ -1740,6 +1906,7 @@
             <small>العمل المحدد</small>
             <h3>{addWorkSelected.title}</h3>
             <p>{addWorkKindLabel(addWorkSelected.kind)} · {addWorkSelected.year}</p>
+            <p class="add-work-selected-rating">★ {formatAddWorkRating(addWorkSelected.rating)} · {formatAddWorkVotes(addWorkSelected.votes)}</p>
             <span>IMDb · {addWorkSelected.id}</span>
           </div>
         </div>
