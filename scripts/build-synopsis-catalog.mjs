@@ -5158,7 +5158,7 @@ for (let offset = 0; offset < remainingRecords.length; offset += CHECKPOINT_BATC
   const coverage = catalogCoverage(targetRecords, previousRecords);
   console.log("Batch " + batchNumber + "/" + batchCount + " saved · " +
     savedCount + "/" + targetRecords.length + " selected records checkpointed · " +
-    "verified stories " + coverage.present.story + "/" + uniqueRecords.length +
+    "verified stories " + coverage.present.story + "/" + targetRecords.length +
     " · review-needed stories " + coverage.reviewRequired.story +
     " · missing stories " + coverage.missing.story +
     " · missing director " + coverage.missing.director +
