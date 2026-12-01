@@ -134,6 +134,12 @@ function makeEntry(record, url, fullUrl, source, id = null) {
   return { u: url, f: full, src: source, id: /^tt\d{5,12}$/.test(String(id || "")) ? id : null };
 }
 
+function curatedPosterLookup(record) {
+  const url = String(record.poster_url || "").trim();
+  if (!url || !trustedImage(url)) return null;
+  return makeEntry(record, url, url, "Curated verified fallback", record.imdb_id || null);
+}
+
 async function cinemetaLookup(record) {
   const type = record.kind === "movie" ? "movie" : "series";
   const knownId = /^tt\d{5,12}$/.test(String(record.imdb_id || "")) ? record.imdb_id : null;
@@ -227,7 +233,8 @@ async function resolveRecord(record) {
     () => cinemetaLookup(record),
     () => imdbLookup(record),
     () => tvmazeLookup(record),
-    () => itunesLookup(record)
+    () => itunesLookup(record),
+    () => curatedPosterLookup(record)
   ];
   for (const resolve of candidates) {
     let entry = null;
