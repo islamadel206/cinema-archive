@@ -2506,7 +2506,8 @@ if (process.argv.includes("--check")) {
     ],
     "countryOfOrigin": { "@type": "Country", "name": "United States" },
     "inLanguage": "English",
-    "productionCompany": [{ "@type": "Organization", "name": "Annapurna Pictures" }]
+    "productionCompany": [{ "@type": "Organization", "name": "Annapurna Pictures" }],
+    "description": "A lonely man develops an unexpected relationship with an advanced operating system."
   }) + '</script>';
   const imdbFixture = parseImdbTitlePage(
     imdbFixtureHtml, herIdentity, "tt1798709", "https://www.imdb.com/title/tt1798709/"
@@ -2516,6 +2517,7 @@ if (process.argv.includes("--check")) {
       imdbFixture.countries[0] !== "United States" ||
       imdbFixture.languages[0] !== "English" ||
       imdbFixture.productionCompanies[0] !== "Annapurna Pictures" ||
+      !imdbFixture.description.includes("unexpected relationship") ||
       parseImdbTitlePage(imdbFixtureHtml, herIdentity, "tt0000000", "https://www.imdb.com/title/tt0000000/") ||
       parseImdbTitlePage(imdbFixtureHtml, { ...herIdentity, year: 2014 }, "tt1798709", "https://www.imdb.com/title/tt1798709/")) {
     throw new Error("IMDb JSON-LD metadata parser or exact work-identity checks failed.");
