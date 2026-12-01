@@ -1,3 +1,4 @@
 {
-  "baseUrl": "https://cinema-archive.islamnew2040.workers.dev"
+  "baseUrl": "https://cinema-archive.islamnew2040.workers.dev",
+  "turnstileSiteKey": ""
 }
