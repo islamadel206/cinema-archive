@@ -172,7 +172,7 @@ npm run test:browser
 زر البحث يعمل من خلال Worker الحالي. أما إرسال طلب الإضافة فيظل معطّلًا حتى تكتمل الإعدادات التالية:
 
 - أنشئ Cloudflare Turnstile widget للنطاق `islamadel206.github.io`، ثم ضع **Site Key العام** في الخاصية `turnstileSiteKey` داخل `assets/data/worker-config.json`.
-- أضف سرّين إلى إعدادات Cloudflare Worker كـ Secrets، وليس كقيم داخل المستودع:
+- أضف الأسرار التالية إلى إعدادات Cloudflare Worker كـ Secrets، وليس كقيم داخل المستودع:
   - `TURNSTILE_SECRET`: السر الخاص بـ Turnstile.
   - `GITHUB_TOKEN`: Fine-grained GitHub token للمستودع `islamadel206/cinema-archive` بصلاحية **Actions: Read and write** فقط. لا يحتاج الـ Worker إلى صلاحية Contents؛ الـ workflow نفسه يستخدم رمز GitHub Actions لكتابة الملفات.
   - `ADD_WORK_ADMIN_TOKEN`: رمز إداري عشوائي طويل (يفضل 32 بايت عشوائية أو أكثر) لا يعرفه إلا مالك الأرشيف. يكتبه المالك في نافذة الإضافة عند التأكيد؛ يتحقق Worker منه باستخدام مقارنة ثابتة الزمن، ولا يُحفظ داخل ملفات الموقع أو Local Storage.
