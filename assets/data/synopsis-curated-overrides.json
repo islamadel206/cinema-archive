@@ -678,10 +678,12 @@
     "ca-archive-series-2017-the-orville": {
       "sources": [
         "TVLine — Seth MacFarlane interview, March 2026",
-        "Production List — Film & Television Industry Alliance"
+        "Production List — Film & Television Industry Alliance",
+        "Production List / Film & Television Industry Alliance — The Orville Season 4, 2 October 2026",
+        "TVLine — Seth MacFarlane interview, 4 March 2026"
       ],
       "fields": {
-        "حالة العرض": "الموسم الرابع مكتوب؛ لم يُعلن موعد عرضه بعد."
+        "حالة العرض": "الموسم الرابع اكتمل تصويره وفق سجل الإنتاج؛ موعد العرض غير معلن."
       }
     },
     "ca-archive-series-2018-mirzapur": {
@@ -710,10 +712,11 @@
     },
     "ca-archive-series-2021-aspirants": {
       "sources": [
-        "TheTVDB — series and season listing"
+        "TheTVDB — series and season listing",
+        "Prime Video — Aspirants Season 3 catalogue"
       ],
       "fields": {
-        "حالة العرض": "مستمر."
+        "حالة العرض": "الموسم الثالث متاح على Prime Video في 2026."
       }
     },
     "ca-archive-series-2021-lupin": {
@@ -783,10 +786,11 @@
     },
     "ca-netflix-series-2023-the-exchange": {
       "sources": [
-        "Netflix Media Center — The Exchange, Season 2 announcement"
+        "Netflix Media Center — The Exchange, Season 2 announcement",
+        "About Netflix — The Exchange Season 2 announcement, 4 February 2025"
       ],
       "fields": {
-        "حالة العرض": "الموسم الثاني معلن من Netflix؛ موعد عرضه لم يُحدد بعد."
+        "حالة العرض": "الموسم الثاني متاح على Netflix منذ 13 فبراير 2025."
       }
     },
     "ca-popularity-series-2023-deadloch-community": {
@@ -808,10 +812,11 @@
     },
     "ca-archive-series-2024-dark-matter": {
       "sources": [
-        "Apple TV Press — Dark Matter Season 2 episode guide, 2026"
+        "Apple TV Press — Dark Matter Season 2 episode guide, 2026",
+        "The Mac Observer — Dark Matter Season 3 renewal status, 30 October 2026"
       ],
       "fields": {
-        "حالة العرض": "الموسم الثاني اكتمل عرضه في 30 أكتوبر 2026."
+        "حالة العرض": "الموسم الثاني انتهى عرضه في 30 أكتوبر 2026؛ لم يُعلن تجديد موسم ثالث رسميًا."
       }
     },
     "ca-netflix-series-2024-black-doves": {
@@ -832,10 +837,12 @@
     },
     "ca-archive-series-2026-lanterns": {
       "sources": [
-        "HBO / Warner Bros. Discovery — Lanterns 2026 release information"
+        "HBO / Warner Bros. Discovery — Lanterns 2026 release information",
+        "TVLine — DC Studios Lanterns Season 2 update, 15 October 2026",
+        "TV Insider — Lanterns renewal status, 12 November 2026"
       ],
       "fields": {
-        "حالة العرض": "الموسم الأول عُرض في 2026."
+        "حالة العرض": "موسم واحد معروض؛ لم يُعلن تجديد موسم ثانٍ رسميًا حتى 1 ديسمبر 2026."
       }
     }
   }
