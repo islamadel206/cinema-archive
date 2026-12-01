@@ -13,7 +13,7 @@ const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v13-wikipedia-section-recovery";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v14-plot-quality-gates";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -65,10 +65,14 @@ let wikipediaNextAt = 0;
 const NON_PLOT_SENTENCE = /\b(soundtrack|film score|original score|musical score|theme song|track listing|music supervisor|orchestral score|sound design)\b|\b(?:music|score) (?:for|in) the (?:film|movie|series)\b|\b(?:music|score|soundtrack) (?:was|is|has been) (?:composed|written|recorded|produced|released|performed|created|featured)\b|\b(?:composed|written|recorded|performed|produced) by [A-Z]\b|\b(album|soundtrack) (?:was|is|has been) released\b|\b(?:music|score) by [A-Z][\w-]+\b|\b(?:songs?) (?:were|are|was|is) (?:written|performed|recorded|released)\b/i;
 const EN_STORY_SIGNAL = /\b(follows?|cent(?:er|re)s? on|focuses? on|tells? the story|story of|story behind|is about|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? (?:to|with)|seeks? to|investigates?|investigation(?:s)?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|transports? (?:us )?to|yearns? to|assumes? (?:the )?identity|takes? (?:on )?(?:the )?identity|takes? place|revolves? around|depicts?|portrays?|chronicles?|explores?|adventures?|fights?|battles?|protects?|defends?|confronts?|pursues?|is hunted by|hunted by|the lives? of|the adventures? of|unfolds?|returns? to|escapes?|survives?|journey|mission|mystery|quest|family|alongside|in order to|set in)\b/i;
 const EN_ADDITIONAL_STORY_SIGNAL = /\b(?:spend(?:s|ing)?|solv(?:e|es|ed|ing)|commit(?:s|ted|ting)?|fall(?:s|en|ing)?|awaken(?:s|ed|ing)?|wake(?:s|d|ing)?|gain(?:s|ed|ing)?|grant(?:s|ed|ing)?|dedicat(?:e|es|ed|ing)|struck|is given|receives? (?:the )?(?:power|ability)|uses? (?:his|her|their|newfound) (?:power|powers|ability))\b/i;
-const EN_SPOILER_CUES = /\b(eventually|ultimately|in the end|by the end|in the finale|series finale|final battle|final confrontation|it is revealed|is revealed to be|reveals that|turns out to be|it turns out|discovers that|finds out that|learns that|uncovers (?:a|the) secret|the truth about|the killer is|the murderer is|the identity of the|is actually|secretly working|secretly|dies|is killed|gets killed|is murdered|is betrayed|sacrifices himself|sacrifices herself|ends with|ending with|the twist is|plot twist|is responsible for|following the murder of|after killing|his true identity|her true identity)\b/i;
-const AR_SPOILER_CUES = /(في النهاية|في نهاية المطاف|في الختام|في الحلقة الأخيرة|في الموسم الأخير|المعركة الأخيرة|المواجهة الأخيرة|النهاية الصادمة|يكشف في النهاية|تكشف في النهاية|يتضح أن|يتبين أن|تكشف الحقيقة|يُكشف أن|يتم الكشف عن|ثم يكتشف|ثم تكتشف|يكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|تكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|يموت|تَموت|يُقتل|تُقتل|يُغتال|تُغتال|يخون|تخون|ينتهي الأمر|تنتهي القصة|في الحقيقة هو|في الحقيقة هي|يتضح لاحقًا|يتبين لاحقًا|لاحقًا يكتشف|لاحقاً يكتشف)/i;
+const EN_SPOILER_CUES = /\b(eventually|ultimately|in the end|by the end|in the finale|series finale|final battle|final confrontation|it is revealed|is revealed to be|reveals that|turns out to be|it turns out|discovers that|finds out that|learns that|uncovers (?:a|the) secret|the truth about|the killer is|the murderer is|the identity of the|is actually|secretly working|secretly|dies|is killed|gets killed|is murdered|is betrayed|sacrifices himself|sacrifices herself|ends with|ending with|the twist is|plot twist|is responsible for|following the murder of|after killing|his true identity|her true identity|(?:in|during|by|from) the (?:second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth) season|season (?:2|3|4|5|6|7|8|9|10|two|three|four|five|six|seven|eight|nine|ten))\b/i;
+const AR_SPOILER_CUES = /(في النهاية|في نهاية المطاف|في الختام|في الحلقة الأخيرة|في الموسم الأخير|في الموسم (?:الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع|العاشر)|خلال الموسم (?:الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع|العاشر)|الموسم (?:الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع|العاشر)|المعركة الأخيرة|المواجهة الأخيرة|النهاية الصادمة|يكشف في النهاية|تكشف في النهاية|يتضح أن|يتبين أن|تكشف الحقيقة|يُكشف أن|يتم الكشف عن|ثم يكتشف|ثم تكتشف|يكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|تكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|يموت|تَموت|يُقتل|تُقتل|يُغتال|تُغتال|يخون|تخون|ينتهي الأمر|تنتهي القصة|في الحقيقة هو|في الحقيقة هي|يتضح لاحقًا|يتبين لاحقًا|لاحقًا يكتشف|لاحقاً يكتشف)/i;
 const AR_STORY_SIGNAL = /(تدور(?:\s+أحداث)?|تتمحور|يركز|تركز|يتابع|يتتبع|يروي|تروي|يرصد|يتناول|يحكي|تحكي|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يبدأ|تبدأ|ينطلق|تنطلق|يقع|تقع أحداث|تجد|يجد|يحاول|تحاول|يكتشف|تكتشف|يعيش|تعيش|يعمل|تعمل|يتورط|تتورط|يُجبر|تُجبر|يجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|يعود|تعود|ينتقم|تنتقم|تتبع|تدور حول|تدور في|تروي قصة|يحكي قصة)/i;
 const AR_ADDITIONAL_STORY_SIGNAL = /(يلتقي|تلتقي|ينضم|تنضم|يضطر|تضطر|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يُكلف|يكلف|تُكلف|تكلف|يتعين عليه|يتعين عليها|يتوجب عليه|يتوجب عليها|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|يستعين|تستعين|يتلقى|تتلقى|يستقبل|تستقبل|يقود|تقود|ينقذ|تنقذ|يدخل|تدخل|يخرج|تخرج|يتعرض|تتعرض|يحصل على|تحصل على|يصبح|تصبح|يمتلك|تمتلك|يملك|تملك|يُرسل|ترسل|يعود|تعود|يكتسب|تكتسب|يكتشف نفسه|تكتشف نفسها|ينطلق في|تنطلق في|يبدأ في|تبدأ في|يتحول|تتحول|يواجه|تواجه|يتعاون|تتعاون|يتعقب|تتعقب|يختار|تختار|يفقد|تفقد|يخسر|تخسر|يهرب|تهرب|ينجو|تنجو|يواجه ماضيه|تواجه ماضيها|يتحدى|تتحدى|يعمل على|تعمل على|يسعى إلى|تسعى إلى|يسعى وراء|تسعى وراء|يعثر على|تعثر على|يشتبه|تشتبه|يصارع|تصارع|تتشابك|تتقاطع|تتغير حياته|تنقلب حياتها|تجبره|يدفعه|تقوده|تدفعها|يتولى|تتولى|يشارك|تشارك|يرافق|ترافق|يؤسس|تؤسس|يستكشف|تستكشف|يكتشف أن|تكتشف أن|يشرع في|تشرع في)/i;
+const EN_STRONG_STORY_SIGNAL = /\b(follows?|focuses? on|tells? the story|story of|is about|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? (?:to|with)|seeks? to|investigates?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|yearns? to|assumes? (?:the )?identity|takes? (?:on )?(?:the )?identity|adventures?|fights?|battles?|protects?|defends?|confronts?|pursues?|is hunted by|hunted by|escapes?|survives?|journey|mission|mystery|quest|returns? to|amasses?|pursues?)\b/i;
+const AR_STRONG_STORY_SIGNAL = /(يتابع|يتتبع|يسعى|يواجه|يخوض|يكافح|يحارب|يقاتل|يحاول|يكتشف|يتورط|يُجبر|يجبر|يبحث|يحمي|ينتقل|يسافر|ينتقم|يلتقي|ينضم|يضطر|يقرر|يستيقظ|يجد نفسه|يتعين عليه|يتعين عليها|يختفي|يلاحق|يطارد|يستعين|يتلقى|يقود|ينقذ|يدخل|يخرج|يتعرض|يحصل على|يصبح|يتحول|يكتسب|يمتلك|يملك|يُكلف|يكلف|يُرسل|يكتشف نفسه|ينطلق في|يبدأ في|يتعاون|يتعقب|يختار|يفقد|يخسر|يهرب|ينجو|يتحدى|يعمل على|يسعى إلى|يسعى وراء|يعثر على|تشتبه|يشتبه|يصارع|يتولى|يشارك|يرافق|يؤسس|يستكشف|يشرع في|تتشابك|تتقاطع|تجبره|يدفعه|تقوده|تدفعها|يحل|يحاولان|تبحث عن|يبحث عن)/i;
+const EN_METADATA_SENTENCE = /\b(?:is an? (?:american |british |canadian |french |german |japanese |south korean )?(?:television series|tv series|drama series|comedy series|miniseries)|is a film|is a movie|was created|created by|developed by|written by|directed by|produced by|starring|premiered|first aired|aired on|was released|was broadcast|debuted on|was renewed|was cancelled|was canceled|received positive reviews|the series stars|cast includes)\b/i;
+const AR_METADATA_SENTENCE = /(هو مسلسل(?: تلفزيوني)?|هي سلسلة تلفزيونية|فيلم(?: سينمائي)? أمريكي|مسلسل دراما|مسلسل كوميدي|من إنشاء|من تأليف|من إخراج|من بطولة|من إنتاج|المسلسل من|الفيلم من|عرض لأول مرة|عُرض لأول مرة|تم عرض (?:المسلسل|الفيلم)|أُصدر الفيلم|أعلنت .* تجديد|تم تجديد (?:المسلسل|العمل)|تلقى (?:المسلسل|الفيلم|العمل) مراجعات|حصل (?:المسلسل|الفيلم|العمل) على|الموسم الأول المكون من|الحلقات العشر|الحلقات التسع|قامت شركة .* بإنتاج|تولت شركة .* إنتاج)/i;
 const AR_BIOGRAPHY_CUES = /(وُلِد|ولد في|ولدت في|من مواليد|توفي في|مسيرته الفنية|حياته المهنية|ممثلة أمريكية|ممثل أمريكي|مخرج أمريكي|مخرجة أمريكية|كاتب أمريكي|مغني أمريكي)/i;
 
 function normalize(value) {
@@ -391,10 +395,30 @@ async function getImdbTitleDetails(record, imdbId) {
   return result;
 }
 
-function removeNonPlotSentences(text) {
-  const sentences = String(text || "").match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [String(text || "")];
-  return sentences.map(sentence => sentence.trim()).filter(sentence => sentence && !NON_PLOT_SENTENCE.test(sentence))
-    .join(" ").replace(/\s+/g, " ").trim();
+function cleanWikipediaSourceText(text, language = "en") {
+  let value = String(text || "").replace(/\[[0-9]+\]/g, " ");
+  if (language === "ar") {
+    value = value
+      .replace(/\[\s*(?:تحرير|عدل)(?:\s*\|\s*(?:مصدر التعديل|عدل المصدر|تعديل))?\s*\]/giu, " ")
+      .replace(/^\s*(?:الفرضية|ملخص القصة|ملخص الحبكة|الحبكة|القصة|مؤامرة|المؤامرة|الملخص)\s*/u, " ");
+  } else {
+    value = value
+      .replace(/\[\s*edit(?:\s*\|\s*edit source)?\s*\]/gi, " ")
+      .replace(/^\s*(?:plot summary|plot synopsis|plot|synopsis|premise|story|summary|overview)\s*/i, " ");
+  }
+  return value.replace(/\s+/g, " ").trim();
+}
+function removeNonPlotSentences(text, language = "en") {
+  const cleaned = cleanWikipediaSourceText(text, language);
+  const sentences = cleaned.match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [cleaned];
+  return sentences.map(sentence => sentence.trim()).filter(sentence => {
+    if (!sentence) return false;
+    if (NON_PLOT_SENTENCE.test(sentence)) return false;
+    if (language === "ar") {
+      return !(AR_METADATA_SENTENCE.test(sentence) && !AR_STRONG_STORY_SIGNAL.test(sentence));
+    }
+    return !(EN_METADATA_SENTENCE.test(sentence) && !EN_STRONG_STORY_SIGNAL.test(sentence));
+  }).join(" ").replace(/\s+/g, " ").trim();
 }
 function premiseOnly(text, max = 1900, cue = EN_SPOILER_CUES) {
   const value = String(text || "").replace(/\s+/g, " ").replace(/\[[0-9]+\]/g, "").trim();
@@ -435,16 +459,18 @@ function looksLikeCastOrBiography(text) {
 function isNarrativePlot(text) {
   const t = String(text || "").trim();
   const words = t.split(/\s+/).filter(Boolean).length;
-  if (t.length < 95 || words < 16 || looksLikeCastOrBiography(t)) return false;
+  if (t.length < 130 || words < 20 || looksLikeCastOrBiography(t)) return false;
   if (NON_PLOT_SENTENCE.test(t) && !EN_STORY_SIGNAL.test(t)) return false;
-  return EN_STORY_SIGNAL.test(t) || EN_ADDITIONAL_STORY_SIGNAL.test(t);
+  return EN_STORY_SIGNAL.test(t) &&
+    (EN_STRONG_STORY_SIGNAL.test(t) || EN_ADDITIONAL_STORY_SIGNAL.test(t));
 }
 function isNarrativeArabicPlot(text) {
   const t = String(text || "").replace(/\s+/g, " ").trim();
   const words = t.split(" ").filter(Boolean).length;
-  if (t.length < 90 || words < 14 || !/[\u0600-\u06FF]/.test(t)) return false;
-  if (AR_BIOGRAPHY_CUES.test(t) && !AR_STORY_SIGNAL.test(t)) return false;
-  return AR_STORY_SIGNAL.test(t) || AR_ADDITIONAL_STORY_SIGNAL.test(t);
+  if (t.length < 120 || words < 18 || !/[\u0600-\u06FF]/.test(t)) return false;
+  if (AR_BIOGRAPHY_CUES.test(t) && !AR_STRONG_STORY_SIGNAL.test(t)) return false;
+  return (AR_STORY_SIGNAL.test(t) || AR_ADDITIONAL_STORY_SIGNAL.test(t)) &&
+    AR_STRONG_STORY_SIGNAL.test(t);
 }
 function splitTranslationText(text, maxChars = 1200) {
   const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
@@ -780,7 +806,7 @@ function parseWikipediaPlotSectionCandidate(payload, expectedTitle, record, qid,
   const sectionTitle = String(section?.line || "").trim();
   const url = wikipediaArticleUrl(canonicalTitle, language);
   if (language === "ar") {
-    const arabic = premiseOnly(removeNonPlotSentences(rawText), 2450, AR_SPOILER_CUES);
+    const arabic = premiseOnly(removeNonPlotSentences(rawText, "ar"), 2450, AR_SPOILER_CUES);
     if (!isNarrativeArabicPlot(arabic)) return null;
     return {
       arabic,
@@ -838,7 +864,7 @@ async function fetchWikidataWikipediaPlotSection(record, qid, articleTitle, lang
 function parseVerifiedArabicWikipediaPage(page, qid, articleTitle) {
   if (!page || page.missing || String(page?.pageprops?.wikibase_item || "") !== String(qid || "")) return null;
   const lead = String(page.extract || "").split(/\n\s*\n/)[0].trim();
-  const arabic = premiseOnly(removeNonPlotSentences(decodeHtml(lead)), 2450, AR_SPOILER_CUES);
+  const arabic = premiseOnly(removeNonPlotSentences(decodeHtml(lead), "ar"), 2450, AR_SPOILER_CUES);
   if (!isNarrativeArabicPlot(arabic)) return null;
   const canonicalTitle = String(page.title || articleTitle || "").trim();
   if (!canonicalTitle) return null;
@@ -3325,6 +3351,34 @@ if (process.argv.includes("--check")) {
       !titleQueryFixture.includes('wd:Q11424') ||
       !titleQueryFixture.includes('wd:Q5398426')) {
     throw new Error("Exact-title Wikidata query escaping, year, IMDb or work-type constraints failed.");
+  }
+
+  const wikiMarkerCleanFixture = cleanWikipediaSourceText(
+    "مؤامرة [عدل | مصدر التعديل] في الموسم الأول، يتابع محقق شاب قضية معقدة.",
+    "ar"
+  );
+  const metadataOnlyArabicRejected = !isNarrativeArabicPlot(
+    "المسلسل هو مسلسل تلفزيوني أمريكي من إنشاء كاتب معروف، وعُرض لأول مرة عام 2014، وشارك في بطولته عدد من الممثلين."
+  );
+  const settingOnlyArabicRejected = !isNarrativeArabicPlot(
+    "تقع أحداث المسلسل في تاريخ بديل حيث انتصرت دول المحور في الحرب العالمية الثانية، وتنقسم البلاد إلى مناطق تسيطر عليها قوى مختلفة."
+  );
+  const laterSeasonCutFixture = premiseOnly(
+    "A detective investigates a murder in a small town and searches for the truth. In the second season, the story moves to another city and follows a new case.",
+    1900,
+    EN_SPOILER_CUES
+  );
+  if (/عدل|مؤامرة/.test(wikiMarkerCleanFixture) ||
+      !metadataOnlyArabicRejected ||
+      !settingOnlyArabicRejected ||
+      /second season|another city/.test(laterSeasonCutFixture) ||
+      laterSeasonCutFixture.length < 80) {
+    throw new Error("Plot quality gate regression fixtures failed: " + JSON.stringify({
+      clean: wikiMarkerCleanFixture,
+      metadataOnlyArabicRejected,
+      settingOnlyArabicRejected,
+      laterSeasonCut: laterSeasonCutFixture
+    }));
   }
 
   const englishPlotSectionsFixture = selectWikipediaPlotSections([
