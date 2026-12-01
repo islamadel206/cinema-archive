@@ -13,7 +13,7 @@ const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v8-plot-signal-recovery";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v9-arabic-plot-signal-recovery";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -67,6 +67,7 @@ const EN_ADDITIONAL_STORY_SIGNAL = /\b(?:spend(?:s|ing)?|solv(?:e|es|ed|ing)|com
 const EN_SPOILER_CUES = /\b(eventually|ultimately|in the end|by the end|in the finale|series finale|final battle|final confrontation|it is revealed|is revealed to be|reveals that|turns out to be|it turns out|discovers that|finds out that|learns that|uncovers (?:a|the) secret|the truth about|the killer is|the murderer is|the identity of the|is actually|secretly working|secretly|dies|is killed|gets killed|is murdered|is betrayed|sacrifices himself|sacrifices herself|ends with|ending with|the twist is|plot twist|is responsible for|following the murder of|after killing|his true identity|her true identity)\b/i;
 const AR_SPOILER_CUES = /(في النهاية|في نهاية المطاف|في الختام|في الحلقة الأخيرة|في الموسم الأخير|المعركة الأخيرة|المواجهة الأخيرة|النهاية الصادمة|يكشف في النهاية|تكشف في النهاية|يتضح أن|يتبين أن|تكشف الحقيقة|يُكشف أن|يتم الكشف عن|ثم يكتشف|ثم تكتشف|يكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|تكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|يموت|تَموت|يُقتل|تُقتل|يُغتال|تُغتال|يخون|تخون|ينتهي الأمر|تنتهي القصة|في الحقيقة هو|في الحقيقة هي|يتضح لاحقًا|يتبين لاحقًا|لاحقًا يكتشف|لاحقاً يكتشف)/i;
 const AR_STORY_SIGNAL = /(تدور(?:\s+أحداث)?|تتمحور|يركز|تركز|يتابع|يتتبع|يروي|تروي|يرصد|يتناول|يحكي|تحكي|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يبدأ|تبدأ|ينطلق|تنطلق|يقع|تقع أحداث|تجد|يجد|يحاول|تحاول|يكتشف|تكتشف|يعيش|تعيش|يعمل|تعمل|يتورط|تتورط|يُجبر|تُجبر|يجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|يعود|تعود|ينتقم|تنتقم|تتبع|تدور حول|تدور في|تروي قصة|يحكي قصة)/i;
+const AR_ADDITIONAL_STORY_SIGNAL = /(يلتقي|تلتقي|ينضم|تنضم|يضطر|تضطر|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يُكلف|يكلف|تُكلف|تكلف|يتعين عليه|يتعين عليها|يتوجب عليه|يتوجب عليها|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|يستعين|تستعين|يتلقى|تتلقى|يستقبل|تستقبل|يقود|تقود|ينقذ|تنقذ|يدخل|تدخل|يخرج|تخرج|يتعرض|تتعرض|يحصل على|تحصل على|يصبح|تصبح|يمتلك|تمتلك|يملك|تملك|يُرسل|ترسل|يعود|تعود|يكتسب|تكتسب|يكتشف نفسه|تكتشف نفسها|ينطلق في|تنطلق في|يبدأ في|تبدأ في|يتحول|تتحول|يواجه|تواجه)/i;
 const AR_BIOGRAPHY_CUES = /(وُلِد|ولد في|ولدت في|من مواليد|توفي في|مسيرته الفنية|حياته المهنية|ممثلة أمريكية|ممثل أمريكي|مخرج أمريكي|مخرجة أمريكية|كاتب أمريكي|مغني أمريكي)/i;
 
 function normalize(value) {
@@ -438,7 +439,7 @@ function isNarrativeArabicPlot(text) {
   const words = t.split(" ").filter(Boolean).length;
   if (t.length < 90 || words < 14 || !/[\u0600-\u06FF]/.test(t)) return false;
   if (AR_BIOGRAPHY_CUES.test(t) && !AR_STORY_SIGNAL.test(t)) return false;
-  return AR_STORY_SIGNAL.test(t);
+  return AR_STORY_SIGNAL.test(t) || AR_ADDITIONAL_STORY_SIGNAL.test(t);
 }
 function splitTranslationText(text, maxChars = 1200) {
   const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
@@ -2959,6 +2960,20 @@ if (process.argv.includes("--check")) {
       !narrativeSignalChecks.productionMetadataRejected) {
     throw new Error("Narrative premise recovery or metadata rejection fixtures failed: " +
       JSON.stringify(narrativeSignalChecks));
+  }
+
+  const arabicNarrativeSignalChecks = {
+    newActionPatternAccepted: isNarrativeArabicPlot("بعد حادث غامض، يستيقظ شاب ليجد نفسه في مدينة لا يعرفها، ويضطر إلى البحث عن أسرته قبل أن يلاحقه أشخاص يريدون منعه من كشف الحقيقة. وخلال رحلته يلتقي بأشخاص يساعدونه على فهم ما حدث."),
+    classicStoryPatternAccepted: isNarrativeArabicPlot("تدور الأحداث حول محقق يسعى إلى كشف سلسلة من الجرائم الغامضة، بينما يحاول حماية عائلته من الخطر الذي يقترب منهم."),
+    biographyRejected: !isNarrativeArabicPlot("وُلد الممثل في القاهرة وبدأ مسيرته الفنية في سن مبكرة، ثم شارك في العديد من الأعمال السينمائية والتلفزيونية وحصل على جوائز عن أدائه."),
+    productionMetadataRejected: !isNarrativeArabicPlot("المسلسل من تأليف مجموعة من الكتاب وإخراج عدد من المخرجين، ويضم نخبة من الممثلين وتولت عدة شركات إنتاجه وتوزيعه.")
+  };
+  if (!arabicNarrativeSignalChecks.newActionPatternAccepted ||
+      !arabicNarrativeSignalChecks.classicStoryPatternAccepted ||
+      !arabicNarrativeSignalChecks.biographyRejected ||
+      !arabicNarrativeSignalChecks.productionMetadataRejected) {
+    throw new Error("Arabic narrative signal recovery or metadata rejection fixtures failed: " +
+      JSON.stringify(arabicNarrativeSignalChecks));
   }
 
   const auditFixtureRecords = [
