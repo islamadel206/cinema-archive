@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, rename, rm } from "node:fs/promises";
+import { readFile, writeFile, appendFile, mkdir, rename, rm } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -9,6 +9,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_PATH = path.join(ROOT, "assets/js/data.js");
 const POSTER_MANIFEST_PATH = path.join(ROOT, "assets/data/posters.json");
 const OUT_PATH = path.join(ROOT, "assets/data/synopsis-catalog.json");
+const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
 const CHECKPOINT_SCHEMA_VERSION = 1;
@@ -308,11 +309,17 @@ function parseImdbTitlePage(html, record, imdbId, sourceUrl) {
   const countries = [...new Set([...names(meta.countryOfOrigin), ...detailBlock("title-details-origin")])].slice(0, 5);
   const languages = [...new Set([...names(meta.inLanguage), ...detailBlock("title-details-languages")])].slice(0, 5);
   const productionCompanies = names(meta.productionCompany);
+  const metaTags = String(html || "").match(/<meta[^>]*>/gi) || [];
+  const descriptionTag = metaTags.find(tag =>
+    /(?:name|property)=["'](?:description|og:description)["']/i.test(tag) && /content=/i.test(tag)
+  );
+  const htmlDescription = descriptionTag?.match(/content=["']([^"']+)["']/i)?.[1] || "";
   return {
     id: validId,
     source: "IMDb",
     url: sourceUrl,
     meta,
+    description: decodeHtml(meta.description || htmlDescription),
     directors,
     cast,
     runtime: String(meta.duration || ""),
@@ -412,7 +419,7 @@ function looksLikeCastOrBiography(text) {
 function isNarrativePlot(text) {
   const t = String(text || "").trim();
   const words = t.split(/\s+/).filter(Boolean).length;
-  if (t.length < 125 || words < 22 || looksLikeCastOrBiography(t)) return false;
+  if (t.length < 95 || words < 16 || looksLikeCastOrBiography(t)) return false;
   if (NON_PLOT_SENTENCE.test(t) && !EN_STORY_SIGNAL.test(t)) return false;
   return EN_STORY_SIGNAL.test(t);
 }
@@ -515,9 +522,12 @@ async function getTmdbWork(record, imdbId) {
   };
 }
 
-function choosePlot(record, identity, tvmaze, tmdb) {
-  if (!identity?.id && !tvmaze?.show && !tmdb?.id) return null;
+function choosePlot(record, identity, tvmaze, tmdb, imdb) {
   const candidates = [];
+  const imdbText = decodeHtml(imdb?.description || imdb?.meta?.description || "");
+  if (imdbText) candidates.push({
+    text: imdbText, source: "IMDb", url: imdb.url
+  });
   const cinemetaText = decodeHtml(identity?.meta?.description || "");
   if (cinemetaText) candidates.push({
     text: cinemetaText, source: "Cinemeta", url: identity.url
@@ -529,11 +539,22 @@ function choosePlot(record, identity, tvmaze, tmdb) {
   if (tvmaze?.show?.summary) candidates.push({
     text: decodeHtml(tvmaze.show.summary), source: "TVmaze", url: tvmaze.url
   });
+  const inspected = [];
   for (const candidate of candidates) {
-    const english = premiseOnly(removeNonPlotSentences(candidate.text), 1900, EN_SPOILER_CUES);
-    if (isNarrativePlot(english)) return { ...candidate, english };
+    const cleaned = removeNonPlotSentences(candidate.text);
+    const english = premiseOnly(cleaned, 1900, EN_SPOILER_CUES);
+    if (isNarrativePlot(english)) {
+      inspected.push({ source: candidate.source, outcome: "narrative-candidate" });
+      return { candidate: { ...candidate, english }, inspected };
+    }
+    inspected.push({
+      source: candidate.source,
+      outcome: cleaned ? "rejected-by-narrative-quality" : "empty-after-cleaning",
+      inputLength: candidate.text.length,
+      cleanedLength: english.length
+    });
   }
-  return null;
+  return { candidate: null, inspected };
 }
 
 async function fetchWikidataWikipediaCandidate(record, qid, articleTitle) {
@@ -1508,7 +1529,7 @@ async function preloadWikidataWikipediaTitles(records, previousRecords) {
   for (const record of records) {
     const key = recordUid(record);
     const old = previousRecords[key];
-    if (old?.plot?.verified === true) continue;
+    if (isVerifiedStory(old, record)) continue;
     if (!old || old.title !== normalize(record.title) ||
         Number(old.year) !== Number(record.year) || old.kind !== record.kind) continue;
     const imdbId = savedImdbId(record, old);
@@ -1997,6 +2018,96 @@ function checkpointEntryIsCurrent(checkpoint, record) {
     Number(entry.year) === Number(record.year) &&
     entry.kind === record.kind;
 }
+function isVerifiedStory(entry, record) {
+  const plot = entry?.plot;
+  return plot?.verified === true &&
+    plot?.spoilerFree === true &&
+    typeof plot.text === "string" &&
+    plot.text.trim().length >= 90 &&
+    plot.workTitle === normalize(record.title) &&
+    Number(plot.workYear) === Number(record.year) &&
+    plot.workKind === record.kind &&
+    String(plot.sourceUrl || "").startsWith("https://");
+}
+
+function checkpointEntryNeedsRefresh(checkpoint, record, refreshMissing) {
+  if (!checkpointEntryIsCurrent(checkpoint, record)) return true;
+  if (!refreshMissing) return false;
+  const entry = checkpoint.records[recordUid(record)];
+  // A checkpoint confirms that a record was processed, not that its story exists.
+  return hasMissingRequiredDetails(record, entry) || !isVerifiedStory(entry, record);
+}
+
+function buildStoryAuditSummary(records, baselineRecords, currentRecords, baselineGeneratedAt = null) {
+  const summary = {
+    schemaVersion: 1,
+    generatedAt: new Date(now).toISOString(),
+    baselineGeneratedAt,
+    status: "partial",
+    total: records.length,
+    verified: 0,
+    missing: 0,
+    coveragePercent: 0,
+    delta: { newStories: 0, updatedStories: 0, preservedStories: 0, regressions: 0, attempted: 0 },
+    byCollection: {},
+    byYear: {},
+    missingByReason: {},
+    missingRecords: []
+  };
+  const bump = (map, key, verified) => {
+    const bucket = map[key] || (map[key] = {
+      total: 0, verified: 0, missing: 0, newStories: 0, updatedStories: 0, regressions: 0
+    });
+    bucket.total++;
+    bucket[verified ? "verified" : "missing"]++;
+    return bucket;
+  };
+  for (const record of records) {
+    const key = recordUid(record);
+    const current = currentRecords[key];
+    const before = baselineRecords[key];
+    const verified = isVerifiedStory(current, record);
+    const previouslyVerified = isVerifiedStory(before, record);
+    const collection = record.collectionKey || (record.netflix ? "netflix" : "archive");
+    const year = String(record.year);
+    const collectionBucket = bump(summary.byCollection, collection, verified);
+    const yearBucket = bump(summary.byYear, year, verified);
+    if (verified) {
+      summary.verified++;
+      if (!previouslyVerified) {
+        summary.delta.newStories++;
+        collectionBucket.newStories++;
+        yearBucket.newStories++;
+      } else if (String(before.plot.text || "") !== String(current.plot.text || "")) {
+        summary.delta.updatedStories++;
+        collectionBucket.updatedStories++;
+        yearBucket.updatedStories++;
+      } else {
+        summary.delta.preservedStories++;
+      }
+    } else {
+      summary.missing++;
+      const reason = String(current?.storyAudit?.reason || "legacy-unclassified");
+      summary.missingByReason[reason] = (summary.missingByReason[reason] || 0) + 1;
+      if (previouslyVerified) {
+        summary.delta.regressions++;
+        collectionBucket.regressions++;
+        yearBucket.regressions++;
+      }
+      if (Number(current?.storyAudit?.attemptedAt || 0) >= now - 60_000) summary.delta.attempted++;
+      summary.missingRecords.push({
+        uid: key, title: record.title, year: Number(record.year),
+        kind: record.kind, collection, reason,
+        sourceChecks: Array.isArray(current?.storyAudit?.sourceChecks) ? current.storyAudit.sourceChecks : []
+      });
+    }
+  }
+  summary.coveragePercent = Number((summary.verified / Math.max(1, summary.total) * 100).toFixed(2));
+  summary.status = summary.missing === 0 ? "complete" : "partial";
+  summary.missingRecords.sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
+  return summary;
+}
+
 function checkpointIsCompatible(checkpoint, buildInputDigest) {
   return checkpoint?.schemaVersion === CHECKPOINT_SCHEMA_VERSION &&
     checkpoint?.pipelineVersion === CHECKPOINT_PIPELINE_VERSION &&
@@ -2016,7 +2127,7 @@ function catalogCoverage(records, entriesByKey) {
     if (isUsefulDetailValue(detailValue(entry, "المدة / متوسط مدة الحلقة"))) present.runtime++;
     if (isUsefulDetailValue(detailValue(entry, "بلد الإنتاج / المنشأ"))) present.country++;
     if (isUsefulDetailValue(detailValue(entry, "اللغة الأصلية"))) present.language++;
-    if (entry.plot?.verified === true) present.story++;
+    if (isVerifiedStory(entry, record)) present.story++;
   }
   const missing = Object.fromEntries(Object.entries(present).map(([key, value]) => [key, records.length - value]));
   return { processed, total: records.length, present, missing };
@@ -2055,14 +2166,14 @@ async function buildRecord(record, previous) {
   const sameWork = previous?.title === normalize(record.title) &&
     Number(previous?.year) === Number(record.year) && previous?.kind === record.kind;
   const missingCoreDetails = hasMissingRequiredDetails(record, previous);
-  const missingPlot = previous?.plot?.verified !== true;
+  const missingPlot = !isVerifiedStory(previous, record);
   const forceMissingRefresh = process.argv.includes("--refresh-missing-details") &&
     (missingCoreDetails || missingPlot);
   const hasSavedImdbId = !!savedImdbId(record, previous);
   const metadataNeedsRefresh = missingCoreDetails && hasSavedImdbId &&
     previous?.details?.wikidata?.schemaVersion !== WIKIDATA_DETAILS_VERSION;
   if (!missingCoreDetails && !metadataNeedsRefresh && validReusable(previous, record) &&
-      previous.plot?.verified === true && typeof previous.plot.text === "string" &&
+      isVerifiedStory(previous, record) &&
       usefulCoreDetailsCount(previous) >= 4 && age >= 0 && age < SUCCESS_TTL) {
     const awards = await refreshAwards(record, previous).catch(() => null);
     return { ...previous, ...awardEntryPatch(record, previous, awards), details: { ...previous.details, savedAt: now }, lastAttemptAt: previous.lastAttemptAt || now };
@@ -2080,7 +2191,7 @@ async function buildRecord(record, previous) {
   );
   const tvmaze = await getTvmazeShow(record, trustedImdbId).catch(() => null);
   const resolvedImdbId = String(trustedImdbId || identity?.id || "");
-  const needsImdbPageDetails = hasMissingRequiredDetails(record, previous) &&
+  const needsImdbPageDetails = (hasMissingRequiredDetails(record, previous) || missingPlot) &&
     /^tt\d{5,12}$/.test(resolvedImdbId);
   const [preloadedWikidata, tmdb, imdb] = await Promise.all([
     Promise.resolve(resolvedImdbId ? wikidataDetailsByImdb.get(resolvedImdbId) || null : null),
@@ -2091,8 +2202,22 @@ async function buildRecord(record, previous) {
   const wikidata = preloadedWikidata ||
     (finalImdbId ? wikidataDetailsByImdb.get(finalImdbId) || null : null);
   let plot = null;
-  let candidate = choosePlot(record, identity, tvmaze, tmdb);
-  if (!candidate) candidate = await getWikidataWikipediaCandidate(record);
+  const selection = choosePlot(record, identity, tvmaze, tmdb, imdb);
+  const inspectedSources = [...selection.inspected];
+  let candidate = selection.candidate;
+  const wikipediaLink = wikidataWikipediaPagesByUid.get(recordUid(record)) || null;
+  if (!candidate) {
+    candidate = await getWikidataWikipediaCandidate(record);
+    inspectedSources.push({
+      source: "Wikipedia",
+      outcome: candidate ? "narrative-candidate" : (wikipediaLink ? "no-usable-verified-lead" : "no-verified-enwiki-link")
+    });
+  }
+  let storyFailureReason = inspectedSources.some(item =>
+    item.outcome === "rejected-by-narrative-quality" || item.outcome === "empty-after-cleaning"
+  ) ? "source-text-rejected" : "no-source-candidate";
+  let translationFailure = false;
+  let translationQualityFailure = false;
   if (candidate) {
     const translated = await translatePlot(candidate.english).catch(() => null);
     if (translated) {
@@ -2111,10 +2236,34 @@ async function buildRecord(record, previous) {
           workKind: record.kind,
           workId: finalImdbId || identity?.id || ""
         };
+      } else {
+        translationQualityFailure = true;
       }
+    } else {
+      translationFailure = true;
     }
   }
-  if (sameWork && previous?.plot?.verified === true) plot = previous.plot;
+  if (sameWork && isVerifiedStory(previous, record)) plot = previous.plot;
+  const tmdbConfigured = !!String(process.env.TMDB_API_KEY || "").trim();
+  const storyAudit = {
+    schemaVersion: 1,
+    status: plot?.verified === true ? "verified" : "missing",
+    reason: sameWork && isVerifiedStory(previous, record)
+      ? "existing-verified-story-preserved"
+      : (plot?.verified === true ? "new-story-verified"
+        : (translationFailure ? "translation-failed"
+          : (translationQualityFailure ? "translation-quality-rejected" : storyFailureReason))),
+    attemptedAt: now,
+    candidateSource: candidate?.source || null,
+    sourceChecks: [
+      { source: "IMDb", available: !!(imdb?.description || imdb?.meta?.description), attempted: needsImdbPageDetails },
+      { source: "Cinemeta", available: !!identity?.meta?.description, identityVerified: !!identity?.id },
+      { source: "TVmaze", available: !!tvmaze?.show?.summary, attempted: record.kind === "series" },
+      { source: "TMDB", available: !!tmdb?.detail?.overview, configured: tmdbConfigured },
+      { source: "Wikipedia", available: !!(wikipediaLink && candidate?.source === "Wikipedia"), linked: !!wikipediaLink }
+    ],
+    inspectedSources
+  };
   const freshFields = makeDetails(record, identity, tvmaze, wikidata, tmdb, finalImdbId, imdb);
   const fields = mergeDetailsFields(freshFields, sameWork ? previous?.details?.fields : []);
   const details = {
@@ -2140,6 +2289,7 @@ async function buildRecord(record, previous) {
     lastAttemptAt: now,
     details,
     plot,
+    storyAudit,
     ...(awards ? { awards } : {})
   };
 }
@@ -2312,9 +2462,34 @@ if (process.argv.includes("--check")) {
   };
   if (!checkpointIsCompatible(checkpointFixture, "fixture-digest") ||
       !checkpointEntryIsCurrent(checkpointFixture, herIdentity) ||
+      !checkpointEntryNeedsRefresh(checkpointFixture, herIdentity, true) ||
+      checkpointEntryNeedsRefresh(checkpointFixture, herIdentity, false) ||
       checkpointEntryIsCurrent(checkpointFixture, { ...herIdentity, imdb_id: "tt0000001" }) ||
       checkpointIsCompatible(checkpointFixture, "different-catalog-digest")) {
-    throw new Error("Synopsis checkpoint resume and source-change protection checks failed.");
+    throw new Error("Synopsis checkpoint resume, missing-story retry and source-change protection checks failed.");
+  }
+  const verifiedStoryFixture = {
+    plot: {
+      verified: true, spoilerFree: true,
+      text: "قصة تجريبية موثقة وطويلة بما يكفي لاجتياز التحقق، وتشرح بوضوح بداية الحكاية والشخصيات والصراع الأساسي الذي يواجهونه دون كشف أحداث النهاية أو حرق المفاجآت المهمة للمشاهد.",
+      workTitle: "fixture story", workYear: 2020, workKind: "movie",
+      sourceUrl: "https://example.com/story"
+    }
+  };
+  const auditFixtureRecords = [
+    { title: "Fixture Story", year: 2020, kind: "movie", collectionKey: "archive" },
+    { title: "Missing Story", year: 2020, kind: "movie", collectionKey: "archive" }
+  ];
+  const auditFixtureCurrent = {
+    [recordUid(auditFixtureRecords[0])]: verifiedStoryFixture,
+    [recordUid(auditFixtureRecords[1])]: { storyAudit: { reason: "translation-failed" } }
+  };
+  const auditFixture = buildStoryAuditSummary(auditFixtureRecords, {}, auditFixtureCurrent, null);
+  if (auditFixture.verified !== 1 || auditFixture.missing !== 1 ||
+      auditFixture.delta.newStories !== 1 ||
+      auditFixture.missingByReason["translation-failed"] !== 1 ||
+      auditFixture.status !== "partial") {
+    throw new Error("Verified story coverage and run-delta audit checks failed: " + JSON.stringify(auditFixture));
   }
   const imdbFixtureHtml = '<script type="application/ld+json">' + JSON.stringify({
     "@context": "https://schema.org",
@@ -2331,7 +2506,8 @@ if (process.argv.includes("--check")) {
     ],
     "countryOfOrigin": { "@type": "Country", "name": "United States" },
     "inLanguage": "English",
-    "productionCompany": [{ "@type": "Organization", "name": "Annapurna Pictures" }]
+    "productionCompany": [{ "@type": "Organization", "name": "Annapurna Pictures" }],
+    "description": "A lonely man develops an unexpected relationship with an advanced operating system."
   }) + '</script>';
   const imdbFixture = parseImdbTitlePage(
     imdbFixtureHtml, herIdentity, "tt1798709", "https://www.imdb.com/title/tt1798709/"
@@ -2341,6 +2517,7 @@ if (process.argv.includes("--check")) {
       imdbFixture.countries[0] !== "United States" ||
       imdbFixture.languages[0] !== "English" ||
       imdbFixture.productionCompanies[0] !== "Annapurna Pictures" ||
+      !imdbFixture.description.includes("unexpected relationship") ||
       parseImdbTitlePage(imdbFixtureHtml, herIdentity, "tt0000000", "https://www.imdb.com/title/tt0000000/") ||
       parseImdbTitlePage(imdbFixtureHtml, { ...herIdentity, year: 2014 }, "tt1798709", "https://www.imdb.com/title/tt1798709/")) {
     throw new Error("IMDb JSON-LD metadata parser or exact work-identity checks failed.");
@@ -2576,6 +2753,7 @@ try {
   if (!previous || typeof previous.records !== "object") previous = { records: {} };
 } catch {}
 const previousRecords = { ...(previous.records || {}) };
+const baselineRecords = { ...previousRecords };
 const buildInputDigest = createHash("sha256")
   .update(previousCatalogText).update("\0")
   .update(source).update("\0")
@@ -2669,7 +2847,10 @@ if (process.argv.includes("--refresh-awards-only")) {
 await preloadWikidataDetails(uniqueRecords, previousRecords);
 await preloadWikidataWikipediaTitles(uniqueRecords, previousRecords);
 let reusedCount = 0;
-const remainingRecords = uniqueRecords.filter(record => !checkpointEntryIsCurrent(checkpoint, record));
+const refreshMissingStories = process.argv.includes("--refresh-missing-details");
+const remainingRecords = uniqueRecords.filter(record =>
+  checkpointEntryNeedsRefresh(checkpoint, record, refreshMissingStories)
+);
 const batchCount = Math.ceil(remainingRecords.length / CHECKPOINT_BATCH_SIZE);
 const initiallyCompleted = uniqueRecords.length - remainingRecords.length;
 console.log("Starting resumable catalog build: " + uniqueRecords.length + " records · " +
@@ -2710,7 +2891,7 @@ for (let offset = 0; offset < remainingRecords.length; offset += CHECKPOINT_BATC
             savedAt: now,
             fields: fallbackFields
           },
-          plot: old?.plot?.verified === true ? old.plot : null,
+          plot: isVerifiedStory(old, record) ? old.plot : null,
           ...(old?.awards ? { awards: old.awards } : {})
         };
       } else {
@@ -2722,6 +2903,19 @@ for (let offset = 0; offset < remainingRecords.length; offset += CHECKPOINT_BATC
           plot: null
         };
       }
+    }
+    if (!isVerifiedStory(entry, record) && !entry.storyAudit) {
+      entry.storyAudit = {
+        schemaVersion: 1, status: "missing", reason: "processing-error",
+        attemptedAt: now, errorType: "record-processing-failed", sourceChecks: []
+      };
+    }
+    if (isVerifiedStory(entry, record) && !entry.storyAudit) {
+      entry.storyAudit = {
+        schemaVersion: 1, status: "verified", reason: "legacy-verified-story",
+        attemptedAt: Number(entry.plot?.t || entry.lastAttemptAt || now),
+        candidateSource: entry.plot?.source || null, sourceChecks: []
+      };
     }
     if (old && entry.lastAttemptAt === old.lastAttemptAt) reusedCount++;
     return [key, entry];
@@ -2740,7 +2934,7 @@ for (let offset = 0; offset < remainingRecords.length; offset += CHECKPOINT_BATC
   const savedCount = uniqueRecords.filter(record => checkpointEntryIsCurrent(checkpoint, record)).length;
   const coverage = catalogCoverage(uniqueRecords, previousRecords);
   console.log("Batch " + batchNumber + "/" + batchCount + " saved · " +
-    savedCount + "/" + uniqueRecords.length + " records durably complete · " +
+    savedCount + "/" + uniqueRecords.length + " records durably checkpointed · " +
     "verified stories " + coverage.present.story + "/" + uniqueRecords.length + " · " +
     "missing director " + coverage.missing.director +
     ", cast " + coverage.missing.cast +
@@ -2760,8 +2954,9 @@ const entries = uniqueRecords.map(record => {
 });
 let plotCount = 0, detailsCount = 0, completeDetailsCount = 0, oscarCount = 0;
 let awardDbCount = 0, wikidataCount = 0, otherAwardCount = 0;
-for (const [, entry] of entries) {
-  if (entry.plot?.verified) plotCount++;
+for (const record of uniqueRecords) {
+  const entry = previousRecords[recordUid(record)];
+  if (isVerifiedStory(entry, record)) plotCount++;
   if (entry.details?.fields?.length) detailsCount++;
   if (usefulCoreDetailsCount(entry) >= 4) completeDetailsCount++;
   if (entry.awards?.oscars) oscarCount++;
@@ -2769,19 +2964,50 @@ for (const [, entry] of entries) {
   if (String(entry.awards?.source || "").includes("Wikidata")) wikidataCount++;
   if (entry.awards?.other?.status === "available") otherAwardCount++;
 }
+const storyReport = buildStoryAuditSummary(uniqueRecords, baselineRecords, previousRecords, previous.generatedAt || null);
 const output = {
   schemaVersion: SCHEMA_VERSION,
   generatedAt: new Date(now).toISOString(),
   recordCount: entries.length,
   storyCount: plotCount,
   detailsCount,
+  storyAudit: storyReport,
   records: Object.fromEntries(entries)
 };
 await mkdir(path.dirname(OUT_PATH), { recursive: true });
 await writeFile(OUT_PATH, JSON.stringify(output));
+await writeFile(STORY_AUDIT_PATH, JSON.stringify(storyReport));
 console.log("Wrote " + OUT_PATH);
 const missingAfterBuild = catalogCoverage(uniqueRecords, Object.fromEntries(entries)).missing;
-console.log("Records: " + entries.length + " · stories: " + plotCount + " · detail rows: " + detailsCount + " · quality-passed details: " + completeDetailsCount + " · Oscar records: " + oscarCount + " · Wikidata records: " + wikidataCount + " · works with other awards: " + otherAwardCount + " · AwardDB full records: " + awardDbCount + " · reused in this run: " + reusedCount);
+console.log("Records: " + entries.length + " · verified stories: " + plotCount + " · detail rows: " + detailsCount + " · quality-passed details: " + completeDetailsCount + " · Oscar records: " + oscarCount + " · Wikidata records: " + wikidataCount + " · works with other awards: " + otherAwardCount + " · AwardDB full records: " + awardDbCount + " · reused in this run: " + reusedCount);
+console.log("STORY AUDIT: " + JSON.stringify({
+  status: storyReport.status,
+  coveragePercent: storyReport.coveragePercent,
+  verified: storyReport.verified,
+  missing: storyReport.missing,
+  newStories: storyReport.delta.newStories,
+  updatedStories: storyReport.delta.updatedStories,
+  preservedStories: storyReport.delta.preservedStories,
+  regressions: storyReport.delta.regressions,
+  missingReasons: storyReport.missingByReason
+}));
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const summaryLines = [
+    "## Synopsis story audit", "",
+    "| Metric | Result |", "|---|---:|",
+    "| Status | " + storyReport.status + " |",
+    "| Verified Arabic stories | " + storyReport.verified + " / " + storyReport.total + " |",
+    "| Coverage | " + storyReport.coveragePercent + "% |",
+    "| Missing stories | " + storyReport.missing + " |",
+    "| Newly verified this run | " + storyReport.delta.newStories + " |",
+    "| Updated existing stories | " + storyReport.delta.updatedStories + " |",
+    "| Preserved existing stories | " + storyReport.delta.preservedStories + " |",
+    "| Regressions | " + storyReport.delta.regressions + " |",
+    "", "### Missing-story reasons", "",
+    ...Object.entries(storyReport.missingByReason).map(([reason, count]) => "- " + reason + ": " + count)
+  ];
+  await appendFile(process.env.GITHUB_STEP_SUMMARY, summaryLines.join("\n") + "\n");
+}
 console.log("Missing-data audit after backfill: " + JSON.stringify(missingAfterBuild));
 await rm(CHECKPOINT_PATH, { force: true });
-console.log("Completed catalog written and local checkpoint removed; the workflow stages both the catalog update and checkpoint deletion in one final commit.");
+console.log("Catalog and story audit written; checkpoint removed after final integrity checks.");

@@ -64,7 +64,8 @@ jobs:
           SYNOPSIS_BATCH_SIZE: "50"
           SYNOPSIS_CHECKPOINT_PUSH: "true"
         run: |
-          echo "Running complete missing-details backfill; populated original details and verified stories are preserved."
+          if [ -z "$TMDB_API_KEY" ]; then echo "::warning::TMDB_API_KEY is not configured; the pipeline will use verified IMDb, Cinemeta, TVmaze and Wikidata/Wikipedia fallbacks."; fi
+          echo "Running missing-details backfill with per-story outcome auditing; existing verified stories are preserved."
           node scripts/build-synopsis-catalog.mjs --refresh-missing-details
       - name: Commit catalog when changed
         if: github.event_name != 'pull_request'
@@ -73,7 +74,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- assets/data/synopsis-catalog.json .github/cache/synopsis-catalog-checkpoint.json
+          git add -A -- assets/data/synopsis-catalog.json assets/data/synopsis-audit.json .github/cache/synopsis-catalog-checkpoint.json
           if git diff --cached --quiet; then
             echo "Synopsis catalog is already up to date."
             exit 0

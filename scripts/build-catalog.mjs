@@ -214,6 +214,17 @@ function normalizeWorkTitle(value) {
     .replace(/&/g, ' and ').replace(/[^a-z0-9\u0600-\u06FF]+/g, ' ')
     .replace(/\s+/g, ' ').trim();
 }
+function isVerifiedStory(record, entry) {
+  const plot = entry?.plot;
+  return plot?.verified === true &&
+    plot?.spoilerFree === true &&
+    typeof plot.text === 'string' &&
+    plot.text.trim().length >= 90 &&
+    plot.workTitle === normalizeWorkTitle(record.title) &&
+    Number(plot.workYear) === Number(record.year) &&
+    plot.workKind === record.kind &&
+    String(plot.sourceUrl || '').startsWith('https://');
+}
 const unmatchedSynopsis = records.filter(record => {
   const entry = synopsis.records[record.uid];
   const fields = entry?.details?.fields;
@@ -230,6 +241,58 @@ if (unmatchedSynopsis.length) {
     'Synopsis integrity check failed: ' + unmatchedSynopsis.length +
     ' catalog records have no matching title/year/type record or have incomplete detail fields.\\n' + sample
   );
+}
+
+const storyBuckets = { byCollection: {}, byYear: {} };
+const missingStories = [];
+const missingByReason = {};
+let verifiedStories = 0;
+for (const record of records) {
+  const entry = synopsis.records[record.uid];
+  const verified = isVerifiedStory(record, entry);
+  const collection = record.collectionKey || (record.netflix ? 'netflix' : 'archive');
+  const year = String(record.year);
+  for (const [target, key] of [[storyBuckets.byCollection, collection], [storyBuckets.byYear, year]]) {
+    const bucket = target[key] || (target[key] = { total: 0, verified: 0, missing: 0 });
+    bucket.total++;
+    bucket[verified ? 'verified' : 'missing']++;
+  }
+  if (verified) verifiedStories++;
+  else {
+    const reason = String(entry?.storyAudit?.reason || 'legacy-unclassified');
+    missingByReason[reason] = (missingByReason[reason] || 0) + 1;
+    missingStories.push({
+      uid: record.uid, title: record.title, year: Number(record.year),
+      kind: record.kind, collection, reason,
+      sourceChecks: Array.isArray(entry?.storyAudit?.sourceChecks) ? entry.storyAudit.sourceChecks : []
+    });
+  }
+}
+const storyCoveragePercent = Number((verifiedStories / Math.max(1, records.length) * 100).toFixed(2));
+const storyAuditReport = {
+  schemaVersion: 1,
+  generatedAt: synopsis.generatedAt,
+  status: missingStories.length ? 'partial' : 'complete',
+  total: records.length,
+  verified: verifiedStories,
+  missing: missingStories.length,
+  coveragePercent: storyCoveragePercent,
+  byCollection: storyBuckets.byCollection,
+  byYear: storyBuckets.byYear,
+  delta: synopsis.storyAudit?.delta || null,
+  missingByReason,
+  missingRecords: missingStories
+};
+await writeFile(output('story-audit.json'), JSON.stringify(storyAuditReport));
+
+const invalidVerifiedStories = records.filter(record => {
+  const entry = synopsis.records[record.uid];
+  return entry?.plot?.verified === true && !isVerifiedStory(record, entry);
+});
+if (invalidVerifiedStories.length) {
+  throw new Error('Story quality/identity validation failed for ' +
+    invalidVerifiedStories.length + ' records: ' +
+    invalidVerifiedStories.slice(0, 10).map(record => record.uid).join(', '));
 }
 
 const grouped = new Map();
@@ -289,11 +352,23 @@ await writeFile(output('build-info.json'), JSON.stringify({
   posterRecords: counts.withPoster,
   missingPosters: counts.missingPosters,
   synopsisRecords: synopsisRecordCount,
-  synopsisYears: Object.keys(files).length
+  synopsisYears: Object.keys(files).length,
+  verifiedStories,
+  missingStories: missingStories.length,
+  storyCoveragePercent,
+  storyStatus: storyAuditReport.status
 }));
 
 console.log('CINÉMA catalog export complete');
-console.log(JSON.stringify({ ...counts, synopsisRecords: synopsisRecordCount, synopsisYears: Object.keys(files).length }, null, 2));
+console.log(JSON.stringify({
+  ...counts,
+  synopsisRecords: synopsisRecordCount,
+  synopsisYears: Object.keys(files).length,
+  verifiedStories,
+  missingStories: missingStories.length,
+  storyCoveragePercent,
+  storyStatus: storyAuditReport.status
+}, null, 2));
 if (missingPosterRecords.length) {
   console.log('Missing poster review list:');
   for (const record of missingPosterRecords) {
