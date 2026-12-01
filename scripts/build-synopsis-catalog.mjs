@@ -13,7 +13,7 @@ const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v15-final-arabic-plot-cleaning";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v16-final-story-integrity-gate";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -3023,7 +3023,20 @@ async function buildRecord(record, previous) {
     }
   }
 
-  if (sameWork && isVerifiedStory(previous, record)) plot = previous.plot;
+  const preservingVerifiedPreviousStory = sameWork && isVerifiedStory(previous, record);
+  if (plot?.verified === true && !preservingVerifiedPreviousStory) {
+    // Final invariant: every newly written story is cleaned after all provider,
+    // translation and fallback paths have converged. Never rewrite a previously
+    // verified story; only gate newly acquired content here.
+    const finalStoryText = sanitizeArabicPlotText(plot.text, 2450);
+    if (finalStoryText.length >= 120 && isNarrativeArabicPlot(finalStoryText)) {
+      plot = { ...plot, text: finalStoryText };
+    } else {
+      plot = null;
+      storyFailureReason = "source-text-rejected";
+    }
+  }
+  if (preservingVerifiedPreviousStory) plot = previous.plot;
   const tmdbConfigured = !!String(process.env.TMDB_API_KEY || "").trim();
   const storyAudit = {
     schemaVersion: 1,
@@ -3359,6 +3372,24 @@ if (process.argv.includes("--check")) {
       !titleQueryFixture.includes('wd:Q11424') ||
       !titleQueryFixture.includes('wd:Q5398426')) {
     throw new Error("Exact-title Wikidata query escaping, year, IMDb or work-type constraints failed.");
+  }
+
+  const finalIntegrityGateFixture = (() => {
+    const raw = "مؤامرة [عدل | مصدر التعديل] المسلسل من إنشاء فريق من الكتاب. بعد حادث خطير، تضطر محققة شابة إلى مغادرة مدينتها، وتتعاون مع صديق قديم لكشف شبكة أسرار تهدد أسرتها. في الموسم الثاني، تنتقل إلى مدينة أخرى وتواجه قضية جديدة.";
+    const sanitized = sanitizeArabicPlotText(raw, 2450);
+    return {
+      accepted: sanitized.length >= 120 && isNarrativeArabicPlot(sanitized),
+      noWikiMarkers: !/عدل|تحرير/.test(sanitized),
+      noProductionMetadata: !/من إنشاء|فريق من الكتاب/.test(sanitized),
+      noLaterSeason: !/الموسم الثاني|مدينة أخرى/.test(sanitized),
+      text: sanitized
+    };
+  })();
+  if (!finalIntegrityGateFixture.accepted ||
+      !finalIntegrityGateFixture.noWikiMarkers ||
+      !finalIntegrityGateFixture.noProductionMetadata ||
+      !finalIntegrityGateFixture.noLaterSeason) {
+    throw new Error("Final new-story integrity gate fixture failed: " + JSON.stringify(finalIntegrityGateFixture));
   }
 
   const finalArabicSanitizerFixture = sanitizeArabicPlotText(
