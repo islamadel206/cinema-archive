@@ -327,7 +327,7 @@
     const rows = index.byYear[String(year)];
     if (!Array.isArray(rows)) return [];
     return rows.filter(item =>
-      item && /^tt\\d{5,12}$/.test(String(item.id || '')) &&
+      item && /^tt\d{5,12}$/.test(String(item.id || '')) &&
       String(item.title || '').trim() &&
       item.year === year &&
       ['movie', 'series'].includes(item.kind) &&
