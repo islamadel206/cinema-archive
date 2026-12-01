@@ -61,19 +61,24 @@ const invalidPayload = await worker.fetch(request(endpoint, { ...input, imdb_id:
 });
 assert.equal(invalidPayload.status, 400, 'Malformed IMDb IDs must be rejected before any upstream request.');
 
-const rejectedAdmin = await withFetch(async () => {
-  throw new Error('No upstream request is allowed for an invalid admin token.');
+const rejectedAdmin = await withFetch(async url => {
+  assert.ok(url.includes('siteverify'), 'Human verification must run before checking the admin credential.');
+  return Response.json({
+    success: true,
+    hostname: 'islamadel206.github.io',
+    action: 'add_work'
+  });
 }, async calls => {
   const response = await worker.fetch(request(endpoint, {
     ...input,
     admin_token: 'incorrect-admin-secret-that-is-long-enough'
   }), {
     GITHUB_TOKEN: 'test-token',
-    TURNSTILE_SECRET: 'test-secret',
+    TURNSTILE_SECRET: 'turnstile-test-secret',
     ADD_WORK_ADMIN_TOKEN: 'this-is-a-long-admin-secret-for-tests-only'
   });
   assert.equal(response.status, 403, 'A valid Turnstile token must not replace admin authorization.');
-  assert.equal(calls.length, 0, 'Invalid admin credentials must be rejected before any upstream call.');
+  assert.equal(calls.length, 1, 'Invalid admin credentials must be rejected before any GitHub dispatch.');
 });
 
 const rejectedVerification = await withFetch(async url => {
