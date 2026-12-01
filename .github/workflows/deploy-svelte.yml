@@ -14,6 +14,7 @@ on:
       - "assets/data/worker-config.json"
       - "scripts/build-catalog.mjs"
       - "scripts/finalize-build.mjs"
+      - "scripts/svelte-smoke.mjs"
       - "scripts/publish-pages.sh"
       - "scripts/catalog-enrichment.mjs"
       - "package.json"
