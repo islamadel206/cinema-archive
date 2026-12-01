@@ -492,7 +492,7 @@
       if (result?.status === 'completed') {
         if (result.conclusion === 'success') {
           addWorkPhase = 'complete';
-          addWorkMessage = 'اكتمل تجهيز العمل واجتاز الاختبارات، وتم تشغيل عملية نشر الموقع. حدّث الصفحة بعد اكتمال نشر GitHub Pages.';
+          addWorkMessage = 'تم حفظ العمل والتحقق من بياناته، وبدأ بناء الموقع ونشره تلقائيًا. حدّث الصفحة بعد اكتمال النشر.';
         } else {
           addWorkPhase = 'failed';
           addWorkMessage = 'لم تكتمل عملية الإضافة بنجاح. افتح سجل التشغيل لمعرفة خطوة الفشل؛ لم يتم اعتبار العمل منشورًا.';
