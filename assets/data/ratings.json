@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-01T21:27:09.129Z",
+ "generatedAt": "2026-12-01T22:01:04.528Z",
  "ratings": {
   "ca-popularity-movie-1981-das-boot-community": {
    "id": "tt0082096",
@@ -1006,6 +1006,11 @@
    "id": "tt0944947",
    "rating": 9.2,
    "votes": 2688260
+  },
+  "ca-archive-series-2010-the-walking-dead": {
+   "id": "tt1520211",
+   "rating": 8.1,
+   "votes": 1223587
   }
  }
 }
