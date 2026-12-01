@@ -280,6 +280,7 @@ const storyAuditReport = {
   byCollection: storyBuckets.byCollection,
   byYear: storyBuckets.byYear,
   delta: synopsis.storyAudit?.delta || null,
+  translationProviders: synopsis.storyAudit?.translationProviders || null,
   missingByReason,
   missingRecords: missingStories
 };

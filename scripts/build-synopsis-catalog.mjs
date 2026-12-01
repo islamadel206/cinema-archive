@@ -40,6 +40,11 @@ let awardDbNextAt = 0;
 let oscarBaseNextAt = 0;
 let wikidataNextAt = 0;
 let translationNextAt = 0;
+const MYMEMORY_EMAIL = String(process.env.MYMEMORY_EMAIL || "").trim();
+const MYMEMORY_DAILY_CHAR_BUDGET = MYMEMORY_EMAIL ? 45000 : 4500;
+const MYMEMORY_RUN_CHAR_BUDGET = MYMEMORY_EMAIL ? 20000 : 4000;
+let myMemoryCharsUsed = 0;
+let myMemoryRunCharsUsed = 0;
 let completed = 0;
 const requestMemo = new Map();
 const tvmazeMemo = new Map();
@@ -57,9 +62,11 @@ const wikidataWikipediaPagesByUid = new Map();
 let wikipediaNextAt = 0;
 
 const NON_PLOT_SENTENCE = /\b(soundtrack|film score|original score|musical score|theme song|track listing|music supervisor|orchestral score|sound design)\b|\b(?:music|score) (?:for|in) the (?:film|movie|series)\b|\b(?:music|score|soundtrack) (?:was|is|has been) (?:composed|written|recorded|produced|released|performed|created|featured)\b|\b(?:composed|written|recorded|performed|produced) by [A-Z]\b|\b(album|soundtrack) (?:was|is|has been) released\b|\b(?:music|score) by [A-Z][\w-]+\b|\b(?:songs?) (?:were|are|was|is) (?:written|performed|recorded|released)\b/i;
-const EN_STORY_SIGNAL = /\b(follows?|cent(?:er|re)s? on|focuses? on|tells? the story|story of|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? to|seeks? to|investigates?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|after|when|while|as soon as|returns? to|escapes?|survives?|journey|mission|mystery|quest|family|alongside|in order to|set in)\b/i;
+const EN_STORY_SIGNAL = /\b(follows?|cent(?:er|re)s? on|focuses? on|tells? the story|story of|story behind|is about|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? (?:to|with)|seeks? to|investigates?|investigation(?:s)?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|transports? (?:us )?to|yearns? to|assumes? (?:the )?identity|takes? (?:on )?(?:the )?identity|takes? place|revolves? around|depicts?|portrays?|chronicles?|explores?|adventures?|fights?|battles?|protects?|defends?|confronts?|pursues?|is hunted by|hunted by|the lives? of|the adventures? of|unfolds?|returns? to|escapes?|survives?|journey|mission|mystery|quest|family|alongside|in order to|set in)\b/i;
 const EN_SPOILER_CUES = /\b(eventually|ultimately|in the end|by the end|in the finale|series finale|final battle|final confrontation|it is revealed|is revealed to be|reveals that|turns out to be|it turns out|discovers that|finds out that|learns that|uncovers (?:a|the) secret|the truth about|the killer is|the murderer is|the identity of the|is actually|secretly working|secretly|dies|is killed|gets killed|is murdered|is betrayed|sacrifices himself|sacrifices herself|ends with|ending with|the twist is|plot twist|is responsible for|following the murder of|after killing|his true identity|her true identity)\b/i;
 const AR_SPOILER_CUES = /(في النهاية|في نهاية المطاف|في الختام|في الحلقة الأخيرة|في الموسم الأخير|المعركة الأخيرة|المواجهة الأخيرة|النهاية الصادمة|يكشف في النهاية|تكشف في النهاية|يتضح أن|يتبين أن|تكشف الحقيقة|يُكشف أن|يتم الكشف عن|ثم يكتشف|ثم تكتشف|يكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|تكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|يموت|تَموت|يُقتل|تُقتل|يُغتال|تُغتال|يخون|تخون|ينتهي الأمر|تنتهي القصة|في الحقيقة هو|في الحقيقة هي|يتضح لاحقًا|يتبين لاحقًا|لاحقًا يكتشف|لاحقاً يكتشف)/i;
+const AR_STORY_SIGNAL = /(تدور(?:\s+أحداث)?|تتمحور|يركز|تركز|يتابع|يتتبع|يروي|تروي|يرصد|يتناول|يحكي|تحكي|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يبدأ|تبدأ|ينطلق|تنطلق|يقع|تقع أحداث|تجد|يجد|يحاول|تحاول|يكتشف|تكتشف|يعيش|تعيش|يعمل|تعمل|يتورط|تتورط|يُجبر|تُجبر|يجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|يعود|تعود|ينتقم|تنتقم|تتبع|تدور حول|تدور في|تروي قصة|يحكي قصة)/i;
+const AR_BIOGRAPHY_CUES = /(وُلِد|ولد في|ولدت في|من مواليد|توفي في|مسيرته الفنية|حياته المهنية|ممثلة أمريكية|ممثل أمريكي|مخرج أمريكي|مخرجة أمريكية|كاتب أمريكي|مغني أمريكي)/i;
 
 function normalize(value) {
   return String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
@@ -413,8 +420,10 @@ function premiseOnly(text, max = 1900, cue = EN_SPOILER_CUES) {
   return safe.join(" ").replace(/\s+/g, " ").trim();
 }
 function looksLikeCastOrBiography(text) {
-  const t = String(text || "").slice(0, 600).toLowerCase();
-  return /\b(created by|developed by|written by|directed by|starring|featuring|cast includes|the cast includes|is an american actor|is a british actor|is an american filmmaker|based on the life of|biographical film about|is a television series created by|was composed by|soundtrack was)\b/.test(t);
+  const t = String(text || "").slice(0, 900).toLowerCase();
+  const metadataOrBiography = /\b(created by|developed by|written by|directed by|starring|featuring|cast includes|the cast includes|is an american actor|is a british actor|is an american filmmaker|based on the life of|biographical film about|is a television series created by|was composed by|soundtrack was)\b/.test(t);
+  // Reject metadata-only text, not genuine narrative text following a brief credit phrase.
+  return metadataOrBiography && !EN_STORY_SIGNAL.test(t);
 }
 function isNarrativePlot(text) {
   const t = String(text || "").trim();
@@ -422,6 +431,13 @@ function isNarrativePlot(text) {
   if (t.length < 95 || words < 16 || looksLikeCastOrBiography(t)) return false;
   if (NON_PLOT_SENTENCE.test(t) && !EN_STORY_SIGNAL.test(t)) return false;
   return EN_STORY_SIGNAL.test(t);
+}
+function isNarrativeArabicPlot(text) {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  const words = t.split(" ").filter(Boolean).length;
+  if (t.length < 90 || words < 14 || !/[\u0600-\u06FF]/.test(t)) return false;
+  if (AR_BIOGRAPHY_CUES.test(t) && !AR_STORY_SIGNAL.test(t)) return false;
+  return AR_STORY_SIGNAL.test(t);
 }
 function splitTranslationText(text, maxChars = 1200) {
   const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
@@ -435,6 +451,55 @@ function splitTranslationText(text, maxChars = 1200) {
   if (current) chunks.push(current);
   return chunks;
 }
+function parseMyMemoryTranslation(payload) {
+  if (Number(payload?.responseStatus) !== 200) return null;
+  const value = decodeHtml(payload?.responseData?.translatedText || "").replace(/\s+/g, " ").trim();
+  return value && /[\u0600-\u06FF]/.test(value) ? value : null;
+}
+function splitTranslationChunksByBytes(text, maxBytes = 450) {
+  const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  const chunks = [];
+  let current = "";
+  for (const word of words) {
+    const next = current ? current + " " + word : word;
+    if (Buffer.byteLength(next, "utf8") > maxBytes && current) {
+      chunks.push(current);
+      current = word;
+    } else current = next;
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+async function translateWithMyMemory(text) {
+  // Stay below MyMemory's documented daily limits (5,000 anonymous / 50,000 with email).
+  // Independent per-run and per-day caps leave room for retries and other site builds.
+  const runBudget = MYMEMORY_RUN_CHAR_BUDGET;
+  const chunks = splitTranslationChunksByBytes(text, 450).slice(0, 8);
+  if (!chunks.length) return null;
+  const translated = [];
+  let charsUsed = 0;
+  const failure = () => charsUsed
+    ? { text: null, provider: "MyMemory", charsUsed }
+    : null;
+  for (const chunk of chunks) {
+    const bytes = Buffer.byteLength(chunk, "utf8");
+    if (myMemoryCharsUsed + bytes > MYMEMORY_DAILY_CHAR_BUDGET ||
+        myMemoryRunCharsUsed + bytes > runBudget) return failure();
+    myMemoryCharsUsed += bytes;
+    myMemoryRunCharsUsed += bytes;
+    charsUsed += bytes;
+    const params = new URLSearchParams({ q: chunk, langpair: "en|ar", mt: "1" });
+    if (MYMEMORY_EMAIL) params.set("de", MYMEMORY_EMAIL);
+    const result = await requestJson("https://api.mymemory.translated.net/get?" + params.toString(), "translation");
+    const value = parseMyMemoryTranslation(result);
+    if (!value) return failure();
+    translated.push(value);
+  }
+  const joined = translated.join(" ").replace(/\s+/g, " ").trim();
+  return /[\u0600-\u06FF]/.test(joined)
+    ? { text: joined, provider: "MyMemory", charsUsed }
+    : failure();
+}
 async function translatePlot(text) {
   const chunks = splitTranslationText(text, 1200).slice(0, 2);
   if (!chunks.length) return null;
@@ -445,9 +510,11 @@ async function translatePlot(text) {
     const value = result[0].map(part => Array.isArray(part) ? String(part[0] || "") : "").join("").trim();
     return value && /[\u0600-\u06FF]/.test(value) ? value : null;
   }));
-  if (translated.some(value => !value)) return null;
-  const joined = translated.join(" ").replace(/\s+/g, " ").trim();
-  return /[\u0600-\u06FF]/.test(joined) ? joined : null;
+  if (translated.every(Boolean)) {
+    const joined = translated.join(" ").replace(/\s+/g, " ").trim();
+    if (/[\u0600-\u06FF]/.test(joined)) return { text: joined, provider: "Google Translate", charsUsed: 0 };
+  }
+  return await translateWithMyMemory(text);
 }
 function tmdbCandidateMatches(item, record) {
   if (!item || !Number.isInteger(Number(record.year))) return false;
@@ -594,8 +661,49 @@ async function fetchWikidataWikipediaCandidate(record, qid, articleTitle) {
 
 async function getWikidataWikipediaCandidate(record) {
   const article = wikidataWikipediaPagesByUid.get(recordUid(record));
-  if (!article) return null;
+  if (!article?.title) return null;
   return fetchWikidataWikipediaCandidate(record, article.qid, article.title);
+}
+
+function parseVerifiedArabicWikipediaPage(page, qid, articleTitle) {
+  if (!page || page.missing || String(page?.pageprops?.wikibase_item || "") !== String(qid || "")) return null;
+  const lead = String(page.extract || "").split(/\n\s*\n/)[0].trim();
+  const arabic = premiseOnly(removeNonPlotSentences(decodeHtml(lead)), 2450, AR_SPOILER_CUES);
+  if (!isNarrativeArabicPlot(arabic)) return null;
+  const canonicalTitle = String(page.title || articleTitle || "").trim();
+  if (!canonicalTitle) return null;
+  return {
+    arabic,
+    source: "Wikipedia (Arabic)",
+    url: "https://ar.wikipedia.org/wiki/" + encodeURIComponent(canonicalTitle.replace(/ /g, "_")),
+    wikidataId: String(qid),
+    wikipediaTitle: canonicalTitle
+  };
+}
+async function fetchWikidataArabicWikipediaCandidate(record, qid, articleTitle) {
+  if (!/^Q\d+$/.test(String(qid || "")) || !String(articleTitle || "").trim()) return null;
+  const params = new URLSearchParams({
+    action: "query",
+    format: "json",
+    formatversion: "2",
+    prop: "extracts|pageprops",
+    ppprop: "wikibase_item",
+    exintro: "1",
+    explaintext: "1",
+    redirects: "1",
+    titles: String(articleTitle)
+  });
+  const url = "https://ar.wikipedia.org/w/api.php?" + params.toString();
+  const payload = await requestJson(url, "wikipedia");
+  const pages = Array.isArray(payload?.query?.pages) ? payload.query.pages : [];
+  if (pages.length !== 1) return null;
+  return parseVerifiedArabicWikipediaPage(pages[0], qid, articleTitle);
+}
+
+async function getWikidataArabicWikipediaCandidate(record) {
+  const article = wikidataWikipediaPagesByUid.get(recordUid(record));
+  if (!article?.arabicTitle) return null;
+  return fetchWikidataArabicWikipediaCandidate(record, article.qid, article.arabicTitle);
 }
 
 function toPeople(value) {
@@ -1545,15 +1653,17 @@ async function preloadWikidataWikipediaTitles(records, previousRecords) {
     return;
   }
   const entities = await requestWikidataEntities([...qids], "sitelinks");
-  let linked = 0;
+  let linkedEnglish = 0, linkedArabic = 0;
   for (const [uid, qid] of qidByUid) {
     const title = String(entities[qid]?.sitelinks?.enwiki?.title || "").trim();
-    if (!title) continue;
-    wikidataWikipediaPagesByUid.set(uid, { qid, title });
-    linked++;
+    const arabicTitle = String(entities[qid]?.sitelinks?.arwiki?.title || "").trim();
+    if (!title && !arabicTitle) continue;
+    wikidataWikipediaPagesByUid.set(uid, { qid, title, arabicTitle });
+    if (title) linkedEnglish++;
+    if (arabicTitle) linkedArabic++;
   }
   console.log("Wikidata-linked Wikipedia fallback: " + qids.size +
-    " verified work entities · " + linked + " English Wikipedia sitelinks.");
+    " verified work entities · " + linkedEnglish + " English · " + linkedArabic + " Arabic sitelinks.");
 }
 
 
@@ -2049,6 +2159,7 @@ function buildStoryAuditSummary(records, baselineRecords, currentRecords, baseli
     missing: 0,
     coveragePercent: 0,
     delta: { newStories: 0, updatedStories: 0, preservedStories: 0, regressions: 0, attempted: 0 },
+    translationProviders: { "Google Translate": 0, "MyMemory": 0, "Wikipedia (Arabic)": 0, "Other / legacy": 0 },
     byCollection: {},
     byYear: {},
     missingByReason: {},
@@ -2074,6 +2185,9 @@ function buildStoryAuditSummary(records, baselineRecords, currentRecords, baseli
     const yearBucket = bump(summary.byYear, year, verified);
     if (verified) {
       summary.verified++;
+      const provider = String(current?.plot?.translationProvider ||
+        (current?.plot?.source === "Wikipedia (Arabic)" ? "Wikipedia (Arabic)" : "Other / legacy"));
+      summary.translationProviders[provider] = (summary.translationProviders[provider] || 0) + 1;
       if (!previouslyVerified) {
         summary.delta.newStories++;
         collectionBucket.newStories++;
@@ -2214,7 +2328,7 @@ async function buildRecord(record, previous) {
     candidate = await getWikidataWikipediaCandidate(record);
     inspectedSources.push({
       source: "Wikipedia",
-      outcome: candidate ? "narrative-candidate" : (wikipediaLink ? "no-usable-verified-lead" : "no-verified-enwiki-link")
+      outcome: candidate ? "narrative-candidate" : (wikipediaLink?.title ? "no-usable-verified-lead" : "no-verified-enwiki-link")
     });
   }
   let storyFailureReason = inspectedSources.some(item =>
@@ -2222,15 +2336,23 @@ async function buildRecord(record, previous) {
   ) ? "source-text-rejected" : "no-source-candidate";
   let translationFailure = false;
   let translationQualityFailure = false;
+  let translationProvider = "";
+  let translationChars = 0;
+  let arabicCandidate = null;
   if (candidate) {
     const translated = await translatePlot(candidate.english).catch(() => null);
-    if (translated) {
-      const safeArabic = premiseOnly(translated, 2450, AR_SPOILER_CUES);
-      if (safeArabic.length >= 90) {
+    translationProvider = translated?.provider || "";
+    translationChars = translationProvider === "MyMemory" ? Math.max(0, Number(translated?.charsUsed) || 0) : 0;
+    if (translated?.text) {
+      const safeArabic = premiseOnly(translated.text, 2450, AR_SPOILER_CUES);
+      if (safeArabic.length >= 90 && isNarrativeArabicPlot(safeArabic)) {
+        translationProvider = translated.provider || "unknown";
         plot = {
           text: safeArabic,
           sourceUrl: candidate.url,
           source: candidate.source,
+          translationProvider,
+          translationChars,
           t: now,
           spoilerFree: true,
           quality: "identity-verified-editorial",
@@ -2247,6 +2369,39 @@ async function buildRecord(record, previous) {
       translationFailure = true;
     }
   }
+
+  // Prefer an identity-matched Arabic Wikipedia lead over a failed machine translation.
+  if (!plot) {
+    arabicCandidate = await getWikidataArabicWikipediaCandidate(record);
+    inspectedSources.push({
+      source: "Wikipedia (Arabic)",
+      outcome: arabicCandidate ? "verified-arabic-narrative-candidate"
+        : (wikipediaLink?.arabicTitle ? "arabic-lead-rejected-or-unavailable" : "no-verified-arwiki-link")
+    });
+    if (arabicCandidate) {
+      const safeArabic = premiseOnly(arabicCandidate.arabic, 2450, AR_SPOILER_CUES);
+      if (safeArabic.length >= 90 && isNarrativeArabicPlot(safeArabic)) {
+        plot = {
+          text: safeArabic,
+          sourceUrl: arabicCandidate.url,
+          source: arabicCandidate.source,
+          translationProvider: "Wikipedia (Arabic)",
+          translationChars: 0,
+          t: now,
+          spoilerFree: true,
+          quality: "identity-verified-editorial",
+          verified: true,
+          workTitle: normalize(record.title),
+          workYear: Number(record.year),
+          workKind: record.kind,
+          workId: finalImdbId || identity?.id || ""
+        };
+        translationProvider = "Wikipedia (Arabic)";
+        translationChars = 0;
+      }
+    }
+  }
+
   if (sameWork && isVerifiedStory(previous, record)) plot = previous.plot;
   const tmdbConfigured = !!String(process.env.TMDB_API_KEY || "").trim();
   const storyAudit = {
@@ -2258,13 +2413,17 @@ async function buildRecord(record, previous) {
         : (translationFailure ? "translation-failed"
           : (translationQualityFailure ? "translation-quality-rejected" : storyFailureReason))),
     attemptedAt: now,
-    candidateSource: candidate?.source || null,
+    candidateSource: candidate?.source || arabicCandidate?.source || null,
+    translationProvider: translationProvider || null,
+    translationChars,
     sourceChecks: [
       { source: "IMDb", available: !!(imdb?.description || imdb?.meta?.description), attempted: needsImdbPageDetails },
       { source: "Cinemeta", available: !!identity?.meta?.description, identityVerified: !!identity?.id },
       { source: "TVmaze", available: !!tvmaze?.show?.summary, attempted: record.kind === "series" },
       { source: "TMDB", available: !!tmdb?.detail?.overview, configured: tmdbConfigured },
-      { source: "Wikipedia", available: !!(wikipediaLink && candidate?.source === "Wikipedia"), linked: !!wikipediaLink }
+      { source: "Wikipedia", available: !!(wikipediaLink?.title && candidate?.source === "Wikipedia"), linked: !!wikipediaLink?.title },
+      { source: "Wikipedia (Arabic)", available: !!arabicCandidate, linked: !!wikipediaLink?.arabicTitle },
+      { source: "MyMemory", available: translationProvider === "MyMemory", attempted: translationChars > 0, emailConfigured: !!MYMEMORY_EMAIL }
     ],
     inspectedSources
   };
@@ -2410,7 +2569,8 @@ if (process.argv.includes("--check-wikidata-wikipedia-story")) {
     { imdbId: "tt2395695", qid: "Q5174583" },
     { imdbId: "tt2372162", qid: "Q7099650" },
     { imdbId: "tt2294189", qid: "Q7733188" },
-    { imdbId: "tt5311514", qid: "Q21697406" }
+    { imdbId: "tt5311514", qid: "Q21697406" },
+    { imdbId: "tt2442560", qid: "Q14944179" }
   ].map(fixture => ({
     ...fixture,
     record: uniqueRecords.find(record => savedImdbId(record, null) === fixture.imdbId)
@@ -2422,24 +2582,36 @@ if (process.argv.includes("--check-wikidata-wikipedia-story")) {
   const entities = await requestWikidataEntities(qids, "sitelinks");
   const results = await mapLimit(fixtures, 3, async fixture => {
     const title = String(entities[fixture.qid]?.sitelinks?.enwiki?.title || "");
-    if (!title) return {
-      title: fixture.record.title, qid: fixture.qid,
-      pageVerified: false, narrativeCandidate: false, reason: "no English Wikipedia sitelink"
-    };
-    const candidate = await fetchWikidataWikipediaCandidate(fixture.record, fixture.qid, title);
+    const arabicTitle = String(entities[fixture.qid]?.sitelinks?.arwiki?.title || "");
+    const [candidate, arabicCandidate] = await Promise.all([
+      title ? fetchWikidataWikipediaCandidate(fixture.record, fixture.qid, title) : Promise.resolve(null),
+      arabicTitle ? fetchWikidataArabicWikipediaCandidate(fixture.record, fixture.qid, arabicTitle) : Promise.resolve(null)
+    ]);
     return {
-      title: fixture.record.title, qid: fixture.qid, wikipediaTitle: title,
+      title: fixture.record.title, qid: fixture.qid,
+      wikipediaTitle: title || null,
+      arabicWikipediaTitle: arabicTitle || null,
       pageVerified: !!candidate,
       narrativeCandidate: !!candidate,
-      source: candidate?.source || ""
+      arabicPageVerified: !!arabicCandidate,
+      arabicNarrativeCandidate: !!arabicCandidate,
+      source: candidate?.source || "",
+      arabicSource: arabicCandidate?.source || ""
     };
   });
   const usable = results.filter(item => item.narrativeCandidate);
   console.log("Wikidata-verified Wikipedia story smoke test: " +
     JSON.stringify({ tested: results.length, narrativeCandidates: usable.length, results }));
   if (!usable.length) {
-    throw new Error("No exact Wikidata-linked Wikipedia lead passed the spoiler-safe narrative validator.");
+    throw new Error("No exact Wikidata-linked English Wikipedia lead passed the spoiler-safe narrative validator.");
   }
+  const arabicFixture = results.find(item => item.qid === "Q14944179");
+  if (!arabicFixture?.arabicNarrativeCandidate) {
+    throw new Error("Arabic Wikipedia QID-matched story fallback failed its live narrative smoke test: " +
+      JSON.stringify(arabicFixture || null));
+  }
+  console.log("Arabic Wikipedia exact-QID story smoke test OK: " +
+    JSON.stringify({ title: arabicFixture.title, qid: arabicFixture.qid, arabicTitle: arabicFixture.arabicWikipediaTitle }));
   process.exit(0);
 }
 if (process.argv.includes("--check")) {
@@ -2649,6 +2821,44 @@ if (process.argv.includes("--check")) {
       oscarBaseFixture.items?.length !== 2 || !oscarBaseFixture.items.some(item => /Best Picture/i.test(item.category))) {
     throw new Error("OscarBase official nomination de-duplication check failed: " + JSON.stringify(oscarBaseFixture));
   }
+  const narrativeFixtures = [
+    "Vikings transports us to a world of brutal warfare and fierce rivalries, where a young farmer dreams of exploring and raiding distant shores.",
+    "After a violent attack, a former boxer assumes the identity of a sheriff and tries to build a new life in a small town.",
+    "The series follows a group of friends whose adventures unfold as they confront danger and protect their families."
+  ];
+  if (narrativeFixtures.some(value => !isNarrativePlot(value))) {
+    throw new Error("Expanded narrative signals rejected a valid story premise.");
+  }
+  const arabicStoryFixture = "تدور أحداث المسلسل حول عائلة تواجه سلسلة من التحديات في مدينة صغيرة، حيث يحاول أفرادها حماية بعضهم البعض وكشف الأسرار التي تهدد حياتهم ومستقبلهم، بينما تتشابك علاقاتهم وتزداد الصراعات بينهم مع مرور الوقت.";
+  if (!isNarrativeArabicPlot(arabicStoryFixture) ||
+      isNarrativeArabicPlot("ولد الممثل في مدينة صغيرة وبدأ مسيرته الفنية في سن مبكرة.")) {
+    throw new Error("Arabic narrative validation accepted biography text or rejected a valid synopsis.");
+  }
+  const arabicWikiFixture = parseVerifiedArabicWikipediaPage({
+    title: "بيكي بلايندرز",
+    pageprops: { wikibase_item: "Q14944179" },
+    extract: arabicStoryFixture
+  }, "Q14944179", "بيكي بلايندرز");
+  if (!arabicWikiFixture || arabicWikiFixture.wikidataId !== "Q14944179" ||
+      parseVerifiedArabicWikipediaPage({
+        title: "بيكي بلايندرز",
+        pageprops: { wikibase_item: "Q999999" },
+        extract: arabicStoryFixture
+      }, "Q14944179", "بيكي بلايندرز")) {
+    throw new Error("Arabic Wikipedia story must pass exact Wikidata QID matching.");
+  }
+  const myMemoryFixture = parseMyMemoryTranslation({
+    responseStatus: 200,
+    responseData: { translatedText: arabicStoryFixture }
+  });
+  if (!myMemoryFixture || !isNarrativeArabicPlot(myMemoryFixture) ||
+      parseMyMemoryTranslation({ responseStatus: 403, responseData: { translatedText: "رفض" } })) {
+    throw new Error("MyMemory response parsing or Arabic story validation failed.");
+  }
+  const byteFixture = splitTranslationChunksByBytes("Vikings explores family conflict and power struggles across distant lands.", 40);
+  if (!byteFixture.length || byteFixture.some(chunk => Buffer.byteLength(chunk, "utf8") > 40)) {
+    throw new Error("MyMemory translation chunks exceeded the documented request byte limit.");
+  }
   console.log("Synopsis catalog parser OK: " + uniqueRecords.length + " unique records.");
   console.log("Award summary check OK: AwardDB and OscarBase count official work-level award units.");
   const wikidataFixture = makeWikidataAwardsSummary([
@@ -2850,6 +3060,14 @@ if (process.argv.includes("--refresh-awards-only")) {
 
 await preloadWikidataDetails(uniqueRecords, previousRecords);
 await preloadWikidataWikipediaTitles(uniqueRecords, previousRecords);
+const utcDay = new Date(now).toISOString().slice(0, 10);
+myMemoryCharsUsed = Object.values(previousRecords).reduce((sum, entry) => {
+  const attemptedAt = Number(entry?.storyAudit?.attemptedAt || 0);
+  if (!attemptedAt || new Date(attemptedAt).toISOString().slice(0, 10) !== utcDay) return sum;
+  return sum + Math.max(0, Number(entry?.storyAudit?.translationChars) || 0);
+}, 0);
+console.log("MyMemory daily budget: " + myMemoryCharsUsed + "/" +
+  (MYMEMORY_EMAIL ? 45000 : 4500) + " characters already used (UTC " + utcDay + ").");
 let reusedCount = 0;
 const refreshMissingStories = process.argv.includes("--refresh-missing-details");
 const remainingRecords = uniqueRecords.filter(record =>
@@ -2993,6 +3211,7 @@ console.log("STORY AUDIT: " + JSON.stringify({
   updatedStories: storyReport.delta.updatedStories,
   preservedStories: storyReport.delta.preservedStories,
   regressions: storyReport.delta.regressions,
+  translationProviders: storyReport.translationProviders,
   missingReasons: storyReport.missingByReason
 }));
 if (process.env.GITHUB_STEP_SUMMARY) {
@@ -3007,6 +3226,8 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     "| Updated existing stories | " + storyReport.delta.updatedStories + " |",
     "| Preserved existing stories | " + storyReport.delta.preservedStories + " |",
     "| Regressions | " + storyReport.delta.regressions + " |",
+    "", "### Verified story providers", "",
+    ...Object.entries(storyReport.translationProviders).map(([provider, count]) => "- " + provider + ": " + count),
     "", "### Missing-story reasons", "",
     ...Object.entries(storyReport.missingByReason).map(([reason, count]) => "- " + reason + ": " + count)
   ];

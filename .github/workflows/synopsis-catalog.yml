@@ -61,6 +61,7 @@ jobs:
         env:
           AWARDDB_API_KEY: ${{ secrets.AWARDDB_API_KEY }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
           SYNOPSIS_BATCH_SIZE: "50"
           SYNOPSIS_CHECKPOINT_PUSH: "true"
         run: |
