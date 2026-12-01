@@ -2150,6 +2150,7 @@ function buildStoryAuditSummary(records, baselineRecords, currentRecords, baseli
     missing: 0,
     coveragePercent: 0,
     delta: { newStories: 0, updatedStories: 0, preservedStories: 0, regressions: 0, attempted: 0 },
+    translationProviders: { "Google Translate": 0, "MyMemory": 0, "Wikipedia (Arabic)": 0, "Other / legacy": 0 },
     byCollection: {},
     byYear: {},
     missingByReason: {},
@@ -2175,6 +2176,9 @@ function buildStoryAuditSummary(records, baselineRecords, currentRecords, baseli
     const yearBucket = bump(summary.byYear, year, verified);
     if (verified) {
       summary.verified++;
+      const provider = String(current?.plot?.translationProvider ||
+        (current?.plot?.source === "Wikipedia (Arabic)" ? "Wikipedia (Arabic)" : "Other / legacy"));
+      summary.translationProviders[provider] = (summary.translationProviders[provider] || 0) + 1;
       if (!previouslyVerified) {
         summary.delta.newStories++;
         collectionBucket.newStories++;
@@ -3185,6 +3189,7 @@ console.log("STORY AUDIT: " + JSON.stringify({
   updatedStories: storyReport.delta.updatedStories,
   preservedStories: storyReport.delta.preservedStories,
   regressions: storyReport.delta.regressions,
+  translationProviders: storyReport.translationProviders,
   missingReasons: storyReport.missingByReason
 }));
 if (process.env.GITHUB_STEP_SUMMARY) {
@@ -3199,6 +3204,8 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     "| Updated existing stories | " + storyReport.delta.updatedStories + " |",
     "| Preserved existing stories | " + storyReport.delta.preservedStories + " |",
     "| Regressions | " + storyReport.delta.regressions + " |",
+    "", "### Verified story providers", "",
+    ...Object.entries(storyReport.translationProviders).map(([provider, count]) => "- " + provider + ": " + count),
     "", "### Missing-story reasons", "",
     ...Object.entries(storyReport.missingByReason).map(([reason, count]) => "- " + reason + ": " + count)
   ];
