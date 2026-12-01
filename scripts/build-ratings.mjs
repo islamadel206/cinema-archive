@@ -59,7 +59,16 @@ async function requestBatch(ids) {
 const ids = [...new Set(wanted.values())];
 const found = new Map();
 for (let index = 0; index < ids.length; index += BATCH) {
-  for (const row of await requestBatch(ids.slice(index, index + BATCH))) {
+  let rows;
+  try {
+    rows = await requestBatch(ids.slice(index, index + BATCH));
+  } catch (error) {
+    if (!onlyUid) throw error;
+    console.warn('The ratings provider was unavailable for this one new work; retaining existing ratings: ' +
+      String(error?.message || error).slice(0, 200));
+    continue;
+  }
+  for (const row of rows) {
     const rating = Number(row?.rating), votes = Number(row?.votes);
     if (rating > 0 && rating <= 10 && Number.isInteger(votes) && votes > 0) found.set(row.imdbId, { rating, votes });
   }
