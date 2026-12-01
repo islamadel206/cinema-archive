@@ -64,6 +64,9 @@ concurrency:
 
 jobs:
   build-and-browser-tests:
+    # A one-work catalog commit is fully checked by the fast deploy path.
+    # Reserve the full Chromium regression suite for code/config changes and PRs.
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[catalog-only:') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
