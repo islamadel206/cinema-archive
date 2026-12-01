@@ -476,20 +476,25 @@ async function translateWithMyMemory(text) {
   if (!chunks.length) return null;
   const translated = [];
   let charsUsed = 0;
+  const failure = () => charsUsed
+    ? { text: null, provider: "MyMemory", charsUsed }
+    : null;
   for (const chunk of chunks) {
     const bytes = Buffer.byteLength(chunk, "utf8");
-    if (myMemoryCharsUsed + bytes > runBudget) return null;
+    if (myMemoryCharsUsed + bytes > runBudget) return failure();
     myMemoryCharsUsed += bytes;
     charsUsed += bytes;
     const params = new URLSearchParams({ q: chunk, langpair: "en|ar", mt: "1" });
     if (MYMEMORY_EMAIL) params.set("de", MYMEMORY_EMAIL);
     const result = await requestJson("https://api.mymemory.translated.net/get?" + params.toString(), "translation");
     const value = parseMyMemoryTranslation(result);
-    if (!value) return null;
+    if (!value) return failure();
     translated.push(value);
   }
   const joined = translated.join(" ").replace(/\s+/g, " ").trim();
-  return /[\u0600-\u06FF]/.test(joined) ? { text: joined, provider: "MyMemory", charsUsed } : null;
+  return /[\u0600-\u06FF]/.test(joined)
+    ? { text: joined, provider: "MyMemory", charsUsed }
+    : failure();
 }
 async function translatePlot(text) {
   const chunks = splitTranslationText(text, 1200).slice(0, 2);
@@ -503,7 +508,7 @@ async function translatePlot(text) {
   }));
   if (translated.every(Boolean)) {
     const joined = translated.join(" ").replace(/\s+/g, " ").trim();
-    if (/[\u0600-\u06FF]/.test(joined)) return { text: joined, provider: "Google Translate", charsUsed: chunks.reduce((sum, chunk) => sum + Buffer.byteLength(chunk, "utf8"), 0) };
+    if (/[\u0600-\u06FF]/.test(joined)) return { text: joined, provider: "Google Translate", charsUsed: 0 };
   }
   return await translateWithMyMemory(text);
 }
@@ -2331,9 +2336,9 @@ async function buildRecord(record, previous) {
   let translationChars = 0;
   let arabicCandidate = null;
   if (candidate) {
-    const myMemoryUsageBefore = myMemoryCharsUsed;
     const translated = await translatePlot(candidate.english).catch(() => null);
-    translationChars = Math.max(0, myMemoryCharsUsed - myMemoryUsageBefore);
+    translationProvider = translated?.provider || "";
+    translationChars = translationProvider === "MyMemory" ? Math.max(0, Number(translated?.charsUsed) || 0) : 0;
     if (translated?.text) {
       const safeArabic = premiseOnly(translated.text, 2450, AR_SPOILER_CUES);
       if (safeArabic.length >= 90 && isNarrativeArabicPlot(safeArabic)) {
@@ -2414,7 +2419,7 @@ async function buildRecord(record, previous) {
       { source: "TMDB", available: !!tmdb?.detail?.overview, configured: tmdbConfigured },
       { source: "Wikipedia", available: !!(wikipediaLink?.title && candidate?.source === "Wikipedia"), linked: !!wikipediaLink?.title },
       { source: "Wikipedia (Arabic)", available: !!arabicCandidate, linked: !!wikipediaLink?.arabicTitle },
-      { source: "MyMemory", available: translationProvider === "MyMemory", emailConfigured: !!MYMEMORY_EMAIL }
+      { source: "MyMemory", available: translationProvider === "MyMemory", attempted: translationChars > 0, emailConfigured: !!MYMEMORY_EMAIL }
     ],
     inspectedSources
   };
