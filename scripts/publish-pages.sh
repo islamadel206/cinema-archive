@@ -45,12 +45,20 @@ publish() {
     if [[ ! -f package-lock.json ]]; then
       npm install --package-lock-only --no-audit --no-fund
     fi
-    npm ci --no-audit --no-fund
-    npm audit --audit-level=high
+    # Add-work invokes this publisher on the same runner after installing pinned
+    # dependencies and validating the selected record. Reuse that installation.
+    if [[ "${SKIP_NPM_INSTALL:-false}" != "true" ]]; then
+      npm ci --no-audit --no-fund
+    fi
 
-    # Gate publication on the same source tree that this loop fetched above.
-    npm test
     if [[ "$catalog_only" == true ]]; then
+      # The add-work workflow already ran the focused source/data checks. For this
+      # data-only commit, regenerate the catalog, compile the existing Svelte app,
+      # and finalize its HTML without repeating archive-wide lint/worker checks or
+      # a browser suite that cannot be affected by catalog-only input changes.
+      node scripts/build-catalog.mjs
+      npx vite build
+      node scripts/finalize-build.mjs
       node - "$catalog_uid" <<'NODE'
 const fs = require('node:fs');
 const uid = process.argv[2];
@@ -72,6 +80,10 @@ console.log(JSON.stringify({
 }));
 NODE
     else
+      # Full code/config changes retain the complete security, type, build and
+      # browser regression gates before anything is published.
+      npm audit --audit-level=high
+      npm test
       npx playwright install --with-deps chromium
       npm run test:browser
     fi
