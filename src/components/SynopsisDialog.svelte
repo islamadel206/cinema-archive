@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { CatalogRecord, SynopsisEntry } from '../lib/types';
+  import type { AwardRecognition, AwardRecipient, CatalogRecord, SynopsisEntry } from '../lib/types';
   import { loadSynopsisForRecord, verifiedStory } from '../lib/synopsis';
   import OscarCategoryGuide from './OscarCategoryGuide.svelte';
   import {
@@ -48,8 +48,9 @@
     if (!entry?.awards) return true;
     const declaredId = String(record.imdb_id || '').trim();
     const posterId = String(record.poster?.id || '').trim();
-    const idsConflict = /^tt\d{5,12}$/.test(declaredId) &&
-      /^tt\d{5,12}$/.test(posterId) && declaredId !== posterId;
+    const detailId = String(detailImdbId || '').trim();
+    const knownIds = [declaredId, posterId, detailId].filter(value => /^tt\d{5,12}$/.test(value));
+    const idsConflict = new Set(knownIds).size > 1;
     const awardsId = String(entry.awards.imdbId || '').trim();
     const titleMatches = !!entry.title &&
       normalizeIdentityTitle(entry.title) === normalizeIdentityTitle(record.title);
@@ -153,6 +154,20 @@
 
   function awardStatusLabel(status: string): string {
     return status === 'win' || status === 'award' ? 'فوز' : 'ترشيح';
+  }
+
+  function awardItemKey(item: AwardRecognition, index: number): string {
+    return [item.id || 'award', item.year ?? 'undated', item.organization || '', item.category || '', index].join('|');
+  }
+
+  function awardRecipientKey(recipient: AwardRecipient, index: number): string {
+    return [recipient.id || recipient.type || 'recipient', recipient.name, index].join('|');
+  }
+
+  function wikidataEntityUrl(value?: string): string {
+    const raw = String(value || '').trim();
+    const match = /^(?:https?:\/\/www\.wikidata\.org\/(?:entity|wiki)\/)?(Q\d+)$/i.exec(raw);
+    return match ? 'https://www.wikidata.org/wiki/' + match[1].toUpperCase() : '';
   }
 
   function normalizeDetailLabel(value: unknown): string {
@@ -500,12 +515,15 @@
               <b>{awards.oscars ? awards.oscars.wins : '—'}</b>
             </div>
             <div class="awards-metric detail-award-metric">
-              <span>ترشيحات الأوسكار</span>
+              <span>ترشيحات الأوسكار (شاملة للفوز)</span>
               <b>{awards.oscars ? awards.oscars.nominations : '—'}</b>
             </div>
             <div class="awards-metric detail-award-metric">
               <span>جوائز أخرى</span>
-              <b>{awards.other?.status === 'available' ? (awards.other.wins ?? 0) : '—'}</b>
+              <b>{awards.other?.status === 'available' ? (awards.other.wins ?? 0) + ' فوز' : '—'}</b>
+              {#if awards.other?.status === 'available'}
+                <small>{awards.other.nominations ?? 0} ترشيح</small>
+              {/if}
             </div>
           {:else}
             <div class="awards-metric detail-award-metric">
@@ -541,14 +559,38 @@
                   <b>الجوائز الأخرى المسجلة</b>
                   <span>{awards.other.items.length} سجل</span>
                 </div>
-                {#each awards.other.items as item, i (item.id || item.category + i)}
+                {#each awards.other.items as item, i (awardItemKey(item, i))}
                   <div class="awards-list-item">
                     <span class="awards-list-status" class:won={item.status === 'win' || item.status === 'award'}>
                       {awardStatusLabel(item.status)}
                     </span>
                     <div class="awards-list-copy">
                       <b>{item.category}</b>
-                      <span>{item.organization}</span>
+                      {#if item.organization && item.organization !== 'جوائز أخرى'}
+                        <span>{item.organization}</span>
+                      {/if}
+                      {#if item.recipients?.length}
+                        <div class="detail-award-recipients" aria-label="مستلمو الجائزة">
+                          {#each item.recipients as recipient, recipientIndex (awardRecipientKey(recipient, recipientIndex))}
+                            <span class="detail-award-recipient">
+                              <small class="detail-award-recipient-kind">
+                                {recipient.type === 'work' ? 'العمل' : recipient.type === 'person' ? 'الشخص' : 'المستلم'}
+                              </small>
+                              {#if wikidataEntityUrl(recipient.id)}
+                                <a href={wikidataEntityUrl(recipient.id)} target="_blank" rel="noopener noreferrer"
+                                   aria-label={"فتح سجل " + recipient.name + " على Wikidata"}>{recipient.name}</a>
+                              {:else}
+                                <b>{recipient.name}</b>
+                              {/if}
+                              {#if recipient.status}
+                                <small class:won={recipient.status === 'win' || recipient.status === 'award'}>
+                                  {awardStatusLabel(recipient.status)}
+                                </small>
+                              {/if}
+                            </span>
+                          {/each}
+                        </div>
+                      {/if}
                     </div>
                     {#if item.year}<time>{item.year}</time>{/if}
                   </div>
@@ -562,7 +604,7 @@
         {/if}
 
         <div class="awards-footnote detail-award-footnote">
-          <span>الأرقام مقتصرة على السجلات الموثقة في المصادر المتصلة، وليست إحصاءً شاملًا لكل الجوائز.</span>
+          <span>الأرقام مقتصرة على السجلات الموثقة في المصادر المتصلة؛ وقد تعرض القائمة أحدث 12 سجلًا تفصيليًا فقط.</span>
           <div class="awards-source-links">
             {#if awards.sourceUrl}
               <a href={awards.sourceUrl} target="_blank" rel="noopener noreferrer">المصدر ↗</a>
