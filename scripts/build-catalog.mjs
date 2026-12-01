@@ -245,6 +245,7 @@ if (unmatchedSynopsis.length) {
 
 const storyBuckets = { byCollection: {}, byYear: {} };
 const missingStories = [];
+const missingByReason = {};
 let verifiedStories = 0;
 for (const record of records) {
   const entry = synopsis.records[record.uid];
@@ -257,11 +258,15 @@ for (const record of records) {
     bucket[verified ? 'verified' : 'missing']++;
   }
   if (verified) verifiedStories++;
-  else missingStories.push({
-    uid: record.uid, title: record.title, year: Number(record.year),
-    kind: record.kind, collection,
-    reason: String(entry?.storyAudit?.reason || 'legacy-unclassified')
-  });
+  else {
+    const reason = String(entry?.storyAudit?.reason || 'legacy-unclassified');
+    missingByReason[reason] = (missingByReason[reason] || 0) + 1;
+    missingStories.push({
+      uid: record.uid, title: record.title, year: Number(record.year),
+      kind: record.kind, collection, reason,
+      sourceChecks: Array.isArray(entry?.storyAudit?.sourceChecks) ? entry.storyAudit.sourceChecks : []
+    });
+  }
 }
 const storyCoveragePercent = Number((verifiedStories / Math.max(1, records.length) * 100).toFixed(2));
 const storyAuditReport = {
@@ -274,6 +279,8 @@ const storyAuditReport = {
   coveragePercent: storyCoveragePercent,
   byCollection: storyBuckets.byCollection,
   byYear: storyBuckets.byYear,
+  delta: synopsis.storyAudit?.delta || null,
+  missingByReason,
   missingRecords: missingStories
 };
 await writeFile(output('story-audit.json'), JSON.stringify(storyAuditReport));
