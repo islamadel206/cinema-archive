@@ -60,11 +60,25 @@
   });
   const awardsIdentityMismatch = $derived(!!entry?.awards && !awardsIdentityVerified);
   const awards = $derived(awardsIdentityVerified ? entry?.awards || null : null);
-  const details = $derived(entry?.details?.fields || []);
+  const sourceDetails = $derived(entry?.details?.fields || []);
+  // A film's main-director line should identify one lead credit, not merge every
+  // episodic/secondary director into a single misleading name list. TV series
+  // retain the distinct episode-director credit because they usually rotate staff.
+  const details = $derived.by(() => sourceDetails.flatMap(field => {
+    if (normalizeDetailLabel(field.label) !== normalizeDetailLabel('المخرجون')) return [field];
+    const people = splitPersonCredits(field.value);
+    return [{
+      ...field,
+      label: record.kind === 'movie' ? 'المخرج الرئيسي' : 'مخرجو الحلقات',
+      value: people.length
+        ? (record.kind === 'movie' ? people[0] : people.join('، '))
+        : field.value
+    }];
+  }));
   const usefulDetails = $derived(details.filter(isUsefulDetail));
   const primaryLabels = $derived(record.kind === 'movie'
-    ? ['المدة / متوسط مدة الحلقة', 'المخرجون', 'أبرز الممثلين']
-    : ['عدد المواسم', 'حالة العرض', 'المدة / متوسط مدة الحلقة', 'المخرجون', 'أبرز الممثلين']);
+    ? ['المدة / متوسط مدة الحلقة', 'المخرج الرئيسي', 'مدير التصوير', 'كتاب السيناريو', 'أبرز الممثلين']
+    : ['عدد المواسم', 'حالة العرض', 'المدة / متوسط مدة الحلقة', 'مخرجو الحلقات', 'مدير التصوير', 'أبرز الممثلين']);
   const primaryDetails = $derived.by(() =>
     primaryLabels
       .map(label => usefulDetails.find(field => normalizeDetailLabel(field.label) === normalizeDetailLabel(label)))
@@ -176,7 +190,7 @@
 
   function isPersonCreditField(field: DetailField): boolean {
     const label = normalizeDetailLabel(field.label);
-    return label === 'المخرجون' || label === 'أبرز الممثلين';
+    return ['المخرجون', 'المخرج الرئيسي', 'مخرجو الحلقات', 'أبرز الممثلين'].includes(label);
   }
 
   function splitPersonCredits(value: string): string[] {
