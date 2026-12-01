@@ -103,7 +103,7 @@ jobs:
           git commit -m "feat: add verified work to archive [catalog-only:${ADD_WORK_UID}]"
           # Only fetch main, not every archive branch/history. The add-work job is
           # serialized, and 50 commits are ample for a concurrent main update.
-          git fetch --quiet --no-tags --depth=50 origin main
+          git fetch --quiet --no-tags --depth=50 origin +refs/heads/main:refs/remotes/origin/main
           git rebase origin/main
           git push origin HEAD:main
 
