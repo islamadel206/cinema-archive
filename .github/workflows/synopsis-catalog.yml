@@ -49,6 +49,9 @@ jobs:
       - name: Validate Wikidata v2 details endpoint
         if: github.event_name == 'pull_request'
         run: node scripts/build-synopsis-catalog.mjs --check-wikidata-details
+      - name: Validate Wikidata-verified Wikipedia story fallback
+        if: github.event_name == 'pull_request'
+        run: node scripts/build-synopsis-catalog.mjs --check-wikidata-wikipedia-story
       - name: Check public Wikidata awards endpoint
         if: github.event_name != 'push' && github.event_name != 'pull_request'
         continue-on-error: true
