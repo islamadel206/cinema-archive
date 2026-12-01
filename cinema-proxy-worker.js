@@ -236,7 +236,8 @@ function addWorkInputIsValid(input) {
     Number.isInteger(Number(input.year)) && Number(input.year) >= 1900 && Number(input.year) <= 2200 &&
     /^tt\d{5,12}$/.test(String(input.imdb_id || "")) &&
     /^[a-z0-9-]{20,80}$/i.test(String(input.request_id || "")) &&
-    typeof input.turnstile_token === "string" && input.turnstile_token.length >= 10 && input.turnstile_token.length <= 4096;
+    typeof input.turnstile_token === "string" && input.turnstile_token.length >= 10 && input.turnstile_token.length <= 4096 &&
+    typeof input.admin_token === "string" && input.admin_token.length >= 32 && input.admin_token.length <= 512;
 }
 
 async function verifyAddWorkHuman(request, env, token) {
@@ -261,9 +262,28 @@ async function verifyAddWorkHuman(request, env, token) {
   };
 }
 
+async function verifyAdminToken(provided, expected) {
+  if (provided.length < 32 || provided.length > 512 ||
+      expected.length < 32 || expected.length > 512) return false;
+  const encoder = new TextEncoder();
+  const [providedDigest, expectedDigest] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(provided)),
+    crypto.subtle.digest("SHA-256", encoder.encode(expected))
+  ]);
+  const left = new Uint8Array(providedDigest);
+  const right = new Uint8Array(expectedDigest);
+  let difference = 0;
+  for (let index = 0; index < left.length; index++) difference |= left[index] ^ right[index];
+  return difference === 0;
+}
+
 async function addWorkDispatch(request, env, headers) {
   if (!ORIGINS.includes(request.headers.get("Origin"))) {
     return jsonApiResponse({ error: "forbidden_origin" }, 403, headers);
+  }
+  const adminSecret = String(env?.ADD_WORK_ADMIN_TOKEN || "").trim();
+  if (!adminSecret) {
+    return jsonApiResponse({ error: "admin_access_not_configured" }, 503, headers);
   }
   const token = String(env?.GITHUB_TOKEN || "").trim();
   if (!token) {
@@ -281,6 +301,16 @@ async function addWorkDispatch(request, env, headers) {
   }
   if (!addWorkInputIsValid(input)) {
     return jsonApiResponse({ error: "invalid_add_work_input" }, 400, headers);
+  }
+
+  let adminAuthorized = false;
+  try {
+    adminAuthorized = await verifyAdminToken(input.admin_token, adminSecret);
+  } catch {
+    return jsonApiResponse({ error: "admin_verification_unavailable" }, 503, headers);
+  }
+  if (!adminAuthorized) {
+    return jsonApiResponse({ error: "admin_verification_failed" }, 403, headers);
   }
 
   let verification;
