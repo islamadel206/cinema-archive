@@ -64,7 +64,8 @@ for (let index = 0; index < ids.length; index += BATCH) {
     if (rating > 0 && rating <= 10 && Number.isInteger(votes) && votes > 0) found.set(row.imdbId, { rating, votes });
   }
 }
-if (ids.length && !found.size) throw new Error('The ratings service returned no usable rows; keeping the previous file.');
+if (ids.length && !found.size && !onlyUid) throw new Error('The ratings service returned no usable rows; keeping the previous file.');
+if (ids.length && !found.size && onlyUid) console.warn('No verified rating row was returned for this one work; existing ratings are preserved.');
 
 let previous = {};
 try { previous = JSON.parse(await readFile(OUT, 'utf8')).ratings || {}; } catch (error) {
