@@ -73,7 +73,7 @@ const rejectedVerification = await withFetch(async url => {
 const success = await withFetch(async (url, init) => {
   if (url.includes('siteverify')) {
     const body = new URLSearchParams(init.body);
-    assert.equal(body.get('secret'), undefined, 'The secret must be submitted only to Turnstile, never echoed to the browser.');
+    assert.equal(body.get('secret'), 'turnstile-test-secret', 'The server-side secret must be sent only to Turnstile verification.');
     return Response.json({
       success: true,
       hostname: 'islamadel206.github.io',
