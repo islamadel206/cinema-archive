@@ -2934,7 +2934,7 @@ for (let offset = 0; offset < remainingRecords.length; offset += CHECKPOINT_BATC
   const savedCount = uniqueRecords.filter(record => checkpointEntryIsCurrent(checkpoint, record)).length;
   const coverage = catalogCoverage(uniqueRecords, previousRecords);
   console.log("Batch " + batchNumber + "/" + batchCount + " saved · " +
-    savedCount + "/" + uniqueRecords.length + " records durably checkpointed · "
+    savedCount + "/" + uniqueRecords.length + " records durably checkpointed · " +
     "verified stories " + coverage.present.story + "/" + uniqueRecords.length + " · " +
     "missing director " + coverage.missing.director +
     ", cast " + coverage.missing.cast +
