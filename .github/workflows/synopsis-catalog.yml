@@ -6,11 +6,13 @@ on:
     paths:
       - "assets/js/data.js"
       - "assets/data/posters.json"
+      - "assets/data/synopsis-curated-overrides.json"
       - "scripts/build-synopsis-catalog.mjs"
       - ".github/workflows/synopsis-catalog.yml"
   pull_request:
     paths:
       - "assets/js/data.js"
+      - "assets/data/synopsis-curated-overrides.json"
       - "index.html"
       - "src/**"
       - "public/sw.js"
