@@ -3505,6 +3505,9 @@ async function persistCatalogCheckpoint(checkpoint) {
   if (!shouldPush) return;
 
   const options = { cwd: ROOT, stdio: "inherit", timeout: 120000, maxBuffer: 8 * 1024 * 1024 };
+  const originalHead = execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: ROOT, encoding: "utf8", maxBuffer: 8 * 1024 * 1024
+  }).trim();
   execFileSync("git", ["add", "--", CHECKPOINT_RELATIVE_PATH], options);
   const staged = execFileSync("git", ["diff", "--cached", "--name-only"], {
     cwd: ROOT, encoding: "utf8", maxBuffer: 8 * 1024 * 1024
@@ -3532,6 +3535,11 @@ async function persistCatalogCheckpoint(checkpoint) {
     "origin",
     "HEAD:" + checkpointRef
   ], options);
+  // The checkpoint is durable on its dedicated branch. Move the local main
+  // ref back to its original commit so checkpoint commits never become part
+  // of the final main publication; the checkpoint file stays in the worktree
+  // and can be updated again by the next batch.
+  execFileSync("git", ["reset", "--mixed", originalHead], options);
   console.log("Checkpoint durably pushed to " + CHECKPOINT_BRANCH + " (" + completedCount + "/" + checkpoint.total + ").");
 }
 async function buildRecord(record, previous) {
