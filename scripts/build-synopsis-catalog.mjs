@@ -4303,7 +4303,7 @@ if (process.argv.includes("--check")) {
     storyQualityReviewIssues({ text }).includes("wiki-edit-markup")
   );
   const summaryHeadingDetected = storyQualityReviewIssues({
-    text: "ملخص المؤامرة " + arabicStoryFixture
+    text: "ملخص المؤامرة [عدل | مصدر التحرير] " + arabicStoryFixture
   }).includes("section-heading-or-encyclopedia-lead");
   const shortFixture = { plot: { ...verifiedStoryFixture.plot, text: "يعود شاب إلى مدينته ليواجه تحديًا يغير حياته ويعيد علاقته بعائلته." } };
   const longFixture = { plot: { ...verifiedStoryFixture.plot, text: arabicStoryFixture.repeat(8) } };
