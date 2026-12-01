@@ -96,5 +96,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Exercise the production build in Chromium
         run: npm run test:browser
-      - name: Check whitespace errors
-        run: git diff --check
+      - name: Check whitespace and deployment script syntax
+        run: |
+          git diff --check
+          bash -n scripts/publish-pages.sh
