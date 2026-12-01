@@ -196,6 +196,7 @@ const normalizeSearchAudit = normalizeWorkTitle;
 const searchableCreditLabels = new Set([
   'المخرجون', 'أبرز الممثلين', 'مدير التصوير', 'كتاب السيناريو'
 ]);
+const primaryClickablePeopleLabels = new Set(['المخرجون', 'أبرز الممثلين']);
 for (const record of publishedCatalog.records) {
   const entry = synopsisShards.get(String(record.year))?.records?.[record.uid];
   const indexedNames = new Set((record.peopleSearchNames || []).map(normalizeSearchAudit));
@@ -214,7 +215,7 @@ const creditedPeople = new Map();
 for (const record of publishedCatalog.records) {
   const entry = synopsisShards.get(String(record.year))?.records?.[record.uid];
   for (const field of entry?.details?.fields || []) {
-    if (!searchableCreditLabels.has(String(field?.label || '').trim())) continue;
+    if (!primaryClickablePeopleLabels.has(String(field?.label || '').trim())) continue;
     for (const rawName of String(field.value || '').split(/[،,;|]/)) {
       const name = rawName.replace(/\s+/g, ' ').trim();
       const key = normalizeSearchAudit(name);
