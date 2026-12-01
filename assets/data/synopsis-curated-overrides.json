@@ -613,10 +613,12 @@
     },
     "ca-archive-series-2013-agents-of-s-h-i-e-l-d": {
       "sources": [
-        "McKinley Memorial Library — Marvel television series season guide"
+        "McKinley Memorial Library — Marvel television series season guide",
+        "IMDb Full Cast & Crew — Agents of S.H.I.E.L.D. (tt2364582)"
       ],
       "fields": {
-        "عدد المواسم": "7"
+        "عدد المواسم": "7",
+        "المخرجون": "Kevin Tancharoen، Jesse Bochco، Billy Gierhart، Vincent Misiano، Garry A. Brown، Bobby Roth، Nina Lopez-Corrado، Roxann Dawson، Milan Cheylov، Kevin Hooks، David Solomon، Ron Underwood"
       }
     },
     "ca-archive-series-2014-cosmos-a-spacetime-odyssey": {
@@ -891,6 +893,30 @@
         "حالة العرض": "منتهٍ",
         "المخرجون": "Otto Bathurst، Tom Harper، Colm McCarthy، Tim Mielants، David Caffrey، Anthony Byrne",
         "أبرز الممثلين": "Cillian Murphy، Paul Anderson، Sophie Rundle، Helen McCrory، Ned Dennehy، Finn Cole، Natasha O'Keeffe، Harry Kirton، Joe Cole، Annabelle Wallis، Tom Hardy، Sam Claflin"
+      }
+    },
+    "ca-archive-series-2013-the-originals": {
+      "sources": [
+        "IMDb Full Cast & Crew — The Originals (tt2632424)"
+      ],
+      "fields": {
+        "المخرجون": "Matthew Hastings، Chris Grismer، Jeffrey G. Hunt، Jesse Warn، Lance Anderson، Bethany Rooney، Kellie Cyrus، Leslie Libman، Michael Grossman، Michael A. Allowitz"
+      }
+    },
+    "ca-archive-series-2014-silicon-valley": {
+      "sources": [
+        "IMDb Full Cast & Crew — Silicon Valley (tt2575988)"
+      ],
+      "fields": {
+        "المخرجون": "Mike Judge، Alec Berg، Jamie Babbit، Eric Appel، Charlie McDowell، Matt Ross، Liza Johnson، Tricia Brock، Maggie Carey، Tim Roche"
+      }
+    },
+    "ca-archive-series-2014-how-to-get-away-with-murder": {
+      "sources": [
+        "IMDb Full Cast & Crew — How to Get Away with Murder (tt3205802)"
+      ],
+      "fields": {
+        "المخرجون": "Bill D'Elia، Stephen Cragg، Laura Innes، Michael Smith، Jet Wilkinson، Mike Listo، Cherie Nowlan، Stephen Williams، John Terlesky، Jennifer Getzinger، Zetna Fuentes، Michael Offer"
       }
     }
   }
