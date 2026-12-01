@@ -383,7 +383,17 @@
 
     <section class="synopsis-quick-info detail-facts detail-facts-unified" aria-label="المعلومات الفنية">
       {#if loading}
-        <div class="quick-loading detail-skeleton"><span></span><span></span><span></span></div>
+        <div class="quick-loading detail-skeleton" role="status" aria-live="polite">
+          <span></span><span></span><span></span>
+        </div>
+      {:else if error}
+        <div class="detail-unavailable" role="alert" aria-live="assertive">
+          <b>تعذر تحميل المعلومات الفنية</b>
+          <p>{error}</p>
+          <button class="detail-retry-action" type="button" onclick={() => void loadSynopsisDetails()}>
+            إعادة تحميل المعلومات
+          </button>
+        </div>
       {:else if compactDetails.length || overflowDetails.length}
         {#each compactDetails as field}
           <div class="detail-fact-cell">
@@ -490,7 +500,11 @@
           <h3>الجوائز والترشيحات</h3>
           <small>السجلات المتاحة لهذا العمل فقط</small>
         </div>
-        {#if awards?.status === 'available'}
+        {#if loading}
+          <span class="detail-awards-status muted">جارٍ التحميل</span>
+        {:else if error}
+          <span class="detail-awards-status muted">تعذر التحميل</span>
+        {:else if awards?.status === 'available'}
           <span class="detail-awards-status">سجل متاح</span>
         {:else}
           <span class="detail-awards-status muted">توثيق محدود</span>
@@ -501,6 +515,14 @@
         <div class="awards-loading" role="status" aria-live="polite">
           <span class="loading-spinner" aria-hidden="true"></span>
           <span>جارٍ تحميل سجل الجوائز…</span>
+        </div>
+      {:else if error}
+        <div class="detail-unavailable" role="alert" aria-live="assertive">
+          <b>تعذر تحميل سجل الجوائز</b>
+          <p>{error} لم نعتبر البيانات المفقودة صفرًا ولم نستبدلها بأرقام تقديرية.</p>
+          <button class="detail-retry-action" type="button" onclick={() => void loadSynopsisDetails()}>
+            إعادة المحاولة
+          </button>
         </div>
       {:else if awardsIdentityMismatch}
         <div class="detail-unavailable">
