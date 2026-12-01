@@ -551,6 +551,16 @@ const CURATED_OFFICIAL_STORIES = [
     text: "عندما يُطلق صاروخ مجهول المصدر باتجاه الولايات المتحدة، تبدأ أزمة تمتد عبر المؤسسات السياسية والعسكرية والأمنية، ويجد مسؤولون وخبراء أنفسهم أمام سباق مع الزمن لتحديد الجهة المسؤولة واختيار الرد المناسب. ومع اقتراب لحظة القرار، تتشابك المعلومات الناقصة والضغوط المختلفة، في اختبار لقدرة النظام على التعامل مع تهديد غير واضح."
   }
 
+  ,
+  {
+    titles: ["Agents of S.H.I.E.L.D."],
+    year: 2013,
+    kind: "series",
+    imdbId: "tt2364582",
+    source: "Channel 4 Press",
+    sourceUrl: "https://www.channel4.com/press/news/marvels-agents-shield",
+    text: "يتابع المسلسل العميل فيل كولسون وهو يجمع فريقًا صغيرًا من عملاء منظمة شيلد للتحقيق في ظواهر وحوادث غريبة تظهر حول العالم. ويضم الفريق خبراء في التجسس والقتال والطيران والهندسة والكيمياء، إلى جانب مجندة جديدة تمتلك مهارات القرصنة، فيتعاونون لحماية الناس العاديين من أخطار تتجاوز المألوف."
+  }
 ];
 
 function getCuratedOfficialStory(record, imdbId = "") {
@@ -4502,10 +4512,10 @@ if (process.argv.includes("--check")) {
     wrongImdbAccepted: !!getCuratedOfficialStory({ title: "Monster: The Jeffrey Dahmer Story", year: 2022, kind: "series" }, "tt9999999"),
     wrongMicmacsImdbAccepted: !!getCuratedOfficialStory({ title: "Micmacs", year: 2009, kind: "movie" }, "tt0000001")
   };
-  if (curatedStoryFixtures.length !== 52 || curatedStoryFailures.length ||
+  if (curatedStoryFixtures.length !== 53 || curatedStoryFailures.length ||
       Object.values(mismatchChecks).some(Boolean)) {
     throw new Error("Curated official synopsis fallbacks failed: " +
-      JSON.stringify({ expected: 52, actual: curatedStoryFixtures.length, curatedStoryFailures, mismatchChecks }));
+      JSON.stringify({ expected: 53, actual: curatedStoryFixtures.length, curatedStoryFailures, mismatchChecks }));
   }
   const arabicStoryFixture = "تدور أحداث المسلسل حول عائلة تواجه سلسلة من التحديات في مدينة صغيرة، حيث يحاول أفرادها حماية بعضهم البعض وكشف الأسرار التي تهدد حياتهم ومستقبلهم، بينما تتشابك علاقاتهم وتزداد الصراعات بينهم مع مرور الوقت.";
   if (!isNarrativeArabicPlot(arabicStoryFixture) ||
