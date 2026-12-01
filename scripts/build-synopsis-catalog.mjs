@@ -2876,7 +2876,7 @@ async function persistCatalogCheckpoint(checkpoint) {
   const remoteCheckpoint = execFileSync("git", ["ls-remote", "--heads", "origin", checkpointRef], {
     cwd: ROOT, encoding: "utf8", timeout: 120000, maxBuffer: 8 * 1024 * 1024
   }).trim();
-  const expectedCheckpointSha = remoteCheckpoint.split(/\\s+/)[0] || "";
+  const expectedCheckpointSha = remoteCheckpoint.match(/^[a-f0-9]{40}/i)?.[0] || "";
   execFileSync("git", [
     "push",
     "--force-with-lease=" + checkpointRef + ":" + expectedCheckpointSha,
