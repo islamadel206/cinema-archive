@@ -2191,7 +2191,7 @@ async function buildRecord(record, previous) {
   );
   const tvmaze = await getTvmazeShow(record, trustedImdbId).catch(() => null);
   const resolvedImdbId = String(trustedImdbId || identity?.id || "");
-  const needsImdbPageDetails = hasMissingRequiredDetails(record, previous) &&
+  const needsImdbPageDetails = (hasMissingRequiredDetails(record, previous) || missingPlot) &&
     /^tt\d{5,12}$/.test(resolvedImdbId);
   const [preloadedWikidata, tmdb, imdb] = await Promise.all([
     Promise.resolve(resolvedImdbId ? wikidataDetailsByImdb.get(resolvedImdbId) || null : null),
@@ -2202,8 +2202,22 @@ async function buildRecord(record, previous) {
   const wikidata = preloadedWikidata ||
     (finalImdbId ? wikidataDetailsByImdb.get(finalImdbId) || null : null);
   let plot = null;
-  let candidate = choosePlot(record, identity, tvmaze, tmdb);
-  if (!candidate) candidate = await getWikidataWikipediaCandidate(record);
+  const selection = choosePlot(record, identity, tvmaze, tmdb, imdb);
+  const inspectedSources = [...selection.inspected];
+  let candidate = selection.candidate;
+  const wikipediaLink = wikidataWikipediaPagesByUid.get(recordUid(record)) || null;
+  if (!candidate) {
+    candidate = await getWikidataWikipediaCandidate(record);
+    inspectedSources.push({
+      source: "Wikipedia",
+      outcome: candidate ? "narrative-candidate" : (wikipediaLink ? "no-usable-verified-lead" : "no-verified-enwiki-link")
+    });
+  }
+  let storyFailureReason = inspectedSources.some(item =>
+    item.outcome === "rejected-by-narrative-quality" || item.outcome === "empty-after-cleaning"
+  ) ? "source-text-rejected" : "no-source-candidate";
+  let translationFailure = false;
+  let translationQualityFailure = false;
   if (candidate) {
     const translated = await translatePlot(candidate.english).catch(() => null);
     if (translated) {
@@ -2222,10 +2236,34 @@ async function buildRecord(record, previous) {
           workKind: record.kind,
           workId: finalImdbId || identity?.id || ""
         };
+      } else {
+        translationQualityFailure = true;
       }
+    } else {
+      translationFailure = true;
     }
   }
   if (sameWork && previous?.plot?.verified === true) plot = previous.plot;
+  const tmdbConfigured = !!String(process.env.TMDB_API_KEY || "").trim();
+  const storyAudit = {
+    schemaVersion: 1,
+    status: plot?.verified === true ? "verified" : "missing",
+    reason: sameWork && previous?.plot?.verified === true
+      ? "existing-verified-story-preserved"
+      : (plot?.verified === true ? "new-story-verified"
+        : (translationFailure ? "translation-failed"
+          : (translationQualityFailure ? "translation-quality-rejected" : storyFailureReason))),
+    attemptedAt: now,
+    candidateSource: candidate?.source || null,
+    sourceChecks: [
+      { source: "IMDb", available: !!(imdb?.description || imdb?.meta?.description), attempted: needsImdbPageDetails },
+      { source: "Cinemeta", available: !!identity?.meta?.description, identityVerified: !!identity?.id },
+      { source: "TVmaze", available: !!tvmaze?.show?.summary, attempted: record.kind === "series" },
+      { source: "TMDB", available: !!tmdb?.detail?.overview, configured: tmdbConfigured },
+      { source: "Wikipedia", available: !!(wikipediaLink && candidate?.source === "Wikipedia"), linked: !!wikipediaLink }
+    ],
+    inspectedSources
+  };
   const freshFields = makeDetails(record, identity, tvmaze, wikidata, tmdb, finalImdbId, imdb);
   const fields = mergeDetailsFields(freshFields, sameWork ? previous?.details?.fields : []);
   const details = {
@@ -2251,6 +2289,7 @@ async function buildRecord(record, previous) {
     lastAttemptAt: now,
     details,
     plot,
+    storyAudit,
     ...(awards ? { awards } : {})
   };
 }
