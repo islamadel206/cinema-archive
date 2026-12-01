@@ -3015,8 +3015,13 @@ function repairLegacyStory(plot) {
       qualityReviewIssues: []
     };
   }
+  const minimalReviewText = removeNonPlotSentences(
+    cleanWikipediaSourceText(String(plot?.text || ""), "ar"),
+    "ar"
+  );
   return {
     ...repaired,
+    text: minimalReviewText.trim() || String(plot?.text || "").trim(),
     qualityReviewRequired: true,
     qualityReviewIssues: issues.length ? issues : ["narrative-validation-failed"],
     qualityReviewCheckedAt: now
@@ -4314,6 +4319,7 @@ if (process.argv.includes("--check")) {
     text: "القصة [ تعديل | تعديل المصدر ] بعد حادث خطير يواجه شاب مشكلة كبيرة."
   });
   const shortWikiReviewRetainedClean = shortWikiReviewFixture.qualityReviewRequired === true &&
+    shortWikiReviewFixture.text.trim().length > 0 &&
     isQualityReviewStory({ plot: shortWikiReviewFixture }, reviewFixtureRecord) &&
     !/\[\s*(?:تعديل|عدل|تحرير)|^(?:القصة|الفرضية|مؤامرة)/iu.test(shortWikiReviewFixture.text);
   const citationArtifactText = arabicStoryFixture +
