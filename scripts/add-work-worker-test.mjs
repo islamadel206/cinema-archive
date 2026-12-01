@@ -10,7 +10,8 @@ const input = {
   year: 2026,
   imdb_id: 'tt1234567',
   request_id: requestId,
-  turnstile_token: 'turnstile-token-for-tests'
+  turnstile_token: 'turnstile-token-for-tests',
+  admin_token: 'this-is-a-long-admin-secret-for-tests-only'
 };
 
 async function withFetch(mock, callback) {
@@ -53,6 +54,21 @@ const invalidPayload = await worker.fetch(request(endpoint, { ...input, imdb_id:
 });
 assert.equal(invalidPayload.status, 400, 'Malformed IMDb IDs must be rejected before any upstream request.');
 
+const rejectedAdmin = await withFetch(async () => {
+  throw new Error('No upstream request is allowed for an invalid admin token.');
+}, async calls => {
+  const response = await worker.fetch(request(endpoint, {
+    ...input,
+    admin_token: 'incorrect-admin-secret-that-is-long-enough'
+  }), {
+    GITHUB_TOKEN: 'test-token',
+    TURNSTILE_SECRET: 'test-secret',
+    ADD_WORK_ADMIN_TOKEN: 'this-is-a-long-admin-secret-for-tests-only'
+  });
+  assert.equal(response.status, 403, 'A valid Turnstile token must not replace admin authorization.');
+  assert.equal(calls.length, 0, 'Invalid admin credentials must be rejected before any upstream call.');
+});
+
 const rejectedVerification = await withFetch(async url => {
   assert.ok(url.includes('siteverify'), 'Turnstile must be checked before the GitHub workflow is dispatched.');
   return Response.json({
@@ -63,7 +79,8 @@ const rejectedVerification = await withFetch(async url => {
 }, async calls => {
   const response = await worker.fetch(request(), {
     GITHUB_TOKEN: 'test-token',
-    TURNSTILE_SECRET: 'test-secret'
+    TURNSTILE_SECRET: 'test-secret',
+    ADD_WORK_ADMIN_TOKEN: 'this-is-a-long-admin-secret-for-tests-only'
   });
   assert.equal(response.status, 403, 'Failed human verification must be rejected.');
   assert.equal(calls.length, 1, 'No GitHub call may occur after failed verification.');
@@ -94,7 +111,8 @@ const success = await withFetch(async (url, init) => {
 }, async calls => {
   const response = await worker.fetch(request(), {
     GITHUB_TOKEN: 'github-test-token',
-    TURNSTILE_SECRET: 'turnstile-test-secret'
+    TURNSTILE_SECRET: 'turnstile-test-secret',
+    ADD_WORK_ADMIN_TOKEN: 'this-is-a-long-admin-secret-for-tests-only'
   });
   assert.equal(response.status, 202, 'A verified request must be accepted.');
   const result = await response.json();
