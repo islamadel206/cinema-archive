@@ -656,6 +656,21 @@ async function getWikidataWikipediaCandidate(record) {
   return fetchWikidataWikipediaCandidate(record, article.qid, article.title);
 }
 
+function parseVerifiedArabicWikipediaPage(page, qid, articleTitle) {
+  if (!page || page.missing || String(page?.pageprops?.wikibase_item || "") !== String(qid || "")) return null;
+  const lead = String(page.extract || "").split(/\n\s*\n/)[0].trim();
+  const arabic = premiseOnly(removeNonPlotSentences(decodeHtml(lead)), 2450, AR_SPOILER_CUES);
+  if (!isNarrativeArabicPlot(arabic)) return null;
+  const canonicalTitle = String(page.title || articleTitle || "").trim();
+  if (!canonicalTitle) return null;
+  return {
+    arabic,
+    source: "Wikipedia (Arabic)",
+    url: "https://ar.wikipedia.org/wiki/" + encodeURIComponent(canonicalTitle.replace(/ /g, "_")),
+    wikidataId: String(qid),
+    wikipediaTitle: canonicalTitle
+  };
+}
 async function fetchWikidataArabicWikipediaCandidate(record, qid, articleTitle) {
   if (!/^Q\d+$/.test(String(qid || "")) || !String(articleTitle || "").trim()) return null;
   const params = new URLSearchParams({
@@ -673,20 +688,7 @@ async function fetchWikidataArabicWikipediaCandidate(record, qid, articleTitle) 
   const payload = await requestJson(url, "wikipedia");
   const pages = Array.isArray(payload?.query?.pages) ? payload.query.pages : [];
   if (pages.length !== 1) return null;
-  const page = pages[0];
-  // The Arabic page must point back to the exact same Wikidata work entity.
-  if (String(page?.pageprops?.wikibase_item || "") !== qid || page?.missing) return null;
-  const lead = String(page.extract || "").split(/\n\s*\n/)[0].trim();
-  const arabic = premiseOnly(removeNonPlotSentences(decodeHtml(lead)), 2450, AR_SPOILER_CUES);
-  if (!isNarrativeArabicPlot(arabic)) return null;
-  const canonicalTitle = String(page.title || articleTitle).trim();
-  return {
-    arabic,
-    source: "Wikipedia (Arabic)",
-    url: "https://ar.wikipedia.org/wiki/" + encodeURIComponent(canonicalTitle.replace(/ /g, "_")),
-    wikidataId: qid,
-    wikipediaTitle: canonicalTitle
-  };
+  return parseVerifiedArabicWikipediaPage(pages[0], qid, articleTitle);
 }
 
 async function getWikidataArabicWikipediaCandidate(record) {
