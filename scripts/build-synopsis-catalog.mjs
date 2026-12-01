@@ -1433,6 +1433,36 @@ function toPeople(value) {
   if (typeof value === "string") return [...new Set(value.split(/[,;|،]+/).map(item => item.trim()).filter(Boolean))].slice(0, 8).join("، ");
   return "";
 }
+
+// Combine identity-matched credits instead of stopping at the first non-empty provider.
+function mergePeople(...values) {
+  const people = new Map();
+  const add = value => {
+    if (value === null || value === undefined) return;
+    if (Array.isArray(value)) {
+      for (const item of value) add(item);
+      return;
+    }
+    if (typeof value === "object") {
+      add(value.name || value.person?.name || value.title || "");
+      return;
+    }
+    for (const part of String(value).split(/[,;|،]+/)) {
+      const name = part.trim().replace(/\s+/g, " ");
+      if (!name || !isUsefulDetailValue(name)) continue;
+      const key = normalize(name);
+      if (key && !people.has(key)) people.set(key, name);
+    }
+  };
+  for (const value of values) add(value);
+  return [...people.values()].slice(0, 12).join("، ");
+}
+
+function splitCreditNames(value) {
+  const text = String(value || "").trim();
+  if (!text || !isUsefulDetailValue(text)) return [];
+  return text.split(/[,;|،]+/).map(name => name.trim()).filter(Boolean);
+}
 function firstValue(...values) {
   for (const value of values) {
     if (value === null || value === undefined) continue;
@@ -3018,10 +3048,16 @@ function makeDetails(record, identity, tvmaze, wikidata, tmdb, resolvedImdbId = 
     firstValue(seasons ? String(seasons.length) : "", meta.numberOfSeasons, meta.seasonsCount, meta.seasonCount, tmdbSeasonCount);
   const status = record.kind === "movie" ? "لا ينطبق على الأفلام" :
     firstValue(statusMap[show.status], statusMap[tmdbDetail.status], show.status, tmdbDetail.status, meta.status, meta.statusText);
-  const director = firstValue(toPeople(directors), toPeople(meta.director), toPeople(meta.directors),
-    toPeople(imdb?.directors || imdbMeta.director || []), toPeople(tmdbDirectors), toPeople(wikidata?.directors || []));
-  const actors = firstValue(toPeople(cast), toPeople(meta.cast), toPeople(meta.starring), toPeople(meta.actors),
-    toPeople(imdb?.cast || imdbMeta.actor || []), toPeople(tmdbCast), toPeople(wikidata?.cast || []));
+  const director = mergePeople(
+    directors, meta.director, meta.directors,
+    imdb?.directors || imdbMeta.director || [],
+    tmdbDirectors, wikidata?.directors || []
+  );
+  const actors = mergePeople(
+    cast, meta.cast, meta.starring, meta.actors,
+    imdb?.cast || imdbMeta.actor || [],
+    tmdbCast, wikidata?.cast || []
+  );
   const country = displayCountry(firstValue(toPeople(meta.country), show.network?.country?.name, show.webChannel?.country?.name,
     toPeople(tmdbCountries), toPeople(imdb?.countries || imdbMeta.countryOfOrigin || []), toPeople(wikidata?.countries || []),
     record.collectionKey === "popularity" ? record.popOrigin : null));
@@ -3119,6 +3155,17 @@ function hasMissingRequiredDetails(record, entry) {
   if (record?.kind === "series") labels.push("عدد المواسم", "حالة العرض");
   return labels.some(label => !isUsefulDetailValue(detailValue(entry, label)));
 }
+
+function hasWeakCreditDetails(record, entry) {
+  const castValue = detailValue(entry, "أبرز الممثلين");
+  const directorValue = detailValue(entry, "المخرجون");
+  const intentionalNoCast = /لا يوجد طاقم تمثيل|بلا حوار|لا ينطبق على الأفلام/i.test(castValue);
+  const castIsThin = !intentionalNoCast && splitCreditNames(castValue).length < 4;
+  const seasonCount = Number(detailValue(entry, "عدد المواسم").match(/\d+/)?.[0] || 0);
+  const longRunningSeriesHasOneDirector = record?.kind === "series" &&
+    seasonCount >= 2 && splitCreditNames(directorValue).length < 2;
+  return castIsThin || longRunningSeriesHasOneDirector;
+}
 function hasMissingWikidataDetails(entry) {
   return [
     "المدة / متوسط مدة الحلقة", "المخرجون", "أبرز الممثلين",
@@ -3149,6 +3196,10 @@ function mergeDetailsFields(freshFields, previousFields) {
         .map(value => value.trim())
         .filter(value => value && !/غير متاح|لا يوجد مصدر/i.test(value));
       return { ...field, value: [...new Set(parts)].join(" · ") || current || previousValue };
+    }
+    if (field.label === "المخرجون" || field.label === "أبرز الممثلين") {
+      const combined = mergePeople(current, previousValue);
+      return { ...field, value: combined || current || previousValue };
     }
     return isUsefulDetailValue(previousValue)
       ? { ...field, value: previousValue }
@@ -3488,14 +3539,17 @@ async function buildRecord(record, previous) {
   const sameWork = previous?.title === normalize(record.title) &&
     Number(previous?.year) === Number(record.year) && previous?.kind === record.kind;
   const missingCoreDetails = hasMissingRequiredDetails(record, previous);
+  const weakCreditDetails = hasWeakCreditDetails(record, previous);
+  const creditReviewAge = now - Number(previous?.details?.quality?.creditsReviewedAt || 0);
+  const creditReviewDue = weakCreditDetails && (creditReviewAge < 0 || creditReviewAge >= 30 * 864e5);
   const previousIdentityBoundStory = sameWork && isIdentityBoundStory(previous, record);
   const missingPlot = !isVerifiedStory(previous, record);
   const forceMissingRefresh = process.argv.includes("--refresh-missing-details") &&
-    (missingCoreDetails || missingPlot);
+    (missingCoreDetails || missingPlot || creditReviewDue);
   const hasSavedImdbId = !!savedImdbId(record, previous);
   const metadataNeedsRefresh = missingCoreDetails && hasSavedImdbId &&
     previous?.details?.wikidata?.schemaVersion !== WIKIDATA_DETAILS_VERSION;
-  if (!missingCoreDetails && !metadataNeedsRefresh && validReusable(previous, record) &&
+  if (!forceMissingRefresh && !missingCoreDetails && !metadataNeedsRefresh && validReusable(previous, record) &&
       isVerifiedStory(previous, record) &&
       usefulCoreDetailsCount(previous) >= 4 && age >= 0 && age < SUCCESS_TTL) {
     const awards = await refreshAwards(record, previous).catch(() => null);
@@ -3514,7 +3568,8 @@ async function buildRecord(record, previous) {
   );
   const tvmaze = await getTvmazeShow(record, trustedImdbId).catch(() => null);
   const resolvedImdbId = String(trustedImdbId || identity?.id || "");
-  const needsImdbPageDetails = (hasMissingRequiredDetails(record, previous) || missingPlot) &&
+  const needsImdbPageDetails = (hasMissingRequiredDetails(record, previous) ||
+    hasWeakCreditDetails(record, previous) || missingPlot) &&
     /^tt\d{5,12}$/.test(resolvedImdbId);
   const [preloadedWikidata, tmdb, imdb] = await Promise.all([
     Promise.resolve(resolvedImdbId ? wikidataDetailsByImdb.get(resolvedImdbId) || null : null),
@@ -3755,6 +3810,7 @@ async function buildRecord(record, previous) {
       filledCoreFields: fields.filter(field => CORE_DETAIL_LABELS.has(field.label) && isUsefulDetailValue(field.value)).length,
       totalCoreFields: record.kind === "movie" ? 5 : CORE_DETAIL_LABELS.size,
       refreshedAt: now,
+      creditsReviewedAt: now,
       pipeline: DATA_PIPELINE_VERSION
     },
     ...(wikidata ? { wikidata } : (sameWork && previous?.details?.wikidata ? { wikidata: previous.details.wikidata } : {}))
@@ -4516,6 +4572,32 @@ if (process.argv.includes("--check")) {
       Object.values(mismatchChecks).some(Boolean)) {
     throw new Error("Curated official synopsis fallbacks failed: " +
       JSON.stringify({ expected: 53, actual: curatedStoryFixtures.length, curatedStoryFailures, mismatchChecks }));
+  }
+  const peopleMergeFixture = mergePeople(
+    ["Joaquin Phoenix", "Scarlett Johansson"],
+    [{ name: "Amy Adams" }, "Joaquin Phoenix"],
+    "Rooney Mara, Chris Pratt"
+  );
+  if (peopleMergeFixture !== "Joaquin Phoenix، Scarlett Johansson، Amy Adams، Rooney Mara، Chris Pratt") {
+    throw new Error("Cross-provider credit merge did not deduplicate and preserve provider order: " + peopleMergeFixture);
+  }
+  const weakCreditsFixture = {
+    details: { fields: [
+      { label: "أبرز الممثلين", value: "Lead One، Lead Two" },
+      { label: "المخرجون", value: "Director One" },
+      { label: "عدد المواسم", value: "6" }
+    ] }
+  };
+  const intentionalSilentFixture = {
+    details: { fields: [
+      { label: "أبرز الممثلين", value: "لا يوجد طاقم تمثيل صوتي تقليدي؛ الفيلم بلا حوار" },
+      { label: "المخرجون", value: "Gints Zilbalodis" },
+      { label: "عدد المواسم", value: "لا ينطبق على الأفلام" }
+    ] }
+  };
+  if (!hasWeakCreditDetails({ kind: "series" }, weakCreditsFixture) ||
+      hasWeakCreditDetails({ kind: "movie" }, intentionalSilentFixture)) {
+    throw new Error("Thin-credit refresh incorrectly classified a weak series or a silent film.");
   }
   const arabicStoryFixture = "تدور أحداث المسلسل حول عائلة تواجه سلسلة من التحديات في مدينة صغيرة، حيث يحاول أفرادها حماية بعضهم البعض وكشف الأسرار التي تهدد حياتهم ومستقبلهم، بينما تتشابك علاقاتهم وتزداد الصراعات بينهم مع مرور الوقت.";
   if (!isNarrativeArabicPlot(arabicStoryFixture) ||
