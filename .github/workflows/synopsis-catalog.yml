@@ -46,6 +46,9 @@ jobs:
           node --check assets/js/data.js
           node --check scripts/build-synopsis-catalog.mjs
           node scripts/build-synopsis-catalog.mjs --check
+      - name: Validate Wikidata v2 details endpoint
+        if: github.event_name == 'pull_request'
+        run: node scripts/build-synopsis-catalog.mjs --check-wikidata-details
       - name: Check public Wikidata awards endpoint
         if: github.event_name != 'push' && github.event_name != 'pull_request'
         continue-on-error: true
