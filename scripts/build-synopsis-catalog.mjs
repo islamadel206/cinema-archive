@@ -2586,7 +2586,7 @@ async function preloadWikidataDetails(records, previousRecords) {
     const cached = old?.details?.wikidata;
     const age = now - Number(cached?.checkedAt || 0);
     if (cached?.schemaVersion === WIKIDATA_DETAILS_VERSION && age >= 0 &&
-        age < AWARDS_REFRESH_TTL && !hasWeakCreditDetails(record, old)) {
+        age < AWARDS_REFRESH_TTL) {
       wikidataDetailsByImdb.set(imdbId, cached);
       continue;
     }
