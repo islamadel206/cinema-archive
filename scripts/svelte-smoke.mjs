@@ -660,6 +660,54 @@ try {
         body: JSON.stringify({ metas: [] })
       });
     }
+    if (target.hostname === 'api.agregarr.org' && target.pathname === '/api/ratings') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify([{
+          imdbId: 'tt1234567',
+          rating: 8.4,
+          votes: 34567
+        }])
+      });
+    }
+    if (target.hostname === 'api.imdbapi.dev' && target.pathname === '/titles') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ titles: [
+          {
+            id: 'tt2000003',
+            type: 'MOVIE',
+            primaryTitle: 'YEAR TIE FEWER VOTES',
+            startYear: 2014,
+            primaryImage: { url: 'https://image.tmdb.org/t/p/w500/year-tie-fewer.jpg' },
+            rating: { aggregateRating: 9.0, voteCount: 120000 },
+            genres: ['Drama']
+          },
+          {
+            id: 'tt2000001',
+            type: 'TV_SERIES',
+            primaryTitle: 'YEAR TOP SCORE',
+            startYear: 2014,
+            primaryImage: { url: 'https://image.tmdb.org/t/p/w500/year-top-score.jpg' },
+            rating: { aggregateRating: 9.3, voteCount: 210000 },
+            genres: ['Crime']
+          },
+          {
+            id: 'tt2000002',
+            type: 'MOVIE',
+            primaryTitle: 'YEAR TIE MORE VOTES',
+            startYear: 2014,
+            primaryImage: { url: 'https://image.tmdb.org/t/p/w500/year-tie-more.jpg' },
+            rating: { aggregateRating: 9.0, voteCount: 800000 },
+            genres: ['Adventure']
+          }
+        ] })
+      });
+    }
     return route.abort();
   });
   // Hold the search worker response for a full 1.5 seconds. The first cached
@@ -1644,13 +1692,30 @@ try {
   await page.locator('.add-work-result').click();
   assert.equal(await page.locator('.add-work-selected h3').textContent(), 'CINEMA ADD TEST',
     'Selecting a search result must bind the exact confirmed title.');
-  assert.ok((await page.locator('.add-work-selected p').textContent()).includes('فيلم') &&
-    (await page.locator('.add-work-selected p').textContent()).includes('2024'),
+  const selectedSummary = await page.locator('.add-work-selected p').first().textContent();
+  assert.ok(selectedSummary.includes('فيلم') && selectedSummary.includes('2024'),
     'The selected result must preserve its verified work type and release year.');
+  assert.ok((await page.locator('.add-work-selected-rating').textContent()).includes('8.4'));
+  assert.ok((await page.locator('.add-work-selected-rating').textContent()).includes('34.6K'));
   assert.equal(await page.locator('#add-work-admin-token').count(), 1,
     'The confirmation screen must require the owner-only admin credential.');
   assert.equal(await page.locator('.add-work-submit').isDisabled(), true,
     'The submission button must remain disabled until Turnstile and server configuration are active.');
+  // Verify year-only search and secondary sorting by vote count for equal ratings.
+  await page.locator('.add-work-back').click();
+  await page.locator('#add-work-query').fill('2014');
+  await page.locator('.add-work-search-row button[type="submit"]').click();
+  await page.locator('.add-work-result').first().waitFor({ state: 'visible', timeout: 5000 });
+  assert.equal(await page.locator('.add-work-result').count(), 3,
+    'A year-only search must return both movie and series candidates for that exact year.');
+  const yearResultTitles = await page.locator('.add-work-result-copy > b').allTextContents();
+  assert.deepEqual(yearResultTitles, [
+    'YEAR TOP SCORE',
+    'YEAR TIE MORE VOTES',
+    'YEAR TIE FEWER VOTES'
+  ], 'Year results must sort by IMDb rating descending, then vote count descending.');
+  assert.ok((await page.locator('.add-work-result-rating').first().textContent()).includes('9.3'));
+  assert.match(await page.locator('.add-work-result-stats small').nth(1).textContent(), /800K/);
   await page.locator('.add-work-close').click();
   await page.locator('dialog.add-work-dialog[open]').waitFor({ state: 'hidden', timeout: 3000 });
 

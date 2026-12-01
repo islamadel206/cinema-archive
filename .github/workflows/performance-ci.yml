@@ -17,6 +17,7 @@ on:
       - "scripts/catalog-enrichment.mjs"
       - "scripts/build-synopsis-catalog.mjs"
       - "scripts/svelte-smoke.mjs"
+      - "scripts/worker-live-smoke.mjs"
       - "scripts/worker-security-test.mjs"
       - "scripts/add-work-worker-test.mjs"
       - "cinema-proxy-worker.js"
@@ -43,6 +44,7 @@ on:
       - "scripts/catalog-enrichment.mjs"
       - "scripts/build-synopsis-catalog.mjs"
       - "scripts/svelte-smoke.mjs"
+      - "scripts/worker-live-smoke.mjs"
       - "scripts/worker-security-test.mjs"
       - "scripts/add-work-worker-test.mjs"
       - "cinema-proxy-worker.js"
@@ -103,3 +105,4 @@ jobs:
         run: |
           git diff --check
           bash -n scripts/publish-pages.sh
+          node --check scripts/worker-live-smoke.mjs
