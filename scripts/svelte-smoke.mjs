@@ -603,6 +603,33 @@ try {
   });
 
   // The archive must remain fully testable even when all third-party services are unavailable.
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.resourceType() === 'fetch' && url.pathname === '/image' &&
+        url.hostname.endsWith('.workers.dev')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'image/webp',
+        headers: { 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=60' },
+        body: webpImageFixture
+      });
+    }
+    if (request.resourceType() === 'image') {
+      // Force the legacy poster's Worker URL to fail once so the component must
+      // disable its proxy-based srcset and fall back to the original CDN URL.
+      if (url.hostname.endsWith('.workers.dev') && url.pathname === '/image' &&
+          (url.searchParams.get('url') || '').includes('legacy-cache.jpg')) {
+        return route.fulfill({ status: 503, contentType: 'text/plain', body: 'simulated proxy failure' });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'image/webp',
+        body: webpImageFixture
+      });
+    }
+    return route.abort();
+  });
   await page.route(url => {
     const target = new URL(url);
     return target.hostname.endsWith('.workers.dev') && target.pathname === '/' &&
@@ -631,33 +658,6 @@ try {
         contentType: 'application/json',
         headers: { 'access-control-allow-origin': '*' },
         body: JSON.stringify({ metas: [] })
-      });
-    }
-    return route.abort();
-  });
-  await page.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => {
-    const request = route.request();
-    const url = new URL(request.url());
-    if (request.resourceType() === 'fetch' && url.pathname === '/image' &&
-        url.hostname.endsWith('.workers.dev')) {
-      return route.fulfill({
-        status: 200,
-        contentType: 'image/webp',
-        headers: { 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=60' },
-        body: webpImageFixture
-      });
-    }
-    if (request.resourceType() === 'image') {
-      // Force the legacy poster's Worker URL to fail once so the component must
-      // disable its proxy-based srcset and fall back to the original CDN URL.
-      if (url.hostname.endsWith('.workers.dev') && url.pathname === '/image' &&
-          (url.searchParams.get('url') || '').includes('legacy-cache.jpg')) {
-        return route.fulfill({ status: 503, contentType: 'text/plain', body: 'simulated proxy failure' });
-      }
-      return route.fulfill({
-        status: 200,
-        contentType: 'image/webp',
-        body: webpImageFixture
       });
     }
     return route.abort();
