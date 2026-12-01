@@ -449,6 +449,48 @@ function splitTranslationText(text, maxChars = 1200) {
   if (current) chunks.push(current);
   return chunks;
 }
+function parseMyMemoryTranslation(payload) {
+  if (Number(payload?.responseStatus) !== 200) return null;
+  const value = decodeHtml(payload?.responseData?.translatedText || "").replace(/\s+/g, " ").trim();
+  return value && /[\u0600-\u06FF]/.test(value) ? value : null;
+}
+function splitTranslationChunksByBytes(text, maxBytes = 450) {
+  const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  const chunks = [];
+  let current = "";
+  for (const word of words) {
+    const next = current ? current + " " + word : word;
+    if (Buffer.byteLength(next, "utf8") > maxBytes && current) {
+      chunks.push(current);
+      current = word;
+    } else current = next;
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+async function translateWithMyMemory(text) {
+  // Stay below MyMemory's documented daily limits (5,000 anonymous / 50,000 with email).
+  // The per-run cap leaves room for retries and other site builds on the same day.
+  const runBudget = MYMEMORY_EMAIL ? 20000 : 4000;
+  const chunks = splitTranslationChunksByBytes(text, 450).slice(0, 8);
+  if (!chunks.length) return null;
+  const translated = [];
+  let charsUsed = 0;
+  for (const chunk of chunks) {
+    const bytes = Buffer.byteLength(chunk, "utf8");
+    if (myMemoryCharsUsed + bytes > runBudget) return null;
+    myMemoryCharsUsed += bytes;
+    charsUsed += bytes;
+    const params = new URLSearchParams({ q: chunk, langpair: "en|ar", mt: "1" });
+    if (MYMEMORY_EMAIL) params.set("de", MYMEMORY_EMAIL);
+    const result = await requestJson("https://api.mymemory.translated.net/get?" + params.toString(), "translation");
+    const value = parseMyMemoryTranslation(result);
+    if (!value) return null;
+    translated.push(value);
+  }
+  const joined = translated.join(" ").replace(/\s+/g, " ").trim();
+  return /[\u0600-\u06FF]/.test(joined) ? { text: joined, provider: "MyMemory", charsUsed } : null;
+}
 async function translatePlot(text) {
   const chunks = splitTranslationText(text, 1200).slice(0, 2);
   if (!chunks.length) return null;
@@ -459,9 +501,11 @@ async function translatePlot(text) {
     const value = result[0].map(part => Array.isArray(part) ? String(part[0] || "") : "").join("").trim();
     return value && /[\u0600-\u06FF]/.test(value) ? value : null;
   }));
-  if (translated.some(value => !value)) return null;
-  const joined = translated.join(" ").replace(/\s+/g, " ").trim();
-  return /[\u0600-\u06FF]/.test(joined) ? joined : null;
+  if (translated.every(Boolean)) {
+    const joined = translated.join(" ").replace(/\s+/g, " ").trim();
+    if (/[\u0600-\u06FF]/.test(joined)) return { text: joined, provider: "Google Translate", charsUsed: chunks.reduce((sum, chunk) => sum + Buffer.byteLength(chunk, "utf8"), 0) };
+  }
+  return await translateWithMyMemory(text);
 }
 function tmdbCandidateMatches(item, record) {
   if (!item || !Number.isInteger(Number(record.year))) return false;
