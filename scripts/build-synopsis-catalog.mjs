@@ -13,7 +13,7 @@ const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v14-plot-quality-gates";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v15-final-arabic-plot-cleaning";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -70,7 +70,7 @@ const AR_SPOILER_CUES = /(في النهاية|في نهاية المطاف|في 
 const AR_STORY_SIGNAL = /(تدور(?:\s+أحداث)?|تتمحور|يركز|تركز|يتابع|يتتبع|يروي|تروي|يرصد|يتناول|يحكي|تحكي|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يبدأ|تبدأ|ينطلق|تنطلق|يقع|تقع أحداث|تجد|يجد|يحاول|تحاول|يكتشف|تكتشف|يعيش|تعيش|يعمل|تعمل|يتورط|تتورط|يُجبر|تُجبر|يجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|يعود|تعود|ينتقم|تنتقم|تتبع|تدور حول|تدور في|تروي قصة|يحكي قصة)/i;
 const AR_ADDITIONAL_STORY_SIGNAL = /(يلتقي|تلتقي|ينضم|تنضم|يضطر|تضطر|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يُكلف|يكلف|تُكلف|تكلف|يتعين عليه|يتعين عليها|يتوجب عليه|يتوجب عليها|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|يستعين|تستعين|يتلقى|تتلقى|يستقبل|تستقبل|يقود|تقود|ينقذ|تنقذ|يدخل|تدخل|يخرج|تخرج|يتعرض|تتعرض|يحصل على|تحصل على|يصبح|تصبح|يمتلك|تمتلك|يملك|تملك|يُرسل|ترسل|يعود|تعود|يكتسب|تكتسب|يكتشف نفسه|تكتشف نفسها|ينطلق في|تنطلق في|يبدأ في|تبدأ في|يتحول|تتحول|يواجه|تواجه|يتعاون|تتعاون|يتعقب|تتعقب|يختار|تختار|يفقد|تفقد|يخسر|تخسر|يهرب|تهرب|ينجو|تنجو|يواجه ماضيه|تواجه ماضيها|يتحدى|تتحدى|يعمل على|تعمل على|يسعى إلى|تسعى إلى|يسعى وراء|تسعى وراء|يعثر على|تعثر على|يشتبه|تشتبه|يصارع|تصارع|تتشابك|تتقاطع|تتغير حياته|تنقلب حياتها|تجبره|يدفعه|تقوده|تدفعها|يتولى|تتولى|يشارك|تشارك|يرافق|ترافق|يؤسس|تؤسس|يستكشف|تستكشف|يكتشف أن|تكتشف أن|يشرع في|تشرع في)/i;
 const EN_STRONG_STORY_SIGNAL = /\b(follows?|focuses? on|tells? the story|story of|is about|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? (?:to|with)|seeks? to|investigates?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|yearns? to|assumes? (?:the )?identity|takes? (?:on )?(?:the )?identity|adventures?|fights?|battles?|protects?|defends?|confronts?|pursues?|is hunted by|hunted by|escapes?|survives?|journey|mission|mystery|quest|returns? to|amasses?|pursues?|transports? (?:us )?to|dreams? of)\b/i;
-const AR_STRONG_STORY_SIGNAL = /(يتابع|تتابع|يتتبع|تتتبع|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يحاول|تحاول|يكتشف|تكتشف|يتورط|تتورط|يُجبر|تُجبر|يجبر|تجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|ينتقم|تنتقم|يلتقي|تلتقي|ينضم|تنضم|يضطر|تضطر|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يتعين عليه|يتعين عليها|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|يستعين|تستعين|يتلقى|تتلقى|يقود|تقود|ينقذ|تنقذ|يدخل|تدخل|يخرج|تخرج|يتعرض|تتعرض|يحصل على|تحصل على|يصبح|تصبح|يتحول|تتحول|يكتسب|تكتسب|يمتلك|تمتلك|يملك|تملك|يُكلف|تُكلف|يكلف|تكلف|يُرسل|تُرسل|يرسل|ترسل|يكتشف نفسه|تكتشف نفسها|ينطلق في|تنطلق في|يبدأ في|تبدأ في|يتعاون|تتعاون|يتعقب|تتعقب|يختار|تختار|يفقد|تفقد|يخسر|تخسر|يهرب|تهرب|ينجو|تنجو|يتحدى|تتحدى|يعمل على|تعمل على|يسعى إلى|تسعى إلى|يسعى وراء|تسعى وراء|يعثر على|تعثر على|تشتبه|يشتبه|يصارع|تصارع|يتولى|تتولى|يشارك|تشارك|يرافق|ترافق|يؤسس|تؤسس|يستكشف|تستكشف|يشرع في|تشرع في|تتشابك|تتقاطع|تجبره|يدفعه|تقوده|تدفعها|يحل|تحل|يحاولان|تبحث عن|يبحث عن)/i;
+const AR_STRONG_STORY_SIGNAL = /(يتابع|تتابع|يتتبع|تتتبع|يتبع|تتبع|يركز|تركز|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يحاول|تحاول|يكتشف|تكتشف|يتورط|تتورط|يُجبر|تُجبر|يجبر|تجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|ينتقم|تنتقم|يتنازل|تتنازل|يلتقي|تلتقي|ينضم|تنضم|يضطر|تضطر|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يتعين عليه|يتعين عليها|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|يستعين|تستعين|يتلقى|تتلقى|يقود|تقود|ينقذ|تنقذ|يدخل|تدخل|يخرج|تخرج|يتعرض|تتعرض|يحصل على|تحصل على|يصبح|تصبح|يتحول|تتحول|يكتسب|تكتسب|يمتلك|تمتلك|يملك|تملك|يُكلف|تُكلف|يكلف|تكلف|يُرسل|تُرسل|يرسل|ترسل|يكتشف نفسه|تكتشف نفسها|ينطلق في|تنطلق في|يبدأ في|تبدأ في|يتعاون|تتعاون|يتعقب|تتعقب|يختار|تختار|يفقد|تفقد|يخسر|تخسر|يهرب|تهرب|ينجو|تنجو|يتحدى|تتحدى|يعمل على|تعمل على|يسعى إلى|تسعى إلى|يسعى وراء|تسعى وراء|يعثر على|تعثر على|تشتبه|يشتبه|يصارع|تصارع|يتولى|تتولى|يشارك|تشارك|يرافق|ترافق|يؤسس|تؤسس|يستكشف|تستكشف|يشرع في|تشرع في|تتشابك|تتقاطع|تجبره|يدفعه|تقوده|تدفعها|يحل|تحل|يحاولان|تبحث عن|يبحث عن)/i;
 const EN_METADATA_SENTENCE = /\b(?:is an? (?:american |british |canadian |french |german |japanese |south korean )?(?:television series|tv series|drama series|comedy series|miniseries)|is a film|is a movie|was created|created by|developed by|written by|directed by|produced by|starring|premiered|first aired|aired on|was released|was broadcast|debuted on|was renewed|was cancelled|was canceled|received positive reviews|the series stars|cast includes)\b/i;
 const AR_METADATA_SENTENCE = /(هو مسلسل(?: تلفزيوني)?|هي سلسلة تلفزيونية|فيلم(?: سينمائي)? أمريكي|مسلسل دراما|مسلسل كوميدي|من إنشاء|من تأليف|من إخراج|من بطولة|من إنتاج|المسلسل من|الفيلم من|عرض لأول مرة|عُرض لأول مرة|تم عرض (?:المسلسل|الفيلم)|أُصدر الفيلم|أعلنت .* تجديد|تم تجديد (?:المسلسل|العمل)|تلقى (?:المسلسل|الفيلم|العمل) مراجعات|حصل (?:المسلسل|الفيلم|العمل) على|الموسم الأول المكون من|الحلقات العشر|الحلقات التسع|قامت شركة .* بإنتاج|تولت شركة .* إنتاج)/i;
 const AR_BIOGRAPHY_CUES = /(وُلِد|ولد في|ولدت في|من مواليد|توفي في|مسيرته الفنية|حياته المهنية|ممثلة أمريكية|ممثل أمريكي|مخرج أمريكي|مخرجة أمريكية|كاتب أمريكي|مغني أمريكي)/i;
@@ -450,6 +450,14 @@ function premiseOnly(text, max = 1900, cue = EN_SPOILER_CUES) {
   }
   return safe.join(" ").replace(/\s+/g, " ").trim();
 }
+function sanitizeArabicPlotText(text, max = 2450) {
+  const cleaned = removeNonPlotSentences(
+    cleanWikipediaSourceText(String(text || ""), "ar"),
+    "ar"
+  );
+  return premiseOnly(cleaned, max, AR_SPOILER_CUES);
+}
+
 function looksLikeCastOrBiography(text) {
   const t = String(text || "").slice(0, 900).toLowerCase();
   const metadataOrBiography = /\b(created by|developed by|written by|directed by|starring|featuring|cast includes|the cast includes|is an american actor|is a british actor|is an american filmmaker|based on the life of|biographical film about|is a television series created by|was composed by|soundtrack was)\b/.test(t);
@@ -551,8 +559,8 @@ async function translatePlot(text) {
 }
 async function translatePlotWithQualityFallback(text, primaryTranslator = translatePlot, fallbackTranslator = translateWithMyMemory) {
   const validatedArabic = result => {
-    const candidate = premiseOnly(result?.text || "", 2450, AR_SPOILER_CUES);
-    return candidate.length >= 90 && isNarrativeArabicPlot(candidate) ? candidate : "";
+    const candidate = sanitizeArabicPlotText(result?.text || "", 2450);
+    return candidate.length >= 120 && isNarrativeArabicPlot(candidate) ? candidate : "";
   };
 
   const primary = await primaryTranslator(text).catch(() => null);
@@ -2939,7 +2947,7 @@ async function buildRecord(record, previous) {
       translationFailure = true;
       return false;
     }
-    const safeArabic = String(translated?.acceptedText || "");
+    const safeArabic = sanitizeArabicPlotText(translated?.acceptedText || "", 2450);
     if (safeArabic.length < 90 || !isNarrativeArabicPlot(safeArabic)) {
       translationQualityFailure = true;
       return false;
@@ -2992,7 +3000,7 @@ async function buildRecord(record, previous) {
         : (wikipediaLink?.arabicTitle ? "arabic-lead-and-plot-section-rejected-or-unavailable" : "no-verified-arwiki-link")
     });
     if (arabicCandidate) {
-      const safeArabic = premiseOnly(arabicCandidate.arabic, 2450, AR_SPOILER_CUES);
+      const safeArabic = sanitizeArabicPlotText(arabicCandidate.arabic, 2450);
       if (safeArabic.length >= 90 && isNarrativeArabicPlot(safeArabic)) {
         plot = {
           text: safeArabic,
@@ -3351,6 +3359,16 @@ if (process.argv.includes("--check")) {
       !titleQueryFixture.includes('wd:Q11424') ||
       !titleQueryFixture.includes('wd:Q5398426')) {
     throw new Error("Exact-title Wikidata query escaping, year, IMDb or work-type constraints failed.");
+  }
+
+  const finalArabicSanitizerFixture = sanitizeArabicPlotText(
+    "الفرضية [عدل | مصدر التعديل] المسلسل من إنشاء فريق من الكتاب وعُرض لأول مرة على إحدى القنوات. بعد حادث غامض، يضطر محقق شاب إلى مغادرة مدينته، ويتعاون مع صديقة قديمة لكشف سر يهدد أسرته وحماية أشخاص أبرياء من الخطر. في الموسم الثاني، ينتقل إلى مدينة أخرى ويواجه قضية جديدة.",
+    2450
+  );
+  if (!isNarrativeArabicPlot(finalArabicSanitizerFixture) ||
+      /عدل|تحرير|من إنشاء|عُرض لأول مرة|الموسم الثاني|مدينة أخرى/.test(finalArabicSanitizerFixture)) {
+    throw new Error("Final Arabic plot sanitizer retained wiki markers, production metadata or later-season content: " +
+      finalArabicSanitizerFixture);
   }
 
   const wikiMarkerCleanFixture = cleanWikipediaSourceText(
