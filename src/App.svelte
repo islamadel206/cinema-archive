@@ -334,8 +334,9 @@
       String(item.title || '').trim() &&
       item.year === year &&
       ['movie', 'series'].includes(item.kind) &&
-      Number.isFinite(item.rating) && item.rating > 0 && item.rating <= 10 &&
-      Number.isSafeInteger(item.votes) && item.votes > 0
+      item.rating !== null && Number.isFinite(item.rating) &&
+      item.rating > 0 && item.rating <= 10 &&
+      item.votes !== null && Number.isSafeInteger(item.votes) && item.votes > 0
     ).slice(0, 100);
   }
 
