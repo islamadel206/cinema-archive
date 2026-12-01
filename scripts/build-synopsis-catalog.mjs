@@ -516,6 +516,50 @@ async function translatePlot(text) {
   }
   return await translateWithMyMemory(text);
 }
+async function translatePlotWithQualityFallback(text, primaryTranslator = translatePlot, fallbackTranslator = translateWithMyMemory) {
+  const validatedArabic = result => {
+    const candidate = premiseOnly(result?.text || "", 2450, AR_SPOILER_CUES);
+    return candidate.length >= 90 && isNarrativeArabicPlot(candidate) ? candidate : "";
+  };
+
+  const primary = await primaryTranslator(text).catch(() => null);
+  const primaryArabic = validatedArabic(primary);
+  if (primaryArabic) {
+    return {
+      ...primary,
+      acceptedText: primaryArabic,
+      charsUsed: primary?.provider === "MyMemory"
+        ? Math.max(0, Number(primary?.charsUsed) || 0) : 0,
+      qualityFallbackAttempted: false
+    };
+  }
+
+  // Google can return Arabic text that is not a valid spoiler-safe story.
+  // Retry that quality failure with the existing bounded MyMemory budget.
+  if (primary?.provider === "Google Translate" && primary?.text) {
+    const fallback = await fallbackTranslator(text).catch(() => null);
+    const fallbackArabic = validatedArabic(fallback);
+    return {
+      ...(fallbackArabic ? fallback : primary),
+      acceptedText: fallbackArabic,
+      charsUsed: Math.max(
+        primary?.provider === "MyMemory" ? Math.max(0, Number(primary?.charsUsed) || 0) : 0,
+        Math.max(0, Number(fallback?.charsUsed) || 0)
+      ),
+      qualityFallbackAttempted: true,
+      qualityFallbackAccepted: !!fallbackArabic
+    };
+  }
+
+  return {
+    ...(primary || {}),
+    acceptedText: "",
+    charsUsed: primary?.provider === "MyMemory"
+      ? Math.max(0, Number(primary?.charsUsed) || 0) : 0,
+    qualityFallbackAttempted: false
+  };
+}
+
 function tmdbCandidateMatches(item, record) {
   if (!item || !Number.isInteger(Number(record.year))) return false;
   const title = record.kind === "movie" ? item.title : item.name;
@@ -2507,15 +2551,16 @@ async function buildRecord(record, previous) {
   let arabicCandidate = null;
   let successfulEnglishCandidate = null;
   const translateEnglishCandidate = async sourceCandidate => {
-    const translated = await translatePlot(sourceCandidate.english).catch(() => null);
+    const translated = await translatePlotWithQualityFallback(sourceCandidate.english).catch(() => null);
     translationProvider = translated?.provider || "";
-    translationChars = translationProvider === "MyMemory"
-      ? Math.max(0, Number(translated?.charsUsed) || 0) : 0;
+    // Count MyMemory usage even when its quality retry is rejected, so daily
+    // budget restoration remains accurate across resumable workflow runs.
+    translationChars = Math.max(0, Number(translated?.charsUsed) || 0);
     if (!translated?.text) {
       translationFailure = true;
       return false;
     }
-    const safeArabic = premiseOnly(translated.text, 2450, AR_SPOILER_CUES);
+    const safeArabic = String(translated?.acceptedText || "");
     if (safeArabic.length < 90 || !isNarrativeArabicPlot(safeArabic)) {
       translationQualityFailure = true;
       return false;
@@ -2913,6 +2958,65 @@ if (process.argv.includes("--check")) {
       detailValue(sharedFixtureEntries[recordUid(sharedTargetRecord)], "المخرجون") !== "بيانات أصلية محفوظة" ||
       sharedFixtureEntries[recordUid(mismatchedTargetRecord)].plot) {
     throw new Error("Exact-IMDb cross-collection story sharing or original-detail preservation check failed.");
+  }
+
+  const qualityFallbackArabic =
+    "تدور القصة حول معلمة شابة تنتقل إلى مدينة ساحلية لتبدأ حياة جديدة، لكنها تكتشف سرًا غامضًا يربط سكان البلدة باختفاءات متكررة، فتسعى إلى كشف الحقيقة وحماية من تحب.";
+  let qualityFallbackCalls = 0;
+  const qualityFallbackFixture = await translatePlotWithQualityFallback(
+    "A young teacher moves to a coastal town and discovers a mystery.",
+    async () => ({
+      text: "هذه ترجمة عربية ركيكة لا تشرح حكاية العمل أو الشخصيات أو الصراع الذي يحرك الأحداث.",
+      provider: "Google Translate",
+      charsUsed: 0
+    }),
+    async () => {
+      qualityFallbackCalls++;
+      return { text: qualityFallbackArabic, provider: "MyMemory", charsUsed: 234 };
+    }
+  );
+  if (qualityFallbackCalls !== 1 ||
+      qualityFallbackFixture.provider !== "MyMemory" ||
+      qualityFallbackFixture.acceptedText.length < 90 ||
+      !isNarrativeArabicPlot(qualityFallbackFixture.acceptedText) ||
+      qualityFallbackFixture.charsUsed !== 234) {
+    throw new Error("MyMemory quality fallback failed to replace an invalid Google Arabic translation.");
+  }
+
+  let skippedFallbackCalls = 0;
+  const acceptedGoogleFixture = await translatePlotWithQualityFallback(
+    "A verified English premise.",
+    async () => ({ text: qualityFallbackArabic, provider: "Google Translate", charsUsed: 0 }),
+    async () => {
+      skippedFallbackCalls++;
+      return { text: qualityFallbackArabic, provider: "MyMemory", charsUsed: 234 };
+    }
+  );
+  if (skippedFallbackCalls !== 0 ||
+      acceptedGoogleFixture.provider !== "Google Translate" ||
+      acceptedGoogleFixture.acceptedText !== qualityFallbackArabic ||
+      acceptedGoogleFixture.charsUsed !== 0) {
+    throw new Error("A passing Google Arabic translation should not consume the MyMemory fallback budget.");
+  }
+
+  let failedFallbackCalls = 0;
+  const rejectedFallbackFixture = await translatePlotWithQualityFallback(
+    "A verified English premise.",
+    async () => ({
+      text: "هذه ترجمة عربية ركيكة لا تشرح حكاية العمل أو الشخصيات أو الصراع الذي يحرك الأحداث.",
+      provider: "Google Translate",
+      charsUsed: 0
+    }),
+    async () => {
+      failedFallbackCalls++;
+      return { text: "نص عربي لا يجتاز شروط السرد.", provider: "MyMemory", charsUsed: 180 };
+    }
+  );
+  if (failedFallbackCalls !== 1 ||
+      rejectedFallbackFixture.provider !== "Google Translate" ||
+      rejectedFallbackFixture.acceptedText ||
+      rejectedFallbackFixture.charsUsed !== 180) {
+    throw new Error("Rejected MyMemory retries must preserve quality rejection and record consumed characters.");
   }
 
   const imdbFixtureHtml = '<script type="application/ld+json">' + JSON.stringify({
