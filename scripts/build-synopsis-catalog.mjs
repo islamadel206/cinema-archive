@@ -1642,15 +1642,17 @@ async function preloadWikidataWikipediaTitles(records, previousRecords) {
     return;
   }
   const entities = await requestWikidataEntities([...qids], "sitelinks");
-  let linked = 0;
+  let linkedEnglish = 0, linkedArabic = 0;
   for (const [uid, qid] of qidByUid) {
     const title = String(entities[qid]?.sitelinks?.enwiki?.title || "").trim();
-    if (!title) continue;
-    wikidataWikipediaPagesByUid.set(uid, { qid, title });
-    linked++;
+    const arabicTitle = String(entities[qid]?.sitelinks?.arwiki?.title || "").trim();
+    if (!title && !arabicTitle) continue;
+    wikidataWikipediaPagesByUid.set(uid, { qid, title, arabicTitle });
+    if (title) linkedEnglish++;
+    if (arabicTitle) linkedArabic++;
   }
   console.log("Wikidata-linked Wikipedia fallback: " + qids.size +
-    " verified work entities · " + linked + " English Wikipedia sitelinks.");
+    " verified work entities · " + linkedEnglish + " English · " + linkedArabic + " Arabic sitelinks.");
 }
 
 
