@@ -81,7 +81,8 @@ function allowedPageRequest(request) {
 function corsHeaders(request) {
   const origin = request.headers.get("Origin");
   const headers = {
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin, Accept",
     "X-Content-Type-Options": "nosniff"
@@ -217,15 +218,183 @@ async function imageResponse(sourceUrl,size,format,headers,accept){
   return new Response(original.body,{status:original.status,headers:responseHeaders});
 }
 
+async function jsonApiResponse(body, status, headers) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      ...headers,
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store, max-age=0"
+    }
+  });
+}
+
+function addWorkInputIsValid(input) {
+  return !!input && typeof input === "object" &&
+    typeof input.title === "string" && input.title.trim().length >= 2 && input.title.trim().length <= 140 &&
+    ["movie", "series"].includes(input.kind) &&
+    Number.isInteger(Number(input.year)) && Number(input.year) >= 1900 && Number(input.year) <= 2200 &&
+    /^tt\d{5,12}$/.test(String(input.imdb_id || "")) &&
+    /^[a-z0-9-]{20,80}$/i.test(String(input.request_id || "")) &&
+    typeof input.turnstile_token === "string" && input.turnstile_token.length >= 10 && input.turnstile_token.length <= 4096;
+}
+
+async function verifyAddWorkHuman(request, env, token) {
+  const secret = String(env?.TURNSTILE_SECRET || "").trim();
+  if (!secret) return { ok: false, unavailable: true };
+  const params = new URLSearchParams({ secret, response: token });
+  const remoteIp = request.headers.get("CF-Connecting-IP");
+  if (remoteIp) params.set("remoteip", remoteIp);
+  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: params.toString(),
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok) return { ok: false, unavailable: true };
+  const result = await response.json();
+  return {
+    ok: result?.success === true &&
+      result?.hostname === "islamadel206.github.io" &&
+      result?.action === "add_work",
+    unavailable: false
+  };
+}
+
+async function addWorkDispatch(request, env, headers) {
+  if (!ORIGINS.includes(request.headers.get("Origin"))) {
+    return jsonApiResponse({ error: "forbidden_origin" }, 403, headers);
+  }
+  const token = String(env?.GITHUB_TOKEN || "").trim();
+  if (!token) {
+    return jsonApiResponse({ error: "add_work_not_configured" }, 503, headers);
+  }
+  const length = Number(request.headers.get("Content-Length") || 0);
+  if (length > 10_000) return jsonApiResponse({ error: "request_too_large" }, 413, headers);
+  let input;
+  try {
+    const raw = await request.text();
+    if (raw.length > 10_000) return jsonApiResponse({ error: "request_too_large" }, 413, headers);
+    input = JSON.parse(raw);
+  } catch {
+    return jsonApiResponse({ error: "invalid_json" }, 400, headers);
+  }
+  if (!addWorkInputIsValid(input)) {
+    return jsonApiResponse({ error: "invalid_add_work_input" }, 400, headers);
+  }
+
+  let verification;
+  try {
+    verification = await verifyAddWorkHuman(request, env, input.turnstile_token);
+  } catch {
+    return jsonApiResponse({ error: "human_verification_unavailable" }, 503, headers);
+  }
+  if (verification.unavailable) {
+    return jsonApiResponse({ error: "human_verification_not_configured" }, 503, headers);
+  }
+  if (!verification.ok) {
+    return jsonApiResponse({ error: "human_verification_failed" }, 403, headers);
+  }
+
+  const workflowUrl = "https://api.github.com/repos/islamadel206/cinema-archive/actions/workflows/add-work.yml/dispatches";
+  const dispatch = await fetch(workflowUrl, {
+    method: "POST",
+    headers: {
+      "Accept": "application/vnd.github+json",
+      "Authorization": "Bearer " + token,
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "CINEMA-ARCHIVE-Add-Work",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      ref: "main",
+      inputs: {
+        title: input.title.trim(),
+        kind: input.kind,
+        year: String(Number(input.year)),
+        imdb_id: String(input.imdb_id),
+        request_id: String(input.request_id)
+      }
+    }),
+    signal: AbortSignal.timeout(12000)
+  }).catch(() => null);
+  if (!dispatch) return jsonApiResponse({ error: "github_unavailable" }, 502, headers);
+  if (dispatch.status !== 204) {
+    const detail = await dispatch.text().catch(() => "");
+    return jsonApiResponse({
+      error: "github_dispatch_failed",
+      status: dispatch.status,
+      detail: detail.slice(0, 500)
+    }, 502, headers);
+  }
+  return jsonApiResponse({
+    accepted: true,
+    request_id: input.request_id,
+    message: "تم قبول طلب الإضافة وإرساله إلى خط تجهيز الأرشيف."
+  }, 202, headers);
+}
+
+async function addWorkStatus(request, env, headers) {
+  if (!ORIGINS.includes(request.headers.get("Origin"))) {
+    return jsonApiResponse({ error: "forbidden_origin" }, 403, headers);
+  }
+  const requestId = new URL(request.url).searchParams.get("id") || "";
+  if (!/^[a-z0-9-]{20,80}$/i.test(requestId)) {
+    return jsonApiResponse({ error: "invalid_request_id" }, 400, headers);
+  }
+  const token = String(env?.GITHUB_TOKEN || "").trim();
+  if (!token) return jsonApiResponse({ error: "add_work_not_configured" }, 503, headers);
+  const url = "https://api.github.com/repos/islamadel206/cinema-archive/actions/workflows/add-work.yml/runs?per_page=50&event=workflow_dispatch";
+  const response = await fetch(url, {
+    headers: {
+      "Accept": "application/vnd.github+json",
+      "Authorization": "Bearer " + token,
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "CINEMA-ARCHIVE-Add-Work"
+    },
+    signal: AbortSignal.timeout(10000)
+  }).catch(() => null);
+  if (!response?.ok) return jsonApiResponse({ error: "github_status_unavailable" }, 502, headers);
+  const body = await response.json();
+  const runs = Array.isArray(body?.workflow_runs) ? body.workflow_runs : [];
+  const run = runs.find(item =>
+    String(item?.display_title || "").includes(requestId) ||
+    String(item?.name || "").includes(requestId)
+  );
+  if (!run) {
+    return jsonApiResponse({ found: false, status: "queued", request_id: requestId }, 200, headers);
+  }
+  return jsonApiResponse({
+    found: true,
+    request_id: requestId,
+    status: String(run.status || "queued"),
+    conclusion: run.conclusion || null,
+    run_url: run.html_url || null
+  }, 200, headers);
+}
+
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const requestUrl = new URL(request.url);
     const isImage = requestUrl.pathname === "/image";
+    const isAddWork = requestUrl.pathname === "/add-work";
+    const isAddWorkStatus = requestUrl.pathname === "/add-work/status";
     const headers = corsHeaders(request);
 
     if (request.method === "OPTIONS") {
-      if (!allowedPageRequest(request)) return imageErrorResponse("forbidden origin",403,headers);
+      if (!ORIGINS.includes(request.headers.get("Origin"))) {
+        return imageErrorResponse("forbidden origin",403,headers);
+      }
       return new Response(null, { status: 204, headers });
+    }
+    if (isAddWork && request.method === "POST") {
+      return addWorkDispatch(request, env, headers);
+    }
+    if (isAddWorkStatus && request.method === "GET") {
+      return addWorkStatus(request, env, headers);
+    }
+    if ((isAddWork || isAddWorkStatus) && request.method !== "GET") {
+      return jsonApiResponse({ error: "method_not_allowed" }, 405, headers);
     }
     if (request.method !== "GET") {
       return isImage
