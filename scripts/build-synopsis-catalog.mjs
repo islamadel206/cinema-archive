@@ -13,7 +13,7 @@ const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-11-quality-v3-checkpoint-v5";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v6-wikipedia-sections";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -21,7 +21,7 @@ const REQUEST_TIMEOUT = 9000;
 const SUCCESS_TTL = 30 * 864e5;
 const RETRY_TTL = 3 * 864e5;
 const AWARDS_REFRESH_TTL = 90 * 864e5;
-const DATA_PIPELINE_VERSION = "2026-11-quality-v3";
+const DATA_PIPELINE_VERSION = "2026-12-quality-v4";
 const WIKIDATA_DETAILS_BATCH_SIZE = 24;
 const WIKIDATA_DETAILS_VERSION = 5;
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -646,23 +646,122 @@ async function fetchWikidataWikipediaCandidate(record, qid, articleTitle) {
   const rawExtract = String(page.extract || "");
   const lead = rawExtract.split(/\n\s*\n/)[0].trim();
   const english = premiseOnly(removeNonPlotSentences(decodeHtml(lead)), 1900, EN_SPOILER_CUES);
-  if (!isNarrativePlot(english)) return null;
   const canonicalTitle = String(page.title || articleTitle).trim();
-  const articleUrl = "https://en.wikipedia.org/wiki/" +
-    encodeURIComponent(canonicalTitle.replace(/ /g, "_"));
-  return {
-    english,
-    source: "Wikipedia",
-    url: articleUrl,
-    wikidataId: qid,
-    wikipediaTitle: canonicalTitle
-  };
+  if (isNarrativePlot(english)) {
+    return {
+      english,
+      source: "Wikipedia",
+      url: wikipediaArticleUrl(canonicalTitle, "en"),
+      wikidataId: qid,
+      wikipediaTitle: canonicalTitle
+    };
+  }
+  return await fetchWikidataWikipediaPlotSection(record, qid, canonicalTitle, "en");
 }
 
 async function getWikidataWikipediaCandidate(record) {
   const article = wikidataWikipediaPagesByUid.get(recordUid(record));
   if (!article?.title) return null;
   return fetchWikidataWikipediaCandidate(record, article.qid, article.title);
+}
+
+function wikipediaArticleUrl(title, language = "en") {
+  const host = language === "ar" ? "https://ar.wikipedia.org/wiki/" : "https://en.wikipedia.org/wiki/";
+  return host + encodeURIComponent(String(title || "").trim().replace(/ /g, "_"));
+}
+
+function extractWikipediaSectionText(html) {
+  const cleaned = String(html || "")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<sup\b[^>]*>[\s\S]*?<\/sup>/gi, " ")
+    .replace(/<table\b[^>]*>[\s\S]*?<\/table>/gi, " ")
+    .replace(/<figure\b[^>]*>[\s\S]*?<\/figure>/gi, " ")
+    .replace(/<br\b[^>]*>/gi, " ")
+    .replace(/<\/(?:p|li|div|h[1-6]|ul|ol)>/gi, " ")
+    .replace(/<[^>]+>/g, " ");
+  return decodeHtml(cleaned).replace(/\s+/g, " ").trim();
+}
+
+function selectWikipediaPlotSections(sections, language = "en") {
+  const headings = language === "ar"
+    ? ["القصة", "ملخص القصة", "ملخص الأحداث", "الحبكة", "أحداث الفيلم", "الأحداث"]
+    : ["plot", "plot summary", "plot synopsis", "synopsis", "storyline", "premise", "story"];
+  const rank = new Map(headings.map((heading, index) => [normalize(heading), index]));
+  return (Array.isArray(sections) ? sections : [])
+    .filter(section => section && rank.has(normalize(section.line)) &&
+      (section.number != null || section.index != null))
+    .sort((a, b) => {
+      const aRank = rank.get(normalize(a.line));
+      const bRank = rank.get(normalize(b.line));
+      return aRank - bRank || Number(a.toclevel || 99) - Number(b.toclevel || 99);
+    })
+    .slice(0, 3);
+}
+
+function parseWikipediaPlotSectionCandidate(payload, expectedTitle, record, qid, section, language = "en") {
+  const page = payload?.parse;
+  const canonicalTitle = String(page?.title || "").trim();
+  if (!canonicalTitle || normalize(canonicalTitle) !== normalize(expectedTitle)) return null;
+  const html = typeof page.text === "string" ? page.text : String(page.text?.["*"] || "");
+  const rawText = extractWikipediaSectionText(html);
+  if (!rawText) return null;
+  const sectionTitle = String(section?.line || "").trim();
+  const url = wikipediaArticleUrl(canonicalTitle, language);
+  if (language === "ar") {
+    const arabic = premiseOnly(removeNonPlotSentences(rawText), 2450, AR_SPOILER_CUES);
+    if (!isNarrativeArabicPlot(arabic)) return null;
+    return {
+      arabic,
+      source: "Wikipedia (Arabic)",
+      url,
+      wikidataId: String(qid),
+      wikipediaTitle: canonicalTitle,
+      section: sectionTitle
+    };
+  }
+  const english = premiseOnly(removeNonPlotSentences(rawText), 1900, EN_SPOILER_CUES);
+  if (!isNarrativePlot(english)) return null;
+  return {
+    english,
+    source: "Wikipedia",
+    url,
+    wikidataId: String(qid),
+    wikipediaTitle: canonicalTitle,
+    section: sectionTitle
+  };
+}
+
+async function fetchWikidataWikipediaPlotSection(record, qid, articleTitle, language = "en") {
+  if (!/^Q\d+$/.test(String(qid || "")) || !String(articleTitle || "").trim()) return null;
+  const host = language === "ar" ? "https://ar.wikipedia.org/w/api.php?" : "https://en.wikipedia.org/w/api.php?";
+  const sectionParams = new URLSearchParams({
+    action: "parse",
+    format: "json",
+    formatversion: "2",
+    page: String(articleTitle),
+    prop: "sections"
+  });
+  const sectionPayload = await requestJson(host + sectionParams.toString(), "wikipedia");
+  const canonicalTitle = String(sectionPayload?.parse?.title || "").trim();
+  if (!canonicalTitle || normalize(canonicalTitle) !== normalize(articleTitle)) return null;
+  const sections = selectWikipediaPlotSections(sectionPayload.parse.sections, language);
+  for (const section of sections) {
+    const sectionId = String(section.number ?? section.index ?? "");
+    if (!sectionId) continue;
+    const params = new URLSearchParams({
+      action: "parse",
+      format: "json",
+      formatversion: "2",
+      page: canonicalTitle,
+      section: sectionId,
+      prop: "text"
+    });
+    const parsed = await requestJson(host + params.toString(), "wikipedia");
+    const candidate = parseWikipediaPlotSectionCandidate(parsed, canonicalTitle, record, qid, section, language);
+    if (candidate) return candidate;
+  }
+  return null;
 }
 
 function parseVerifiedArabicWikipediaPage(page, qid, articleTitle) {
@@ -675,7 +774,7 @@ function parseVerifiedArabicWikipediaPage(page, qid, articleTitle) {
   return {
     arabic,
     source: "Wikipedia (Arabic)",
-    url: "https://ar.wikipedia.org/wiki/" + encodeURIComponent(canonicalTitle.replace(/ /g, "_")),
+    url: wikipediaArticleUrl(canonicalTitle, "ar"),
     wikidataId: String(qid),
     wikipediaTitle: canonicalTitle
   };
@@ -697,7 +796,11 @@ async function fetchWikidataArabicWikipediaCandidate(record, qid, articleTitle) 
   const payload = await requestJson(url, "wikipedia");
   const pages = Array.isArray(payload?.query?.pages) ? payload.query.pages : [];
   if (pages.length !== 1) return null;
-  return parseVerifiedArabicWikipediaPage(pages[0], qid, articleTitle);
+  const page = pages[0];
+  if (String(page?.pageprops?.wikibase_item || "") !== String(qid || "") || page?.missing) return null;
+  const leadCandidate = parseVerifiedArabicWikipediaPage(page, qid, articleTitle);
+  if (leadCandidate) return leadCandidate;
+  return await fetchWikidataWikipediaPlotSection(record, qid, String(page.title || articleTitle), "ar");
 }
 
 async function getWikidataArabicWikipediaCandidate(record) {
@@ -2328,7 +2431,7 @@ async function buildRecord(record, previous) {
     candidate = await getWikidataWikipediaCandidate(record);
     inspectedSources.push({
       source: "Wikipedia",
-      outcome: candidate ? "narrative-candidate" : (wikipediaLink?.title ? "no-usable-verified-lead" : "no-verified-enwiki-link")
+      outcome: candidate ? "narrative-candidate" : (wikipediaLink?.title ? "no-usable-verified-lead-or-plot-section" : "no-verified-enwiki-link")
     });
   }
   let storyFailureReason = inspectedSources.some(item =>
@@ -2376,7 +2479,7 @@ async function buildRecord(record, previous) {
     inspectedSources.push({
       source: "Wikipedia (Arabic)",
       outcome: arabicCandidate ? "verified-arabic-narrative-candidate"
-        : (wikipediaLink?.arabicTitle ? "arabic-lead-rejected-or-unavailable" : "no-verified-arwiki-link")
+        : (wikipediaLink?.arabicTitle ? "arabic-lead-and-plot-section-rejected-or-unavailable" : "no-verified-arwiki-link")
     });
     if (arabicCandidate) {
       const safeArabic = premiseOnly(arabicCandidate.arabic, 2450, AR_SPOILER_CUES);
@@ -2846,6 +2949,35 @@ if (process.argv.includes("--check")) {
         extract: arabicStoryFixture
       }, "Q14944179", "بيكي بلايندرز")) {
     throw new Error("Arabic Wikipedia story must pass exact Wikidata QID matching.");
+  }
+  const englishPlotFixture = "The story follows a young musician who returns to her coastal hometown after many years away to rebuild her relationship with family and friends. She works with local residents to protect their homes and preserve the neighborhood from a redevelopment project. Together they bring families and community groups into a campaign to protect the town they love.";
+  const rankedSections = selectWikipediaPlotSections([
+    { line: "Production", number: "2", toclevel: 1 },
+    { line: "Synopsis", number: "4", toclevel: 1 },
+    { line: "Plot", number: "3", toclevel: 1 }
+  ], "en");
+  if (rankedSections[0]?.line !== "Plot" || rankedSections.length !== 2 ||
+      selectWikipediaPlotSections([{ line: "Production", number: "1" }], "en").length !== 0) {
+    throw new Error("Wikipedia plot-section discovery selected unrelated or lower-priority sections.");
+  }
+  const englishSectionCandidate = parseWikipediaPlotSectionCandidate({
+    parse: { title: "Fixture Film", text: "<div><table><tr><td>Cast list</td></tr></table><p>" +
+      englishPlotFixture + "</p><sup class='reference'>[1]</sup></div>" }
+  }, "Fixture Film", { title: "Fixture Film", year: 2020, kind: "movie" },
+  "Q12345", { line: "Plot", number: "3" }, "en");
+  const arabicSectionCandidate = parseWikipediaPlotSectionCandidate({
+    parse: { title: "فيلم تجريبي", text: "<p>" + arabicStoryFixture + "</p>" }
+  }, "فيلم تجريبي", { title: "فيلم تجريبي", year: 2020, kind: "movie" },
+  "Q12345", { line: "القصة", number: "2" }, "ar");
+  if (!englishSectionCandidate || englishSectionCandidate.section !== "Plot" ||
+      !isNarrativePlot(englishSectionCandidate.english) ||
+      !arabicSectionCandidate || arabicSectionCandidate.section !== "القصة" ||
+      !isNarrativeArabicPlot(arabicSectionCandidate.arabic) ||
+      parseWikipediaPlotSectionCandidate({
+        parse: { title: "Different Work", text: "<p>" + englishPlotFixture + "</p>" }
+      }, "Fixture Film", { title: "Fixture Film", year: 2020, kind: "movie" },
+      "Q12345", { line: "Plot", number: "3" }, "en")) {
+    throw new Error("English/Arabic Wikipedia plot-section extraction or canonical page identity validation failed.");
   }
   const myMemoryFixture = parseMyMemoryTranslation({
     responseStatus: 200,
