@@ -695,6 +695,7 @@ function removeNonPlotSentences(text, language = "en") {
   return sentences.map(sentence => sentence.trim()).filter(sentence => {
     if (!sentence) return false;
     if (NON_PLOT_SENTENCE.test(sentence)) return false;
+    if (/(?:خطأ استشهاد|توجد علامات\s*<ref\b|<ref\b|<\/ref>|Cite error|citation error|\{\{\s*(?:efn|reflist|notelist)\b|المراجع لن تظهر بدون قالب)/iu.test(sentence)) return false;
     if (language === "ar") {
       return !(AR_METADATA_SENTENCE.test(sentence) && !AR_STRONG_STORY_SIGNAL.test(sentence));
     }
@@ -2960,7 +2961,7 @@ function isIdentityBoundStory(entry, record) {
   if (!(plot?.verified === true &&
       plot?.spoilerFree === true &&
       typeof plot.text === "string" &&
-      plot.text.trim().length >= 90 &&
+      plot.text.trim().length >= (plot.qualityReviewRequired === true ? 1 : 90) &&
       plot.workTitle === normalize(record.title) &&
       Number(plot.workYear) === Number(record.year) &&
       plot.workKind === record.kind &&
@@ -2978,6 +2979,9 @@ function storyQualityReviewIssues(plot) {
   if (text.length < 120) issues.push("short-premise");
   if (text.length > 950) issues.push("long-premise");
   if (/\[\s*(?:تعديل|عدل|تحرير)(?=\s*(?:\||\]))|\[\s*edit(?=\s*(?:\||\]))/iu.test(text)) issues.push("wiki-edit-markup");
+  if (/(?:خطأ استشهاد|توجد علامات\s*<ref\b|<ref\b|<\/ref>|Cite error|citation error|\{\{\s*(?:efn|reflist|notelist)\b|المراجع لن تظهر بدون قالب)/iu.test(text)) {
+    issues.push("source-reference-artifact");
+  }
   if (/^\s*(?:ملخص\s+(?:المؤامرة|القصة|الحبكة|الأحداث)|مؤامرة|المؤامرة|الفرضية|ملخص|الحبكة|القصة|الملخص|plot(?: summary| synopsis)?|synopsis|premise|story|summary|overview)\s*(?:[:：]|\[|$)/iu.test(text)) {
     issues.push("section-heading-or-encyclopedia-lead");
   }
@@ -3012,7 +3016,7 @@ function repairLegacyStory(plot) {
     };
   }
   return {
-    ...plot,
+    ...repaired,
     qualityReviewRequired: true,
     qualityReviewIssues: issues.length ? issues : ["narrative-validation-failed"],
     qualityReviewCheckedAt: now
@@ -4305,12 +4309,28 @@ if (process.argv.includes("--check")) {
   const summaryHeadingDetected = storyQualityReviewIssues({
     text: "ملخص المؤامرة [عدل | مصدر التحرير] " + arabicStoryFixture
   }).includes("section-heading-or-encyclopedia-lead");
+  const shortWikiReviewFixture = repairLegacyStory({
+    ...wikiMarkedFixture.plot,
+    text: "القصة [ تعديل | تعديل المصدر ] بعد حادث خطير يواجه شاب مشكلة كبيرة."
+  });
+  const shortWikiReviewRetainedClean = shortWikiReviewFixture.qualityReviewRequired === true &&
+    isQualityReviewStory({ plot: shortWikiReviewFixture }, reviewFixtureRecord) &&
+    !/\[\s*(?:تعديل|عدل|تحرير)|^(?:القصة|الفرضية|مؤامرة)/iu.test(shortWikiReviewFixture.text);
+  const citationArtifactText = arabicStoryFixture +
+    " خطأ استشهاد: توجد علامات <ref group=lower-alpha> أو قوالب {{efn}} في هذه الصفحة، لكن المراجع لن تظهر بدون قالب {{reflist|group=lower-alpha}}.";
+  const citationArtifactCleaned = sanitizeArabicPlotText(citationArtifactText, 950);
+  const citationArtifactDetected = storyQualityReviewIssues({ text: citationArtifactText })
+    .includes("source-reference-artifact");
+  const citationArtifactRemoved = !/(?:خطأ استشهاد|<ref\b|\{\{\s*(?:efn|reflist|notelist)\b)/iu.test(citationArtifactCleaned);
   const shortFixture = { plot: { ...verifiedStoryFixture.plot, text: "يعود شاب إلى مدينته ليواجه تحديًا يغير حياته ويعيد علاقته بعائلته." } };
   const longFixture = { plot: { ...verifiedStoryFixture.plot, text: arabicStoryFixture.repeat(8) } };
   if (!storyQualityReviewIssues(wikiMarkedFixture.plot).includes("wiki-edit-markup") ||
       !wikiEditVariantsClean ||
       !wikiEditVariantsDetected ||
       !summaryHeadingDetected ||
+      !shortWikiReviewRetainedClean ||
+      !citationArtifactDetected ||
+      !citationArtifactRemoved ||
       !storyQualityReviewIssues(shortFixture.plot).includes("short-premise") ||
       !storyQualityReviewIssues(longFixture.plot).includes("long-premise") ||
       isVerifiedStory(wikiMarkedFixture, reviewFixtureRecord) ||
