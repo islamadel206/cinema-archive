@@ -5075,6 +5075,23 @@ for (const [key, patch] of Object.entries(curatedOverrides.records)) {
 }
 console.log("Applied " + curatedOverrideCount + " source-verified curated detail overrides.");
 
+// Older checkpoints stored a Wikidata award-category QID as the recognition ID.
+// The same award category can recur in multiple years, so persist a distinct event ID.
+let normalizedWikidataAwardEventIds = 0;
+for (const record of uniqueRecords) {
+  const entry = previousRecords[recordUid(record)];
+  for (const group of [entry?.awards?.oscars, entry?.awards?.other]) {
+    for (const item of group?.items || []) {
+      const id = String(item?.id || "").trim();
+      if (!/^https?:\\/\\/www\\.wikidata\\.org\\/entity\\/Q\\d+$/i.test(id)) continue;
+      item.id = id + "|" + String(item.year || "undated");
+      normalizedWikidataAwardEventIds++;
+    }
+  }
+}
+console.log("Normalized " + normalizedWikidataAwardEventIds +
+  " Wikidata award event IDs with year-aware unique identifiers.");
+
 let plotCount = 0, detailsCount = 0, completeDetailsCount = 0, oscarCount = 0;
 let awardDbCount = 0, wikidataCount = 0, otherAwardCount = 0;
 for (const record of uniqueRecords) {
