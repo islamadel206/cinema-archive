@@ -42,7 +42,9 @@ let wikidataNextAt = 0;
 let translationNextAt = 0;
 const MYMEMORY_EMAIL = String(process.env.MYMEMORY_EMAIL || "").trim();
 const MYMEMORY_DAILY_CHAR_BUDGET = MYMEMORY_EMAIL ? 45000 : 4500;
+const MYMEMORY_RUN_CHAR_BUDGET = MYMEMORY_EMAIL ? 20000 : 4000;
 let myMemoryCharsUsed = 0;
+let myMemoryRunCharsUsed = 0;
 let completed = 0;
 const requestMemo = new Map();
 const tvmazeMemo = new Map();
@@ -470,8 +472,8 @@ function splitTranslationChunksByBytes(text, maxBytes = 450) {
 }
 async function translateWithMyMemory(text) {
   // Stay below MyMemory's documented daily limits (5,000 anonymous / 50,000 with email).
-  // The per-run cap leaves room for retries and other site builds on the same day.
-  const runBudget = MYMEMORY_EMAIL ? 20000 : 4000;
+  // Independent per-run and per-day caps leave room for retries and other site builds.
+  const runBudget = MYMEMORY_RUN_CHAR_BUDGET;
   const chunks = splitTranslationChunksByBytes(text, 450).slice(0, 8);
   if (!chunks.length) return null;
   const translated = [];
@@ -481,8 +483,10 @@ async function translateWithMyMemory(text) {
     : null;
   for (const chunk of chunks) {
     const bytes = Buffer.byteLength(chunk, "utf8");
-    if (myMemoryCharsUsed + bytes > runBudget) return failure();
+    if (myMemoryCharsUsed + bytes > MYMEMORY_DAILY_CHAR_BUDGET ||
+        myMemoryRunCharsUsed + bytes > runBudget) return failure();
     myMemoryCharsUsed += bytes;
+    myMemoryRunCharsUsed += bytes;
     charsUsed += bytes;
     const params = new URLSearchParams({ q: chunk, langpair: "en|ar", mt: "1" });
     if (MYMEMORY_EMAIL) params.set("de", MYMEMORY_EMAIL);
