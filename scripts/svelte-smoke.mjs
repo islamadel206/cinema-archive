@@ -603,6 +603,38 @@ try {
   });
 
   // The archive must remain fully testable even when all third-party services are unavailable.
+  await page.route(url => {
+    const target = new URL(url);
+    return target.hostname.endsWith('.workers.dev') && target.pathname === '/' &&
+      target.searchParams.has('url');
+  }, route => {
+    const requestUrl = new URL(route.request().url());
+    const target = new URL(requestUrl.searchParams.get('url'));
+    if (target.pathname.includes('/catalog/movie/')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ metas: [{
+          id: 'tt1234567',
+          type: 'movie',
+          name: 'CINEMA ADD TEST',
+          releaseInfo: '2024',
+          poster: 'https://image.tmdb.org/t/p/w500/cinema-add-test.jpg',
+          genres: ['Drama']
+        }] })
+      });
+    }
+    if (target.pathname.includes('/catalog/series/')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ metas: [] })
+      });
+    }
+    return route.abort();
+  });
   await page.route(/^https?:\/\/(?!127\.0\.0\.1(?::|\/))/, route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -1604,6 +1636,21 @@ try {
   await page.locator('dialog.add-work-dialog[open] #add-work-query').waitFor({ state: 'visible', timeout: 3000 });
   assert.equal(await page.locator('.add-work-dialog h2').textContent(), 'إضافة عمل جديد',
     'The toolbar add-work button must open the catalog manager dialog.');
+  await page.locator('#add-work-query').fill('CINEMA ADD TEST');
+  await page.locator('.add-work-search-row button[type="submit"]').click();
+  await page.locator('.add-work-result').waitFor({ state: 'visible', timeout: 5000 });
+  assert.equal(await page.locator('.add-work-result').count(), 1,
+    'The add-work search must merge movie/series discovery and show the matching movie only.');
+  await page.locator('.add-work-result').click();
+  assert.equal(await page.locator('.add-work-selected h3').textContent(), 'CINEMA ADD TEST',
+    'Selecting a search result must bind the exact confirmed title.');
+  assert.ok((await page.locator('.add-work-selected p').textContent()).includes('فيلم') &&
+    (await page.locator('.add-work-selected p').textContent()).includes('2024'),
+    'The selected result must preserve its verified work type and release year.');
+  assert.equal(await page.locator('#add-work-admin-token').count(), 1,
+    'The confirmation screen must require the owner-only admin credential.');
+  assert.equal(await page.locator('.add-work-submit').isDisabled(), true,
+    'The submission button must remain disabled until Turnstile and server configuration are active.');
   await page.locator('.add-work-close').click();
   await page.locator('dialog.add-work-dialog[open]').waitFor({ state: 'hidden', timeout: 3000 });
 
