@@ -1,0 +1,116 @@
+name: Add a work from CINÉMA ARCHIVE
+run-name: "CINEMA ADD ${{ inputs.request_id }} - ${{ inputs.title }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: Verified work title selected in the archive
+        required: true
+        type: string
+      kind:
+        description: movie or series
+        required: true
+        type: choice
+        options: [movie, series]
+      year:
+        description: Original release year
+        required: true
+        type: string
+      imdb_id:
+        description: Verified IMDb title ID
+        required: true
+        type: string
+      request_id:
+        description: Unique client request identifier
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: cinema-add-work-main
+  cancel-in-progress: false
+
+jobs:
+  add-work:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out latest main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install pinned dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate and add the selected work to the authoritative source
+        id: add
+        env:
+          ADD_WORK_TITLE: ${{ inputs.title }}
+          ADD_WORK_KIND: ${{ inputs.kind }}
+          ADD_WORK_YEAR: ${{ inputs.year }}
+          ADD_WORK_IMDB_ID: ${{ inputs.imdb_id }}
+          ADD_WORK_REQUEST_ID: ${{ inputs.request_id }}
+        run: node scripts/add-work.mjs
+
+      - name: Resolve and preserve the new work poster
+        env:
+          POSTER_ONLY_UID: ${{ steps.add.outputs.uid }}
+        run: node scripts/build-poster-manifest.mjs
+
+      - name: Collect the new work rating without rewriting existing ratings
+        run: node scripts/build-ratings.mjs --only-uid=${{ steps.add.outputs.uid }}
+
+      - name: Enrich details, cast, crew, awards, and verified spoiler-free story
+        env:
+          AWARDDB_API_KEY: ${{ secrets.AWARDDB_API_KEY }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
+          SYNOPSIS_BATCH_SIZE: "50"
+          SYNOPSIS_CHECKPOINT_PUSH: "true"
+        run: node scripts/build-synopsis-catalog.mjs --refresh-missing-details
+
+      - name: Build the complete catalog and run application checks
+        run: npm test
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Exercise the production build in Chromium
+        run: npm run test:browser
+
+      - name: Commit validated source and generated data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- assets/js/data.js assets/data/posters.json assets/data/ratings.json assets/data/synopsis-catalog.json assets/data/synopsis-audit.json
+          if git diff --cached --quiet; then
+            echo "::error::No catalog changes were staged after the add-work request."
+            exit 1
+          fi
+          git commit -m "feat: add ${{ inputs.title }} (${{ inputs.year }}) to the archive"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Trigger the normal GitHub Pages production deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-svelte.yml --ref main
+
+      - name: Remove completed synopsis checkpoint branch
+        if: always() && success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: git push origin --delete synopsis-checkpoints || true
