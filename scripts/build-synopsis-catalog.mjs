@@ -679,8 +679,9 @@ function cleanWikipediaSourceText(text, language = "en") {
   let value = String(text || "").replace(/\[[0-9]+\]/g, " ");
   if (language === "ar") {
     value = value
-      .replace(/\[\s*(?:تحرير|عدل)(?:\s*\|\s*(?:مصدر التعديل|عدل المصدر|تحرير المصدر|تعديل))?\s*\]/giu, " ")
-      .replace(/^\s*(?:الفرضية|ملخص القصة|ملخص الحبكة|ملخص الأحداث|الحبكة|القصة|مؤامرة|المؤامرة|الملخص|ملخص)\s*(?::|：|[-–—])?\s*/u, " ");
+      .replace(/\[\s*(?:تعديل|تحرير|عدل)(?:\s*\|\s*(?:مصدر\s+(?:التعديل|التحرير)|(?:تعديل|تحرير|عدل)\s+المصدر|تعديل))?\s*\]/giu, " ")
+      .replace(/\[\s*(?:تعديل|تحرير|عدل)\s*\|\s*/giu, " ")
+      .replace(/^\s*(?:ملخص\s+(?:المؤامرة|القصة|الحبكة|الأحداث)|الفرضية|ملخص|الحبكة|القصة|مؤامرة|المؤامرة|الملخص)\s*(?::|：|[-–—])?\s*/u, " ");
   } else {
     value = value
       .replace(/\[\s*edit(?:\s*\|\s*edit source)?\s*\]/gi, " ")
@@ -2976,8 +2977,8 @@ function storyQualityReviewIssues(plot) {
   const issues = [];
   if (text.length < 120) issues.push("short-premise");
   if (text.length > 950) issues.push("long-premise");
-  if (/\[\s*(?:عدل|تحرير)(?=\s*(?:\||\]))|\[\s*edit(?=\s*(?:\||\]))/i.test(text)) issues.push("wiki-edit-markup");
-  if (/^\s*(?:مؤامرة|المؤامرة|الفرضية|ملخص(?: القصة| الحبكة| الأحداث)?|الحبكة|القصة|الملخص|plot(?: summary| synopsis)?|synopsis|premise|story|summary|overview)\s*(?:[:：]|\[|$)/iu.test(text)) {
+  if (/\[\s*(?:تعديل|عدل|تحرير)(?=\s*(?:\||\]))|\[\s*edit(?=\s*(?:\||\]))/iu.test(text)) issues.push("wiki-edit-markup");
+  if (/^\s*(?:ملخص\s+(?:المؤامرة|القصة|الحبكة|الأحداث)|مؤامرة|المؤامرة|الفرضية|ملخص|الحبكة|القصة|الملخص|plot(?: summary| synopsis)?|synopsis|premise|story|summary|overview)\s*(?:[:：]|\[|$)/iu.test(text)) {
     issues.push("section-heading-or-encyclopedia-lead");
   }
   if (text && !/[\u0600-\u06ff]/.test(text)) issues.push("not-arabic");
@@ -3864,7 +3865,7 @@ if (process.argv.includes("--check")) {
     1900,
     EN_SPOILER_CUES
   );
-  if (/عدل|مؤامرة/.test(wikiMarkerCleanFixture) ||
+  if (/عدل|تعديل|تحرير|مؤامرة/.test(wikiMarkerCleanFixture) ||
       !metadataOnlyArabicRejected ||
       !settingOnlyArabicRejected ||
       /second season|another city/.test(laterSeasonCutFixture) ||
@@ -4286,9 +4287,30 @@ if (process.argv.includes("--check")) {
   }
   const reviewFixtureRecord = { title: "Fixture Story", year: 2020, kind: "movie" };
   const wikiMarkedFixture = { plot: { ...verifiedStoryFixture.plot, text: "مؤامرة [عدل | تحرير المصدر] " + arabicStoryFixture } };
+  const wikiEditVariants = [
+    "القصة [ تعديل | تعديل المصدر ] " + arabicStoryFixture,
+    "الفرضية [ تحرير | مصدر التحرير ] " + arabicStoryFixture,
+    "ملخص المؤامرة [عدل | مصدر التحرير] " + arabicStoryFixture,
+    "مؤامرة [عدل | " + arabicStoryFixture
+  ];
+  const cleanedWikiEditVariants = wikiEditVariants.map(text => sanitizeArabicPlotText(text, 950));
+  const wikiEditVariantsClean = cleanedWikiEditVariants.every(text =>
+    text.length >= 120 &&
+    isNarrativeArabicPlot(text) &&
+    !/\[\s*(?:تعديل|عدل|تحرير)|^(?:القصة|الفرضية|ملخص المؤامرة|مؤامرة)/iu.test(text)
+  );
+  const wikiEditVariantsDetected = wikiEditVariants.every(text =>
+    storyQualityReviewIssues({ text }).includes("wiki-edit-markup")
+  );
+  const summaryHeadingDetected = storyQualityReviewIssues({
+    text: "ملخص المؤامرة " + arabicStoryFixture
+  }).includes("section-heading-or-encyclopedia-lead");
   const shortFixture = { plot: { ...verifiedStoryFixture.plot, text: "يعود شاب إلى مدينته ليواجه تحديًا يغير حياته ويعيد علاقته بعائلته." } };
   const longFixture = { plot: { ...verifiedStoryFixture.plot, text: arabicStoryFixture.repeat(8) } };
   if (!storyQualityReviewIssues(wikiMarkedFixture.plot).includes("wiki-edit-markup") ||
+      !wikiEditVariantsClean ||
+      !wikiEditVariantsDetected ||
+      !summaryHeadingDetected ||
       !storyQualityReviewIssues(shortFixture.plot).includes("short-premise") ||
       !storyQualityReviewIssues(longFixture.plot).includes("long-premise") ||
       isVerifiedStory(wikiMarkedFixture, reviewFixtureRecord) ||
