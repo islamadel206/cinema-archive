@@ -12,7 +12,7 @@ const OUT_PATH = path.join(ROOT, "assets/data/synopsis-catalog.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-11-quality-v3-checkpoint-v4";
+const CHECKPOINT_PIPELINE_VERSION = "2026-11-quality-v3-checkpoint-v5";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -52,6 +52,8 @@ let wikidataDetailsNextAt = 0;
 let wikidataApiNextAt = 0;
 let imdbPageNextAt = 0;
 const imdbPageMemo = new Map();
+const wikidataWikipediaPagesByUid = new Map();
+let wikipediaNextAt = 0;
 
 const NON_PLOT_SENTENCE = /\b(soundtrack|film score|original score|musical score|theme song|track listing|music supervisor|orchestral score|sound design)\b|\b(?:music|score) (?:for|in) the (?:film|movie|series)\b|\b(?:music|score|soundtrack) (?:was|is|has been) (?:composed|written|recorded|produced|released|performed|created|featured)\b|\b(?:composed|written|recorded|performed|produced) by [A-Z]\b|\b(album|soundtrack) (?:was|is|has been) released\b|\b(?:music|score) by [A-Z][\w-]+\b|\b(?:songs?) (?:were|are|was|is) (?:written|performed|recorded|released)\b/i;
 const EN_STORY_SIGNAL = /\b(follows?|cent(?:er|re)s? on|focuses? on|tells? the story|story of|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? to|seeks? to|investigates?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|after|when|while|as soon as|returns? to|escapes?|survives?|journey|mission|mystery|quest|family|alongside|in order to|set in)\b/i;
@@ -111,6 +113,10 @@ async function requestJson(url, lane = "general") {
     } else if (lane === "translation") {
       const wait = Math.max(0, translationNextAt - Date.now());
       translationNextAt = Date.now() + wait + 180;
+      if (wait) await sleep(wait);
+    } else if (lane === "wikipedia") {
+      const wait = Math.max(0, wikipediaNextAt - Date.now());
+      wikipediaNextAt = Date.now() + wait + 300;
       if (wait) await sleep(wait);
     }
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -509,10 +515,8 @@ async function getTmdbWork(record, imdbId) {
   };
 }
 
-function choosePlot(record, identity, tvmaze, tmdb, imdb) {
-  // IMDb data is accepted here only when the title-page parser has already
-  // verified the IMDb ID, media type, exact title and premiere year.
-  if (!identity?.id && !tvmaze?.show && !tmdb?.id && !imdb?.id) return null;
+function choosePlot(record, identity, tvmaze, tmdb) {
+  if (!identity?.id && !tvmaze?.show && !tmdb?.id) return null;
   const candidates = [];
   const cinemetaText = decodeHtml(identity?.meta?.description || "");
   if (cinemetaText) candidates.push({
@@ -525,16 +529,55 @@ function choosePlot(record, identity, tvmaze, tmdb, imdb) {
   if (tvmaze?.show?.summary) candidates.push({
     text: decodeHtml(tvmaze.show.summary), source: "TVmaze", url: tvmaze.url
   });
-  const imdbText = decodeHtml(imdb?.meta?.description || "");
-  if (imdb?.id && imdbText) candidates.push({
-    text: imdbText, source: "IMDb", url: imdb.url
-  });
   for (const candidate of candidates) {
     const english = premiseOnly(removeNonPlotSentences(candidate.text), 1900, EN_SPOILER_CUES);
     if (isNarrativePlot(english)) return { ...candidate, english };
   }
   return null;
-}function toPeople(value) {
+}
+
+async function fetchWikidataWikipediaCandidate(record, qid, articleTitle) {
+  if (!/^Q\d+$/.test(String(qid || "")) || !String(articleTitle || "").trim()) return null;
+  const params = new URLSearchParams({
+    action: "query",
+    format: "json",
+    formatversion: "2",
+    prop: "extracts|pageprops",
+    ppprop: "wikibase_item",
+    exintro: "1",
+    explaintext: "1",
+    redirects: "1",
+    titles: String(articleTitle)
+  });
+  const url = "https://en.wikipedia.org/w/api.php?" + params.toString();
+  const payload = await requestJson(url, "wikipedia");
+  const pages = Array.isArray(payload?.query?.pages) ? payload.query.pages : [];
+  if (pages.length !== 1) return null;
+  const page = pages[0];
+  if (String(page?.pageprops?.wikibase_item || "") !== qid || page?.missing) return null;
+  const rawExtract = String(page.extract || "");
+  const lead = rawExtract.split(/\n\s*\n/)[0].trim();
+  const english = premiseOnly(removeNonPlotSentences(decodeHtml(lead)), 1900, EN_SPOILER_CUES);
+  if (!isNarrativePlot(english)) return null;
+  const canonicalTitle = String(page.title || articleTitle).trim();
+  const articleUrl = "https://en.wikipedia.org/wiki/" +
+    encodeURIComponent(canonicalTitle.replace(/ /g, "_"));
+  return {
+    english,
+    source: "Wikipedia",
+    url: articleUrl,
+    wikidataId: qid,
+    wikipediaTitle: canonicalTitle
+  };
+}
+
+async function getWikidataWikipediaCandidate(record) {
+  const article = wikidataWikipediaPagesByUid.get(recordUid(record));
+  if (!article) return null;
+  return fetchWikidataWikipediaCandidate(record, article.qid, article.title);
+}
+
+function toPeople(value) {
   const pick = item => typeof item === "string" ? item : (item?.name || item?.person?.name || item?.title || "");
   if (Array.isArray(value)) return [...new Set(value.map(pick).map(item => String(item || "").trim()).filter(Boolean))].slice(0, 8).join("، ");
   if (value && typeof value === "object") return pick(value);
@@ -1459,6 +1502,40 @@ async function preloadWikidataDetails(records, previousRecords) {
     Math.ceil(uniqueIds.length / WIKIDATA_DETAILS_BATCH_SIZE) + " batches · " + rowsCount + " rows · " + failed + " failed.");
 }
 
+async function preloadWikidataWikipediaTitles(records, previousRecords) {
+  const qidByUid = new Map();
+  const qids = new Set();
+  for (const record of records) {
+    const key = recordUid(record);
+    const old = previousRecords[key];
+    if (old?.plot?.verified === true) continue;
+    if (!old || old.title !== normalize(record.title) ||
+        Number(old.year) !== Number(record.year) || old.kind !== record.kind) continue;
+    const imdbId = savedImdbId(record, old);
+    const cached = (imdbId ? wikidataDetailsByImdb.get(imdbId) : null) ||
+      old.details?.wikidata || null;
+    const qid = String(cached?.entityId || "").trim();
+    if (!/^Q\d+$/.test(qid)) continue;
+    qidByUid.set(key, qid);
+    qids.add(qid);
+  }
+  if (!qids.size) {
+    console.log("Wikidata-linked Wikipedia fallback: no verified Wikidata work entities available.");
+    return;
+  }
+  const entities = await requestWikidataEntities([...qids], "sitelinks");
+  let linked = 0;
+  for (const [uid, qid] of qidByUid) {
+    const title = String(entities[qid]?.sitelinks?.enwiki?.title || "").trim();
+    if (!title) continue;
+    wikidataWikipediaPagesByUid.set(uid, { qid, title });
+    linked++;
+  }
+  console.log("Wikidata-linked Wikipedia fallback: " + qids.size +
+    " verified work entities · " + linked + " English Wikipedia sitelinks.");
+}
+
+
 function awardWorkMatches(detail, hit, record) {
   const work = detail?.work;
   if (!work || !detail?.recognition || !Array.isArray(detail.recognition.units)) return false;
@@ -2003,7 +2080,7 @@ async function buildRecord(record, previous) {
   );
   const tvmaze = await getTvmazeShow(record, trustedImdbId).catch(() => null);
   const resolvedImdbId = String(trustedImdbId || identity?.id || "");
-  const needsImdbPageDetails = (missingCoreDetails || missingPlot) &&
+  const needsImdbPageDetails = hasMissingRequiredDetails(record, previous) &&
     /^tt\d{5,12}$/.test(resolvedImdbId);
   const [preloadedWikidata, tmdb, imdb] = await Promise.all([
     Promise.resolve(resolvedImdbId ? wikidataDetailsByImdb.get(resolvedImdbId) || null : null),
@@ -2014,7 +2091,8 @@ async function buildRecord(record, previous) {
   const wikidata = preloadedWikidata ||
     (finalImdbId ? wikidataDetailsByImdb.get(finalImdbId) || null : null);
   let plot = null;
-  const candidate = choosePlot(record, identity, tvmaze, tmdb, imdb);
+  let candidate = choosePlot(record, identity, tvmaze, tmdb);
+  if (!candidate) candidate = await getWikidataWikipediaCandidate(record);
   if (candidate) {
     const translated = await translatePlot(candidate.english).catch(() => null);
     if (translated) {
@@ -2031,7 +2109,7 @@ async function buildRecord(record, previous) {
           workTitle: normalize(record.title),
           workYear: Number(record.year),
           workKind: record.kind,
-          workId: identity?.id || ""
+          workId: finalImdbId || identity?.id || ""
         };
       }
     }
@@ -2077,37 +2155,6 @@ const uniqueRecords = [...new Map(records.map(record => [recordUid(record), reco
     const poster = posterManifest.posters[recordUid(record)];
     return poster ? { ...record, poster } : record;
   });
-if (process.argv.includes("--check-imdb-story")) {
-  const sampleIds = ["tt2306299", "tt2356777", "tt2802850", "tt2560140", "tt2017109", "tt2243973"];
-  const sampleRecords = sampleIds.map(id =>
-    uniqueRecords.find(record => savedImdbId(record, null) === id)
-  ).filter(Boolean);
-  if (sampleRecords.length < 4) {
-    throw new Error("IMDb story smoke test could not resolve at least four exact catalog fixtures.");
-  }
-  const results = await mapLimit(sampleRecords, 2, async record => {
-    const imdbId = savedImdbId(record, null);
-    const page = await getImdbTitleDetails(record, imdbId).catch(() => null);
-    const candidate = choosePlot(record, null, null, null, page);
-    return {
-      title: record.title,
-      year: record.year,
-      imdbId,
-      pageVerified: !!page,
-      descriptionLength: String(page?.meta?.description || "").length,
-      narrativeCandidate: !!candidate,
-      source: candidate?.source || ""
-    };
-  });
-  const usable = results.filter(item => item.narrativeCandidate);
-  console.log("IMDb verified story fallback smoke test: " +
-    JSON.stringify({ tested: results.length, verifiedPages: results.filter(item => item.pageVerified).length,
-      narrativeCandidates: usable.length, results }));
-  if (!usable.length) {
-    throw new Error("IMDb title pages returned no exact-match description accepted by the spoiler-safe narrative validator.");
-  }
-  process.exit(0);
-}
 if (process.argv.includes("--check-wikidata-details")) {
   const catalogIds = uniqueRecords.map(record => savedImdbId(record, null))
     .filter(id => /^tt\d{5,12}$/.test(String(id || "")));
@@ -2200,6 +2247,45 @@ if (process.argv.includes("--check-wikidata")) {
   }
   console.log("Wikidata film crew live smoke test OK: " +
     JSON.stringify({ directors: crewFixture.directors, screenwriters: crewFixture.screenwriters }));
+  process.exit(0);
+}
+if (process.argv.includes("--check-wikidata-wikipedia-story")) {
+  const fixtures = [
+    { imdbId: "tt2306299", qid: "Q2579463" },
+    { imdbId: "tt2356777", qid: "Q143390" },
+    { imdbId: "tt2802850", qid: "Q151515" },
+    { imdbId: "tt2560140", qid: "Q22126305" },
+    { imdbId: "tt5174583", qid: "Q5174583" },
+    { imdbId: "tt2372162", qid: "Q7099650" }
+  ].map(fixture => ({
+    ...fixture,
+    record: uniqueRecords.find(record => savedImdbId(record, null) === fixture.imdbId)
+  })).filter(fixture => fixture.record);
+  if (fixtures.length < 4) {
+    throw new Error("Wikidata/Wikipedia smoke test could not find enough exact IMDb fixtures in the archive.");
+  }
+  const qids = [...new Set(fixtures.map(fixture => fixture.qid))];
+  const entities = await requestWikidataEntities(qids, "sitelinks");
+  const results = await mapLimit(fixtures, 3, async fixture => {
+    const title = String(entities[fixture.qid]?.sitelinks?.enwiki?.title || "");
+    if (!title) return {
+      title: fixture.record.title, qid: fixture.qid,
+      pageVerified: false, narrativeCandidate: false, reason: "no English Wikipedia sitelink"
+    };
+    const candidate = await fetchWikidataWikipediaCandidate(fixture.record, fixture.qid, title);
+    return {
+      title: fixture.record.title, qid: fixture.qid, wikipediaTitle: title,
+      pageVerified: !!candidate,
+      narrativeCandidate: !!candidate,
+      source: candidate?.source || ""
+    };
+  });
+  const usable = results.filter(item => item.narrativeCandidate);
+  console.log("Wikidata-verified Wikipedia story smoke test: " +
+    JSON.stringify({ tested: results.length, narrativeCandidates: usable.length, results }));
+  if (!usable.length) {
+    throw new Error("No exact Wikidata-linked Wikipedia lead passed the spoiler-safe narrative validator.");
+  }
   process.exit(0);
 }
 if (process.argv.includes("--check")) {
@@ -2581,6 +2667,7 @@ if (process.argv.includes("--refresh-awards-only")) {
 }
 
 await preloadWikidataDetails(uniqueRecords, previousRecords);
+await preloadWikidataWikipediaTitles(uniqueRecords, previousRecords);
 let reusedCount = 0;
 const remainingRecords = uniqueRecords.filter(record => !checkpointEntryIsCurrent(checkpoint, record));
 const batchCount = Math.ceil(remainingRecords.length / CHECKPOINT_BATCH_SIZE);
