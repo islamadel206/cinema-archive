@@ -1786,7 +1786,7 @@ function makeWikidataAwardsSummary(rows, record, imdbId) {
     const eventKey = String(year || "undated");
     const key = awardUri + "|" + eventKey;
     const current = grouped.get(key) || {
-      id: awardUri, organization: organization.name, group: organization.group,
+      id: awardUri + "|" + eventKey, organization: organization.name, group: organization.group,
       category: awardLabel, year, status, recipients: new Map()
     };
     if (current.status !== "win" && status === "win") current.status = "win";
