@@ -3321,7 +3321,7 @@ if (process.argv.includes("--check")) {
   ]);
   const searchedIdentityChecks = {
     exactLabelsAndAliases: searchedTitleFixtures.join(",") === "Q10,Q11",
-    selectedEntity: searchedIdentityQueryFixture.includes("wd:Q123"),
+    selectedEntity: searchedIdentityQueryFixture.includes("<http://www.wikidata.org/entity/Q123>"),
     yearVerified: searchedIdentityQueryFixture.includes("YEAR(?workDate) = ?requestedYear"),
     movieTypeVerified: searchedIdentityQueryFixture.includes("wd:Q11424"),
     seriesTypeVerified: searchedIdentityQueryFixture.includes("wd:Q5398426"),
