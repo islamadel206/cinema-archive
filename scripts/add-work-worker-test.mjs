@@ -99,6 +99,7 @@ const rejectedVerification = await withFetch(async url => {
   return response;
 });
 
+let issuedSessionToken = "";
 const success = await withFetch(async (url, init) => {
   if (url.includes('siteverify')) {
     const body = new URLSearchParams(init.body);
@@ -130,7 +131,61 @@ const success = await withFetch(async (url, init) => {
   const result = await response.json();
   assert.equal(result.accepted, true);
   assert.equal(result.request_id, requestId);
+  assert.equal(typeof result.session_token, 'string', 'A successful first login must return a scoped browser session.');
+  assert.ok(result.session_token.length >= 32 && result.session_token.length <= 2048);
+  assert.ok(result.session_expires_at > Math.floor(Date.now() / 1000));
+  issuedSessionToken = result.session_token;
   assert.equal(calls.length, 2, 'The endpoint should verify Turnstile and dispatch exactly one workflow.');
+});
+
+const sessionInput = { ...input, session_token: issuedSessionToken };
+delete sessionInput.admin_token;
+await withFetch(async (url, init) => {
+  if (url.includes('siteverify')) {
+    return Response.json({
+      success: true,
+      hostname: 'islamadel206.github.io',
+      action: 'add_work'
+    });
+  }
+  assert.ok(url.endsWith('/actions/workflows/add-work.yml/dispatches'));
+  const payload = JSON.parse(init.body);
+  assert.equal(payload.inputs.request_id, requestId);
+  return Response.json({ workflow_run_id: 123457 }, { status: 200 });
+}, async calls => {
+  const response = await worker.fetch(request(endpoint, sessionInput), {
+    GITHUB_TOKEN: 'github-test-token',
+    TURNSTILE_SECRET: 'turnstile-test-secret',
+    ADD_WORK_ADMIN_TOKEN: 'this-is-a-long-admin-secret-for-tests-only'
+  });
+  assert.equal(response.status, 202, 'A valid scoped session must authorize later additions without the admin token.');
+  const result = await response.json();
+  assert.equal(result.accepted, true);
+  assert.equal(result.session_token, issuedSessionToken, 'An existing session should be reused rather than replaced.');
+  assert.equal(calls.length, 2);
+});
+
+const tamperedSessionInput = {
+  ...sessionInput,
+  session_token: issuedSessionToken.slice(0, -1) + (issuedSessionToken.endsWith('a') ? 'b' : 'a')
+};
+await withFetch(async url => {
+  assert.ok(url.includes('siteverify'));
+  return Response.json({
+    success: true,
+    hostname: 'islamadel206.github.io',
+    action: 'add_work'
+  });
+}, async calls => {
+  const response = await worker.fetch(request(endpoint, tamperedSessionInput), {
+    GITHUB_TOKEN: 'github-test-token',
+    TURNSTILE_SECRET: 'turnstile-test-secret',
+    ADD_WORK_ADMIN_TOKEN: 'this-is-a-long-admin-secret-for-tests-only'
+  });
+  assert.equal(response.status, 403, 'A modified browser session must be rejected.');
+  const result = await response.json();
+  assert.equal(result.error, 'admin_session_invalid');
+  assert.equal(calls.length, 1, 'Invalid sessions must never reach GitHub dispatch.');
 });
 
 // Keep compatibility with older GitHub responses that return 204 No Content.
