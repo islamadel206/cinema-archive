@@ -14,7 +14,7 @@ const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoi
 const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
 const CHECKPOINT_BRANCH = "synopsis-checkpoints";
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v16-final-story-integrity-gate";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v5-checkpoint-v17-alternative-story-candidates-curated-official";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -22,7 +22,7 @@ const REQUEST_TIMEOUT = 9000;
 const SUCCESS_TTL = 30 * 864e5;
 const RETRY_TTL = 3 * 864e5;
 const AWARDS_REFRESH_TTL = 90 * 864e5;
-const DATA_PIPELINE_VERSION = "2026-12-quality-v4";
+const DATA_PIPELINE_VERSION = "2026-12-quality-v5";
 const WIKIDATA_DETAILS_BATCH_SIZE = 24;
 const WIKIDATA_DETAILS_VERSION = 5;
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -76,6 +76,74 @@ const AR_STRONG_STORY_SIGNAL = /(يتابع|تتابع|يتتبع|تتتبع|ي�
 const EN_METADATA_SENTENCE = /\b(?:is an? (?:american |british |canadian |french |german |japanese |south korean )?(?:television series|tv series|drama series|comedy series|miniseries)|is a film|is a movie|was created|created by|developed by|written by|directed by|produced by|starring|premiered|first aired|aired on|was released|was broadcast|debuted on|was renewed|was cancelled|was canceled|received positive reviews|the series stars|cast includes)\b/i;
 const AR_METADATA_SENTENCE = /(هو مسلسل(?: تلفزيوني)?|هي سلسلة تلفزيونية|فيلم(?: سينمائي)? أمريكي|مسلسل دراما|مسلسل كوميدي|من إنشاء|من تأليف|من إخراج|من بطولة|من إنتاج|المسلسل من|الفيلم من|عرض لأول مرة|عُرض لأول مرة|تم عرض (?:المسلسل|الفيلم)|أُصدر الفيلم|أعلنت .* تجديد|تم تجديد (?:المسلسل|العمل)|تلقى (?:المسلسل|الفيلم|العمل) مراجعات|حصل (?:المسلسل|الفيلم|العمل) على|الموسم الأول المكون من|الحلقات العشر|الحلقات التسع|قامت شركة .* بإنتاج|تولت شركة .* إنتاج)/i;
 const AR_BIOGRAPHY_CUES = /(وُلِد|ولد في|ولدت في|من مواليد|توفي في|مسيرته الفنية|حياته المهنية|ممثلة أمريكية|ممثل أمريكي|مخرج أمريكي|مخرجة أمريكية|كاتب أمريكي|مغني أمريكي)/i;
+
+const CURATED_OFFICIAL_STORIES = [
+  {
+    titles: ["These Final Hours"],
+    year: 2013,
+    kind: "movie",
+    imdbId: "tt2268458",
+    source: "Screen Australia",
+    sourceUrl: "https://www.screenaustralia.gov.au/screen-guide/these-final-hours-29347/",
+    text: "تدور أحداث الفيلم في الساعات الأخيرة قبل كارثة كونية تهدد بإنهاء الحياة على الأرض، حيث يتجه جيمس إلى احتفال صاخب هربًا من مواجهة مصيره. وخلال طريقه يلتقي بالطفلة روز التي تبحث عن والدها، فيجد نفسه أمام مسؤولية لم يكن مستعدًا لها. ومع تصاعد الفوضى من حولهما، يضطر إلى إعادة النظر في اختياراته وما تبقى من إنسانيته، بينما يحاول مساعدتها في الوصول إلى عائلتها."
+  },
+  {
+    titles: ["The Bodyguard"],
+    year: 2018,
+    kind: "series",
+    imdbId: "",
+    source: "World Productions",
+    sourceUrl: "https://www.world-productions.com/productions/bodyguard",
+    text: "يتابع المسلسل ديفيد باد، جنديًا سابقًا يعمل ضابط حماية متخصصًا في شرطة لندن بعد عودته من الخدمة العسكرية. يُكلَّف بتأمين وزيرة الداخلية جوليا مونتاغ، وهي سياسية تختلف مواقفها جذريًا عن قناعاته. ومع تزايد التهديدات الأمنية والضغوط السياسية، يجد نفسه ممزقًا بين واجبه المهني وموقفه الشخصي، وتصبح مهمته اختبارًا لثقته بنفسه وبمن يفترض أن يحميهم."
+  },
+  {
+    titles: ["Scam 1992", "Scam 1992: The Harshad Mehta Story"],
+    year: 2020,
+    kind: "series",
+    imdbId: "tt12392504",
+    source: "SonyLIV",
+    sourceUrl: "https://www.sonyliv.com/shows/scam-1992-the-harshad-mehta-story-1500001077",
+    text: "يتابع المسلسل صعود هارشاد ميهتا، سمسار الأسهم الذي يسعى إلى بناء نفوذ واسع داخل سوق المال في بومباي خلال الثمانينيات والتسعينيات. ومع اتساع معاملاته ولفت أنظار الصحفية سوشيتا دلال، تبدأ تحقيقات تكشف خيوطًا مقلقة في عالم البورصة والدوائر المالية. تتشابك طموحات هارشاد مع مصالح مؤسسات وأشخاص كثيرين، بينما يواجه السوق الهندي تداعيات تكشف هشاشة منظومته."
+  },
+  {
+    titles: ["Monster: The Jeffrey Dahmer Story"],
+    year: 2022,
+    kind: "series",
+    imdbId: "tt13207736",
+    source: "Netflix Media Center",
+    sourceUrl: "https://media.netflix.com/en/only-on-netflix/81287562",
+    text: "يتتبع المسلسل جرائم جيفري دامر وما تركته من آثار على الضحايا وعائلاتهم والمجتمعات التي تضررت من أفعاله. ولا يقتصر السرد على متابعة القضية، بل يسلط الضوء على إخفاقات مؤسساتية وتحيزات في التعامل مع البلاغات، وهي عوامل سمحت باستمرار الخطر فترة طويلة. وبين مسار التحقيقات وأصوات من جرى تهميشهم، يواجه المشاهد الجانب الإنساني والاجتماعي لقضية جنائية هزت المجتمع الأمريكي."
+  },
+  {
+    titles: ["The Blue Caftan"],
+    year: 2022,
+    kind: "movie",
+    imdbId: "tt17679584",
+    source: "Festival de Cannes",
+    sourceUrl: "https://www.festival-cannes.com/en/f/le-bleu-du-caftan/",
+    text: "تدور أحداث الفيلم حول حليم ومينة، زوجين يديران متجرًا تقليديًا لصناعة القفاطين في مدينة سلا المغربية. يحاول حليم الحفاظ على الحرفة الدقيقة التي يتقنها، بينما يجمعه بزوجته تاريخ طويل من المودة والأسرار. وعندما تنضم متدربة شابة إلى المتجر وتتعرض مينة لوعكة صحية، تتغير موازين الحياة اليومية في المكان، ويواجه الثلاثة مشاعر ومخاوف ظلت مؤجلة."
+  }
+];
+
+function getCuratedOfficialStory(record, imdbId = "") {
+  const title = normalize(record?.title);
+  const expectedId = String(imdbId || "").trim();
+  const match = CURATED_OFFICIAL_STORIES.find(item =>
+    item.year === Number(record?.year) &&
+    item.kind === record?.kind &&
+    item.titles.some(value => normalize(value) === title) &&
+    (!item.imdbId || !expectedId || item.imdbId === expectedId)
+  );
+  if (!match) return null;
+  const text = sanitizeArabicPlotText(match.text, 2450);
+  if (text.length < 120 || !isNarrativeArabicPlot(text)) return null;
+  return {
+    text,
+    source: match.source,
+    sourceUrl: match.sourceUrl,
+    expectedImdbId: match.imdbId || ""
+  };
+}
 
 function normalize(value) {
   return String(value || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
@@ -694,12 +762,14 @@ function choosePlot(record, identity, tvmaze, tmdb, imdb) {
     text: decodeHtml(tvmaze.show.summary), source: "TVmaze", url: tvmaze.url
   });
   const inspected = [];
+  const accepted = [];
   for (const candidate of candidates) {
     const cleaned = removeNonPlotSentences(candidate.text);
     const english = premiseOnly(cleaned, 1900, EN_SPOILER_CUES);
     if (isNarrativePlot(english)) {
       inspected.push({ source: candidate.source, outcome: "narrative-candidate" });
-      return { candidate: { ...candidate, english }, inspected };
+      accepted.push({ ...candidate, english });
+      continue;
     }
     inspected.push({
       source: candidate.source,
@@ -708,7 +778,7 @@ function choosePlot(record, identity, tvmaze, tmdb, imdb) {
       cleanedLength: english.length
     });
   }
-  return { candidate: null, inspected };
+  return { candidate: accepted[0] || null, candidates: accepted, inspected };
 }
 
 async function fetchWikidataWikipediaCandidate(record, qid, articleTitle) {
@@ -2931,13 +3001,20 @@ async function buildRecord(record, previous) {
   const selection = choosePlot(record, identity, tvmaze, tmdb, imdb);
   const inspectedSources = [...selection.inspected];
   let candidate = selection.candidate;
+  const englishCandidates = Array.isArray(selection.candidates)
+    ? selection.candidates.slice()
+    : (candidate ? [candidate] : []);
   const wikipediaLink = wikidataWikipediaPagesByUid.get(recordUid(record)) || null;
-  if (!candidate) {
-    candidate = await getWikidataWikipediaCandidate(record);
+  let wikipediaLeadChecked = false;
+  if (!englishCandidates.length) {
+    const wikipediaCandidate = await getWikidataWikipediaCandidate(record);
+    wikipediaLeadChecked = true;
     inspectedSources.push({
       source: "Wikipedia",
-      outcome: candidate ? "narrative-candidate" : (wikipediaLink?.title ? "no-usable-verified-lead-or-plot-section" : "no-verified-enwiki-link")
+      outcome: wikipediaCandidate ? "narrative-candidate" : (wikipediaLink?.title ? "no-usable-verified-lead-or-plot-section" : "no-verified-enwiki-link")
     });
+    if (wikipediaCandidate) englishCandidates.push(wikipediaCandidate);
+    candidate = wikipediaCandidate;
   }
   let storyFailureReason = inspectedSources.some(item =>
     item.outcome === "rejected-by-narrative-quality" || item.outcome === "empty-after-cleaning"
@@ -2951,9 +3028,10 @@ async function buildRecord(record, previous) {
   const translateEnglishCandidate = async sourceCandidate => {
     const translated = await translatePlotWithQualityFallback(sourceCandidate.english).catch(() => null);
     translationProvider = translated?.provider || "";
-    // Count MyMemory usage even when its quality retry is rejected, so daily
-    // budget restoration remains accurate across resumable workflow runs.
-    translationChars = Math.max(0, Number(translated?.charsUsed) || 0);
+    // Count every bounded MyMemory attempt, including rejected alternatives,
+    // so daily budget restoration remains accurate across resumable runs.
+    const candidateTranslationChars = Math.max(0, Number(translated?.charsUsed) || 0);
+    translationChars += candidateTranslationChars;
     if (!translated?.text) {
       translationFailure = true;
       return false;
@@ -2968,7 +3046,7 @@ async function buildRecord(record, previous) {
       sourceUrl: sourceCandidate.url,
       source: sourceCandidate.source,
       translationProvider: translated.provider || "unknown",
-      translationChars,
+      translationChars: candidateTranslationChars,
       t: now,
       spoilerFree: true,
       quality: "identity-verified-editorial",
@@ -2982,7 +3060,31 @@ async function buildRecord(record, previous) {
     return true;
   };
 
-  if (candidate) await translateEnglishCandidate(candidate);
+  // Try every identity-matched narrative candidate, not only the first provider
+  // that passes the English gate. One short or awkward translation must not hide
+  // a stronger alternate synopsis from another verified provider.
+  for (const sourceCandidate of englishCandidates) {
+    if (await translateEnglishCandidate(sourceCandidate)) {
+      candidate = sourceCandidate;
+      break;
+    }
+  }
+
+  // If all API candidates failed Arabic translation or narrative checks, try the
+  // exact-QID English Wikipedia lead as another independent narrative source.
+  if (!plot && !wikipediaLeadChecked) {
+    const wikipediaCandidate = await getWikidataWikipediaCandidate(record).catch(() => null);
+    wikipediaLeadChecked = true;
+    inspectedSources.push({
+      source: "Wikipedia",
+      outcome: wikipediaCandidate ? "narrative-candidate-after-alternate-source-failure"
+        : (wikipediaLink?.title ? "no-usable-verified-lead-or-plot-section" : "no-verified-enwiki-link")
+    });
+    if (wikipediaCandidate &&
+        !englishCandidates.some(item => normalize(item.english) === normalize(wikipediaCandidate.english))) {
+      if (await translateEnglishCandidate(wikipediaCandidate)) candidate = wikipediaCandidate;
+    }
+  }
 
   // A valid English premise can still fail Arabic translation or narrative checks.
   // In that case, try the identity-matched Wikipedia Plot section before giving up.
@@ -3034,6 +3136,33 @@ async function buildRecord(record, previous) {
     }
   }
 
+  let curatedOfficialStory = null;
+  if (!plot) {
+    curatedOfficialStory = getCuratedOfficialStory(record, finalImdbId);
+    if (curatedOfficialStory) {
+      plot = {
+        text: curatedOfficialStory.text,
+        sourceUrl: curatedOfficialStory.sourceUrl,
+        source: curatedOfficialStory.source,
+        translationProvider: "Official-source editorial",
+        translationChars: 0,
+        t: now,
+        spoilerFree: true,
+        quality: "identity-verified-editorial",
+        verified: true,
+        workTitle: normalize(record.title),
+        workYear: Number(record.year),
+        workKind: record.kind,
+        workId: finalImdbId || identity?.id || ""
+      };
+      translationProvider = "Official-source editorial";
+      inspectedSources.push({
+        source: curatedOfficialStory.source,
+        outcome: "identity-matched-official-source-editorial-summary"
+      });
+    }
+  }
+
   const preservingVerifiedPreviousStory = sameWork && isVerifiedStory(previous, record);
   if (plot?.verified === true && !preservingVerifiedPreviousStory) {
     // Final invariant: every newly written story is cleaned after all provider,
@@ -3068,7 +3197,8 @@ async function buildRecord(record, previous) {
       { source: "TMDB", available: !!tmdb?.detail?.overview, configured: tmdbConfigured },
       { source: "Wikipedia", available: !!(wikipediaLink?.title && candidate?.source === "Wikipedia"), linked: !!wikipediaLink?.title },
       { source: "Wikipedia (Arabic)", available: !!arabicCandidate, linked: !!wikipediaLink?.arabicTitle },
-      { source: "MyMemory", available: translationProvider === "MyMemory", attempted: translationChars > 0, emailConfigured: !!MYMEMORY_EMAIL }
+      { source: "MyMemory", available: translationProvider === "MyMemory", attempted: translationChars > 0, emailConfigured: !!MYMEMORY_EMAIL },
+      { source: "Official-source editorial", available: !!curatedOfficialStory, attempted: true, identityVerified: !!curatedOfficialStory }
     ],
     inspectedSources
   };
@@ -3810,6 +3940,32 @@ if (process.argv.includes("--check")) {
   ];
   if (narrativeFixtures.some(value => !isNarrativePlot(value))) {
     throw new Error("Expanded narrative signals rejected a valid story premise.");
+  }
+  const alternatePlotCandidatesFixture = choosePlot(
+    { title: "Fixture Story", year: 2020, kind: "movie" },
+    { meta: { description: narrativeFixtures[0] }, url: "https://example.com/cinemeta" },
+    { show: { summary: narrativeFixtures[1] }, url: "https://example.com/tvmaze" },
+    { detail: { overview: narrativeFixtures[2] }, url: "https://example.com/tmdb" },
+    null
+  );
+  if (alternatePlotCandidatesFixture.candidates?.length !== 3 ||
+      alternatePlotCandidatesFixture.candidate?.source !== "Cinemeta" ||
+      alternatePlotCandidatesFixture.candidates.map(item => item.source).join("|") !== "Cinemeta|TMDB|TVmaze") {
+    throw new Error("All validated narrative-provider alternatives must be retained in stable priority order.");
+  }
+  const curatedStoryFixtures = [
+    getCuratedOfficialStory({ title: "These Final Hours", year: 2013, kind: "movie" }, "tt2268458"),
+    getCuratedOfficialStory({ title: "The Bodyguard", year: 2018, kind: "series" }, ""),
+    getCuratedOfficialStory({ title: "Scam 1992", year: 2020, kind: "series" }, "tt12392504"),
+    getCuratedOfficialStory({ title: "Monster: The Jeffrey Dahmer Story", year: 2022, kind: "series" }, "tt13207736"),
+    getCuratedOfficialStory({ title: "The Blue Caftan", year: 2022, kind: "movie" }, "tt17679584")
+  ];
+  if (curatedStoryFixtures.some(item => !item || item.text.length < 120 ||
+        !isNarrativeArabicPlot(item.text) || !String(item.sourceUrl || "").startsWith("https://")) ||
+      getCuratedOfficialStory({ title: "The Blue Caftan", year: 2023, kind: "movie" }, "tt17679584") ||
+      getCuratedOfficialStory({ title: "The Blue Caftan", year: 2022, kind: "series" }, "tt17679584") ||
+      getCuratedOfficialStory({ title: "Monster: The Jeffrey Dahmer Story", year: 2022, kind: "series" }, "tt9999999")) {
+    throw new Error("Curated official synopsis fallbacks must pass exact title/year/type/IMDb and Arabic quality checks.");
   }
   const arabicStoryFixture = "تدور أحداث المسلسل حول عائلة تواجه سلسلة من التحديات في مدينة صغيرة، حيث يحاول أفرادها حماية بعضهم البعض وكشف الأسرار التي تهدد حياتهم ومستقبلهم، بينما تتشابك علاقاتهم وتزداد الصراعات بينهم مع مرور الوقت.";
   if (!isNarrativeArabicPlot(arabicStoryFixture) ||
