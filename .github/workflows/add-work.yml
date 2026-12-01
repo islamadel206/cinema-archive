@@ -104,9 +104,13 @@ jobs:
           git pull --rebase origin main
           git push origin HEAD:main
 
-      # Pushing assets/js/data.js and the generated catalog files to main automatically
-      # starts Deploy CINÉMA ARCHIVE via its push path filter. Do not dispatch it again:
-      # the deployment workflow already performs the full build and Chromium suite once.
+      # GITHUB_TOKEN pushes do not start downstream push-triggered workflows.
+      # Dispatch the standard deploy explicitly; publish-pages.sh reads this commit's
+      # [catalog-only:UID] marker and uses the verified fast data-only deployment path.
+      - name: Trigger the standard fast-aware production deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy-svelte.yml --ref main
 
       - name: Remove completed synopsis checkpoint branch
         if: always() && success()
