@@ -340,7 +340,8 @@ export async function loadSynopsisForRecord(record: CatalogRecord): Promise<Syno
 
 export function verifiedStory(entry: SynopsisEntry | undefined): string {
   const plot = entry?.plot;
-  if (!plot || plot.verified !== true || plot.spoilerFree !== true || typeof plot.text !== 'string') return '';
+  if (!plot || plot.verified !== true || plot.spoilerFree !== true ||
+      plot.qualityReviewRequired === true || typeof plot.text !== 'string') return '';
   if (plot.text.trim().length < 80) return '';
   return plot.text.trim();
 }

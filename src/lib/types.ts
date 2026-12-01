@@ -89,6 +89,9 @@ export interface FilterResponse {
 export interface SynopsisPlot {
   verified?: boolean;
   spoilerFree?: boolean;
+  qualityReviewRequired?: boolean;
+  qualityReviewIssues?: string[];
+  qualityReviewCheckedAt?: number;
   text?: string;
   sourceUrl?: string;
   workId?: string;

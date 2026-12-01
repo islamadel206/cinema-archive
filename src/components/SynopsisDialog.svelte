@@ -33,6 +33,7 @@
   let relatedPosterProxyFallbackUsed = $state<Record<string, boolean>>({});
 
   const story = $derived(verifiedStory(entry || undefined));
+  const storyNeedsReview = $derived(entry?.plot?.qualityReviewRequired === true);
   function normalizeIdentityTitle(value: unknown): string {
     return String(value || '').normalize('NFKD')
       .replace(/[\u0300-\u036f]/g, '')
@@ -449,6 +450,11 @@
         </div>
       {:else if story}
         <p class="synopsis-text story-text">{story}</p>
+      {:else if storyNeedsReview}
+        <div class="detail-unavailable">
+          <b>القصة محفوظة وتحتاج مراجعة تحريرية</b>
+          <p>احتفظنا بالنص الأصلي ومصدره، لكننا لا نعرضه مؤقتًا لأنه يحتاج مراجعة للطول أو الصياغة أو التأكد من خلوه من الحرق. بقية التفاصيل والجوائز تظل متاحة.</p>
+        </div>
       {:else}
         <div class="detail-unavailable">
           <b>{error ? 'تعذر تحميل القصة' : 'لا توجد قصة موثقة متاحة حاليًا'}</b>

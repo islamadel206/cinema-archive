@@ -680,11 +680,11 @@ function cleanWikipediaSourceText(text, language = "en") {
   if (language === "ar") {
     value = value
       .replace(/\[\s*(?:تحرير|عدل)(?:\s*\|\s*(?:مصدر التعديل|عدل المصدر|تعديل))?\s*\]/giu, " ")
-      .replace(/^\s*(?:الفرضية|ملخص القصة|ملخص الحبكة|الحبكة|القصة|مؤامرة|المؤامرة|الملخص)\s*/u, " ");
+      .replace(/^\s*(?:الفرضية|ملخص القصة|ملخص الحبكة|ملخص الأحداث|الحبكة|القصة|مؤامرة|المؤامرة|الملخص|ملخص)\s*(?::|：|[-–—])?\s*/u, " ");
   } else {
     value = value
       .replace(/\[\s*edit(?:\s*\|\s*edit source)?\s*\]/gi, " ")
-      .replace(/^\s*(?:plot summary|plot synopsis|plot|synopsis|premise|story|summary|overview)\s*/i, " ");
+      .replace(/^\s*(?:plot summary|plot synopsis|plot|synopsis|premise|story|summary|overview)\s*(?::|：|[-–—])?\s*/i, " ");
   }
   return value.replace(/\s+/g, " ").trim();
 }
@@ -2954,18 +2954,69 @@ function checkpointEntryIsCurrent(checkpoint, record) {
     Number(entry.year) === Number(record.year) &&
     entry.kind === record.kind;
 }
-function isVerifiedStory(entry, record) {
+function isIdentityBoundStory(entry, record) {
   const plot = entry?.plot;
-  return plot?.verified === true &&
-    plot?.spoilerFree === true &&
-    typeof plot.text === "string" &&
-    plot.text.trim().length >= 90 &&
-    plot.workTitle === normalize(record.title) &&
-    Number(plot.workYear) === Number(record.year) &&
-    plot.workKind === record.kind &&
-    String(plot.sourceUrl || "").startsWith("https://");
+  if (!(plot?.verified === true &&
+      plot?.spoilerFree === true &&
+      typeof plot.text === "string" &&
+      plot.text.trim().length >= 90 &&
+      plot.workTitle === normalize(record.title) &&
+      Number(plot.workYear) === Number(record.year) &&
+      plot.workKind === record.kind &&
+      String(plot.sourceUrl || "").startsWith("https://"))) return false;
+  const expectedImdbId = savedImdbId(record, entry);
+  const storyImdbId = String(plot.workId || "").trim();
+  return !/^tt\d{5,12}$/.test(expectedImdbId) ||
+    !/^tt\d{5,12}$/.test(storyImdbId) ||
+    storyImdbId === expectedImdbId;
 }
 
+function storyQualityReviewIssues(plot) {
+  const text = String(plot?.text || "").replace(/\s+/g, " ").trim();
+  const issues = [];
+  if (text.length < 120) issues.push("short-premise");
+  if (text.length > 950) issues.push("long-premise");
+  if (/\[\s*(?:عدل|تحرير|edit)\b/i.test(text)) issues.push("wiki-edit-markup");
+  if (/^\s*(?:مؤامرة|المؤامرة|الفرضية|ملخص(?: القصة| الحبكة| الأحداث)?|الحبكة|القصة|الملخص|plot(?: summary| synopsis)?|synopsis|premise|story|summary|overview)\s*(?:[:：]|\[|$)/iu.test(text)) {
+    issues.push("section-heading-or-encyclopedia-lead");
+  }
+  if (text && !/[\u0600-\u06ff]/.test(text)) issues.push("not-arabic");
+  if (/(?:في النهاية|في نهاية المطاف|في الحلقة الأخيرة|في الموسم الأخير|يكشف في النهاية|تكشف في النهاية|يتضح في النهاية|يتبين لاحقًا|يتبين لاحقا|يُكشف أن|يتم الكشف عن|يموت|يُقتل|تُقتل|ينتهي الأمر|تنتهي القصة|القاتل هو|الخائن هو)/u.test(text)) {
+    issues.push("possible-ending-spoiler");
+  }
+  return issues;
+}
+
+function isVerifiedStory(entry, record) {
+  const plot = entry?.plot;
+  return isIdentityBoundStory(entry, record) &&
+    plot?.qualityReviewRequired !== true &&
+    storyQualityReviewIssues(plot).length === 0;
+}
+
+function isQualityReviewStory(entry, record) {
+  return isIdentityBoundStory(entry, record) && entry?.plot?.qualityReviewRequired === true;
+}
+
+function repairLegacyStory(plot) {
+  const cleanedText = sanitizeArabicPlotText(String(plot?.text || ""), 950);
+  const repaired = { ...plot, text: cleanedText, qualityReviewCheckedAt: now };
+  const issues = storyQualityReviewIssues(repaired);
+  if (cleanedText.length >= 120 && issues.length === 0 && isNarrativeArabicPlot(cleanedText)) {
+    return {
+      ...repaired,
+      quality: "legacy-premise-cleaned",
+      qualityReviewRequired: false,
+      qualityReviewIssues: []
+    };
+  }
+  return {
+    ...plot,
+    qualityReviewRequired: true,
+    qualityReviewIssues: issues.length ? issues : ["narrative-validation-failed"],
+    qualityReviewCheckedAt: now
+  };
+}
 function shareVerifiedStoriesAcrossDuplicateCatalogRecords(records, entriesByKey) {
   const groups = new Map();
   for (const record of records) {
@@ -3029,27 +3080,31 @@ function checkpointEntryNeedsRefresh(checkpoint, record, refreshMissing) {
 
 function buildStoryAuditSummary(records, baselineRecords, currentRecords, baselineGeneratedAt = null) {
   const summary = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     generatedAt: new Date(now).toISOString(),
     baselineGeneratedAt,
     status: "partial",
     total: records.length,
     verified: 0,
+    review: 0,
     missing: 0,
     coveragePercent: 0,
-    delta: { newStories: 0, updatedStories: 0, preservedStories: 0, regressions: 0, attempted: 0 },
+    delta: { newStories: 0, updatedStories: 0, preservedStories: 0, regressions: 0, attempted: 0, reviewRequired: 0 },
     translationProviders: { "Google Translate": 0, "MyMemory": 0, "Wikipedia (Arabic)": 0, "Other / legacy": 0 },
     byCollection: {},
     byYear: {},
+    reviewByReason: {},
     missingByReason: {},
+    reviewRecords: [],
     missingRecords: []
   };
-  const bump = (map, key, verified) => {
+  const bump = (map, key, status) => {
     const bucket = map[key] || (map[key] = {
-      total: 0, verified: 0, missing: 0, newStories: 0, updatedStories: 0, regressions: 0
+      total: 0, verified: 0, review: 0, missing: 0,
+      newStories: 0, updatedStories: 0, regressions: 0
     });
     bucket.total++;
-    bucket[verified ? "verified" : "missing"]++;
+    bucket[status]++;
     return bucket;
   };
   for (const record of records) {
@@ -3057,11 +3112,13 @@ function buildStoryAuditSummary(records, baselineRecords, currentRecords, baseli
     const current = currentRecords[key];
     const before = baselineRecords[key];
     const verified = isVerifiedStory(current, record);
+    const review = !verified && isQualityReviewStory(current, record);
     const previouslyVerified = isVerifiedStory(before, record);
     const collection = record.collectionKey || (record.netflix ? "netflix" : "archive");
     const year = String(record.year);
-    const collectionBucket = bump(summary.byCollection, collection, verified);
-    const yearBucket = bump(summary.byYear, year, verified);
+    const state = verified ? "verified" : (review ? "review" : "missing");
+    const collectionBucket = bump(summary.byCollection, collection, state);
+    const yearBucket = bump(summary.byYear, year, state);
     if (verified) {
       summary.verified++;
       const provider = String(current?.plot?.translationProvider ||
@@ -3078,6 +3135,21 @@ function buildStoryAuditSummary(records, baselineRecords, currentRecords, baseli
       } else {
         summary.delta.preservedStories++;
       }
+    } else if (review) {
+      summary.review++;
+      const reasons = Array.isArray(current?.plot?.qualityReviewIssues)
+        ? current.plot.qualityReviewIssues
+        : ["quality-review-required"];
+      for (const reason of reasons) {
+        summary.reviewByReason[reason] = (summary.reviewByReason[reason] || 0) + 1;
+      }
+      if (Number(current?.storyAudit?.attemptedAt || 0) >= now - 60_000) summary.delta.reviewRequired++;
+      summary.reviewRecords.push({
+        uid: key, title: record.title, year: Number(record.year),
+        kind: record.kind, collection, issues: reasons,
+        source: current?.plot?.source || null,
+        sourceUrl: current?.plot?.sourceUrl || null
+      });
     } else {
       summary.missing++;
       const reason = String(current?.storyAudit?.reason || "legacy-unclassified");
@@ -3096,7 +3168,8 @@ function buildStoryAuditSummary(records, baselineRecords, currentRecords, baseli
     }
   }
   summary.coveragePercent = Number((summary.verified / Math.max(1, summary.total) * 100).toFixed(2));
-  summary.status = summary.missing === 0 ? "complete" : "partial";
+  summary.status = summary.missing > 0 ? "partial" : (summary.review > 0 ? "review-required" : "complete");
+  summary.reviewRecords.sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
   summary.missingRecords.sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
   return summary;
 }
@@ -3110,6 +3183,7 @@ function checkpointIsCompatible(checkpoint, buildInputDigest) {
 }
 function catalogCoverage(records, entriesByKey) {
   const present = { director: 0, cast: 0, runtime: 0, country: 0, language: 0, story: 0 };
+  const reviewRequired = { story: 0 };
   let processed = 0;
   for (const record of records) {
     const entry = entriesByKey[recordUid(record)];
@@ -3121,10 +3195,14 @@ function catalogCoverage(records, entriesByKey) {
     if (isUsefulDetailValue(detailValue(entry, "بلد الإنتاج / المنشأ"))) present.country++;
     if (isUsefulDetailValue(detailValue(entry, "اللغة الأصلية"))) present.language++;
     if (isVerifiedStory(entry, record)) present.story++;
+    else if (isQualityReviewStory(entry, record)) reviewRequired.story++;
   }
-  const missing = Object.fromEntries(Object.entries(present).map(([key, value]) => [key, records.length - value]));
-  return { processed, total: records.length, present, missing };
+  const missing = Object.fromEntries(Object.entries(present).map(([key, value]) =>
+    [key, records.length - value - (reviewRequired[key] || 0)]
+  ));
+  return { processed, total: records.length, present, reviewRequired, missing };
 }
+
 async function persistCatalogCheckpoint(checkpoint) {
   await mkdir(path.dirname(CHECKPOINT_PATH), { recursive: true });
   const temporaryPath = CHECKPOINT_PATH + ".tmp";
@@ -3172,6 +3250,7 @@ async function buildRecord(record, previous) {
   const sameWork = previous?.title === normalize(record.title) &&
     Number(previous?.year) === Number(record.year) && previous?.kind === record.kind;
   const missingCoreDetails = hasMissingRequiredDetails(record, previous);
+  const previousIdentityBoundStory = sameWork && isIdentityBoundStory(previous, record);
   const missingPlot = !isVerifiedStory(previous, record);
   const forceMissingRefresh = process.argv.includes("--refresh-missing-details") &&
     (missingCoreDetails || missingPlot);
@@ -3375,27 +3454,41 @@ async function buildRecord(record, previous) {
 
   const preservingVerifiedPreviousStory = sameWork && isVerifiedStory(previous, record);
   if (plot?.verified === true && !preservingVerifiedPreviousStory) {
-    // Final invariant: every newly written story is cleaned after all provider,
-    // translation and fallback paths have converged. Never rewrite a previously
-    // verified story; only gate newly acquired content here.
-    const finalStoryText = sanitizeArabicPlotText(plot.text, 2450);
-    if (finalStoryText.length >= 120 && isNarrativeArabicPlot(finalStoryText)) {
-      plot = { ...plot, text: finalStoryText };
+    // Newly acquired and translated text receives the same length, language,
+    // heading and spoiler-cue checks as a legacy story before it is published.
+    const finalStoryText = sanitizeArabicPlotText(plot.text, 950);
+    const reviewIssues = storyQualityReviewIssues({ text: finalStoryText });
+    if (finalStoryText.length >= 120 && !reviewIssues.length && isNarrativeArabicPlot(finalStoryText)) {
+      plot = {
+        ...plot,
+        text: finalStoryText,
+        qualityReviewRequired: false,
+        qualityReviewIssues: []
+      };
     } else {
       plot = null;
       storyFailureReason = "source-text-rejected";
     }
   }
-  if (preservingVerifiedPreviousStory) plot = previous.plot;
+  if (preservingVerifiedPreviousStory) {
+    plot = previous.plot;
+  } else if (!plot && previousIdentityBoundStory) {
+    // Preserve the original text; clean it when possible or keep it in the
+    // archive while marking it for editorial review.
+    plot = repairLegacyStory(previous.plot);
+  }
   const tmdbConfigured = !!String(process.env.TMDB_API_KEY || "").trim();
   const storyAudit = {
-    schemaVersion: 1,
-    status: plot?.verified === true ? "verified" : "missing",
-    reason: sameWork && isVerifiedStory(previous, record)
-      ? "existing-verified-story-preserved"
-      : (plot?.verified === true ? "new-story-verified"
+    schemaVersion: 2,
+    status: plot?.qualityReviewRequired === true ? "review" : (plot?.verified === true ? "verified" : "missing"),
+    reason: plot?.qualityReviewRequired === true
+      ? "legacy-story-preserved-needs-quality-review"
+      : (plot?.quality === "legacy-premise-cleaned" ? "legacy-story-cleaned-after-quality-review"
+        : (sameWork && isVerifiedStory(previous, record)
+          ? "existing-verified-story-preserved"
+          : (plot?.verified === true ? "new-story-verified"
         : (translationFailure ? "translation-failed"
-          : (translationQualityFailure ? "translation-quality-rejected" : storyFailureReason))),
+          : (translationQualityFailure ? "translation-quality-rejected" : storyFailureReason))))),
     attemptedAt: now,
     candidateSource: candidate?.source || arabicCandidate?.source || null,
     translationProvider: translationProvider || null,
@@ -4191,6 +4284,23 @@ if (process.argv.includes("--check")) {
       isNarrativeArabicPlot("ولد الممثل في مدينة صغيرة وبدأ مسيرته الفنية في سن مبكرة.")) {
     throw new Error("Arabic narrative validation accepted biography text or rejected a valid synopsis.");
   }
+  const reviewFixtureRecord = { title: "Fixture Story", year: 2020, kind: "movie" };
+  const wikiMarkedFixture = { plot: { ...verifiedStoryFixture.plot, text: "مؤامرة [عدل | تحرير المصدر] " + arabicStoryFixture } };
+  const shortFixture = { plot: { ...verifiedStoryFixture.plot, text: "يعود شاب إلى مدينته ليواجه تحديًا يغير حياته ويعيد علاقته بعائلته." } };
+  const longFixture = { plot: { ...verifiedStoryFixture.plot, text: arabicStoryFixture.repeat(8) } };
+  if (!storyQualityReviewIssues(wikiMarkedFixture.plot).includes("wiki-edit-markup") ||
+      !storyQualityReviewIssues(shortFixture.plot).includes("short-premise") ||
+      !storyQualityReviewIssues(longFixture.plot).includes("long-premise") ||
+      isVerifiedStory(wikiMarkedFixture, reviewFixtureRecord) ||
+      !isQualityReviewStory({ plot: { ...verifiedStoryFixture.plot, qualityReviewRequired: true } }, reviewFixtureRecord)) {
+    throw new Error("Synopsis quality-review detection or non-destructive review status failed.");
+  }
+  const cleanedLegacyFixture = repairLegacyStory(wikiMarkedFixture.plot);
+  if (cleanedLegacyFixture.qualityReviewRequired === true ||
+      !isNarrativeArabicPlot(cleanedLegacyFixture.text) ||
+      !isVerifiedStory({ plot: cleanedLegacyFixture }, reviewFixtureRecord)) {
+    throw new Error("Legacy synopsis cleanup failed to preserve a safe, identity-bound premise.");
+  }
   const arabicWikiFixture = parseVerifiedArabicWikipediaPage({
     title: "بيكي بلايندرز",
     pageprops: { wikibase_item: "Q14944179" },
@@ -4599,8 +4709,10 @@ for (let offset = 0; offset < remainingRecords.length; offset += CHECKPOINT_BATC
   const coverage = catalogCoverage(uniqueRecords, previousRecords);
   console.log("Batch " + batchNumber + "/" + batchCount + " saved · " +
     savedCount + "/" + uniqueRecords.length + " records durably checkpointed · " +
-    "verified stories " + coverage.present.story + "/" + uniqueRecords.length + " · " +
-    "missing director " + coverage.missing.director +
+    "verified stories " + coverage.present.story + "/" + uniqueRecords.length +
+    " · review-needed stories " + coverage.reviewRequired.story +
+    " · missing stories " + coverage.missing.story +
+    " · missing director " + coverage.missing.director +
     ", cast " + coverage.missing.cast +
     ", runtime " + coverage.missing.runtime +
     ", country " + coverage.missing.country +
@@ -4713,12 +4825,13 @@ await mkdir(path.dirname(OUT_PATH), { recursive: true });
 await writeFile(OUT_PATH, JSON.stringify(output));
 await writeFile(STORY_AUDIT_PATH, JSON.stringify(storyReport));
 console.log("Wrote " + OUT_PATH);
-const missingAfterBuild = catalogCoverage(uniqueRecords, Object.fromEntries(entries)).missing;
+const coverageAfterBuild = catalogCoverage(uniqueRecords, Object.fromEntries(entries));
 console.log("Records: " + entries.length + " · verified stories: " + plotCount + " · detail rows: " + detailsCount + " · quality-passed details: " + completeDetailsCount + " · Oscar records: " + oscarCount + " · Wikidata records: " + wikidataCount + " · works with other awards: " + otherAwardCount + " · AwardDB full records: " + awardDbCount + " · reused in this run: " + reusedCount);
 console.log("STORY AUDIT: " + JSON.stringify({
   status: storyReport.status,
   coveragePercent: storyReport.coveragePercent,
   verified: storyReport.verified,
+  review: storyReport.review,
   missing: storyReport.missing,
   newStories: storyReport.delta.newStories,
   updatedStories: storyReport.delta.updatedStories,
@@ -4734,6 +4847,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     "| Status | " + storyReport.status + " |",
     "| Verified Arabic stories | " + storyReport.verified + " / " + storyReport.total + " |",
     "| Coverage | " + storyReport.coveragePercent + "% |",
+    "| Stories needing review (original text preserved) | " + storyReport.review + " |",
     "| Missing stories | " + storyReport.missing + " |",
     "| Newly verified this run | " + storyReport.delta.newStories + " |",
     "| Updated existing stories | " + storyReport.delta.updatedStories + " |",
@@ -4741,11 +4855,16 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     "| Regressions | " + storyReport.delta.regressions + " |",
     "", "### Verified story providers", "",
     ...Object.entries(storyReport.translationProviders).map(([provider, count]) => "- " + provider + ": " + count),
+    "", "### Quality-review reasons", "",
+    ...Object.entries(storyReport.reviewByReason).map(([reason, count]) => "- " + reason + ": " + count),
     "", "### Missing-story reasons", "",
     ...Object.entries(storyReport.missingByReason).map(([reason, count]) => "- " + reason + ": " + count)
   ];
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summaryLines.join("\n") + "\n");
 }
-console.log("Missing-data audit after backfill: " + JSON.stringify(missingAfterBuild));
+console.log("Missing-data audit after backfill: " + JSON.stringify({
+  missing: coverageAfterBuild.missing,
+  reviewRequired: coverageAfterBuild.reviewRequired
+}));
 await rm(CHECKPOINT_PATH, { force: true });
 console.log("Catalog and story audit written; checkpoint removed after final integrity checks.");
