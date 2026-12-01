@@ -35,6 +35,20 @@
       .flatMap(field => String(field.value).split(/[،,|]/).map(value => value.trim()).filter(Boolean)));
     return [...new Set(values)].join('، ');
   }
+
+  function recognitionKey(item: OscarRecognitionItem, index: number): string {
+    return [item.id || 'award', item.year ?? 'undated', item.organization || '', item.category || '', index].join('|');
+  }
+
+  function recipientKey(recipient: { id?: string; name: string }, index: number): string {
+    return [recipient.id || 'recipient', recipient.name, index].join('|');
+  }
+
+  function wikidataEntityUrl(value?: string): string {
+    const raw = String(value || '').trim();
+    const match = /^(?:https?:\/\/www\.wikidata\.org\/(?:entity|wiki)\/)?(Q\d+)$/i.exec(raw);
+    return match ? 'https://www.wikidata.org/wiki/' + match[1].toUpperCase() : '';
+  }
 </script>
 
 <section class="oscar-category-panel" aria-label="فئات جوائز الأوسكار">
@@ -59,7 +73,7 @@
           <div class="oscar-guide-work-heading">سجل العمل المفتوح</div>
           {#if relatedRecords.length}
             <div class="oscar-guide-recognitions">
-              {#each relatedRecords as item, itemIndex (item.id || itemIndex)}
+              {#each relatedRecords as item, itemIndex (recognitionKey(item, itemIndex))}
                 <div class="oscar-guide-recognition">
                   <div class="oscar-guide-recognition-meta">
                     <span class="oscar-recognition-status" class:won={item.status === 'win' || item.status === 'award'}>
@@ -77,10 +91,15 @@
                     </div>
                   {/if}
                   {#if item.recipients?.some(recipient => recipient.type !== 'work')}
-                    {#each item.recipients.filter(recipient => recipient.type !== 'work') as recipient, recipientIndex (recipient.id || recipient.name + recipientIndex)}
+                    {#each item.recipients.filter(recipient => recipient.type !== 'work') as recipient, recipientIndex (recipientKey(recipient, recipientIndex))}
                       <div class="oscar-guide-recipient">
                         <span>{awardRecipientRole(item.category, 'person')}</span>
-                        <b>{recipient.name}</b>
+                        {#if wikidataEntityUrl(recipient.id)}
+                          <a href={wikidataEntityUrl(recipient.id)} target="_blank" rel="noopener noreferrer"
+                             aria-label={"فتح سجل " + recipient.name + " على Wikidata"}>{recipient.name}</a>
+                        {:else}
+                          <b>{recipient.name}</b>
+                        {/if}
                         <small class:won={recipient.status === 'win' || recipient.status === 'award'}>
                           {awardStatusArabic(recipient.status || item.status)}
                         </small>
@@ -135,6 +154,7 @@
   .oscar-guide-recipient { display:flex; flex-wrap:wrap; align-items:center; gap:5px; min-width:0; }
   .oscar-guide-recipient > span { color:#bca47f; font-size:8px; }
   .oscar-guide-recipient b { color:#f2e7d5; font-size:10px; font-weight:850; overflow-wrap:anywhere; }
+  .oscar-guide-recipient a { color:#f2d39d; font-size:10px; font-weight:850; overflow-wrap:anywhere; text-decoration:underline; text-underline-offset:2px; }
   .oscar-guide-recipient small { padding:1px 4px; border:1px solid #45404a; border-radius:4px; color:#b9b3bd; font-size:8px; }
   .oscar-guide-recipient small.won { border-color:#725a3a; color:#e6c28b; background:#30281e; }
   .oscar-guide-missing-name,.oscar-guide-no-record,.oscar-guide-credit-note { color:#858c98; font-size:8px; line-height:1.6; }
