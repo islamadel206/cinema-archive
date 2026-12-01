@@ -2462,9 +2462,34 @@ if (process.argv.includes("--check")) {
   };
   if (!checkpointIsCompatible(checkpointFixture, "fixture-digest") ||
       !checkpointEntryIsCurrent(checkpointFixture, herIdentity) ||
+      !checkpointEntryNeedsRefresh(checkpointFixture, herIdentity, true) ||
+      checkpointEntryNeedsRefresh(checkpointFixture, herIdentity, false) ||
       checkpointEntryIsCurrent(checkpointFixture, { ...herIdentity, imdb_id: "tt0000001" }) ||
       checkpointIsCompatible(checkpointFixture, "different-catalog-digest")) {
-    throw new Error("Synopsis checkpoint resume and source-change protection checks failed.");
+    throw new Error("Synopsis checkpoint resume, missing-story retry and source-change protection checks failed.");
+  }
+  const verifiedStoryFixture = {
+    plot: {
+      verified: true, spoilerFree: true,
+      text: "قصة تجريبية موثقة وطويلة بما يكفي لاجتياز التحقق.",
+      workTitle: "fixture story", workYear: 2020, workKind: "movie",
+      sourceUrl: "https://example.com/story"
+    }
+  };
+  const auditFixtureRecords = [
+    { title: "Fixture Story", year: 2020, kind: "movie", collectionKey: "archive" },
+    { title: "Missing Story", year: 2020, kind: "movie", collectionKey: "archive" }
+  ];
+  const auditFixtureCurrent = {
+    [recordUid(auditFixtureRecords[0])]: verifiedStoryFixture,
+    [recordUid(auditFixtureRecords[1])]: { storyAudit: { reason: "translation-failed" } }
+  };
+  const auditFixture = buildStoryAuditSummary(auditFixtureRecords, {}, auditFixtureCurrent, null);
+  if (auditFixture.verified !== 1 || auditFixture.missing !== 1 ||
+      auditFixture.delta.newStories !== 1 ||
+      auditFixture.missingByReason["translation-failed"] !== 1 ||
+      auditFixture.status !== "partial") {
+    throw new Error("Verified story coverage and run-delta audit checks failed: " + JSON.stringify(auditFixture));
   }
   const imdbFixtureHtml = '<script type="application/ld+json">' + JSON.stringify({
     "@context": "https://schema.org",
