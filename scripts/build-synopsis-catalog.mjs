@@ -665,6 +665,16 @@ async function getWikidataWikipediaCandidate(record) {
   return fetchWikidataWikipediaCandidate(record, article.qid, article.title);
 }
 
+function shouldTryWikipediaPlotSectionFallback(candidate, article) {
+  return !!candidate && !!article?.title && !candidate.section;
+}
+
+async function getWikidataWikipediaPlotSectionCandidate(record) {
+  const article = wikidataWikipediaPagesByUid.get(recordUid(record));
+  if (!article?.title) return null;
+  return fetchWikidataWikipediaPlotSection(record, article.qid, article.title, "en");
+}
+
 function wikipediaArticleUrl(title, language = "en") {
   const host = language === "ar" ? "https://ar.wikipedia.org/wiki/" : "https://en.wikipedia.org/wiki/";
   return host + encodeURIComponent(String(title || "").trim().replace(/ /g, "_"));
@@ -2442,36 +2452,59 @@ async function buildRecord(record, previous) {
   let translationProvider = "";
   let translationChars = 0;
   let arabicCandidate = null;
-  if (candidate) {
-    const translated = await translatePlot(candidate.english).catch(() => null);
+  let successfulEnglishCandidate = null;
+  const translateEnglishCandidate = async sourceCandidate => {
+    const translated = await translatePlot(sourceCandidate.english).catch(() => null);
     translationProvider = translated?.provider || "";
-    translationChars = translationProvider === "MyMemory" ? Math.max(0, Number(translated?.charsUsed) || 0) : 0;
-    if (translated?.text) {
-      const safeArabic = premiseOnly(translated.text, 2450, AR_SPOILER_CUES);
-      if (safeArabic.length >= 90 && isNarrativeArabicPlot(safeArabic)) {
-        translationProvider = translated.provider || "unknown";
-        plot = {
-          text: safeArabic,
-          sourceUrl: candidate.url,
-          source: candidate.source,
-          translationProvider,
-          translationChars,
-          t: now,
-          spoilerFree: true,
-          quality: "identity-verified-editorial",
-          verified: true,
-          workTitle: normalize(record.title),
-          workYear: Number(record.year),
-          workKind: record.kind,
-          workId: finalImdbId || identity?.id || ""
-        };
-      } else {
-        translationQualityFailure = true;
-      }
-    } else {
+    translationChars = translationProvider === "MyMemory"
+      ? Math.max(0, Number(translated?.charsUsed) || 0) : 0;
+    if (!translated?.text) {
       translationFailure = true;
+      return false;
+    }
+    const safeArabic = premiseOnly(translated.text, 2450, AR_SPOILER_CUES);
+    if (safeArabic.length < 90 || !isNarrativeArabicPlot(safeArabic)) {
+      translationQualityFailure = true;
+      return false;
+    }
+    plot = {
+      text: safeArabic,
+      sourceUrl: sourceCandidate.url,
+      source: sourceCandidate.source,
+      translationProvider: translated.provider || "unknown",
+      translationChars,
+      t: now,
+      spoilerFree: true,
+      quality: "identity-verified-editorial",
+      verified: true,
+      workTitle: normalize(record.title),
+      workYear: Number(record.year),
+      workKind: record.kind,
+      workId: finalImdbId || identity?.id || ""
+    };
+    successfulEnglishCandidate = sourceCandidate;
+    return true;
+  };
+
+  if (candidate) await translateEnglishCandidate(candidate);
+
+  // A valid English premise can still fail Arabic translation or narrative checks.
+  // In that case, try the identity-matched Wikipedia Plot section before giving up.
+  if (!plot && shouldTryWikipediaPlotSectionFallback(candidate, wikipediaLink)) {
+    const plotSectionCandidate = await getWikidataWikipediaPlotSectionCandidate(record).catch(() => null);
+    inspectedSources.push({
+      source: "Wikipedia (Plot section)",
+      outcome: plotSectionCandidate
+        ? "narrative-candidate-after-primary-translation-failure"
+        : "no-usable-verified-plot-section",
+      ...(plotSectionCandidate?.section ? { section: plotSectionCandidate.section } : {})
+    });
+    if (plotSectionCandidate &&
+        normalize(plotSectionCandidate.english) !== normalize(candidate.english)) {
+      await translateEnglishCandidate(plotSectionCandidate);
     }
   }
+  if (successfulEnglishCandidate) candidate = successfulEnglishCandidate;
 
   // Prefer an identity-matched Arabic Wikipedia lead over a failed machine translation.
   if (!plot) {
@@ -2951,6 +2984,17 @@ if (process.argv.includes("--check")) {
     throw new Error("Arabic Wikipedia story must pass exact Wikidata QID matching.");
   }
   const englishPlotFixture = "The story follows a young musician who returns to her coastal hometown after many years away to rebuild her relationship with family and friends. She works with local residents to protect their homes and preserve the neighborhood from a redevelopment project. Together they bring families and community groups into a campaign to protect the town they love.";
+  if (!shouldTryWikipediaPlotSectionFallback(
+        { english: englishPlotFixture, source: "Cinemeta" }, { title: "Fixture Film", qid: "Q12345" }) ||
+      !shouldTryWikipediaPlotSectionFallback(
+        { english: englishPlotFixture, source: "Wikipedia" }, { title: "Fixture Film", qid: "Q12345" }) ||
+      shouldTryWikipediaPlotSectionFallback(
+        { english: englishPlotFixture, source: "Wikipedia", section: "Plot" },
+        { title: "Fixture Film", qid: "Q12345" }) ||
+      shouldTryWikipediaPlotSectionFallback(
+        { english: englishPlotFixture, source: "Cinemeta" }, null)) {
+    throw new Error("Wikipedia plot-section retry must run only for a non-section candidate with a verified linked article.");
+  }
   const rankedSections = selectWikipediaPlotSections([
     { line: "Production", number: "2", toclevel: 1 },
     { line: "Synopsis", number: "4", toclevel: 1 },
