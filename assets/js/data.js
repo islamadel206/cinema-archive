@@ -284,7 +284,8 @@ const SERIES = [
   {"year":2024,"title":"Dark Matter","premiere_date":"08/05/2024","imdb_rating":7.6,"imdb_votes":"87K","imdb_id":"tt19231492","genres":"دراما، خيال علمي، إثارة","kind":"series","rank":9049,"data_checked_on":"12/11/2026","rating_source":"IMDb","source_url":"https://www.imdb.com/title/tt19231492/","vote_status":"meets_85k"},
   {"year":2025,"title":"Dept. Q","premiere_date":"29/05/2025","imdb_rating":8.1,"imdb_votes":"121K","imdb_id":"tt27995114","genres":"جريمة، دراما، غموض، إثارة","kind":"series","rank":9050,"data_checked_on":"12/11/2026","rating_source":"IMDb","source_url":"https://www.imdb.com/title/tt27995114/","vote_status":"meets_85k"},
   {"year":2025,"title":"Paradise","premiere_date":"26/01/2025","imdb_rating":7.9,"imdb_votes":"92K","imdb_id":"tt27444205","genres":"دراما، غموض، خيال علمي، إثارة","kind":"series","rank":9051,"data_checked_on":"12/11/2026","rating_source":"IMDb","source_url":"https://www.imdb.com/title/tt27444205/","vote_status":"meets_85k"},
-  {"year":2025,"title":"The Beast in Me","premiere_date":"13/11/2025","imdb_rating":7.4,"imdb_votes":"85K","imdb_id":"tt31974367","genres":"جريمة، دراما، غموض، إثارة","kind":"series","rank":9052,"data_checked_on":"12/11/2026","rating_source":"IMDb","source_url":"https://www.imdb.com/title/tt31974367/","vote_status":"meets_85k"}
+  {"year":2025,"title":"The Beast in Me","premiere_date":"13/11/2025","imdb_rating":7.4,"imdb_votes":"85K","imdb_id":"tt31974367","genres":"جريمة، دراما، غموض، إثارة","kind":"series","rank":9052,"data_checked_on":"12/11/2026","rating_source":"IMDb","source_url":"https://www.imdb.com/title/tt31974367/","vote_status":"meets_85k"},
+  {"year":2011,"rank":1,"title":"Game of Thrones","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"دراما، فانتازيا","imdb_id":"tt0944947"}
 ];
 
 /* ================= الأفلام ================= */

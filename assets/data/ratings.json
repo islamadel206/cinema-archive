@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-01T11:29:30.154Z",
+ "generatedAt": "2026-12-01T21:27:09.129Z",
  "ratings": {
   "ca-popularity-movie-1981-das-boot-community": {
    "id": "tt0082096",
@@ -1001,6 +1001,11 @@
    "id": "tt23649128",
    "rating": 8,
    "votes": 72206
+  },
+  "ca-archive-series-2011-game-of-thrones": {
+   "id": "tt0944947",
+   "rating": 9.2,
+   "votes": 2688260
   }
  }
 }
