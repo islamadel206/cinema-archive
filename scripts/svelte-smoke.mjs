@@ -202,7 +202,7 @@ for (const record of publishedCatalog.records) {
   for (const field of entry?.details?.fields || []) {
     if (!searchableCreditLabels.has(String(field?.label || '').trim())) continue;
     for (const rawName of String(field.value || '').split(/[،,;|]/)) {
-      const name = rawName.replace(/\\s+/g, ' ').trim();
+      const name = rawName.replace(/\s+/g, ' ').trim();
       if (name.length < 2 || /^(غير متاح|جارٍ|غير محدد|لا ينطبق)/i.test(name)) continue;
       assert.ok(indexedNames.has(normalizeSearchAudit(name)),
         `Searchable ${field.label} credit is missing from peopleSearchNames for ${record.uid}: ${name}`);
@@ -262,7 +262,7 @@ function buildCrewSearchFixture(label) {
     if (!field) continue;
     // The first two names are the ones initially visible in the dialog.
     for (const rawName of String(field.value || '').split(/[،,;|]/).slice(0, 2)) {
-      const name = rawName.replace(/\\s+/g, ' ').trim();
+      const name = rawName.replace(/\s+/g, ' ').trim();
       const key = normalizeSearchAudit(name);
       if (name.length < 4 || key.split(' ').filter(Boolean).length < 2) continue;
       if (!candidates.has(key)) candidates.set(key, { name, sourceRecord: record });
