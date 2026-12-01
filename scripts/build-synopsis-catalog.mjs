@@ -1945,12 +1945,59 @@ if (process.argv.includes("--check-wikidata-details")) {
   ])].slice(0, WIKIDATA_DETAILS_BATCH_SIZE);
   const rows = await queryWikidataDetails(probeIds);
   if (!rows) throw new Error("Wikidata v2 details endpoint did not return a valid response.");
+  const fixtureRows = rows.filter(row => wikidataDetailsValue(row, "imdb") === "tt15398776");
+  const directCrewQuery = `PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT ?work ?directorLabel ?screenwriterLabel WHERE {
+  VALUES ?imdb { "tt15398776" }
+  ?work wdt:P345 ?imdb .
+  OPTIONAL {
+    ?work wdt:P57 ?director .
+    ?director rdfs:label ?directorLabel .
+    FILTER(LANG(?directorLabel) = "en")
+  }
+  OPTIONAL {
+    ?work wdt:P58 ?screenwriter .
+    ?screenwriter rdfs:label ?screenwriterLabel .
+    FILTER(LANG(?screenwriterLabel) = "en")
+  }
+}`;
+  const directResponse = await fetch(WIKIDATA_DETAILS_SPARQL, {
+    method: "POST",
+    headers: {
+      "User-Agent": "CinemaArchiveMetadata/1.0 (https://github.com/islamadel206/cinema-archive)",
+      "Accept": "application/sparql-results+json",
+      "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+    },
+    body: "query=" + encodeURIComponent(directCrewQuery)
+  });
+  if (!directResponse.ok) {
+    throw new Error("Wikidata v2 direct crew probe returned HTTP " + directResponse.status);
+  }
+  const directResult = await directResponse.json();
+  const directRows = Array.isArray(directResult?.results?.bindings) ? directResult.results.bindings : [];
   const fixture = makeWikidataDetails(rows, "tt15398776", { year: 2023 });
+  console.log("Wikidata v2 detail probe: " + JSON.stringify({
+    probedIds: probeIds.length,
+    returnedRows: rows.length,
+    aggregateRows: fixtureRows.map(row => ({
+      work: wikidataDetailsValue(row, "work"),
+      crew: wikidataDetailsValue(row, "crew"),
+      runtime: wikidataDetailsValue(row, "runtime"),
+      countries: wikidataDetailsValue(row, "countries"),
+      languages: wikidataDetailsValue(row, "languages")
+    })),
+    directCrewRows: directRows.map(row => ({
+      work: wikidataDetailsValue(row, "work"),
+      director: wikidataDetailsValue(row, "directorLabel"),
+      screenwriter: wikidataDetailsValue(row, "screenwriterLabel")
+    }))
+  }));
   if (!fixture || !fixture.directors.includes("Christopher Nolan") ||
       !fixture.screenwriters.includes("Christopher Nolan")) {
     throw new Error("Wikidata v2 crew validation failed: " +
       JSON.stringify({ directors: fixture?.directors, screenwriters: fixture?.screenwriters,
-        probeIds: probeIds.length, returnedRows: rows.length }));
+        probeIds: probeIds.length, returnedRows: rows.length, directRows: directRows.length }));
   }
   console.log("Wikidata v2 details smoke test OK: " +
     JSON.stringify({ probedIds: probeIds.length, returnedRows: rows.length,
