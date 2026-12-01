@@ -8,7 +8,6 @@ on:
       - "assets/data/posters.json"
       - "assets/data/synopsis-curated-overrides.json"
       - "scripts/build-synopsis-catalog.mjs"
-      - ".github/workflows/synopsis-catalog.yml"
   pull_request:
     paths:
       - "assets/js/data.js"
@@ -32,6 +31,10 @@ concurrency:
 
 jobs:
   build:
+    # The add-work workflow already enriches a single work and commits it with
+    # this marker. Do not launch the 1,200+ record backfill for that data-only push.
+    # Scheduled, manual, PR and ordinary catalog changes retain the full path.
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[catalog-only:') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
