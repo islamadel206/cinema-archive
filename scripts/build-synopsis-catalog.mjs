@@ -2807,7 +2807,7 @@ if (process.argv.includes("--check")) {
   if (narrativeFixtures.some(value => !isNarrativePlot(value))) {
     throw new Error("Expanded narrative signals rejected a valid story premise.");
   }
-  const arabicStoryFixture = "تدور أحداث المسلسل حول عائلة تعيش في مدينة صغيرة، حيث يواجه أفرادها صراعات متزايدة ويحاولون حماية بعضهم البعض وسط أسرار ومخاطر تهدد حياتهم اليومية.";
+  const arabicStoryFixture = "تدور أحداث المسلسل حول عائلة تواجه سلسلة من التحديات في مدينة صغيرة، حيث يحاول أفرادها حماية بعضهم البعض وكشف الأسرار التي تهدد حياتهم ومستقبلهم، بينما تتشابك علاقاتهم وتزداد الصراعات بينهم مع مرور الوقت.";
   if (!isNarrativeArabicPlot(arabicStoryFixture) ||
       isNarrativeArabicPlot("ولد الممثل في مدينة صغيرة وبدأ مسيرته الفنية في سن مبكرة.")) {
     throw new Error("Arabic narrative validation accepted biography text or rejected a valid synopsis.");
@@ -2827,7 +2827,7 @@ if (process.argv.includes("--check")) {
   }
   const myMemoryFixture = parseMyMemoryTranslation({
     responseStatus: 200,
-    responseData: { translatedText: "تدور أحداث المسلسل حول عائلة تواجه سلسلة من التحديات." }
+    responseData: { translatedText: arabicStoryFixture }
   });
   if (!myMemoryFixture || !isNarrativeArabicPlot(myMemoryFixture) ||
       parseMyMemoryTranslation({ responseStatus: 403, responseData: { translatedText: "رفض" } })) {
