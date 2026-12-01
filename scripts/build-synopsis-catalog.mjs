@@ -2313,7 +2313,7 @@ async function buildRecord(record, previous) {
     candidate = await getWikidataWikipediaCandidate(record);
     inspectedSources.push({
       source: "Wikipedia",
-      outcome: candidate ? "narrative-candidate" : (wikipediaLink ? "no-usable-verified-lead" : "no-verified-enwiki-link")
+      outcome: candidate ? "narrative-candidate" : (wikipediaLink?.title ? "no-usable-verified-lead" : "no-verified-enwiki-link")
     });
   }
   let storyFailureReason = inspectedSources.some(item =>
@@ -2321,15 +2321,22 @@ async function buildRecord(record, previous) {
   ) ? "source-text-rejected" : "no-source-candidate";
   let translationFailure = false;
   let translationQualityFailure = false;
+  let translationProvider = "";
+  let translationChars = 0;
+  let arabicCandidate = null;
   if (candidate) {
     const translated = await translatePlot(candidate.english).catch(() => null);
-    if (translated) {
-      const safeArabic = premiseOnly(translated, 2450, AR_SPOILER_CUES);
-      if (safeArabic.length >= 90) {
+    if (translated?.text) {
+      const safeArabic = premiseOnly(translated.text, 2450, AR_SPOILER_CUES);
+      if (safeArabic.length >= 90 && isNarrativeArabicPlot(safeArabic)) {
+        translationProvider = translated.provider || "unknown";
+        translationChars = Number(translated.charsUsed) || 0;
         plot = {
           text: safeArabic,
           sourceUrl: candidate.url,
           source: candidate.source,
+          translationProvider,
+          translationChars,
           t: now,
           spoilerFree: true,
           quality: "identity-verified-editorial",
@@ -2346,6 +2353,39 @@ async function buildRecord(record, previous) {
       translationFailure = true;
     }
   }
+
+  // Prefer an identity-matched Arabic Wikipedia lead over a failed machine translation.
+  if (!plot) {
+    arabicCandidate = await getWikidataArabicWikipediaCandidate(record);
+    inspectedSources.push({
+      source: "Wikipedia (Arabic)",
+      outcome: arabicCandidate ? "verified-arabic-narrative-candidate"
+        : (wikipediaLink?.arabicTitle ? "arabic-lead-rejected-or-unavailable" : "no-verified-arwiki-link")
+    });
+    if (arabicCandidate) {
+      const safeArabic = premiseOnly(arabicCandidate.arabic, 2450, AR_SPOILER_CUES);
+      if (safeArabic.length >= 90 && isNarrativeArabicPlot(safeArabic)) {
+        plot = {
+          text: safeArabic,
+          sourceUrl: arabicCandidate.url,
+          source: arabicCandidate.source,
+          translationProvider: "Wikipedia (Arabic)",
+          translationChars: 0,
+          t: now,
+          spoilerFree: true,
+          quality: "identity-verified-editorial",
+          verified: true,
+          workTitle: normalize(record.title),
+          workYear: Number(record.year),
+          workKind: record.kind,
+          workId: finalImdbId || identity?.id || ""
+        };
+        translationProvider = "Wikipedia (Arabic)";
+        translationChars = 0;
+      }
+    }
+  }
+
   if (sameWork && isVerifiedStory(previous, record)) plot = previous.plot;
   const tmdbConfigured = !!String(process.env.TMDB_API_KEY || "").trim();
   const storyAudit = {
@@ -2357,13 +2397,17 @@ async function buildRecord(record, previous) {
         : (translationFailure ? "translation-failed"
           : (translationQualityFailure ? "translation-quality-rejected" : storyFailureReason))),
     attemptedAt: now,
-    candidateSource: candidate?.source || null,
+    candidateSource: candidate?.source || arabicCandidate?.source || null,
+    translationProvider: translationProvider || null,
+    translationChars,
     sourceChecks: [
       { source: "IMDb", available: !!(imdb?.description || imdb?.meta?.description), attempted: needsImdbPageDetails },
       { source: "Cinemeta", available: !!identity?.meta?.description, identityVerified: !!identity?.id },
       { source: "TVmaze", available: !!tvmaze?.show?.summary, attempted: record.kind === "series" },
       { source: "TMDB", available: !!tmdb?.detail?.overview, configured: tmdbConfigured },
-      { source: "Wikipedia", available: !!(wikipediaLink && candidate?.source === "Wikipedia"), linked: !!wikipediaLink }
+      { source: "Wikipedia", available: !!(wikipediaLink?.title && candidate?.source === "Wikipedia"), linked: !!wikipediaLink?.title },
+      { source: "Wikipedia (Arabic)", available: !!arabicCandidate, linked: !!wikipediaLink?.arabicTitle },
+      { source: "MyMemory", available: translationProvider === "MyMemory", emailConfigured: !!MYMEMORY_EMAIL }
     ],
     inspectedSources
   };
