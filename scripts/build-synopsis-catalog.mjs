@@ -2961,7 +2961,7 @@ if (process.argv.includes("--check")) {
   }
 
   const qualityFallbackArabic =
-    "تدور القصة حول معلمة شابة تنتقل إلى مدينة ساحلية لتبدأ حياة جديدة، لكنها تكتشف سرًا غامضًا يربط سكان البلدة باختفاءات متكررة، فتسعى إلى كشف الحقيقة وحماية من تحب.";
+    "تدور القصة حول معلمة شابة تنتقل إلى مدينة ساحلية لتبدأ حياة جديدة، وتواجه صعوبات في التأقلم مع سكان البلدة، بينما تحاول بناء علاقة جديدة مع تلاميذها وإعادة الثقة إلى مجتمعها.";
   let qualityFallbackCalls = 0;
   const qualityFallbackFixture = await translatePlotWithQualityFallback(
     "A young teacher moves to a coastal town and discovers a mystery.",
