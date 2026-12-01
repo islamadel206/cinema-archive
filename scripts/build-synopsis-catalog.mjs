@@ -12,6 +12,7 @@ const OUT_PATH = path.join(ROOT, "assets/data/synopsis-catalog.json");
 const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
+const CHECKPOINT_BRANCH = "synopsis-checkpoints";
 const CHECKPOINT_SCHEMA_VERSION = 1;
 const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v16-final-story-integrity-gate";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
@@ -2867,13 +2868,22 @@ async function persistCatalogCheckpoint(checkpoint) {
     "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
     "commit", "-m", "chore: save synopsis checkpoint " + completedCount + "/" + checkpoint.total
   ], options);
+  // Keep durable progress off main: GitHub Pages publishes main:/ and would
+  // otherwise start a full site deployment after every 50-record checkpoint.
+  // The dedicated branch is automation-owned; force-with-lease prevents
+  // overwriting a checkpoint that changed after we inspected its current SHA.
+  const checkpointRef = "refs/heads/" + CHECKPOINT_BRANCH;
+  const remoteCheckpoint = execFileSync("git", ["ls-remote", "--heads", "origin", checkpointRef], {
+    cwd: ROOT, encoding: "utf8", timeout: 120000, maxBuffer: 8 * 1024 * 1024
+  }).trim();
+  const expectedCheckpointSha = remoteCheckpoint.match(/^[a-f0-9]{40}/i)?.[0] || "";
   execFileSync("git", [
-    "-c", "user.name=github-actions[bot]",
-    "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
-    "pull", "--rebase", "origin", "main"
+    "push",
+    "--force-with-lease=" + checkpointRef + ":" + expectedCheckpointSha,
+    "origin",
+    "HEAD:" + checkpointRef
   ], options);
-  execFileSync("git", ["push", "origin", "HEAD:main"], options);
-  console.log("Checkpoint durably pushed to main (" + completedCount + "/" + checkpoint.total + ").");
+  console.log("Checkpoint durably pushed to " + CHECKPOINT_BRANCH + " (" + completedCount + "/" + checkpoint.total + ").");
 }
 async function buildRecord(record, previous) {
   const mark = signature(record);
@@ -3239,10 +3249,13 @@ if (process.argv.includes("--check-wikidata-wikipedia-story")) {
   if (!usable.length) {
     throw new Error("No exact Wikidata-linked English Wikipedia lead passed the spoiler-safe narrative validator.");
   }
-  const arabicFixture = results.find(item => item.qid === "Q14944179");
-  if (!arabicFixture?.arabicNarrativeCandidate) {
-    throw new Error("Arabic Wikipedia QID-matched story fallback failed its live narrative smoke test: " +
-      JSON.stringify(arabicFixture || null));
+  // Wikipedia pages and their summaries can change independently. Require a
+  // real exact-QID Arabic narrative from the live sample, but do not bind the
+  // smoke test to one article whose lead may be edited or temporarily unavailable.
+  const arabicFixture = results.find(item => item.arabicNarrativeCandidate);
+  if (!arabicFixture) {
+    throw new Error("No exact-QID Arabic Wikipedia story candidate passed its live narrative smoke test: " +
+      JSON.stringify(results));
   }
   console.log("Arabic Wikipedia exact-QID story smoke test OK: " +
     JSON.stringify({ title: arabicFixture.title, qid: arabicFixture.qid, arabicTitle: arabicFixture.arabicWikipediaTitle }));
