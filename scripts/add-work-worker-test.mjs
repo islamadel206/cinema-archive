@@ -236,3 +236,48 @@ await withFetch(async (url, init) => {
 });
 
 console.log('Secure add-work API, Turnstile enforcement, GitHub dispatch, and status tests passed.');
+
+
+// IMDb year discovery is proxied only through the exact bounded endpoint.
+const yearDiscovery = new URL('https://api.imdbapi.dev/titles');
+for (const type of ['MOVIE', 'TV_MOVIE', 'TV_SERIES', 'TV_MINI_SERIES']) {
+  yearDiscovery.searchParams.append('types', type);
+}
+yearDiscovery.searchParams.set('startYear', '2014');
+yearDiscovery.searchParams.set('endYear', '2014');
+yearDiscovery.searchParams.set('sortBy', 'SORT_BY_USER_RATING');
+yearDiscovery.searchParams.set('sortOrder', 'DESC');
+yearDiscovery.searchParams.set('limit', '50');
+const yearProxyRequest = new Request('https://cinema-archive.test/?url=' +
+  encodeURIComponent(yearDiscovery.toString()), {
+  method: 'GET',
+  headers: { Origin: origin, Accept: 'application/json' }
+});
+await withFetch(async (url, init) => {
+  assert.equal(url, yearDiscovery.toString(), 'The Worker must relay only the exact IMDb year query.');
+  assert.equal(init.method, 'GET');
+  return Response.json({ titles: [{ id: 'tt0816692', primaryTitle: 'Interstellar' }] });
+}, async calls => {
+  const response = await worker.fetch(yearProxyRequest, {});
+  assert.equal(response.status, 200, 'The approved IMDb year query must pass through the Worker.');
+  const body = await response.json();
+  assert.equal(body.titles[0].id, 'tt0816692');
+  assert.equal(calls.length, 1);
+});
+
+const rejectedYearDiscovery = new URL(yearDiscovery);
+rejectedYearDiscovery.searchParams.set('sortBy', 'SORT_BY_POPULARITY');
+const rejectedYearRequest = new Request('https://cinema-archive.test/?url=' +
+  encodeURIComponent(rejectedYearDiscovery.toString()), {
+  method: 'GET',
+  headers: { Origin: origin, Accept: 'application/json' }
+});
+await withFetch(async () => {
+  throw new Error('An unapproved IMDb query must never reach the upstream service.');
+}, async calls => {
+  const response = await worker.fetch(rejectedYearRequest, {});
+  assert.equal(response.status, 403, 'The Worker must reject unsupported IMDb sort modes.');
+  assert.equal(calls.length, 0);
+});
+
+console.log('IMDb year discovery allowlist and query validation tests passed.');
