@@ -1674,7 +1674,7 @@ function mapWikidataStoryTitleMatches(requests, rows) {
       String(row?.requestedImdb?.value || "")
     ].join("|");
     const qid = String(row?.work?.value || "").split("/").pop();
-    if (!/^Q\\d+$/.test(qid)) continue;
+    if (!/^Q\d+$/.test(qid)) continue;
     if (!matches.has(key)) matches.set(key, new Set());
     matches.get(key).add(qid);
   }
@@ -1930,13 +1930,13 @@ async function preloadWikidataStoryEntitiesByTitle(records, previousRecords) {
     const imdbId = savedImdbId(record, old);
     const cached = (imdbId ? wikidataDetailsByImdb.get(imdbId) : null) ||
       old?.details?.wikidata || null;
-    if (/^Q\\d+$/.test(String(cached?.entityId || ""))) continue;
+    if (/^Q\d+$/.test(String(cached?.entityId || ""))) continue;
     const request = {
       uid: key,
       title: normalize(record.title),
       year: Number(record.year),
       kind: record.kind,
-      imdbId: /^tt\\d{5,12}$/.test(String(imdbId || "")) ? String(imdbId) : ""
+      imdbId: /^tt\d{5,12}$/.test(String(imdbId || "")) ? String(imdbId) : ""
     };
     const requestKey = [request.title, request.year, request.kind, request.imdbId].join("|");
     if (!unique.has(requestKey)) unique.set(requestKey, request);
@@ -1959,7 +1959,7 @@ async function preloadWikidataStoryEntitiesByTitle(records, previousRecords) {
     const imdbId = savedImdbId(record, previousRecords[key]);
     const tuple = [
       normalize(record.title), Number(record.year), record.kind,
-      /^tt\\d{5,12}$/.test(String(imdbId || "")) ? String(imdbId) : ""
+      /^tt\d{5,12}$/.test(String(imdbId || "")) ? String(imdbId) : ""
     ].join("|");
     const request = requests.find(item =>
       [item.title, item.year, item.kind, item.imdbId].join("|") === tuple
