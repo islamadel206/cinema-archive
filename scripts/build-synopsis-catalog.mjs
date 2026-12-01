@@ -2950,7 +2950,7 @@ if (process.argv.includes("--check")) {
       }, "Q14944179", "بيكي بلايندرز")) {
     throw new Error("Arabic Wikipedia story must pass exact Wikidata QID matching.");
   }
-  const englishPlotFixture = "The story follows a young musician who returns to her coastal hometown after years away. As she reconnects with her family, she discovers that a local redevelopment project threatens the community that raised her. She joins a group of residents trying to protect their homes, while old friendships and unresolved conflicts complicate their efforts.";
+  const englishPlotFixture = "The story follows a young musician who returns to her coastal hometown after many years away to rebuild her relationship with family and friends. She works with local residents to protect their homes and preserve the neighborhood from a redevelopment project. Together they bring families and community groups into a campaign to protect the town they love.";
   const rankedSections = selectWikipediaPlotSections([
     { line: "Production", number: "2", toclevel: 1 },
     { line: "Synopsis", number: "4", toclevel: 1 },
