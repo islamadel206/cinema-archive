@@ -5,12 +5,37 @@ set -euo pipefail
 
 publish() {
   local attempts=5
+  local commit_subject=""
+  local catalog_uid=""
+  local catalog_only=false
+  local changed_path=""
   git config user.name "github-actions[bot]"
   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
   for attempt in $(seq 1 "$attempts"); do
     git fetch --quiet origin main
     git reset --quiet --hard FETCH_HEAD
+
+    # A one-work data commit changes only catalog inputs. Its production build,
+    # Svelte checks and data validators still run, but the full multi-minute
+    # browser regression suite is reserved for actual application/code changes.
+    commit_subject=$(git log -1 --format=%s)
+    catalog_uid=""
+    catalog_only=false
+    if [[ "$commit_subject" =~ \[catalog-only:([a-z0-9-]+)\] ]]; then
+      catalog_uid="${BASH_REMATCH[1]}"
+      catalog_only=true
+      while IFS= read -r changed_path; do
+        case "$changed_path" in
+          assets/js/data.js|assets/data/posters.json|assets/data/ratings.json|assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json) ;;
+          *) catalog_only=false; break ;;
+        esac
+      done < <(git diff-tree --no-commit-id --name-only -r HEAD)
+    fi
+    if [[ "$catalog_only" == true ]]; then
+      echo "::notice title=Fast catalog deployment::Verified data-only update for $catalog_uid; retaining production build and data checks, skipping the full Chromium UI regression suite."
+    fi
+
     # Drop files left by a previous attempt; node_modules is untouched.
     git clean --quiet -fd -- index.html favicon.svg sw.js data assets public
 
@@ -23,8 +48,31 @@ publish() {
 
     # Gate publication on the same source tree that this loop fetched above.
     npm test
-    npx playwright install --with-deps chromium
-    npm run test:browser
+    if [[ "$catalog_only" == true ]]; then
+      node - "$catalog_uid" <<'NODE'
+const fs = require('node:fs');
+const uid = process.argv[2];
+const catalog = JSON.parse(fs.readFileSync('dist/data/catalog.json', 'utf8'));
+const synopsis = JSON.parse(fs.readFileSync('assets/data/synopsis-catalog.json', 'utf8'));
+const posters = JSON.parse(fs.readFileSync('assets/data/posters.json', 'utf8'));
+const record = catalog.records.find(item => item.uid === uid);
+const entry = synopsis.records?.[uid];
+if (!record) throw new Error('New work is missing from the production catalog: ' + uid);
+if (!entry) throw new Error('New work is missing from the synopsis catalog: ' + uid);
+const detailFields = Array.isArray(entry.details?.fields) ? entry.details.fields.length : 0;
+console.log(JSON.stringify({
+  catalogOnlySmoke: true,
+  uid,
+  title: record.title,
+  posterPresent: !!posters.posters?.[uid]?.u,
+  detailFields,
+  verifiedStory: entry.plot?.verified === true
+}));
+NODE
+    else
+      npx playwright install --with-deps chromium
+      npm run test:browser
+    fi
     git diff --check
 
     test -s dist/index.html

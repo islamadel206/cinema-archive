@@ -4524,3 +4524,57 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
   font-size: 9px;
   line-height: 1.65;
 }
+.add-work-remember-device {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #b8c1cd;
+  font-size: 10px;
+  cursor: pointer;
+}
+.add-work-remember-device input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #b99763;
+}
+.add-work-remember-note {
+  margin-top: -3px;
+  color: #7f8a98;
+  font-size: 9px;
+  line-height: 1.6;
+}
+.add-work-session-active {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  border: 1px solid rgba(169,215,187,.25);
+  border-radius: 8px;
+  background: rgba(47,104,75,.12);
+}
+.add-work-session-active > div {
+  display: grid;
+  gap: 5px;
+}
+.add-work-session-active b {
+  color: #b5dfc5;
+  font-size: 10px;
+}
+.add-work-session-active small {
+  color: #9ba9a5;
+  font-size: 9px;
+  line-height: 1.6;
+}
+.add-work-session-active button {
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 0 9px;
+  border: 1px solid #48564f;
+  border-radius: 7px;
+  background: #18221d;
+  color: #c7d8cd;
+  font: inherit;
+  font-size: 9px;
+}

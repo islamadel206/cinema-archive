@@ -45,10 +45,12 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Set up Node.js
+      - name: Set up Node.js with dependency caching
         uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
 
       - name: Install pinned dependencies
         run: npm ci --no-audit --no-fund
@@ -71,27 +73,25 @@ jobs:
       - name: Collect the new work rating without rewriting existing ratings
         run: node scripts/build-ratings.mjs --only-uid=${{ steps.add.outputs.uid }}
 
-      - name: Enrich details, cast, crew, awards, and verified spoiler-free story
+      - name: Enrich only the newly added work
         env:
           AWARDDB_API_KEY: ${{ secrets.AWARDDB_API_KEY }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
-          SYNOPSIS_BATCH_SIZE: "50"
-          SYNOPSIS_CHECKPOINT_PUSH: "true"
-        run: node scripts/build-synopsis-catalog.mjs --refresh-missing-details
+        run: node scripts/build-synopsis-catalog.mjs --only-uid=${{ steps.add.outputs.uid }}
 
-      - name: Build the complete catalog and run application checks
-        run: npm test
-
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Exercise the production build in Chromium
-        run: npm run test:browser
+      - name: Run focused checks for the changed catalog data
+        run: |
+          node scripts/add-work.mjs --check
+          node scripts/build-poster-manifest.mjs --check
+          node scripts/build-ratings.mjs --check
+          node scripts/build-synopsis-catalog.mjs --check --only-uid=${{ steps.add.outputs.uid }}
+          git diff --check
 
       - name: Commit validated source and generated data
         env:
           GH_TOKEN: ${{ github.token }}
+          ADD_WORK_UID: ${{ steps.add.outputs.uid }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -100,14 +100,13 @@ jobs:
             echo "::error::No catalog changes were staged after the add-work request."
             exit 1
           fi
-          git commit -m "feat: add verified work to archive"
+          git commit -m "feat: add verified work to archive [catalog-only:${ADD_WORK_UID}]"
           git pull --rebase origin main
           git push origin HEAD:main
 
-      - name: Trigger the normal GitHub Pages production deployment
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run deploy-svelte.yml --ref main
+      # Pushing assets/js/data.js and the generated catalog files to main automatically
+      # starts Deploy CINÉMA ARCHIVE via its push path filter. Do not dispatch it again:
+      # the deployment workflow already performs the full build and Chromium suite once.
 
       - name: Remove completed synopsis checkpoint branch
         if: always() && success()

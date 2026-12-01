@@ -36,6 +36,7 @@ const WIKIDATA_BATCH_SIZE = 24;
 const WIKIDATA_AWARDS_VERSION = 5;
 const AWARDS_DATA_VERSION = 5;
 const AWARDS_ONLY_REFRESH = process.argv.includes("--refresh-awards-only");
+const ONLY_UID = String(process.argv.find(argument => argument.startsWith("--only-uid="))?.slice("--only-uid=".length) || "").trim();
 const now = Date.now();
 let tvmazeNextAt = 0;
 let awardDbNextAt = 0;
@@ -3499,12 +3500,16 @@ async function persistCatalogCheckpoint(checkpoint) {
   await writeFile(temporaryPath, JSON.stringify(checkpoint));
   await rename(temporaryPath, CHECKPOINT_PATH);
 
-  const shouldPush = process.env.SYNOPSIS_CHECKPOINT_PUSH === "true" &&
+  const shouldPush = !ONLY_UID &&
+    process.env.SYNOPSIS_CHECKPOINT_PUSH === "true" &&
     process.env.GITHUB_ACTIONS === "true" &&
     process.env.GITHUB_REF === "refs/heads/main";
   if (!shouldPush) return;
 
   const options = { cwd: ROOT, stdio: "inherit", timeout: 120000, maxBuffer: 8 * 1024 * 1024 };
+  const originalHead = execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: ROOT, encoding: "utf8", maxBuffer: 8 * 1024 * 1024
+  }).trim();
   execFileSync("git", ["add", "--", CHECKPOINT_RELATIVE_PATH], options);
   const staged = execFileSync("git", ["diff", "--cached", "--name-only"], {
     cwd: ROOT, encoding: "utf8", maxBuffer: 8 * 1024 * 1024
@@ -3532,6 +3537,11 @@ async function persistCatalogCheckpoint(checkpoint) {
     "origin",
     "HEAD:" + checkpointRef
   ], options);
+  // The checkpoint is durable on its dedicated branch. Move the local main
+  // ref back to its original commit so checkpoint commits never become part
+  // of the final main publication; the checkpoint file stays in the worktree
+  // and can be updated again by the next batch.
+  execFileSync("git", ["reset", "--mixed", originalHead], options);
   console.log("Checkpoint durably pushed to " + CHECKPOINT_BRANCH + " (" + completedCount + "/" + checkpoint.total + ").");
 }
 async function buildRecord(record, previous) {
@@ -3841,6 +3851,16 @@ const uniqueRecords = [...new Map(records.map(record => [recordUid(record), reco
     const poster = posterManifest.posters[recordUid(record)];
     return poster ? { ...record, poster } : record;
   });
+const targetRecords = ONLY_UID
+  ? uniqueRecords.filter(record => recordUid(record) === ONLY_UID)
+  : uniqueRecords;
+if (ONLY_UID && targetRecords.length !== 1) {
+  throw new Error("--only-uid must resolve to exactly one current catalog record: " + ONLY_UID);
+}
+if (ONLY_UID) {
+  console.log("Incremental synopsis mode: processing only " + ONLY_UID +
+    "; the other " + (uniqueRecords.length - targetRecords.length) + " synopsis entries will be preserved unchanged.");
+}
 if (process.argv.includes("--check-wikidata-details")) {
   const catalogIds = uniqueRecords.map(record => savedImdbId(record, null))
     .filter(id => /^tt\d{5,12}$/.test(String(id || "")));
@@ -4922,10 +4942,23 @@ const buildInputDigest = createHash("sha256")
 let checkpoint = null;
 if (!AWARDS_ONLY_REFRESH) {
   let storedCheckpoint = null;
-  try {
-    storedCheckpoint = JSON.parse(await readFile(CHECKPOINT_PATH, "utf8"));
-  } catch {}
-  if (checkpointIsCompatible(storedCheckpoint, buildInputDigest)) {
+  if (!ONLY_UID) {
+    try {
+      storedCheckpoint = JSON.parse(await readFile(CHECKPOINT_PATH, "utf8"));
+    } catch {}
+  }
+  if (ONLY_UID) {
+    checkpoint = {
+      schemaVersion: CHECKPOINT_SCHEMA_VERSION,
+      pipelineVersion: CHECKPOINT_PIPELINE_VERSION,
+      buildInputDigest,
+      createdAt: new Date(now).toISOString(),
+      updatedAt: new Date(now).toISOString(),
+      total: targetRecords.length,
+      completed: {},
+      records: {}
+    };
+  } else if (checkpointIsCompatible(storedCheckpoint, buildInputDigest)) {
     checkpoint = storedCheckpoint;
     checkpoint.total = uniqueRecords.length;
     for (const record of uniqueRecords) {
@@ -4953,11 +4986,11 @@ if (!AWARDS_ONLY_REFRESH) {
     };
   }
 }
-await preloadWikidataAwards(uniqueRecords, previousRecords);
+await preloadWikidataAwards(targetRecords, previousRecords);
 
 if (process.argv.includes("--refresh-awards-only")) {
   let checked = 0, refreshed = 0, preserved = 0, cleared = 0, withoutIdentity = 0;
-  const updates = await mapLimit(uniqueRecords, WORKERS, async record => {
+  const updates = await mapLimit(targetRecords, WORKERS, async record => {
     const key = recordUid(record);
     const old = previousRecords[key];
     if (!old) return null;
@@ -5004,9 +5037,9 @@ if (process.argv.includes("--refresh-awards-only")) {
   process.exit(0);
 }
 
-await preloadWikidataDetails(uniqueRecords, previousRecords);
-await preloadWikidataStoryEntitiesByTitle(uniqueRecords, previousRecords);
-await preloadWikidataWikipediaTitles(uniqueRecords, previousRecords);
+await preloadWikidataDetails(targetRecords, previousRecords);
+await preloadWikidataStoryEntitiesByTitle(targetRecords, previousRecords);
+await preloadWikidataWikipediaTitles(targetRecords, previousRecords);
 const utcDay = new Date(now).toISOString().slice(0, 10);
 myMemoryCharsUsed = Object.values(previousRecords).reduce((sum, entry) => {
   const attemptedAt = Number(entry?.storyAudit?.attemptedAt || 0);
@@ -5017,7 +5050,7 @@ console.log("MyMemory daily budget: " + myMemoryCharsUsed + "/" +
   (MYMEMORY_EMAIL ? 45000 : 4500) + " characters already used (UTC " + utcDay + ").");
 let reusedCount = 0;
 const refreshMissingStories = process.argv.includes("--refresh-missing-details");
-const sharedBeforeRun = shareVerifiedStoriesAcrossDuplicateCatalogRecords(uniqueRecords, previousRecords);
+const sharedBeforeRun = shareVerifiedStoriesAcrossDuplicateCatalogRecords(targetRecords, previousRecords);
 for (const record of sharedBeforeRun) {
   const key = recordUid(record);
   checkpoint.records[key] = previousRecords[key];
@@ -5027,12 +5060,13 @@ if (sharedBeforeRun.length) {
   console.log("Reused " + sharedBeforeRun.length +
     " verified stories across duplicate archive/Netflix/popularity records with the exact same IMDb identity.");
 }
-const remainingRecords = uniqueRecords.filter(record =>
+const remainingRecords = targetRecords.filter(record =>
   checkpointEntryNeedsRefresh(checkpoint, record, refreshMissingStories)
 );
 const batchCount = Math.ceil(remainingRecords.length / CHECKPOINT_BATCH_SIZE);
-const initiallyCompleted = uniqueRecords.length - remainingRecords.length;
-console.log("Starting resumable catalog build: " + uniqueRecords.length + " records · " +
+const initiallyCompleted = targetRecords.length - remainingRecords.length;
+console.log((ONLY_UID ? "Starting one-work catalog build: " : "Starting resumable catalog build: ") +
+  targetRecords.length + " selected records · " +
   initiallyCompleted + " restored from checkpoint · " + remainingRecords.length +
   " remaining · batches of " + CHECKPOINT_BATCH_SIZE + ".");
 
@@ -5107,7 +5141,7 @@ for (let offset = 0; offset < remainingRecords.length; offset += CHECKPOINT_BATC
     checkpoint.completed[key] = signature(record);
     previousRecords[key] = entry;
   }
-  const sharedAfterBatch = shareVerifiedStoriesAcrossDuplicateCatalogRecords(uniqueRecords, previousRecords);
+  const sharedAfterBatch = shareVerifiedStoriesAcrossDuplicateCatalogRecords(targetRecords, previousRecords);
   for (const record of sharedAfterBatch) {
     const key = recordUid(record);
     checkpoint.records[key] = previousRecords[key];
@@ -5120,11 +5154,11 @@ for (let offset = 0; offset < remainingRecords.length; offset += CHECKPOINT_BATC
   checkpoint.updatedAt = new Date().toISOString();
   await persistCatalogCheckpoint(checkpoint);
 
-  const savedCount = uniqueRecords.filter(record => checkpointEntryIsCurrent(checkpoint, record)).length;
-  const coverage = catalogCoverage(uniqueRecords, previousRecords);
+  const savedCount = targetRecords.filter(record => checkpointEntryIsCurrent(checkpoint, record)).length;
+  const coverage = catalogCoverage(targetRecords, previousRecords);
   console.log("Batch " + batchNumber + "/" + batchCount + " saved · " +
-    savedCount + "/" + uniqueRecords.length + " records durably checkpointed · " +
-    "verified stories " + coverage.present.story + "/" + uniqueRecords.length +
+    savedCount + "/" + targetRecords.length + " selected records checkpointed · " +
+    "verified stories " + coverage.present.story + "/" + targetRecords.length +
     " · review-needed stories " + coverage.reviewRequired.story +
     " · missing stories " + coverage.missing.story +
     " · missing director " + coverage.missing.director +
@@ -5135,10 +5169,11 @@ for (let offset = 0; offset < remainingRecords.length; offset += CHECKPOINT_BATC
     ", story " + coverage.missing.story + ".");
 }
 
+const targetUidSet = new Set(targetRecords.map(recordUid));
 const entries = uniqueRecords.map(record => {
   const key = recordUid(record);
   const entry = previousRecords[key];
-  if (!entry || !checkpointEntryIsCurrent(checkpoint, record)) {
+  if (!entry || (targetUidSet.has(key) && !checkpointEntryIsCurrent(checkpoint, record))) {
     throw new Error("Missing or outdated synopsis record after batch processing: " + key);
   }
   return [key, entry];
@@ -5155,6 +5190,7 @@ const sourceRecordsByUid = new Map(uniqueRecords.map(record => [recordUid(record
 const catalogEntriesByUid = new Map(entries);
 let curatedOverrideCount = 0;
 for (const [key, patch] of Object.entries(curatedOverrides.records)) {
+  if (ONLY_UID && key !== ONLY_UID) continue;
   const record = sourceRecordsByUid.get(key);
   const entry = catalogEntriesByUid.get(key);
   if (!record || !entry || !entry.details) {
@@ -5217,7 +5253,7 @@ console.log("Applied " + curatedOverrideCount + " source-verified curated detail
 // Older checkpoints stored a Wikidata award-category QID as the recognition ID.
 // The same award category can recur in multiple years, so persist a distinct event ID.
 let normalizedWikidataAwardEventIds = 0;
-for (const record of uniqueRecords) {
+for (const record of targetRecords) {
   const entry = previousRecords[recordUid(record)];
   for (const group of [entry?.awards?.oscars, entry?.awards?.other]) {
     for (const item of group?.items || []) {
@@ -5302,4 +5338,6 @@ console.log("Missing-data audit after backfill: " + JSON.stringify({
   reviewRequired: coverageAfterBuild.reviewRequired
 }));
 await rm(CHECKPOINT_PATH, { force: true });
-console.log("Catalog and story audit written; checkpoint removed after final integrity checks.");
+console.log(ONLY_UID
+  ? "Incremental synopsis update complete; all unrelated catalog entries were preserved."
+  : "Catalog and story audit written; checkpoint removed after final integrity checks.");

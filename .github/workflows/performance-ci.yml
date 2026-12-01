@@ -15,8 +15,10 @@ on:
       - "scripts/build-catalog.mjs"
       - "scripts/finalize-build.mjs"
       - "scripts/catalog-enrichment.mjs"
+      - "scripts/build-synopsis-catalog.mjs"
       - "scripts/svelte-smoke.mjs"
       - "scripts/worker-security-test.mjs"
+      - "scripts/add-work-worker-test.mjs"
       - "cinema-proxy-worker.js"
       - "scripts/publish-pages.sh"
       - "package.json"
@@ -39,8 +41,10 @@ on:
       - "assets/data/worker-config.json"
       - "scripts/build-catalog.mjs"
       - "scripts/catalog-enrichment.mjs"
+      - "scripts/build-synopsis-catalog.mjs"
       - "scripts/svelte-smoke.mjs"
       - "scripts/worker-security-test.mjs"
+      - "scripts/add-work-worker-test.mjs"
       - "cinema-proxy-worker.js"
       - "scripts/publish-pages.sh"
       - "package.json"
@@ -92,5 +96,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Exercise the production build in Chromium
         run: npm run test:browser
-      - name: Check whitespace errors
-        run: git diff --check
+      - name: Check whitespace and deployment script syntax
+        run: |
+          git diff --check
+          bash -n scripts/publish-pages.sh
