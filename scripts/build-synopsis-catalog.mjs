@@ -461,7 +461,7 @@ function isNarrativePlot(text) {
   const words = t.split(/\s+/).filter(Boolean).length;
   if (t.length < 130 || words < 20 || looksLikeCastOrBiography(t)) return false;
   if (NON_PLOT_SENTENCE.test(t) && !EN_STORY_SIGNAL.test(t)) return false;
-  return EN_STORY_SIGNAL.test(t) &&
+  return (EN_STORY_SIGNAL.test(t) || EN_ADDITIONAL_STORY_SIGNAL.test(t)) &&
     (EN_STRONG_STORY_SIGNAL.test(t) || EN_ADDITIONAL_STORY_SIGNAL.test(t));
 }
 function isNarrativeArabicPlot(text) {
