@@ -2018,6 +2018,96 @@ function checkpointEntryIsCurrent(checkpoint, record) {
     Number(entry.year) === Number(record.year) &&
     entry.kind === record.kind;
 }
+function isVerifiedStory(entry, record) {
+  const plot = entry?.plot;
+  return plot?.verified === true &&
+    plot?.spoilerFree === true &&
+    typeof plot.text === "string" &&
+    plot.text.trim().length >= 90 &&
+    plot.workTitle === normalize(record.title) &&
+    Number(plot.workYear) === Number(record.year) &&
+    plot.workKind === record.kind &&
+    String(plot.sourceUrl || "").startsWith("https://");
+}
+
+function checkpointEntryNeedsRefresh(checkpoint, record, refreshMissing) {
+  if (!checkpointEntryIsCurrent(checkpoint, record)) return true;
+  if (!refreshMissing) return false;
+  const entry = checkpoint.records[recordUid(record)];
+  // A checkpoint confirms that a record was processed, not that its story exists.
+  return hasMissingRequiredDetails(record, entry) || !isVerifiedStory(entry, record);
+}
+
+function buildStoryAuditSummary(records, baselineRecords, currentRecords, baselineGeneratedAt = null) {
+  const summary = {
+    schemaVersion: 1,
+    generatedAt: new Date(now).toISOString(),
+    baselineGeneratedAt,
+    status: "partial",
+    total: records.length,
+    verified: 0,
+    missing: 0,
+    coveragePercent: 0,
+    delta: { newStories: 0, updatedStories: 0, preservedStories: 0, regressions: 0, attempted: 0 },
+    byCollection: {},
+    byYear: {},
+    missingByReason: {},
+    missingRecords: []
+  };
+  const bump = (map, key, verified) => {
+    const bucket = map[key] || (map[key] = {
+      total: 0, verified: 0, missing: 0, newStories: 0, updatedStories: 0, regressions: 0
+    });
+    bucket.total++;
+    bucket[verified ? "verified" : "missing"]++;
+    return bucket;
+  };
+  for (const record of records) {
+    const key = recordUid(record);
+    const current = currentRecords[key];
+    const before = baselineRecords[key];
+    const verified = isVerifiedStory(current, record);
+    const previouslyVerified = isVerifiedStory(before, record);
+    const collection = record.collectionKey || (record.netflix ? "netflix" : "archive");
+    const year = String(record.year);
+    const collectionBucket = bump(summary.byCollection, collection, verified);
+    const yearBucket = bump(summary.byYear, year, verified);
+    if (verified) {
+      summary.verified++;
+      if (!previouslyVerified) {
+        summary.delta.newStories++;
+        collectionBucket.newStories++;
+        yearBucket.newStories++;
+      } else if (String(before.plot.text || "") !== String(current.plot.text || "")) {
+        summary.delta.updatedStories++;
+        collectionBucket.updatedStories++;
+        yearBucket.updatedStories++;
+      } else {
+        summary.delta.preservedStories++;
+      }
+    } else {
+      summary.missing++;
+      const reason = String(current?.storyAudit?.reason || "legacy-unclassified");
+      summary.missingByReason[reason] = (summary.missingByReason[reason] || 0) + 1;
+      if (previouslyVerified) {
+        summary.delta.regressions++;
+        collectionBucket.regressions++;
+        yearBucket.regressions++;
+      }
+      if (Number(current?.storyAudit?.attemptedAt || 0) >= now - 60_000) summary.delta.attempted++;
+      summary.missingRecords.push({
+        uid: key, title: record.title, year: Number(record.year),
+        kind: record.kind, collection, reason,
+        sourceChecks: Array.isArray(current?.storyAudit?.sourceChecks) ? current.storyAudit.sourceChecks : []
+      });
+    }
+  }
+  summary.coveragePercent = Number((summary.verified / Math.max(1, summary.total) * 100).toFixed(2));
+  summary.status = summary.missing === 0 ? "complete" : "partial";
+  summary.missingRecords.sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
+  return summary;
+}
+
 function checkpointIsCompatible(checkpoint, buildInputDigest) {
   return checkpoint?.schemaVersion === CHECKPOINT_SCHEMA_VERSION &&
     checkpoint?.pipelineVersion === CHECKPOINT_PIPELINE_VERSION &&
