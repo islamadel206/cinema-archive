@@ -1695,8 +1695,8 @@ try {
   const selectedSummary = await page.locator('.add-work-selected p').first().textContent();
   assert.ok(selectedSummary.includes('فيلم') && selectedSummary.includes('2024'),
     'The selected result must preserve its verified work type and release year.');
-  assert.match(await page.locator('.add-work-selected-rating').textContent(), /8\\.4/);
-  assert.match(await page.locator('.add-work-selected-rating').textContent(), /34\\.6K/);
+  assert.ok((await page.locator('.add-work-selected-rating').textContent()).includes('8.4'));
+  assert.ok((await page.locator('.add-work-selected-rating').textContent()).includes('34.6K'));
   assert.equal(await page.locator('#add-work-admin-token').count(), 1,
     'The confirmation screen must require the owner-only admin credential.');
   assert.equal(await page.locator('.add-work-submit').isDisabled(), true,
@@ -1714,7 +1714,7 @@ try {
     'YEAR TIE MORE VOTES',
     'YEAR TIE FEWER VOTES'
   ], 'Year results must sort by IMDb rating descending, then vote count descending.');
-  assert.match(await page.locator('.add-work-result-rating').first().textContent(), /9\\.3/);
+  assert.ok((await page.locator('.add-work-result-rating').first().textContent()).includes('9.3'));
   assert.match(await page.locator('.add-work-result-stats small').nth(1).textContent(), /800K/);
   await page.locator('.add-work-close').click();
   await page.locator('dialog.add-work-dialog[open]').waitFor({ state: 'hidden', timeout: 3000 });
