@@ -92,8 +92,6 @@ jobs:
       - name: Commit validated source and generated data
         env:
           GH_TOKEN: ${{ github.token }}
-          ADD_WORK_COMMIT_TITLE: ${{ inputs.title }}
-          ADD_WORK_COMMIT_YEAR: ${{ inputs.year }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -102,7 +100,7 @@ jobs:
             echo "::error::No catalog changes were staged after the add-work request."
             exit 1
           fi
-          git commit -m "feat: add $ADD_WORK_COMMIT_TITLE ($ADD_WORK_COMMIT_YEAR) to the archive"
+          git commit -m "feat: add verified work to archive"
           git pull --rebase origin main
           git push origin HEAD:main
 
