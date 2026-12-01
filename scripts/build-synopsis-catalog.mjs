@@ -12,7 +12,7 @@ const OUT_PATH = path.join(ROOT, "assets/data/synopsis-catalog.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-11-quality-v3-checkpoint-v3";
+const CHECKPOINT_PIPELINE_VERSION = "2026-11-quality-v3-checkpoint-v4";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -509,8 +509,10 @@ async function getTmdbWork(record, imdbId) {
   };
 }
 
-function choosePlot(record, identity, tvmaze, tmdb) {
-  if (!identity?.id && !tvmaze?.show && !tmdb?.id) return null;
+function choosePlot(record, identity, tvmaze, tmdb, imdb) {
+  // IMDb data is accepted here only when the title-page parser has already
+  // verified the IMDb ID, media type, exact title and premiere year.
+  if (!identity?.id && !tvmaze?.show && !tmdb?.id && !imdb?.id) return null;
   const candidates = [];
   const cinemetaText = decodeHtml(identity?.meta?.description || "");
   if (cinemetaText) candidates.push({
@@ -522,6 +524,10 @@ function choosePlot(record, identity, tvmaze, tmdb) {
   });
   if (tvmaze?.show?.summary) candidates.push({
     text: decodeHtml(tvmaze.show.summary), source: "TVmaze", url: tvmaze.url
+  });
+  const imdbText = decodeHtml(imdb?.meta?.description || "");
+  if (imdb?.id && imdbText) candidates.push({
+    text: imdbText, source: "IMDb", url: imdb.url
   });
   for (const candidate of candidates) {
     const english = premiseOnly(removeNonPlotSentences(candidate.text), 1900, EN_SPOILER_CUES);
@@ -1997,7 +2003,7 @@ async function buildRecord(record, previous) {
   );
   const tvmaze = await getTvmazeShow(record, trustedImdbId).catch(() => null);
   const resolvedImdbId = String(trustedImdbId || identity?.id || "");
-  const needsImdbPageDetails = hasMissingRequiredDetails(record, previous) &&
+  const needsImdbPageDetails = (missingCoreDetails || missingPlot) &&
     /^tt\d{5,12}$/.test(resolvedImdbId);
   const [preloadedWikidata, tmdb, imdb] = await Promise.all([
     Promise.resolve(resolvedImdbId ? wikidataDetailsByImdb.get(resolvedImdbId) || null : null),
@@ -2008,7 +2014,7 @@ async function buildRecord(record, previous) {
   const wikidata = preloadedWikidata ||
     (finalImdbId ? wikidataDetailsByImdb.get(finalImdbId) || null : null);
   let plot = null;
-  const candidate = choosePlot(record, identity, tvmaze, tmdb);
+  const candidate = choosePlot(record, identity, tvmaze, tmdb, imdb);
   if (candidate) {
     const translated = await translatePlot(candidate.english).catch(() => null);
     if (translated) {
