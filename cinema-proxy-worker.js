@@ -230,6 +230,10 @@ async function jsonApiResponse(body, status, headers) {
 }
 
 function addWorkInputIsValid(input) {
+  const hasAdminToken = typeof input?.admin_token === "string" &&
+    input.admin_token.length >= 32 && input.admin_token.length <= 512;
+  const hasSessionToken = typeof input?.session_token === "string" &&
+    input.session_token.length >= 32 && input.session_token.length <= 2048;
   return !!input && typeof input === "object" &&
     typeof input.title === "string" && input.title.trim().length >= 2 && input.title.trim().length <= 140 &&
     ["movie", "series"].includes(input.kind) &&
@@ -237,7 +241,7 @@ function addWorkInputIsValid(input) {
     /^tt\d{5,12}$/.test(String(input.imdb_id || "")) &&
     /^[a-z0-9-]{20,80}$/i.test(String(input.request_id || "")) &&
     typeof input.turnstile_token === "string" && input.turnstile_token.length >= 10 && input.turnstile_token.length <= 4096 &&
-    typeof input.admin_token === "string" && input.admin_token.length >= 32 && input.admin_token.length <= 512;
+    (hasAdminToken || hasSessionToken);
 }
 
 async function verifyAddWorkHuman(request, env, token) {
@@ -275,6 +279,75 @@ async function verifyAdminToken(provided, expected) {
   let difference = 0;
   for (let index = 0; index < left.length; index++) difference |= left[index] ^ right[index];
   return difference === 0;
+}
+
+const ADD_WORK_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
+
+function base64UrlEncode(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function base64UrlDecode(value) {
+  const normalized = String(value).replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, character => character.charCodeAt(0));
+}
+
+async function addWorkSessionKey(secret, usages) {
+  return crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    usages
+  );
+}
+
+async function createAddWorkSession(secret) {
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const payload = {
+    scope: "cinema-archive:add-work",
+    iat: issuedAt,
+    exp: issuedAt + ADD_WORK_SESSION_TTL_SECONDS
+  };
+  const encodedPayload = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await addWorkSessionKey(secret, ["sign"]);
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(encodedPayload)
+  );
+  return {
+    token: encodedPayload + "." + base64UrlEncode(new Uint8Array(signature)),
+    expiresAt: payload.exp
+  };
+}
+
+async function verifyAddWorkSession(token, secret) {
+  if (typeof token !== "string" || token.length < 32 || token.length > 2048) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  try {
+    const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(parts[0])));
+    const now = Math.floor(Date.now() / 1000);
+    if (payload?.scope !== "cinema-archive:add-work" ||
+        !Number.isInteger(payload?.iat) || !Number.isInteger(payload?.exp) ||
+        payload.iat > now + 60 || payload.exp <= now ||
+        payload.exp - payload.iat > ADD_WORK_SESSION_TTL_SECONDS) return null;
+    const key = await addWorkSessionKey(secret, ["verify"]);
+    const valid = await crypto.subtle.verify(
+      "HMAC",
+      key,
+      base64UrlDecode(parts[1]),
+      new TextEncoder().encode(parts[0])
+    );
+    return valid ? { token, expiresAt: payload.exp } : null;
+  } catch {
+    return null;
+  }
 }
 
 async function addWorkDispatch(request, env, headers) {
@@ -316,14 +389,22 @@ async function addWorkDispatch(request, env, headers) {
     return jsonApiResponse({ error: "human_verification_failed" }, 403, headers);
   }
 
-  let adminAuthorized = false;
+  let adminSession = null;
   try {
-    adminAuthorized = await verifyAdminToken(input.admin_token, adminSecret);
+    if (typeof input.session_token === "string" && input.session_token) {
+      adminSession = await verifyAddWorkSession(input.session_token, adminSecret);
+      if (!adminSession) {
+        return jsonApiResponse({ error: "admin_session_invalid" }, 403, headers);
+      }
+    } else {
+      const adminAuthorized = await verifyAdminToken(String(input.admin_token || ""), adminSecret);
+      if (!adminAuthorized) {
+        return jsonApiResponse({ error: "admin_verification_failed" }, 403, headers);
+      }
+      adminSession = await createAddWorkSession(adminSecret);
+    }
   } catch {
     return jsonApiResponse({ error: "admin_verification_unavailable" }, 503, headers);
-  }
-  if (!adminAuthorized) {
-    return jsonApiResponse({ error: "admin_verification_failed" }, 403, headers);
   }
 
   const workflowUrl = "https://api.github.com/repos/islamadel206/cinema-archive/actions/workflows/add-work.yml/dispatches";
@@ -355,12 +436,16 @@ async function addWorkDispatch(request, env, headers) {
     return jsonApiResponse({
       error: "github_dispatch_failed",
       status: dispatch.status,
-      detail: detail.slice(0, 500)
+      detail: detail.slice(0, 500),
+      session_token: adminSession.token,
+      session_expires_at: adminSession.expiresAt
     }, 502, headers);
   }
   return jsonApiResponse({
     accepted: true,
     request_id: input.request_id,
+    session_token: adminSession.token,
+    session_expires_at: adminSession.expiresAt,
     message: "تم قبول طلب الإضافة وإرساله إلى خط تجهيز الأرشيف."
   }, 202, headers);
 }
