@@ -1708,7 +1708,7 @@ try {
   await page.locator('.add-work-result').first().waitFor({ state: 'visible', timeout: 5000 });
   assert.equal(await page.locator('.add-work-result').count(), 3,
     'A year-only search must return both movie and series candidates for that exact year.');
-  const yearResultTitles = await page.locator('.add-work-result-copy b').allTextContents();
+  const yearResultTitles = await page.locator('.add-work-result-copy > b').allTextContents();
   assert.deepEqual(yearResultTitles, [
     'YEAR TOP SCORE',
     'YEAR TIE MORE VOTES',
