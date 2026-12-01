@@ -23,6 +23,8 @@
   let loading = $state(true);
   let error = $state('');
   let expanded = $state(false);
+  let castExpanded = $state(false);
+  let expandedCrew = $state<Record<string, boolean>>({});
   let awardsExpanded = $state(false);
   let mainPoster = $state('');
   let mainPosterFailed = $state(false);
@@ -76,9 +78,13 @@
     }];
   }));
   const usefulDetails = $derived(details.filter(isUsefulDetail));
+  const castDetail = $derived(usefulDetails.find(field =>
+    normalizeDetailLabel(field.label) === normalizeDetailLabel('أبرز الممثلين')
+  ) || null);
+  const castPeople = $derived(castDetail ? splitPersonCredits(castDetail.value) : []);
   const primaryLabels = $derived(record.kind === 'movie'
-    ? ['المدة / متوسط مدة الحلقة', 'المخرج الرئيسي', 'مدير التصوير', 'كتاب السيناريو', 'أبرز الممثلين']
-    : ['عدد المواسم', 'حالة العرض', 'المدة / متوسط مدة الحلقة', 'مخرجو الحلقات', 'مدير التصوير', 'أبرز الممثلين']);
+    ? ['المدة / متوسط مدة الحلقة', 'المخرج الرئيسي', 'مدير التصوير', 'كتاب السيناريو']
+    : ['عدد المواسم', 'حالة العرض', 'المدة / متوسط مدة الحلقة', 'مدير التصوير', 'كتاب السيناريو']);
   const primaryDetails = $derived.by(() =>
     primaryLabels
       .map(label => usefulDetails.find(field => normalizeDetailLabel(field.label) === normalizeDetailLabel(label)))
@@ -94,11 +100,14 @@
   // Keep one compact set visible; the disclosure follows the final visible fact.
   // If no preferred fields exist, show the first useful detail before the overflow.
   const compactDetails = $derived(
-    primaryDetails.length ? primaryDetails : secondaryDetails.slice(0, 1)
+    primaryDetails.length
+      ? primaryDetails.filter(field => normalizeDetailLabel(field.label) !== normalizeDetailLabel('أبرز الممثلين'))
+      : secondaryDetails.slice(0, 1)
   );
   const overflowDetails = $derived(
     primaryDetails.length ? secondaryDetails : secondaryDetails.slice(1)
   );
+  const hasDisplayDetails = $derived(!!castDetail || compactDetails.length > 0 || overflowDetails.length > 0);
   const detailImdbId = $derived(
     String(details.find(field => /معرّف imdb/i.test(field.label))?.value || '').trim()
   );
@@ -190,7 +199,25 @@
 
   function isPersonCreditField(field: DetailField): boolean {
     const label = normalizeDetailLabel(field.label);
-    return ['المخرجون', 'المخرج الرئيسي', 'مخرجو الحلقات', 'أبرز الممثلين'].includes(label);
+    return [
+      'المخرجون', 'المخرج الرئيسي', 'مخرجو الحلقات', 'أبرز الممثلين',
+      'مدير التصوير', 'كتاب السيناريو'
+    ].includes(label);
+  }
+
+  function personCreditsForDisplay(field: DetailField): string[] {
+    const people = splitPersonCredits(field.value);
+    return expandedCrew[normalizeDetailLabel(field.label)] ? people : people.slice(0, 2);
+  }
+
+  function hiddenPersonCreditsCount(field: DetailField): number {
+    const people = splitPersonCredits(field.value);
+    return expandedCrew[normalizeDetailLabel(field.label)] ? 0 : Math.max(0, people.length - 2);
+  }
+
+  function togglePersonCredits(field: DetailField): void {
+    const key = normalizeDetailLabel(field.label);
+    expandedCrew = { ...expandedCrew, [key]: !expandedCrew[key] };
   }
 
   function splitPersonCredits(value: string): string[] {
@@ -313,6 +340,8 @@
   onMount(() => {
     if (!dialog.open) dialog.showModal();
     expanded = false;
+    castExpanded = false;
+    expandedCrew = {};
     awardsExpanded = false;
     void prepareMainPoster();
     prepareRelatedPosters();
@@ -408,13 +437,35 @@
             إعادة تحميل المعلومات
           </button>
         </div>
-      {:else if compactDetails.length || overflowDetails.length}
+      {:else if hasDisplayDetails}
+        {#if castDetail}
+          <div class="detail-featured-cast">
+            <div class="detail-featured-cast-head">
+              <span>أبرز الممثلين</span>
+              <small>{castPeople.length} أسماء</small>
+            </div>
+            <div class="detail-person-links" aria-label="أبرز الممثلين">
+              {#each (castExpanded ? castPeople : castPeople.slice(0, 5)) as person (person)}
+                <button class="detail-person-link" type="button"
+                        aria-label={"عرض جميع أعمال " + person}
+                        title={"البحث عن جميع أعمال " + person}
+                        onclick={() => onSearchPerson(person)}>{person}</button>
+              {/each}
+            </div>
+            {#if castPeople.length > 5}
+              <button class="detail-person-more" type="button" aria-expanded={castExpanded}
+                      onclick={() => castExpanded = !castExpanded}>
+                {castExpanded ? 'عرض عدد أقل' : `عرض المزيد (${castPeople.length - 5})`}
+              </button>
+            {/if}
+          </div>
+        {/if}
         {#each compactDetails as field}
           <div class="detail-fact-cell">
             <span>{field.label}</span>
             {#if isPersonCreditField(field)}
               <div class="detail-person-links" aria-label={field.label}>
-                {#each splitPersonCredits(field.value) as person (person)}
+                {#each personCreditsForDisplay(field) as person (person)}
                   <button
                     class="detail-person-link"
                     type="button"
@@ -423,6 +474,16 @@
                     onclick={() => onSearchPerson(person)}
                   >{person}</button>
                 {/each}
+                  {#if hiddenPersonCreditsCount(field) > 0}
+                    <button class="detail-person-more" type="button"
+                            aria-expanded={!!expandedCrew[normalizeDetailLabel(field.label)]}
+                            onclick={() => togglePersonCredits(field)}>
+                      المزيد ({hiddenPersonCreditsCount(field)})
+                    </button>
+                  {:else if expandedCrew[normalizeDetailLabel(field.label)]}
+                    <button class="detail-person-more" type="button" aria-expanded="true"
+                            onclick={() => togglePersonCredits(field)}>عرض أقل</button>
+                  {/if}
               </div>
             {:else}
               <b>{field.value}</b>
@@ -436,7 +497,7 @@
                 <span>{field.label}</span>
                 {#if isPersonCreditField(field)}
                   <div class="detail-person-links" aria-label={field.label}>
-                    {#each splitPersonCredits(field.value) as person (person)}
+                    {#each personCreditsForDisplay(field) as person (person)}
                       <button
                         class="detail-person-link"
                         type="button"
@@ -445,6 +506,16 @@
                         onclick={() => onSearchPerson(person)}
                       >{person}</button>
                     {/each}
+                  {#if hiddenPersonCreditsCount(field) > 0}
+                    <button class="detail-person-more" type="button"
+                            aria-expanded={!!expandedCrew[normalizeDetailLabel(field.label)]}
+                            onclick={() => togglePersonCredits(field)}>
+                      المزيد ({hiddenPersonCreditsCount(field)})
+                    </button>
+                  {:else if expandedCrew[normalizeDetailLabel(field.label)]}
+                    <button class="detail-person-more" type="button" aria-expanded="true"
+                            onclick={() => togglePersonCredits(field)}>عرض أقل</button>
+                  {/if}
                   </div>
                 {:else}
                   <b>{field.value}</b>
@@ -755,6 +826,63 @@
   }
 
   .detail-person-link:focus-visible {
+    outline: 2px solid #c8a66d;
+    outline-offset: 2px;
+  }
+
+  .detail-featured-cast {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 7px;
+    min-width: 0;
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(200, 166, 109, .2);
+    background: linear-gradient(105deg, rgba(200, 166, 109, .09), rgba(200, 166, 109, .025));
+  }
+
+  .detail-featured-cast-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .detail-featured-cast-head > span {
+    color: #d7c09b;
+    font-size: 10px;
+    font-weight: 850;
+  }
+
+  .detail-featured-cast-head > small {
+    color: #858f9d;
+    font-size: 8px;
+    font-weight: 700;
+  }
+
+  .detail-person-more {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: fit-content;
+    min-height: 21px;
+    padding: 2px 7px;
+    border: 1px solid rgba(200, 166, 109, .2);
+    border-radius: 5px;
+    background: rgba(200, 166, 109, .06);
+    color: #c8ad7d;
+    font: inherit;
+    font-size: 9px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .detail-person-more:hover {
+    border-color: rgba(200, 166, 109, .48);
+    background: rgba(200, 166, 109, .12);
+    color: #f0d5a5;
+  }
+
+  .detail-person-more:focus-visible {
     outline: 2px solid #c8a66d;
     outline-offset: 2px;
   }
