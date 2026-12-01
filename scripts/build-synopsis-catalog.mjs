@@ -13,7 +13,7 @@ const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v7-story-wikidata-discovery";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v4-checkpoint-v8-plot-signal-recovery";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -63,6 +63,7 @@ let wikipediaNextAt = 0;
 
 const NON_PLOT_SENTENCE = /\b(soundtrack|film score|original score|musical score|theme song|track listing|music supervisor|orchestral score|sound design)\b|\b(?:music|score) (?:for|in) the (?:film|movie|series)\b|\b(?:music|score|soundtrack) (?:was|is|has been) (?:composed|written|recorded|produced|released|performed|created|featured)\b|\b(?:composed|written|recorded|performed|produced) by [A-Z]\b|\b(album|soundtrack) (?:was|is|has been) released\b|\b(?:music|score) by [A-Z][\w-]+\b|\b(?:songs?) (?:were|are|was|is) (?:written|performed|recorded|released)\b/i;
 const EN_STORY_SIGNAL = /\b(follows?|cent(?:er|re)s? on|focuses? on|tells? the story|story of|story behind|is about|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? (?:to|with)|seeks? to|investigates?|investigation(?:s)?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|transports? (?:us )?to|yearns? to|assumes? (?:the )?identity|takes? (?:on )?(?:the )?identity|takes? place|revolves? around|depicts?|portrays?|chronicles?|explores?|adventures?|fights?|battles?|protects?|defends?|confronts?|pursues?|is hunted by|hunted by|the lives? of|the adventures? of|unfolds?|returns? to|escapes?|survives?|journey|mission|mystery|quest|family|alongside|in order to|set in)\b/i;
+const EN_ADDITIONAL_STORY_SIGNAL = /\\b(?:spend(?:s|ing)?|solv(?:e|es|ed|ing)|commit(?:s|ted|ting)?|fall(?:s|en|ing)?|awaken(?:s|ed|ing)?|wake(?:s|d|ing)?|gain(?:s|ed|ing)?|grant(?:s|ed|ing)?|dedicat(?:e|es|ed|ing)|struck|is given|receives? (?:the )?(?:power|ability)|uses? (?:his|her|their|newfound) (?:power|powers|ability))\\b/i;
 const EN_SPOILER_CUES = /\b(eventually|ultimately|in the end|by the end|in the finale|series finale|final battle|final confrontation|it is revealed|is revealed to be|reveals that|turns out to be|it turns out|discovers that|finds out that|learns that|uncovers (?:a|the) secret|the truth about|the killer is|the murderer is|the identity of the|is actually|secretly working|secretly|dies|is killed|gets killed|is murdered|is betrayed|sacrifices himself|sacrifices herself|ends with|ending with|the twist is|plot twist|is responsible for|following the murder of|after killing|his true identity|her true identity)\b/i;
 const AR_SPOILER_CUES = /(في النهاية|في نهاية المطاف|في الختام|في الحلقة الأخيرة|في الموسم الأخير|المعركة الأخيرة|المواجهة الأخيرة|النهاية الصادمة|يكشف في النهاية|تكشف في النهاية|يتضح أن|يتبين أن|تكشف الحقيقة|يُكشف أن|يتم الكشف عن|ثم يكتشف|ثم تكتشف|يكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|تكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|يموت|تَموت|يُقتل|تُقتل|يُغتال|تُغتال|يخون|تخون|ينتهي الأمر|تنتهي القصة|في الحقيقة هو|في الحقيقة هي|يتضح لاحقًا|يتبين لاحقًا|لاحقًا يكتشف|لاحقاً يكتشف)/i;
 const AR_STORY_SIGNAL = /(تدور(?:\s+أحداث)?|تتمحور|يركز|تركز|يتابع|يتتبع|يروي|تروي|يرصد|يتناول|يحكي|تحكي|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يبدأ|تبدأ|ينطلق|تنطلق|يقع|تقع أحداث|تجد|يجد|يحاول|تحاول|يكتشف|تكتشف|يعيش|تعيش|يعمل|تعمل|يتورط|تتورط|يُجبر|تُجبر|يجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|يعود|تعود|ينتقم|تنتقم|تتبع|تدور حول|تدور في|تروي قصة|يحكي قصة)/i;
@@ -430,7 +431,7 @@ function isNarrativePlot(text) {
   const words = t.split(/\s+/).filter(Boolean).length;
   if (t.length < 95 || words < 16 || looksLikeCastOrBiography(t)) return false;
   if (NON_PLOT_SENTENCE.test(t) && !EN_STORY_SIGNAL.test(t)) return false;
-  return EN_STORY_SIGNAL.test(t);
+  return EN_STORY_SIGNAL.test(t) || EN_ADDITIONAL_STORY_SIGNAL.test(t);
 }
 function isNarrativeArabicPlot(text) {
   const t = String(text || "").replace(/\s+/g, " ").trim();
@@ -2944,6 +2945,20 @@ if (process.argv.includes("--check")) {
       wikidataLookupChecks.verifiedCompleteNeedsLookup ||
       !wikidataLookupChecks.incompleteVerifiedNeedsLookup) {
     throw new Error("Wikidata story-identity discovery fixture failed: " + JSON.stringify(wikidataLookupChecks));
+  }
+
+  const narrativeSignalChecks = {
+    dexterPremise: isNarrativePlot("He's smart, he's good looking, and he's got a great sense of humor. He's Dexter Morgan, everyone's favorite serial killer. As a Miami forensics expert, he spends his days solving crimes, and nights committing them. But Dexter lives by a strict code of honor that is both his saving grace and lifelong burden. Torn from his deadly compulsion and his desire for true happiness, Dexter is a man in profound conflict with the world and himself."),
+    flashPremise: isNarrativePlot("After a particle accelerator causes a freak storm, CSI Investigator Barry Allen is struck by lightning and falls into a coma. Months later he awakens with the power of super speed, granting him the ability to move through Central City like an unseen guardian angel. Though initially excited by his newfound powers, Barry discovers he is not the only meta-human created in the explosion, and he dedicates his life to protect the innocent."),
+    castBiographyRejected: !isNarrativePlot("He is an American actor who spends his time working on films and television projects, and he is best known for several popular performances. His career includes many roles across drama, comedy, and action productions."),
+    productionMetadataRejected: !isNarrativePlot("The series was created by a television producer and developed by a writing team. It features a large ensemble cast, executive producers, original music, and production credits across several studios.")
+  };
+  if (!narrativeSignalChecks.dexterPremise ||
+      !narrativeSignalChecks.flashPremise ||
+      !narrativeSignalChecks.castBiographyRejected ||
+      !narrativeSignalChecks.productionMetadataRejected) {
+    throw new Error("Narrative premise recovery or metadata rejection fixtures failed: " +
+      JSON.stringify(narrativeSignalChecks));
   }
 
   const auditFixtureRecords = [
