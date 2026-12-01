@@ -134,6 +134,7 @@ function makeEntry(record, url, fullUrl, source, id = null) {
   return { u: url, f: full, src: source, id: /^tt\d{5,12}$/.test(String(id || "")) ? id : null };
 }
 
+// This source-specific fallback is attempted last and is accepted only after verifiedImage confirms a real image response.
 function curatedPosterLookup(record) {
   const url = String(record.poster_url || "").trim();
   if (!url || !trustedImage(url)) return null;
