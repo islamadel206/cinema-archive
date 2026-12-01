@@ -19,6 +19,7 @@ on:
       - "vite.config.ts"
       - "tsconfig.json"
       - ".github/workflows/deploy-svelte.yml"
+      - ".github/workflows/lighthouse-audit.yml"
   workflow_dispatch:
   schedule:
     - cron: "35 3 * * 1"
@@ -42,59 +43,42 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Wait for the built site and branch deployment
+      - name: Wait for the published GitHub Pages build
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          deploy_created=""
-          status=""
-          conclusion=""
-          for attempt in $(seq 1 90); do
-            response="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=100")"
-            matched="$(printf '%s' "$response" | jq -c --arg sha "$GITHUB_SHA" '[.workflow_runs[] | select(.name == "Deploy CINÉMA ARCHIVE" and .head_sha == $sha)] | first // empty')"
-            if [ -n "$matched" ]; then
-              status="$(printf '%s' "$matched" | jq -r '.status')"
-              conclusion="$(printf '%s' "$matched" | jq -r '.conclusion // empty')"
-              deploy_created="$(printf '%s' "$matched" | jq -r '.created_at')"
-              if [ "$status" = "completed" ]; then
-                if [ "$conclusion" != "success" ]; then
-                  echo "The build-and-publish workflow failed for $GITHUB_SHA."
-                  exit 1
-                fi
-                break
-              fi
-            fi
-            sleep 10
-          done
-          if [ -z "$deploy_created" ] || [ "$status" != "completed" ] || [ "$conclusion" != "success" ]; then
-            echo "Timed out waiting for the built site to be committed."
-            exit 1
-          fi
-
-          published_sha=""
+          echo "Waiting for a published Pages commit containing $GITHUB_SHA."
           for attempt in $(seq 1 90); do
             commits="$(gh api "repos/${GITHUB_REPOSITORY}/commits?sha=main&per_page=100")"
-            published_sha="$(printf '%s' "$commits" | jq -r '[.[] | select(.commit.message | startswith("chore: publish built CINÉMA ARCHIVE site"))] | first | .sha // empty')"
-            if [ -n "$published_sha" ]; then
-              response="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=100")"
-              published="$(printf '%s' "$response" | jq -c --arg sha "$published_sha" '[.workflow_runs[] | select(.name == "pages build and deployment" and .head_sha == $sha)] | first // empty')"
-              if [ -n "$published" ]; then
-                page_status="$(printf '%s' "$published" | jq -r '.status')"
-                page_conclusion="$(printf '%s' "$published" | jq -r '.conclusion // empty')"
-                if [ "$page_status" = "completed" ]; then
-                  if [ "$page_conclusion" = "success" ]; then
-                    echo "GitHub Pages published static output commit $published_sha."
-                    exit 0
-                  fi
-                  echo "GitHub Pages failed to publish static output commit $published_sha."
-                  exit 1
-                fi
+            while IFS= read -r candidate; do
+              [ -n "$candidate" ] || continue
+
+              comparison="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_SHA}...${candidate}" 2>/dev/null || true)"
+              relation="$(printf '%s' "$comparison" | jq -r '.status // empty')"
+              if [ "$relation" != "ahead" ] && [ "$relation" != "identical" ]; then
+                continue
               fi
-            fi
+
+              response="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=100")"
+              published="$(printf '%s' "$response" | jq -c --arg sha "$candidate" '[.workflow_runs[] | select(.name == "pages build and deployment" and .head_sha == $sha)] | sort_by(.created_at) | last // empty')"
+              [ -n "$published" ] || continue
+
+              page_status="$(printf '%s' "$published" | jq -r '.status')"
+              page_conclusion="$(printf '%s' "$published" | jq -r '.conclusion // empty')"
+              if [ "$page_status" = "completed" ] && [ "$page_conclusion" = "success" ]; then
+                echo "GitHub Pages successfully deployed $candidate (contains source $GITHUB_SHA)."
+                exit 0
+              fi
+              if [ "$page_status" = "completed" ]; then
+                echo "Pages attempt for $candidate concluded $page_conclusion; waiting for a newer successful publish."
+              fi
+            done < <(printf '%s' "$commits" | jq -r '[.[] | select(.commit.message | startswith("chore: publish built CINÉMA ARCHIVE site")) | .sha] | .[:10] | .[]')
+
             sleep 10
           done
-          echo "Timed out waiting for GitHub Pages to deploy the generated root files."
+
+          echo "::error::Timed out waiting for GitHub Pages to deploy a build containing $GITHUB_SHA."
           exit 1
 
       - name: Run Lighthouse against the published site
