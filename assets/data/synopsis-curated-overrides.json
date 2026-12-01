@@ -167,7 +167,7 @@
         "IMDb Full Cast & Crew"
       ],
       "fields": {
-        "المخرجون": "Frédéric Jardin، Jean-Marc Brondolo، Jean-Philippe Amar، Philippe Triboit، Pascal Chaumeil، Nicolas Guicheteau"
+        "المخرجون": "Frédéric Jardin، Jean-Marc Brondolo، Jean-Philippe Amar، Manuel Boursinhac، Philippe Triboit، Nicolas Guicheteau، Frédéric Mermoud، Pascal Chaumeil، Gilles Bannier، Virginie Sauveur، Frédéric Balekdjian، Philippe Venault، Jean-Teddy Filippe"
       }
     },
     "ca-popularity-series-2006-life-on-mars-community": {
@@ -210,7 +210,7 @@
         "Screen Australia"
       ],
       "fields": {
-        "المخرجون": "Peter Duncan، Rowan Woods، Jessica Hobbs، Jeffrey Walker، Kate Dennis، Rachel Ward، Jonathan Teplitzky"
+        "المخرجون": "Peter Duncan، Rowan Woods، Jessica Hobbs، Jeffrey Walker، Kate Dennis، Rachel Ward، Jonathan Teplitzky، Peter Salmon، Jennifer Leacey، Shannon Murphy"
       }
     },
     "ca-popularity-series-2010-rubicon-community": {
@@ -235,20 +235,22 @@
       "sources": [
         "Rotten Tomatoes",
         "Moviefone",
-        "IMDb Full Cast & Crew"
+        "IMDb Full Cast & Crew",
+        "TheTVDB"
       ],
       "fields": {
-        "المخرجون": "Andrew McCarthy، Phil Abraham، Michael Trim، Jodie Foster، Uta Briesewitz، Constantine Makris، Sian Heder، Jesse Peretz، Nicole Holofcener، Tricia Brock"
+        "المخرجون": "Andrew McCarthy، Phil Abraham، Michael Trim، Constantine Makris، Sian Heder، Nick Sandow، Mark A. Burley، Erin Feeley، Laura Prepon، Uta Briesewitz، Jesse Peretz، Ludovic Littee، Natasha Lyonne، Jodie Foster، Julie Anne Robinson، Nicole Holofcener، Clark Johnson، Lev L. Spiro، Jennifer Getzinger، Matthew Penn، Adam Bernstein، Matthew Weiner، Wendey Stanzler، Anthony Hemingway، Allison Anders، S.J. Clarkson، Tricia Brock، Daisy von Scherler Mayer، Diego Velasco"
       }
     },
     "ca-netflix-series-2013-orange-is-the-new-black": {
       "sources": [
         "Rotten Tomatoes",
         "Moviefone",
-        "IMDb Full Cast & Crew"
+        "IMDb Full Cast & Crew",
+        "TheTVDB"
       ],
       "fields": {
-        "المخرجون": "Andrew McCarthy، Phil Abraham، Michael Trim، Jodie Foster، Uta Briesewitz، Constantine Makris، Sian Heder، Jesse Peretz، Nicole Holofcener، Tricia Brock"
+        "المخرجون": "Andrew McCarthy، Phil Abraham، Michael Trim، Constantine Makris، Sian Heder، Nick Sandow، Mark A. Burley، Erin Feeley، Laura Prepon، Uta Briesewitz، Jesse Peretz، Ludovic Littee، Natasha Lyonne، Jodie Foster، Julie Anne Robinson، Nicole Holofcener، Clark Johnson، Lev L. Spiro، Jennifer Getzinger، Matthew Penn، Adam Bernstein، Matthew Weiner، Wendey Stanzler، Anthony Hemingway، Allison Anders، S.J. Clarkson، Tricia Brock، Daisy von Scherler Mayer، Diego Velasco"
       }
     },
     "ca-archive-series-2013-hannibal": {
@@ -256,7 +258,7 @@
         "IMDb Full Cast & Crew"
       ],
       "fields": {
-        "المخرجون": "Michael Rymer، Guillermo Navarro، Vincenzo Natali، David Slade، Tim Hunter، John Dahl، Peter Medak"
+        "المخرجون": "Michael Rymer، Guillermo Navarro، Vincenzo Natali، David Slade، Tim Hunter، John Dahl، Peter Medak، James Foley، David Semel، Marc Jobst، Adam Kane، Neil Marshall"
       }
     },
     "ca-archive-series-2013-the-following": {
@@ -264,7 +266,7 @@
         "IMDb Full Cast & Crew"
       ],
       "fields": {
-        "المخرجون": "Marcos Siega، Nicole Kassell، Joshua Butler، Liz Friedlander، Rob Seidenglanz، Adam Davidson، Phil Abraham"
+        "المخرجون": "Marcos Siega، Nicole Kassell، Joshua Butler، Liz Friedlander، Rob Seidenglanz، Adam Davidson، Phil Abraham، Henry Bronchtein، Nick Gomez، David Von Ancken، Steve Shill"
       }
     },
     "ca-netflix-series-2013-hemlock-grove": {
@@ -280,7 +282,7 @@
         "IMDb Full Cast & Crew"
       ],
       "fields": {
-        "المخرجون": "Stephen Gyllenhaal، Billy Gierhart، Ray McKinnon، Nicole Kassell، Jim McKay، Scott Teems"
+        "المخرجون": "Stephen Gyllenhaal، Billy Gierhart، Ray McKinnon، Nicole Kassell، Jim McKay، Scott Teems، Keith Gordon، Romeo Tirone، Andrew Bernstein، Dennie Gordon، Sanaa Hamri، David Lowery، Seith Mann، Lawrence Trilling، Keith Boak، Patrick Cady، Kate Woods"
       }
     },
     "ca-archive-series-2014-bojack-horseman": {
@@ -288,7 +290,7 @@
         "IMDb Full Cast & Crew"
       ],
       "fields": {
-        "المخرجون": "Amy Winfrey، J.C. Gonzalez، Aaron Long، Adam Parton، Anne Walker Farrell، Martin Cendreda، Joel Moser، Peter Merryman"
+        "المخرجون": "Amy Winfrey، JC Gonzalez، Aaron Long، Adam Parton، Anne Walker Farrell، Martin Cendreda، Joel Moser، Peter Merryman، Mike Hollingsworth، Matt Mariska، Mike Roberts، Mollie Helms، James Bowman، Matt Garofalo، Otto Murga، Tim Rauch"
       }
     },
     "ca-netflix-series-2014-bojack-horseman": {
@@ -296,7 +298,7 @@
         "IMDb Full Cast & Crew"
       ],
       "fields": {
-        "المخرجون": "Amy Winfrey، J.C. Gonzalez، Aaron Long، Adam Parton، Anne Walker Farrell، Martin Cendreda، Joel Moser، Peter Merryman"
+        "المخرجون": "Amy Winfrey، JC Gonzalez، Aaron Long، Adam Parton، Anne Walker Farrell، Martin Cendreda، Joel Moser، Peter Merryman، Mike Hollingsworth، Matt Mariska، Mike Roberts، Mollie Helms، James Bowman، Matt Garofalo، Otto Murga، Tim Rauch"
       }
     },
     "ca-archive-series-2014-outlander": {
@@ -321,7 +323,7 @@
         "IMDb Full Cast & Crew"
       ],
       "fields": {
-        "المخرجون": "Phil Abraham، Stephen Surjik، Peter Hoar، Ken Girotti، Euros Lyn، Farren Blackburn، Marc Jobst، Alex Garcia Lopez، Steven S. DeKnight، Guy Ferland"
+        "المخرجون": "Phil Abraham، Stephen Surjik، Peter Hoar، Ken Girotti، Euros Lyn، Farren Blackburn، Marc Jobst، Alex Garcia Lopez، Steven S. DeKnight، Guy Ferland، Nick Gomez"
       }
     },
     "ca-netflix-series-2015-daredevil": {
@@ -329,7 +331,7 @@
         "IMDb Full Cast & Crew"
       ],
       "fields": {
-        "المخرجون": "Phil Abraham، Stephen Surjik، Peter Hoar، Ken Girotti، Euros Lyn، Farren Blackburn، Marc Jobst، Alex Garcia Lopez، Steven S. DeKnight، Guy Ferland"
+        "المخرجون": "Phil Abraham، Stephen Surjik، Peter Hoar، Ken Girotti، Euros Lyn، Farren Blackburn، Marc Jobst، Alex Garcia Lopez، Steven S. DeKnight، Guy Ferland، Nick Gomez"
       }
     },
     "ca-archive-series-2015-jessica-jones": {
@@ -353,7 +355,7 @@
         "IMDb Full Cast & Crew"
       ],
       "fields": {
-        "المخرجون": "John Solomon، Jason Woliner، David Noel، Payman Benz، Peter Atencio، Claire Scanlon، Phil Lord، Christopher Miller، Jared Hess، Maggie Carey"
+        "المخرجون": "John Solomon، Jason Woliner، David Noel، Payman Benz، Peter Atencio، Claire Scanlon، Phil Lord، Christopher Miller، Jared Hess، Maggie Carey، Steve Day، Nisha Ganatra، Michael Patrick Jann، Nicholas Jasenovec، Chris Koch، Oz Rodriguez، Phil Traill، Matt Villines، Lucia Aniello، Jennifer Arnold، Kristen Schaal"
       }
     },
     "ca-archive-series-2016-legends-of-tomorrow": {
@@ -381,7 +383,7 @@
         "IMDb Full Cast & Crew"
       ],
       "fields": {
-        "المخرجون": "Nick Copus، John Wells، David Rodriguez، Christopher Chulack، Larry Teng، Shawn Hatosy، Cherie Nowlan"
+        "المخرجون": "Nick Copus، John Wells، David Rodriguez، Christopher Chulack، Larry Teng، Shawn Hatosy، Cherie Nowlan، Mark Strand، Loren Yaconelli، Megan Griffiths"
       }
     },
     "ca-archive-series-2017-iron-fist": {
@@ -421,7 +423,7 @@
         "IMDb Full Cast & Crew"
       ],
       "fields": {
-        "المخرجون": "Silver Tree، Marcos Siega، John Scott، Harry Jierjian، Lee Toland Krieger، Pete Chatmon، Penn Badgley، Rachel Leiterman"
+        "المخرجون": "Silver Tree، Marcos Siega، John Scott، Harry Jierjian، Lee Toland Krieger، Pete Chatmon، Penn Badgley، Rachel Leiterman، Marta Cunningham، Kellie Cyrus، Erin Feeley، Victoria Mahoney، Martha Mitchell، DeMane Davis، Shannon Kohli، Meera Menon، Cherie Nowlan، Kevin Rodney Sullivan، Sasha Alexander، Shamim Sarif، Maggie Carey، Gaby Dellal، Erica Dunton، Cheryl Dunye، So Yong Kim"
       }
     },
     "ca-netflix-series-2018-you": {
@@ -429,7 +431,7 @@
         "IMDb Full Cast & Crew"
       ],
       "fields": {
-        "المخرجون": "Silver Tree، Marcos Siega، John Scott، Harry Jierjian، Lee Toland Krieger، Pete Chatmon، Penn Badgley، Rachel Leiterman"
+        "المخرجون": "Silver Tree، Marcos Siega، John Scott، Harry Jierjian، Lee Toland Krieger، Pete Chatmon، Penn Badgley، Rachel Leiterman، Marta Cunningham، Kellie Cyrus، Erin Feeley، Victoria Mahoney، Martha Mitchell، DeMane Davis، Shannon Kohli، Meera Menon، Cherie Nowlan، Kevin Rodney Sullivan، Sasha Alexander، Shamim Sarif، Maggie Carey، Gaby Dellal، Erica Dunton، Cheryl Dunye، So Yong Kim"
       }
     },
     "ca-archive-series-2018-manifest": {
@@ -437,7 +439,7 @@
         "IMDb Full Cast & Crew"
       ],
       "fields": {
-        "المخرجون": "Romeo Tirone، Michael Smith، Dean White، Claudia Yarmy، Marisol Adler، Craig Zisk، Paul Holahan، Ramaa Mosley، Sherwin Shilati"
+        "المخرجون": "Romeo Tirone، Michael Smith، Dean White، Claudia Yarmy، Marisol Adler، Craig Zisk، Paul Holahan، Ramaa Mosley، Sherwin Shilati، Joe Chappelle، SJ Main Muñoz، Félix Enríquez Alcalá، David Frankel، Nina Lopez-Corrado، Tawnia McKiernan، Michael Schultz، Constantine Makris، Millicent Shelton، Jean de Segonzac، Nathan Hope، Mo Perkins، Nicole Rubio، Andy Wolk، Laura Belsey، Ruba Nadda، Josh Dallas، Cheryl Dunye، Harvey Waldman، Erica Watson، Claire Fowler، Stacey Muhammad، Melissa Roxburgh، Bosede Williams"
       }
     },
     "ca-netflix-series-2018-manifest": {
@@ -445,7 +447,7 @@
         "IMDb Full Cast & Crew"
       ],
       "fields": {
-        "المخرجون": "Romeo Tirone، Michael Smith، Dean White، Claudia Yarmy، Marisol Adler، Craig Zisk، Paul Holahan، Ramaa Mosley، Sherwin Shilati"
+        "المخرجون": "Romeo Tirone، Michael Smith، Dean White، Claudia Yarmy، Marisol Adler، Craig Zisk، Paul Holahan، Ramaa Mosley، Sherwin Shilati، Joe Chappelle، SJ Main Muñoz، Félix Enríquez Alcalá، David Frankel، Nina Lopez-Corrado، Tawnia McKiernan، Michael Schultz، Constantine Makris، Millicent Shelton، Jean de Segonzac، Nathan Hope، Mo Perkins، Nicole Rubio، Andy Wolk، Laura Belsey، Ruba Nadda، Josh Dallas، Cheryl Dunye، Harvey Waldman، Erica Watson، Claire Fowler، Stacey Muhammad، Melissa Roxburgh، Bosede Williams"
       }
     },
     "ca-popularity-series-2018-mr-inbetween-community": {
