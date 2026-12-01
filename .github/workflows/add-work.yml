@@ -43,7 +43,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: main
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Set up Node.js with dependency caching
         uses: actions/setup-node@v7
@@ -101,16 +101,20 @@ jobs:
             exit 1
           fi
           git commit -m "feat: add verified work to archive [catalog-only:${ADD_WORK_UID}]"
-          git pull --rebase origin main
+          # Only fetch main, not every archive branch/history. The add-work job is
+          # serialized, and 50 commits are ample for a concurrent main update.
+          git fetch --quiet --no-tags --depth=50 origin main
+          git rebase origin/main
           git push origin HEAD:main
 
-      # GITHUB_TOKEN pushes do not start downstream push-triggered workflows.
-      # Dispatch the standard deploy explicitly; publish-pages.sh reads this commit's
-      # [catalog-only:UID] marker and uses the verified fast data-only deployment path.
-      - name: Trigger the standard fast-aware production deployment
+      # Build and publish on this same runner. Dependencies were installed above,
+      # and this commit is data-only, so the publisher reuses node_modules and runs
+      # the focused production build instead of starting a second workflow/runner.
+      - name: Build and publish the verified single-work update
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run deploy-svelte.yml --ref main
+          SKIP_NPM_INSTALL: "true"
+        run: bash scripts/publish-pages.sh
 
       - name: Remove completed synopsis checkpoint branch
         if: always() && success()
