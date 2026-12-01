@@ -277,8 +277,25 @@ for (const record of records) {
   const key = [record.kind, normalize(record.title), Number(record.year)].join("|");
   if (!uniqueWorks.has(key)) uniqueWorks.set(key, record);
 }
-const works = [...uniqueWorks.values()];
-const entries = {};
+const allWorks = [...uniqueWorks.values()];
+const onlyUid = String(process.env.POSTER_ONLY_UID || "").trim();
+const works = onlyUid ? allWorks.filter(record => recordUid(record) === onlyUid) : allWorks;
+if (onlyUid && works.length !== 1) {
+  throw new Error("POSTER_ONLY_UID does not resolve to exactly one current catalog work: " + onlyUid);
+}
+let previousManifest = {};
+if (onlyUid) {
+  try {
+    const previous = JSON.parse(await readFile(OUT_PATH, "utf8"));
+    if (previous?.version !== 1 || !previous?.posters || typeof previous.posters !== "object") {
+      throw new Error("Existing poster manifest is invalid; refusing incremental overwrite.");
+    }
+    previousManifest = previous.posters;
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+}
+const entries = onlyUid ? { ...previousManifest } : {};
 let resolved = 0;
 let missing = 0;
 console.log("Resolving poster URLs for " + works.length + " unique works (" + records.length + " catalog records).");
@@ -307,9 +324,9 @@ const output = {
   version: 1,
   generatedAt: new Date().toISOString(),
   catalogRecords: records.length,
-  uniqueWorks: works.length,
-  resolvedWorks: resolved,
-  unresolvedWorks: missing,
+  uniqueWorks: allWorks.length,
+  resolvedWorks: allWorks.filter(record => !!entries[recordUid(record)]).length,
+  unresolvedWorks: allWorks.filter(record => !entries[recordUid(record)]).length,
   posters: entries
 };
 await mkdir(path.dirname(OUT_PATH), { recursive: true });
