@@ -28,6 +28,7 @@ const AWARDDB_BASE = "https://awarddb.com/api/v1/";
 const OSCARBASE_BASE = "https://api.oscarbase.com/api/";
 const WIKIDATA_SPARQL = "https://query.wikidata.org/sparql";
 const WIKIDATA_DETAILS_SPARQL = "https://query-next.wikidata.org/sparql";
+const WIKIDATA_API = "https://www.wikidata.org/w/api.php";
 const WIKIDATA_BATCH_SIZE = 24;
 const WIKIDATA_AWARDS_VERSION = 5;
 const AWARDS_DATA_VERSION = 5;
@@ -48,6 +49,7 @@ const wikidataRowsByImdb = new Map();
 const wikidataCheckedIds = new Set();
 const wikidataDetailsByImdb = new Map();
 let wikidataDetailsNextAt = 0;
+let wikidataApiNextAt = 0;
 let imdbPageNextAt = 0;
 const imdbPageMemo = new Map();
 
@@ -1281,6 +1283,123 @@ async function queryWikidataDetails(imdbIds) {
   return null;
 }
 
+
+async function requestWikidataEntities(ids, props = "claims|labels") {
+  const validIds = [...new Set((ids || []).filter(id => /^Q\\d+$/.test(String(id || ""))))];
+  if (!validIds.length) return {};
+  const output = {};
+  for (let offset = 0; offset < validIds.length; offset += 50) {
+    const batch = validIds.slice(offset, offset + 50);
+    const wait = Math.max(0, wikidataApiNextAt - Date.now());
+    wikidataApiNextAt = Date.now() + wait + 250;
+    if (wait) await sleep(wait);
+    const params = new URLSearchParams({
+      action: "wbgetentities",
+      format: "json",
+      ids: batch.join("|"),
+      props,
+      languages: "en|mul",
+      languagefallback: "1"
+    });
+    let result = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20000);
+      try {
+        const response = await fetch(WIKIDATA_API + "?" + params.toString(), {
+          signal: controller.signal,
+          headers: {
+            "User-Agent": "CinemaArchiveMetadata/1.0 (https://github.com/islamadel206/cinema-archive)",
+            "Accept": "application/json"
+          }
+        });
+        if (response.status === 429 || response.status >= 500) {
+          if (attempt === 0) {
+            const retry = Number(response.headers.get("retry-after"));
+            await sleep(Math.min(10000, Math.max(1200, retry * 1000 || 1200)));
+            continue;
+          }
+          console.warn("Wikidata entity API failed with HTTP " + response.status +
+            " for " + batch.length + " entities.");
+          break;
+        }
+        if (!response.ok) {
+          console.warn("Wikidata entity API rejected request with HTTP " + response.status +
+            " for " + batch.length + " entities.");
+          break;
+        }
+        const payload = await response.json();
+        if (!payload?.entities || payload?.error) {
+          console.warn("Wikidata entity API returned an unexpected response for " +
+            batch.length + " entities.");
+          break;
+        }
+        result = payload.entities;
+        break;
+      } catch (error) {
+        if (attempt === 1) {
+          console.warn("Wikidata entity API request failed (" +
+            String(error?.name || "Error") + "): " +
+            String(error?.message || error).slice(0, 160));
+        } else {
+          await sleep(500);
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    if (result) Object.assign(output, result);
+  }
+  return output;
+}
+
+function wikidataClaimEntityIds(entity, property) {
+  const statements = Array.isArray(entity?.claims?.[property]) ? entity.claims[property] : [];
+  return [...new Set(statements
+    .filter(statement => statement?.rank !== "deprecated")
+    .map(statement => statement?.mainsnak?.datavalue?.value?.id)
+    .filter(id => /^Q\\d+$/.test(String(id || ""))))];
+}
+
+async function queryWikidataKeyCrew(rows, requestedIds = []) {
+  const workByImdb = new Map();
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const imdbId = wikidataDetailsValue(row, "imdb");
+    const workUri = wikidataDetailsValue(row, "work");
+    const workId = workUri.match(/\\/(Q\\d+)$/)?.[1] || "";
+    if (/^tt\\d{5,12}$/.test(imdbId) && workId) workByImdb.set(imdbId, workId);
+  }
+  const workIds = [...new Set(workByImdb.values())];
+  if (!workIds.length) return new Map();
+  const works = await requestWikidataEntities(workIds, "claims");
+  const personByImdb = new Map();
+  const personIds = new Set();
+  for (const [imdbId, workId] of workByImdb) {
+    const entity = works[workId];
+    const directors = wikidataClaimEntityIds(entity, "P57");
+    const screenwriters = wikidataClaimEntityIds(entity, "P58");
+    personByImdb.set(imdbId, { directors, screenwriters });
+    for (const id of [...directors, ...screenwriters]) personIds.add(id);
+  }
+  const people = await requestWikidataEntities([...personIds], "labels");
+  const labelFor = id => {
+    const labels = people[id]?.labels || {};
+    return String(labels.en?.value || labels.mul?.value ||
+      Object.values(labels).find(label => label?.value)?.value || "").trim();
+  };
+  const output = new Map();
+  for (const [imdbId, refs] of personByImdb) {
+    output.set(imdbId, {
+      directors: [...new Set(refs.directors.map(labelFor).filter(Boolean))].slice(0, 8),
+      screenwriters: [...new Set(refs.screenwriters.map(labelFor).filter(Boolean))].slice(0, 8)
+    });
+  }
+  const mapped = [...output.values()].filter(item => item.directors.length || item.screenwriters.length).length;
+  console.log("Wikidata entity API crew fallback: " + workIds.length + " works · " +
+    personIds.size + " people · " + mapped + " works with director/writer data.");
+  return output;
+}
+
 async function preloadWikidataDetails(records, previousRecords) {
   const ids = new Set();
   for (const record of records) {
@@ -1306,10 +1425,16 @@ async function preloadWikidataDetails(records, previousRecords) {
     if (!rows) { failed++; continue; }
     succeeded++;
     rowsCount += rows.length;
+    const keyCrew = await queryWikidataKeyCrew(rows, batch);
     for (const id of batch) {
       const record = records.find(item => savedImdbId(item, previousRecords[recordUid(item)]) === id);
       const details = makeWikidataDetails(rows, id, record);
-      if (details) wikidataDetailsByImdb.set(id, details);
+      if (details) {
+        const crew = keyCrew.get(id);
+        if (crew?.directors?.length) details.directors = crew.directors;
+        if (crew?.screenwriters?.length) details.screenwriters = crew.screenwriters;
+        wikidataDetailsByImdb.set(id, details);
+      }
     }
     if (succeeded % 5 === 0 || offset + batch.length >= uniqueIds.length) {
       console.log("Wikidata details batches: " + succeeded + " succeeded · " + failed + " failed · " + rowsCount + " rows.");
@@ -1938,85 +2063,36 @@ const uniqueRecords = [...new Map(records.map(record => [recordUid(record), reco
     return poster ? { ...record, poster } : record;
   });
 if (process.argv.includes("--check-wikidata-details")) {
+  const catalogIds = uniqueRecords.map(record => savedImdbId(record, null))
+    .filter(id => /^tt\\d{5,12}$/.test(String(id || "")));
   const probeIds = [...new Set([
-    "tt15398776", "tt1798709", "tt0167260", "tt6751668",
-    ...uniqueRecords.map(record => savedImdbId(record, null))
-      .filter(id => /^tt\\d{5,12}$/.test(String(id || "")))
+    "tt15398776", "tt1798709", "tt0167260", "tt6751668", ...catalogIds
   ])].slice(0, WIKIDATA_DETAILS_BATCH_SIZE);
+  if (probeIds.length < 4) throw new Error("Wikidata details smoke test could not assemble a useful IMDb batch.");
   const rows = await queryWikidataDetails(probeIds);
   if (!rows) throw new Error("Wikidata v2 details endpoint did not return a valid response.");
-  const fixtureRows = rows.filter(row => wikidataDetailsValue(row, "imdb") === "tt15398776");
-  const directCrewQuery = `PREFIX wdt: <http://www.wikidata.org/prop/direct/>
-PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-SELECT ?work ?directorLabel ?screenwriterLabel WHERE {
-  VALUES ?imdb { "tt15398776" }
-  ?work wdt:P345 ?imdb .
-  OPTIONAL {
-    ?work wdt:P57 ?director .
-    ?director rdfs:label ?directorLabel .
-    FILTER(LANG(?directorLabel) = "en")
-  }
-  OPTIONAL {
-    ?work wdt:P58 ?screenwriter .
-    ?screenwriter rdfs:label ?screenwriterLabel .
-    FILTER(LANG(?screenwriterLabel) = "en")
-  }
-}`;
-  const probeEndpoints = [
-    { name: "v2", url: WIKIDATA_DETAILS_SPARQL },
-    { name: "v1", url: WIKIDATA_SPARQL }
-  ];
-  const crewEndpointResults = {};
-  for (const endpoint of probeEndpoints) {
-    try {
-      const directResponse = await fetch(endpoint.url, {
-        method: "POST",
-        headers: {
-          "User-Agent": "CinemaArchiveMetadata/1.0 (https://github.com/islamadel206/cinema-archive)",
-          "Accept": "application/sparql-results+json",
-          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
-        },
-        body: "query=" + encodeURIComponent(directCrewQuery),
-        signal: AbortSignal.timeout(45000)
-      });
-      if (!directResponse.ok) {
-        crewEndpointResults[endpoint.name] = { httpStatus: directResponse.status };
-        continue;
-      }
-      const directResult = await directResponse.json();
-      const directRows = Array.isArray(directResult?.results?.bindings) ? directResult.results.bindings : [];
-      crewEndpointResults[endpoint.name] = directRows.map(row => ({
-        work: wikidataDetailsValue(row, "work"),
-        director: wikidataDetailsValue(row, "directorLabel"),
-        screenwriter: wikidataDetailsValue(row, "screenwriterLabel")
-      }));
-    } catch (error) {
-      crewEndpointResults[endpoint.name] = {
-        error: String(error?.name || "Error") + ": " + String(error?.message || error).slice(0, 160)
-      };
-    }
-  }
-  const directRows = crewEndpointResults.v2 || [];
+  const keyCrew = await queryWikidataKeyCrew(rows, probeIds);
   const fixture = makeWikidataDetails(rows, "tt15398776", { year: 2023 });
-  console.log("Wikidata v2 detail probe: " + JSON.stringify({
+  const apiCrew = keyCrew.get("tt15398776");
+  if (fixture && apiCrew?.directors?.length) fixture.directors = apiCrew.directors;
+  if (fixture && apiCrew?.screenwriters?.length) fixture.screenwriters = apiCrew.screenwriters;
+  console.log("Wikidata v2/API detail smoke test: " + JSON.stringify({
     probedIds: probeIds.length,
     returnedRows: rows.length,
-    aggregateRows: fixtureRows.map(row => ({
-      work: wikidataDetailsValue(row, "work"),
-      crew: wikidataDetailsValue(row, "crew"),
-      runtime: wikidataDetailsValue(row, "runtime"),
-      countries: wikidataDetailsValue(row, "countries"),
-      languages: wikidataDetailsValue(row, "languages")
-    })),
-    crewEndpointResults
+    oppeheimer: {
+      work: rows.find(row => wikidataDetailsValue(row, "imdb") === "tt15398776")
+        ? wikidataDetailsValue(rows.find(row => wikidataDetailsValue(row, "imdb") === "tt15398776"), "work") : "",
+      directors: fixture?.directors || [],
+      screenwriters: fixture?.screenwriters || []
+    }
   }));
   if (!fixture || !fixture.directors.includes("Christopher Nolan") ||
       !fixture.screenwriters.includes("Christopher Nolan")) {
-    throw new Error("Wikidata v2 crew validation failed: " +
+    throw new Error("Wikidata entity API crew validation failed: " +
       JSON.stringify({ directors: fixture?.directors, screenwriters: fixture?.screenwriters,
-        probeIds: probeIds.length, returnedRows: rows.length, directRows: directRows.length }));
+        probeIds: probeIds.length, returnedRows: rows.length }));
   }
-  console.log("Wikidata v2 details smoke test OK: " +
+  console.log("Wikidata v2 + entity API smoke test OK: " +
     JSON.stringify({ probedIds: probeIds.length, returnedRows: rows.length,
       director: fixture.directors, screenwriters: fixture.screenwriters }));
   process.exit(0);
