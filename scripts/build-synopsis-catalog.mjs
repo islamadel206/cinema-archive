@@ -4036,7 +4036,7 @@ if (process.argv.includes("--check")) {
       fields: [
         { label: "المدة / متوسط مدة الحلقة", value: "120 دقيقة" },
         { label: "المخرجون", value: "Fixture Director" },
-        { label: "أبرز الممثلين", value: "Fixture Actor" },
+        { label: "أبرز الممثلين", value: "Fixture Actor One، Fixture Actor Two، Fixture Actor Three، Fixture Actor Four" },
         { label: "بلد الإنتاج / المنشأ", value: "United States" },
         { label: "اللغة الأصلية", value: "English" }
       ]
