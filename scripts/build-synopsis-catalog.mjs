@@ -41,6 +41,7 @@ let awardDbNextAt = 0;
 let oscarBaseNextAt = 0;
 let wikidataNextAt = 0;
 let translationNextAt = 0;
+// Optional Actions secrets: MYMEMORY_EMAIL raises translation budgets; TMDB_API_KEY enables TMDB metadata enrichment.
 const MYMEMORY_EMAIL = String(process.env.MYMEMORY_EMAIL || "").trim();
 const MYMEMORY_DAILY_CHAR_BUDGET = MYMEMORY_EMAIL ? 45000 : 4500;
 const MYMEMORY_RUN_CHAR_BUDGET = MYMEMORY_EMAIL ? 20000 : 4000;
