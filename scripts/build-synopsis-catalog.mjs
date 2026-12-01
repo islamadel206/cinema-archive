@@ -2931,11 +2931,19 @@ if (process.argv.includes("--check")) {
     ...verifiedCompleteFixture,
     details: { fields: [{ label: "المدة / متوسط مدة الحلقة", value: "120 دقيقة" }] }
   };
-  if (!shouldLookupWikidataDetails(wikidataLookupRecord, completeDetailsFixture) ||
-      shouldLookupWikidataDetails(wikidataLookupRecord, cachedQidFixture) ||
-      shouldLookupWikidataDetails(wikidataLookupRecord, verifiedCompleteFixture) ||
-      !shouldLookupWikidataDetails(wikidataLookupRecord, incompleteVerifiedFixture)) {
-    throw new Error("Wikidata story-identity discovery must run for missing stories without a QID, but skip verified/cached records.");
+  const wikidataLookupChecks = {
+    missingStoryWithoutQid: shouldLookupWikidataDetails(wikidataLookupRecord, completeDetailsFixture),
+    missingStoryWithQid: shouldLookupWikidataDetails(wikidataLookupRecord, cachedQidFixture),
+    verifiedStory: isVerifiedStory(verifiedCompleteFixture, wikidataLookupRecord),
+    verifiedCompleteNeedsLookup: shouldLookupWikidataDetails(wikidataLookupRecord, verifiedCompleteFixture),
+    incompleteVerifiedNeedsLookup: shouldLookupWikidataDetails(wikidataLookupRecord, incompleteVerifiedFixture)
+  };
+  if (!wikidataLookupChecks.missingStoryWithoutQid ||
+      wikidataLookupChecks.missingStoryWithQid ||
+      !wikidataLookupChecks.verifiedStory ||
+      wikidataLookupChecks.verifiedCompleteNeedsLookup ||
+      !wikidataLookupChecks.incompleteVerifiedNeedsLookup) {
+    throw new Error("Wikidata story-identity discovery fixture failed: " + JSON.stringify(wikidataLookupChecks));
   }
 
   const auditFixtureRecords = [
