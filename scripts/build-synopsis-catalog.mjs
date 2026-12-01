@@ -3249,10 +3249,13 @@ if (process.argv.includes("--check-wikidata-wikipedia-story")) {
   if (!usable.length) {
     throw new Error("No exact Wikidata-linked English Wikipedia lead passed the spoiler-safe narrative validator.");
   }
-  const arabicFixture = results.find(item => item.qid === "Q14944179");
-  if (!arabicFixture?.arabicNarrativeCandidate) {
-    throw new Error("Arabic Wikipedia QID-matched story fallback failed its live narrative smoke test: " +
-      JSON.stringify(arabicFixture || null));
+  // Wikipedia pages and their summaries can change independently. Require a
+  // real exact-QID Arabic narrative from the live sample, but do not bind the
+  // smoke test to one article whose lead may be edited or temporarily unavailable.
+  const arabicFixture = results.find(item => item.arabicNarrativeCandidate);
+  if (!arabicFixture) {
+    throw new Error("No exact-QID Arabic Wikipedia story candidate passed its live narrative smoke test: " +
+      JSON.stringify(results));
   }
   console.log("Arabic Wikipedia exact-QID story smoke test OK: " +
     JSON.stringify({ title: arabicFixture.title, qid: arabicFixture.qid, arabicTitle: arabicFixture.arabicWikipediaTitle }));
