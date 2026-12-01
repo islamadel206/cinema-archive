@@ -4538,6 +4538,12 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
   margin: 0;
   accent-color: #b99763;
 }
+.add-work-remember-note {
+  margin-top: -3px;
+  color: #7f8a98;
+  font-size: 9px;
+  line-height: 1.6;
+}
 .add-work-session-active {
   display: flex;
   align-items: center;
