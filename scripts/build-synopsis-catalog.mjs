@@ -123,6 +123,215 @@ const CURATED_OFFICIAL_STORIES = [
     sourceUrl: "https://www.festival-cannes.com/en/f/le-bleu-du-caftan/",
     text: "تدور أحداث الفيلم حول حليم ومينة، زوجين يديران متجرًا تقليديًا لصناعة القفاطين في مدينة سلا المغربية. يحاول حليم الحفاظ على الحرفة الدقيقة التي يتقنها، بينما يجمعه بزوجته تاريخ طويل من المودة والأسرار. وعندما تنضم متدربة شابة إلى المتجر وتتعرض مينة لوعكة صحية، تتغير موازين الحياة اليومية في المكان، ويواجه الثلاثة مشاعر ومخاوف ظلت مؤجلة."
   }
+
+  ,
+  {
+    titles: ["Mishima: A Life in Four Chapters"],
+    year: 1985,
+    kind: "movie",
+    imdbId: "tt0089603",
+    source: "The Criterion Collection",
+    sourceUrl: "https://www.criterion.com/films/588",
+    text: "يتتبع الفيلم حياة الكاتب الياباني يوكيو ميشيما عبر مسارات تتقاطع بين طفولته وتكوينه الأدبي ويومه الأخير. وبين ذكريات الأسرة والمدرسة ومشاهد مستوحاة من رواياته، يستكشف العمل التوتر بين الفن والهوية والمجتمع، ويرسم صورة لشخصية تحاول التوفيق بين أفكارها ومكانتها العامة وما تتطلع إلى أن تكونه."
+  },
+  {
+    titles: ["Romanzo Criminale"],
+    year: 2008,
+    kind: "series",
+    imdbId: "",
+    source: "Cattleya",
+    sourceUrl: "https://www.cattleya.it/romanzo-criminale-1/",
+    text: "يتابع المسلسل نشأة عصابة إجرامية في روما أواخر السبعينيات، حين يحاول ليبانو تحويل مجموعته الصغيرة إلى قوة تفرض نفوذها على المدينة. ولتحقيق ذلك، يسعى إلى جمع رجال يثق بهم وتوفير المال والسلاح، ثم يلتقي فريدو وعصابته التي تبحث بدورها عن فرصة للصعود. ومع اتساع الطموحات، تتشابك التحالفات والمصالح والصراعات داخل عالم الجريمة."
+  },
+  {
+    titles: ["Micmacs"],
+    year: 2009,
+    kind: "movie",
+    imdbId: "tt1149361",
+    source: "Sony Pictures Entertainment",
+    sourceUrl: "https://www.sonypictures.com/movies/micmacs",
+    text: "تتغير حياة بازيل بعد إصابته برصاصة تستقر في رأسه، فيفقد عمله ومكانه ويجد نفسه بلا مأوى. سرعان ما يستقبله فريق غريب من جامعي الخردة، لكل فرد منهم مهارة مختلفة وخيال واسع. وعندما يتعرف بازيل على علامتي شركتين لصناعة السلاح تسببتا في مآسيه، يقرر الاستعانة بأصدقائه لوضع خطة غير مألوفة لمواجهتهما."
+  },
+  {
+    titles: ["The Missing"],
+    year: 2014,
+    kind: "series",
+    imdbId: "tt3877200",
+    source: "New Pictures",
+    sourceUrl: "https://www.newpictures.co.uk/shows/the-missing/",
+    text: "تدور أحداث المسلسل حول اختفاء الطفل أوليفر خلال عطلة عائلية في فرنسا، بعدما يفقد والده توني أثره وسط حشد من الناس. تمر السنوات من دون أن يظهر الطفل، وتتغير حياة والديه وتنهار علاقتهما الزوجية، لكن توني يرفض التخلي عن البحث. وعندما يعثر على أدلة جديدة، يتعاون مع المحقق الفرنسي جوليان بابتست لإعادة فتح القضية ومحاولة الوصول إلى ما حدث."
+  },
+  {
+    titles: ["Deutschland 83"],
+    year: 2015,
+    kind: "series",
+    imdbId: "tt4445154",
+    source: "UFA Fiction",
+    sourceUrl: "https://www.ufa.de/en/productions/deutschland83",
+    text: "يتابع المسلسل مارتن راوخ، شابًا من ألمانيا الشرقية ترسله أجهزة ستازي متخفيًا إلى ألمانيا الغربية خلال عام 1983. يعيش مارتن بهوية جديدة داخل بيئة عسكرية وسياسية لا يعرفها، ويحاول جمع معلومات عن تحركات حلف الناتو مع الحفاظ على غطائه. وبين الاحتجاجات الشعبية والمناورات العسكرية وسباق القوى الكبرى، يجد نفسه عالقًا بين ولائه وضميره والعلاقات التي تتكون حوله."
+  },
+  {
+    titles: ["Steve Jobs"],
+    year: 2015,
+    kind: "movie",
+    imdbId: "tt2080374",
+    source: "Legendary",
+    sourceUrl: "https://www.legendary.com/film/steve-jobs/",
+    text: "يتتبع الفيلم ستيف جوبز خلف كواليس ثلاث لحظات مفصلية في إطلاق منتجات أبل، وصولًا إلى تقديم جهاز آي ماك عام 1998. وبدلًا من سرد حياته من البداية إلى النهاية، يركز العمل على التحضيرات والحوارات الحادة التي تسبق كل عرض، وعلى علاقته بزملائه وأفراد أسرته. ومن خلال هذه اللقاءات، تظهر طموحاته الكبيرة والتوترات التي صاحبت محاولته تحويل أفكاره إلى واقع."
+  },
+  {
+    titles: ["The Ridiculous 6"],
+    year: 2015,
+    kind: "movie",
+    imdbId: "tt2479478",
+    source: "Netflix",
+    sourceUrl: "https://www.netflix.com/eg-en/title/80039517",
+    text: "يخوض تومي ستوكبيرن، المعروف باسم وايت نايف، رحلة عبر الغرب الأمريكي بعدما يُختطف والده الخارج عن القانون. وخلال محاولته إنقاذه، يجتمع بخمسة إخوة لم يكن يعلم بوجودهم، فيجد نفسه وسط مغامرة مليئة بالمواقف الفوضوية والمواجهات مع الخارجين عن القانون. وبين الخلافات والطرائف، يحاول أفراد العائلة التعرف إلى بعضهم والعمل معًا للوصول إلى والدهم."
+  },
+  {
+    titles: ["The Untamed"],
+    year: 2016,
+    kind: "movie",
+    imdbId: "tt5265960",
+    source: "Pimienta Films",
+    sourceUrl: "https://www.pimientafilms.com/en/the-untamed/",
+    text: "تتعقد حياة أليخاندرا وزوجها أنخيل في بلدة مكسيكية صغيرة، بينما يحاول شقيقها فابيان الحفاظ على توازن حياته وعمله. ويقلب ظهور امرأة غامضة تدعى فيرونيكا عالمهم رأسًا على عقب، إذ تقودهم إلى سر مرتبط بمخلوق غريب عُثر عليه بعد سقوط نيزك. ومع اقترابهم من هذا الكيان، تتداخل الرغبة والخوف والعلاقات العائلية في تجربة لا تشبه حياتهم السابقة."
+  },
+  {
+    titles: ["Mirzapur"],
+    year: 2018,
+    kind: "series",
+    imdbId: "tt6473300",
+    source: "Prime Video",
+    sourceUrl: "https://www.primevideo.com/detail/0TT4RZ9YEI2RTWHW7YVFYJCQMY",
+    text: "يتابع المسلسل أكانداناند تريباثي، رجل الأعمال الثري الذي يدير إمبراطورية نفوذ وجريمة في مدينة ميرزابور، بينما يحاول ابنه مونّا أن يرث مكانته بالقوة. وبعد حادث يقع في حفل زفاف، تتقاطع طريق العائلة مع المحامي رامكانت بانديت وابنيه جودو وبابلو. وسرعان ما تتحول المواجهة إلى صراع على السلطة والمال والهيبة، في مدينة تحكمها المصالح وقواعد القوة."
+  },
+  {
+    titles: ["Pen15"],
+    year: 2019,
+    kind: "series",
+    imdbId: "tt8324422",
+    source: "Hulu Press",
+    sourceUrl: "https://press.hulu.com/shows/pen15/",
+    text: "يعود المسلسل إلى عام 2000 ليتابع مايا وآنا، صديقتين في الثالثة عشرة من العمر تخوضان تجربة الصف السابع بكل ما فيها من ارتباك ورغبة في الانتماء. وبين المدرسة والعلاقات العائلية ومحاولات لفت انتباه الآخرين، تواجهان مواقف محرجة ومخاوف يومية تبدو ضخمة في نظرهما. ويقدم العمل مرحلة المراهقة من منظور شخصيتين تحاولان فهم نفسيهما والحفاظ على صداقتهما."
+  },
+  {
+    titles: ["Quicksand"],
+    year: 2019,
+    kind: "series",
+    imdbId: "tt7340738",
+    source: "Netflix",
+    sourceUrl: "https://www.netflix.com/title/80211703",
+    text: "تجد مايا نوربرغ نفسها في قلب قضية جنائية بعد مأساة تهز مدرسة في إحدى ضواحي ستوكهولم الثرية، وتتحول من طالبة تبدو حياتها مستقرة إلى متهمة تقف أمام المحكمة. ومع تقدم التحقيقات، تعود الأحداث إلى علاقاتها بزملائها وبالشاب سيباستيان، وتتكشف صورة أكثر تعقيدًا لما جرى داخل المدرسة وخارجها. ويتابع المسلسل محاولتها فهم الاتهامات والظروف التي أوصلتها إلى هذا الموقف."
+  },
+  {
+    titles: ["Red Notice"],
+    year: 2021,
+    kind: "movie",
+    imdbId: "tt7991608",
+    source: "Netflix Media Center",
+    sourceUrl: "https://media.netflix.com/en/only-on-netflix/81161626",
+    text: "يتتبع الفيلم جون هارتلي، خبيرًا في تحليل سلوك المجرمين يعمل مع مكتب التحقيقات الفيدرالي لملاحقة أخطر لصوص الفن. وعندما تتقاطع مهمته مع عملية سرقة دولية، يجد نفسه مضطرًا إلى التعاون مع نولان بوث، أحد أشهر سارقي التحف، للوصول إلى اللصة المعروفة باسم الأسقف. وتنقل المطاردة الثلاثة بين بلدان ومواقع مختلفة، فيما تتبدل التحالفات باستمرار."
+  },
+  {
+    titles: ["The Harder They Fall"],
+    year: 2021,
+    kind: "movie",
+    imdbId: "tt10696784",
+    source: "Netflix Media Center",
+    sourceUrl: "https://media.netflix.com/en/only-on-netflix/81077494",
+    text: "عندما يعلم الخارج عن القانون نات لوف أن خصمه روفوس باك سيخرج من السجن، يجمع رفاقه من جديد ويبدأ رحلة للعثور عليه والثأر منه. ويستعين نات بحبيبته السابقة ماري وبعدد من رفاقه المعروفين بمهاراتهم في المواجهات، بينما يحيط بروفس باك فريق لا يقل خطورة. ويتجه الطرفان إلى مواجهة بين عصابتين لكل منهما حساباتها وطريقتها في فرض السيطرة."
+  },
+  {
+    titles: ["Wrath of Man"],
+    year: 2021,
+    kind: "movie",
+    imdbId: "tt11083552",
+    source: "Miramax",
+    sourceUrl: "https://www.miramax.com/movie/wrath-of-man/",
+    text: "يبدأ رجل غامض العمل حارسًا في شاحنة لنقل الأموال، لكنه يفاجئ زملاءه عندما يواجه محاولة سطو بمهارة ودقة لا يتوقعها أحد. وبينما يحاول الفريق فهم خلفيته وسبب قدراته غير العادية، يواصل الرجل أداء مهمته بهدوء ويخفي دوافعه الحقيقية. ومع تكرار المواجهات، تتضح أن وراء وجوده في هذا العمل حسابًا شخصيًا لم ينته بعد."
+  },
+  {
+    titles: ["Blue Eye Samurai"],
+    year: 2023,
+    kind: "series",
+    imdbId: "tt13309742",
+    source: "Netflix",
+    sourceUrl: "https://www.netflix.com/title/81144203",
+    text: "تخوض ميزو، المحاربة صاحبة العينين الزرقاوين، رحلة انتقام في اليابان خلال عصر إيدو، متخفية في هيئة رجل كي تتمكن من التحرك في مجتمع يرفض المختلفين عنها. وتسعى إلى الوصول إلى أربعة رجال أجانب قد يرتبط أحدهم بماضيها، بينما تلتقي في طريقها برينغو صانع النودلز وتايغن والأميرة أكيمي. وبين المبارزات والتحالفات، تحاول ميزو الاقتراب من هدفها دون كشف هويتها."
+  },
+  {
+    titles: ["Mrs. Davis"],
+    year: 2023,
+    kind: "series",
+    imdbId: "tt14759574",
+    source: "Peacock",
+    sourceUrl: "https://www.peacocktv.com/watch-online/tv/mrs.-davis/5074205589847182112",
+    text: "تجد الراهبة سيمون نفسها في مواجهة نظام ذكاء اصطناعي قوي يعرف باسم السيدة ديفيس، بعدما يصبح تأثيره حاضرًا في حياة الناس حول العالم. وتدخل سيمون في رحلة غير مألوفة مع حبيبها السابق وايلي، الذي يحمل بدوره أسبابًا شخصية لمعارضة هذا النظام. وبين مواقف تجمع الخيال بالمغامرة، يحاول الاثنان الوصول إلى طريقة لإيقاف الذكاء الاصطناعي وفهم شبكة المصالح المحيطة به."
+  },
+  {
+    titles: ["Special Ops: Lioness"],
+    year: 2023,
+    kind: "series",
+    imdbId: "",
+    source: "Paramount+",
+    sourceUrl: "https://www.paramountplus.com/shows/lioness/",
+    text: "تدير جو برنامجًا سريًا تابعًا لوكالة الاستخبارات الأمريكية يعتمد على عميلات يعملن متخفيات بالقرب من أهداف شديدة الخطورة. وتختار جندية المارينز كروز لتتسلل إلى دائرة قريبة من شخصية مرتبطة بتنظيم إرهابي، فتبدأ مرحلة تدريب ومهام تتطلب منها بناء ثقة لا يمكن أن تنهار. ومع تصاعد المخاطر، تحاول جو الموازنة بين متطلبات المهمة وحياتها العائلية، بينما تواجه كروز ضغوط هويتها الجديدة."
+  },
+  {
+    titles: ["Talk to Me"],
+    year: 2023,
+    kind: "movie",
+    imdbId: "tt23143392",
+    source: "A24",
+    sourceUrl: "https://a24films.com/films/talk-to-me",
+    text: "يكتشف مجموعة من الأصدقاء يدًا محنطة تمنح من يلمسها فرصة لاستدعاء الأرواح والتواصل معها لفترة قصيرة. وسرعان ما تتحول التجربة إلى تحدٍّ ينتشر بينهم، ويبدأ كل منهم في طلب لحظات أكثر إثارة. لكن عندما يتجاوز أحدهم الحدود الآمنة للتجربة، تنفتح أبواب لقوى خارقة مخيفة، ويجد الأصدقاء أنفسهم أمام عواقب لم يكونوا مستعدين لها."
+  },
+  {
+    titles: ["The Equalizer 3"],
+    year: 2023,
+    kind: "movie",
+    imdbId: "tt17024450",
+    source: "Sony Pictures Entertainment",
+    sourceUrl: "https://www.sonypictures.com/movies/theequalizer3",
+    text: "يحاول روبرت ماكول أن يبدأ حياة هادئة في جنوب إيطاليا بعدما ابتعد عن ماضيه العنيف، ويشعر للمرة الأولى بأنه وجد مكانًا يمكن أن ينتمي إليه. لكن عندما يكتشف أن أصدقاءه الجدد يعيشون تحت سيطرة زعماء جريمة محليين، يقرر التدخل لحمايتهم. ومع تصاعد التهديدات، يعود ماكول إلى مهاراته القديمة لمواجهة العصابة التي تفرض الخوف على البلدة."
+  },
+  {
+    titles: ["The Night Agent"],
+    year: 2023,
+    kind: "series",
+    imdbId: "tt13918776",
+    source: "Netflix Tudum",
+    sourceUrl: "https://www.netflix.com/tudum/articles/the-night-agent-release-date-cast-news",
+    text: "يعمل بيتر ساذرلاند، عميل منخفض الرتبة في مكتب التحقيقات الفيدرالي، ليلًا على هاتف طوارئ في قبو البيت الأبيض مخصص لعملاء سريين نادرًا ما يطلبون المساعدة. وعندما يتلقى اتصالًا من روز لاركن، خبيرة الأمن السيبراني التي أصبحت في خطر، يجد نفسه مسؤولًا عن حمايتها. وسرعان ما يتورط الاثنان في مؤامرة سياسية تتجاوز حدود عملهما وتصل إلى أعلى دوائر السلطة."
+  },
+  {
+    titles: ["Nosferatu"],
+    year: 2024,
+    kind: "movie",
+    imdbId: "tt5040012",
+    source: "Universal Pictures At Home",
+    sourceUrl: "https://www.universalpicturesathome.com/movies/nosferatu",
+    text: "يسافر توماس هوتر، وكيل العقارات، إلى ترانسيلفانيا لإتمام لقاء مع عميل غامض يدعى الكونت أورلوك. وبينما يبتعد عن منزله، تبدأ زوجته إيلين في رؤية كوابيس وصور مرعبة تزداد معها مشاعر القلق، وكأن قوة غير مفهومة تقترب منها. ومع اتساع أثر اللقاء الغريب، يجد الزوجان نفسيهما في مواجهة تهديد يتجاوز العالم الذي يعرفانه."
+  },
+  {
+    titles: ["Uglies"],
+    year: 2024,
+    kind: "movie",
+    imdbId: "tt13186604",
+    source: "Netflix",
+    sourceUrl: "https://www.netflix.com/eg-en/title/81002266",
+    text: "تعيش تالي في مجتمع مستقبلي يفرض معايير موحدة للجمال، وينتظر المراهقون فيه إجراء عملية تجميل إلزامية عند بلوغ سن معينة. وبينما تستعد تالي لهذه الخطوة، تختفي صديقتها شاي بعد أن ترفض الخضوع للقواعد وتختار طريقًا مختلفًا. تقرر تالي البحث عنها، فتغادر البيئة التي اعتادت عليها وتبدأ في اكتشاف جوانب من المجتمع لم تكن تراها من قبل."
+  },
+  {
+    titles: ["72 Hours"],
+    year: 2026,
+    kind: "movie",
+    imdbId: "tt36304003",
+    source: "Netflix",
+    sourceUrl: "https://www.netflix.com/title/81715790",
+    text: "يحاول جو، مدير إعلانات في الأربعين من عمره، إنقاذ مسيرته المهنية بعد فترة من التعثر. لكن رسالة جماعية تضيفه بالخطأ إلى مجموعة شباب يستعدون لحفل عزوبية صاخب في ميامي، فيقرر الانضمام إليهم بدل الانسحاب. وخلال عطلة تمتد لثلاثة أيام، يجد نفسه وسط مواقف متسارعة وصدامات بين جيلين مختلفين، بينما يحاول استغلال الفرصة لتغيير مسار حياته."
+  }
 ];
 
 function getCuratedOfficialStory(record, imdbId = "") {
@@ -3953,19 +4162,28 @@ if (process.argv.includes("--check")) {
       alternatePlotCandidatesFixture.candidates.map(item => item.source).join("|") !== "Cinemeta|TMDB|TVmaze") {
     throw new Error("All validated narrative-provider alternatives must be retained in stable priority order.");
   }
-  const curatedStoryFixtures = [
-    getCuratedOfficialStory({ title: "These Final Hours", year: 2013, kind: "movie" }, "tt2268458"),
-    getCuratedOfficialStory({ title: "The Bodyguard", year: 2018, kind: "series" }, ""),
-    getCuratedOfficialStory({ title: "Scam 1992", year: 2020, kind: "series" }, "tt12392504"),
-    getCuratedOfficialStory({ title: "Monster: The Jeffrey Dahmer Story", year: 2022, kind: "series" }, "tt13207736"),
-    getCuratedOfficialStory({ title: "The Blue Caftan", year: 2022, kind: "movie" }, "tt17679584")
-  ];
-  if (curatedStoryFixtures.some(item => !item || item.text.length < 120 ||
-        !isNarrativeArabicPlot(item.text) || !String(item.sourceUrl || "").startsWith("https://")) ||
-      getCuratedOfficialStory({ title: "The Blue Caftan", year: 2023, kind: "movie" }, "tt17679584") ||
-      getCuratedOfficialStory({ title: "The Blue Caftan", year: 2022, kind: "series" }, "tt17679584") ||
-      getCuratedOfficialStory({ title: "Monster: The Jeffrey Dahmer Story", year: 2022, kind: "series" }, "tt9999999")) {
-    throw new Error("Curated official synopsis fallbacks must pass exact title/year/type/IMDb and Arabic quality checks.");
+  const curatedStoryFixtures = CURATED_OFFICIAL_STORIES.map(item =>
+    getCuratedOfficialStory({ title: item.titles[0], year: item.year, kind: item.kind }, item.imdbId)
+  );
+  const curatedStoryFailures = CURATED_OFFICIAL_STORIES.flatMap((item, index) => {
+    const result = curatedStoryFixtures[index];
+    const issues = [];
+    if (!result) issues.push("rejected-by-narrative-or-identity-gate");
+    if (result && result.text.length < 120) issues.push("text-too-short:" + result.text.length);
+    if (result && !isNarrativeArabicPlot(result.text)) issues.push("narrative-gate-failed");
+    if (result && !String(result.sourceUrl || "").startsWith("https://")) issues.push("source-url-invalid");
+    return issues.length ? [{ title: item.titles[0], year: item.year, kind: item.kind, issues }] : [];
+  });
+  const mismatchChecks = {
+    wrongYearAccepted: !!getCuratedOfficialStory({ title: "The Blue Caftan", year: 2023, kind: "movie" }, "tt17679584"),
+    wrongTypeAccepted: !!getCuratedOfficialStory({ title: "The Blue Caftan", year: 2022, kind: "series" }, "tt17679584"),
+    wrongImdbAccepted: !!getCuratedOfficialStory({ title: "Monster: The Jeffrey Dahmer Story", year: 2022, kind: "series" }, "tt9999999"),
+    wrongMicmacsImdbAccepted: !!getCuratedOfficialStory({ title: "Micmacs", year: 2009, kind: "movie" }, "tt0000001")
+  };
+  if (curatedStoryFixtures.length !== 28 || curatedStoryFailures.length ||
+      Object.values(mismatchChecks).some(Boolean)) {
+    throw new Error("Curated official synopsis fallbacks failed: " +
+      JSON.stringify({ expected: 28, actual: curatedStoryFixtures.length, curatedStoryFailures, mismatchChecks }));
   }
   const arabicStoryFixture = "تدور أحداث المسلسل حول عائلة تواجه سلسلة من التحديات في مدينة صغيرة، حيث يحاول أفرادها حماية بعضهم البعض وكشف الأسرار التي تهدد حياتهم ومستقبلهم، بينما تتشابك علاقاتهم وتزداد الصراعات بينهم مع مرور الوقت.";
   if (!isNarrativeArabicPlot(arabicStoryFixture) ||
