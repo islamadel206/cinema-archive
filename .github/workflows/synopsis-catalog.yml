@@ -99,7 +99,12 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- assets/data/synopsis-catalog.json assets/data/synopsis-audit.json .github/cache/synopsis-catalog-checkpoint.json
+          git add -A -- assets/data/synopsis-catalog.json assets/data/synopsis-audit.json
+          # The synopsis builder removes the checkpoint after its final integrity audit.
+          # Stage it only when it still exists; otherwise git add fails on a missing path.
+          if [ -f .github/cache/synopsis-catalog-checkpoint.json ]; then
+            git add -A -- .github/cache/synopsis-catalog-checkpoint.json
+          fi
           if git diff --cached --quiet; then
             echo "Synopsis catalog is already up to date."
             git push origin --delete synopsis-checkpoints || true
