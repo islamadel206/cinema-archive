@@ -4,11 +4,6 @@ import vm from 'node:vm';
 import path from 'node:path';
 
 const DATA_PATH = path.join(process.cwd(), 'assets/js/data.js');
-const IMAGE_HOSTS = new Set([
-  'images.metahub.space', 'image.tmdb.org', 'm.media-amazon.com',
-  'images-na.ssl-images-amazon.com', 'static.tvmaze.com', 'upload.wikimedia.org',
-  'images.contentstack.io', 'd32qys9a6wm9no.cloudfront.net'
-]);
 const GENRE_MAP = new Map([
   ['action','أكشن'], ['action & adventure','أكشن'], ['adventure','مغامرة'],
   ['animation','رسوم متحركة'], ['biography','سيرة ذاتية'], ['comedy','كوميديا'],
@@ -104,19 +99,6 @@ function findArrayClosingBracket(source, name) {
     }
   }
   throw new Error('تعذر تحديد نهاية قائمة ' + name + '.');
-}
-
-function trustedImage(value) {
-  if (typeof value !== 'string' || value.length > 4096) return false;
-  try {
-    const url = new URL(value);
-    const host = url.hostname.toLowerCase();
-    return url.protocol === 'https:' && !url.username && !url.password &&
-      !url.port && !url.hash &&
-      (IMAGE_HOSTS.has(host) || host.endsWith('.mzstatic.com') || host.endsWith('.contentstack.io'));
-  } catch {
-    return false;
-  }
 }
 
 function parseYear(value) {
@@ -236,7 +218,6 @@ async function main() {
   const rank = data[listName]
     .filter(record => Number(record.year) === year)
     .reduce((highest, record) => Math.max(highest, Number(record.rank) || 0), 0) + 1;
-  const posterUrl = trustedImage(meta.poster) ? String(meta.poster) : '';
   const record = {
     year,
     rank,
@@ -246,8 +227,7 @@ async function main() {
     imdb_votes: '—',
     kind,
     genres: mapGenres(meta.genres),
-    imdb_id: imdbId,
-    ...(posterUrl ? { poster_url: posterUrl } : {})
+    imdb_id: imdbId
   };
 
   const closing = findArrayClosingBracket(source, listName);
@@ -268,7 +248,7 @@ async function main() {
     '| IMDb | ' + imdbId + ' |',
     '| القسم | الأرشيف الأساسي |',
     '| التصنيفات | ' + (record.genres || 'لا تتوفر تصنيفات قابلة للمطابقة') + ' |',
-    '| البوستر | ' + (posterUrl ? 'مصدر مرشح؛ سيجري التحقق منه' : 'سيبحث نظام البوسترات عنه') + ' |',
+    '| البوستر | سيتولى مولّد البوسترات العثور على صورة موثقة والتحقق منها |',
     '', 'سيُستكمل الطاقم والتفاصيل والجوائز والقصة عبر خطوط البيانات الحالية؛ لن تُنشأ قصة تخمينية.'
   ].join('\n');
   if (process.env.GITHUB_STEP_SUMMARY) {
