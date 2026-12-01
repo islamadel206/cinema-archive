@@ -3364,7 +3364,7 @@ if (process.argv.includes("--check")) {
     "تقع أحداث المسلسل في تاريخ بديل حيث انتصرت دول المحور في الحرب العالمية الثانية، وتنقسم البلاد إلى مناطق تسيطر عليها قوى مختلفة."
   );
   const laterSeasonCutFixture = premiseOnly(
-    "A detective investigates a murder in a small town and searches for the truth. In the second season, the story moves to another city and follows a new case.",
+    "A young detective investigates a murder in a small town and searches for the truth while trying to protect his family from a growing danger. In the second season, the story moves to another city and follows a new case.",
     1900,
     EN_SPOILER_CUES
   );
