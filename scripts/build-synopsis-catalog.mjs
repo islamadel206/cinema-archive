@@ -522,9 +522,12 @@ async function getTmdbWork(record, imdbId) {
   };
 }
 
-function choosePlot(record, identity, tvmaze, tmdb) {
-  if (!identity?.id && !tvmaze?.show && !tmdb?.id) return null;
+function choosePlot(record, identity, tvmaze, tmdb, imdb) {
   const candidates = [];
+  const imdbText = decodeHtml(imdb?.description || imdb?.meta?.description || "");
+  if (imdbText) candidates.push({
+    text: imdbText, source: "IMDb", url: imdb.url
+  });
   const cinemetaText = decodeHtml(identity?.meta?.description || "");
   if (cinemetaText) candidates.push({
     text: cinemetaText, source: "Cinemeta", url: identity.url
@@ -536,11 +539,22 @@ function choosePlot(record, identity, tvmaze, tmdb) {
   if (tvmaze?.show?.summary) candidates.push({
     text: decodeHtml(tvmaze.show.summary), source: "TVmaze", url: tvmaze.url
   });
+  const inspected = [];
   for (const candidate of candidates) {
-    const english = premiseOnly(removeNonPlotSentences(candidate.text), 1900, EN_SPOILER_CUES);
-    if (isNarrativePlot(english)) return { ...candidate, english };
+    const cleaned = removeNonPlotSentences(candidate.text);
+    const english = premiseOnly(cleaned, 1900, EN_SPOILER_CUES);
+    if (isNarrativePlot(english)) {
+      inspected.push({ source: candidate.source, outcome: "narrative-candidate" });
+      return { candidate: { ...candidate, english }, inspected };
+    }
+    inspected.push({
+      source: candidate.source,
+      outcome: cleaned ? "rejected-by-narrative-quality" : "empty-after-cleaning",
+      inputLength: candidate.text.length,
+      cleanedLength: english.length
+    });
   }
-  return null;
+  return { candidate: null, inspected };
 }
 
 async function fetchWikidataWikipediaCandidate(record, qid, articleTitle) {
