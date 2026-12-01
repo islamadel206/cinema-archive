@@ -2976,7 +2976,7 @@ function storyQualityReviewIssues(plot) {
   const issues = [];
   if (text.length < 120) issues.push("short-premise");
   if (text.length > 950) issues.push("long-premise");
-  if (/\[\s*(?:عدل|تحرير|edit)\b/i.test(text)) issues.push("wiki-edit-markup");
+  if (/\[\s*(?:عدل|تحرير)(?=\s*(?:\||\]))|\[\s*edit(?=\s*(?:\||\]))/i.test(text)) issues.push("wiki-edit-markup");
   if (/^\s*(?:مؤامرة|المؤامرة|الفرضية|ملخص(?: القصة| الحبكة| الأحداث)?|الحبكة|القصة|الملخص|plot(?: summary| synopsis)?|synopsis|premise|story|summary|overview)\s*(?:[:：]|\[|$)/iu.test(text)) {
     issues.push("section-heading-or-encyclopedia-lead");
   }
