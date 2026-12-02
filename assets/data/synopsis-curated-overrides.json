@@ -861,13 +861,19 @@
       "sources": [
         "Netflix Tudum — Peaky Blinders sixth and final season, March 2022",
         "IMDb Full Cast & Crew — Peaky Blinders (tt2442560)",
-        "Netflix — Peaky Blinders official title page"
+        "Netflix — Peaky Blinders official title page",
+        "Netflix — official series synopsis"
       ],
       "fields": {
         "عدد المواسم": "6",
         "حالة العرض": "منتهٍ",
         "المخرجون": "Otto Bathurst، Tom Harper، Colm McCarthy، Tim Mielants، David Caffrey، Anthony Byrne",
         "أبرز الممثلين": "Cillian Murphy، Paul Anderson، Sophie Rundle، Helen McCrory، Ned Dennehy، Finn Cole، Natasha O'Keeffe، Harry Kirton، Joe Cole، Annabelle Wallis، Tom Hardy، Sam Claflin"
+      },
+      "plot": {
+        "source": "Netflix",
+        "sourceUrl": "https://www.netflix.com/title/80002479",
+        "text": "في برمنغهام عام 1919، يقود تومي شيلبي عصابة بيكي بلايندرز، ويسعى إلى توسيع نفوذها في مدينة ما زالت تتعافى من الحرب. وبين رهانات المراهنات والأنشطة الإجرامية والاحتكاك بالشرطة والعصابات المنافسة، يحاول تومي تحويل مجموعته إلى قوة يصعب تجاهلها. لكن الطموح الذي يدفعه إلى الصعود يضع عائلته وأتباعه في مواجهات متزايدة الخطورة."
       }
     },
     "ca-archive-series-2024-shogun": {
@@ -886,13 +892,19 @@
       "sources": [
         "Netflix Tudum — Peaky Blinders sixth and final season, March 2022",
         "IMDb Full Cast & Crew — Peaky Blinders (tt2442560)",
-        "Netflix — Peaky Blinders official title page"
+        "Netflix — Peaky Blinders official title page",
+        "Netflix — official series synopsis"
       ],
       "fields": {
         "عدد المواسم": "6",
         "حالة العرض": "منتهٍ",
         "المخرجون": "Otto Bathurst، Tom Harper، Colm McCarthy، Tim Mielants، David Caffrey، Anthony Byrne",
         "أبرز الممثلين": "Cillian Murphy، Paul Anderson، Sophie Rundle، Helen McCrory، Ned Dennehy، Finn Cole، Natasha O'Keeffe، Harry Kirton، Joe Cole، Annabelle Wallis، Tom Hardy، Sam Claflin"
+      },
+      "plot": {
+        "source": "Netflix",
+        "sourceUrl": "https://www.netflix.com/title/80002479",
+        "text": "في برمنغهام عام 1919، يقود تومي شيلبي عصابة بيكي بلايندرز، ويسعى إلى توسيع نفوذها في مدينة ما زالت تتعافى من الحرب. وبين رهانات المراهنات والأنشطة الإجرامية والاحتكاك بالشرطة والعصابات المنافسة، يحاول تومي تحويل مجموعته إلى قوة يصعب تجاهلها. لكن الطموح الذي يدفعه إلى الصعود يضع عائلته وأتباعه في مواجهات متزايدة الخطورة."
       }
     },
     "ca-archive-series-2013-the-originals": {
@@ -1006,19 +1018,31 @@
     "ca-archive-series-2019-chernobyl": {
       "sources": [
         "HBO Max — Chernobyl director credits",
-        "SISTER — Chernobyl production credits"
+        "SISTER — Chernobyl production credits",
+        "HBO Max — official series synopsis"
       ],
       "fields": {
         "المخرجون": "Johan Renck"
+      },
+      "plot": {
+        "source": "HBO Max",
+        "sourceUrl": "https://www.hbomax.com/tv/en/show/396999a6-3fff-4af3-802b-10c46d10deff",
+        "text": "في أبريل 1986، يؤدي انفجار في مفاعل تشيرنوبل النووي إلى كارثة تتجاوز حدود المحطة، بينما يحاول العاملون ورجال الإطفاء احتواء الحادث وفهم ما حدث. ومع انتشار آثار الإشعاع، يدخل العلماء والمسؤولون في سباق لكشف حجم الخطر ومنع كارثة أكبر. ويتابع المسلسل جهود الأشخاص الذين واجهوا الحادث، والصراع بين الحقائق العلمية والضغوط السياسية."
       }
     },
     "ca-archive-series-2017-dark": {
       "sources": [
         "RISE Visual Effects — Dark Season 1 director and DOP credits",
-        "Netflix — Dark production announcement"
+        "Netflix — Dark production announcement",
+        "Netflix — official series synopsis"
       ],
       "fields": {
         "المخرجون": "Baran bo Odar"
+      },
+      "plot": {
+        "source": "Netflix",
+        "sourceUrl": "https://www.netflix.com/eg-en/title/80100172",
+        "text": "يختفي طفل في بلدة ألمانية صغيرة، فيدفع اختفاؤه أربع عائلات إلى البحث عن إجابات وسط أسرار ظلت مخفية لسنوات. ومع تقدم التحقيقات، تتشابك حياة السكان وتظهر روابط غير متوقعة بين أجيال مختلفة، بينما يقود كل اكتشاف إلى أسئلة أعمق عن الزمن والذاكرة والاختيارات التي تركت أثرها في البلدة."
       }
     },
     "ca-netflix-series-2017-dark": {
@@ -1285,6 +1309,94 @@
         "source": "British Council — UK Films Database",
         "sourceUrl": "https://filmsandfestivals.britishcouncil.org/projects/dunkirk",
         "text": "خلال الحرب العالمية الثانية، يجد جنود الحلفاء من بريطانيا وفرنسا وبلجيكا أنفسهم محاصرين على شاطئ دونكيرك مع تقدم القوات الألمانية. تتشابك محاولات الإجلاء عبر البر والبحر والجو؛ جنود ينتظرون الإنقاذ تحت القصف، وسفن تعبر القنال لمساعدتهم، وطيارون يحاولون حمايتهم، في سباق مع الوقت للبقاء على قيد الحياة."
+      }
+    },
+    "ca-archive-series-2011-game-of-thrones": {
+      "sources": [
+        "HBO / Warner Bros. Discovery Pressroom — official series synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "HBO / Warner Bros. Discovery Pressroom",
+        "sourceUrl": "https://press.wbd.com/us/property/game-thrones-s1",
+        "text": "في قارة ويستروس، تتنافس بيوت نبيلة على النفوذ والعرش الحديدي، بينما تحاول كل عائلة حماية مكانتها وسط تحالفات متغيرة وصراعات لا تهدأ. وعندما تمتد السياسة الملكية إلى الشمال، يجد آل ستارك أنفسهم داخل شبكة من الأسرار والمصالح التي تتجاوز حدود موطنهم. وبين طموح الحكام وولاء الأتباع، يصبح الصراع على السلطة اختبارًا للشرف والبقاء."
+      }
+    },
+    "ca-archive-series-2013-attack-on-titan": {
+      "sources": [
+        "Crunchyroll — official series synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Crunchyroll",
+        "sourceUrl": "https://www.crunchyroll.com/ar/series/GR751KNZY/attack-on-titan",
+        "text": "تعيش البشرية خلف أسوار ضخمة تحمي مدنها من عمالقة يلتهمون البشر، لكن هذا الأمان الهش ينهار عندما يهاجم عملاق هائل إحدى البوابات. يفقد إيرين ييغر بيته وأمه في الهجوم، فيقرر الانضمام إلى فيلق الاستطلاع مع ميكاسا وأرمين لمواجهة العمالقة خارج الأسوار. ومع اتساع المعارك، تتحول رحلتهم من محاولة للبقاء إلى بحث عن حقيقة العالم الذي يعيشون فيه."
+      }
+    },
+    "ca-archive-series-2013-rick-and-morty": {
+      "sources": [
+        "Warner Bros. Discovery Pressroom / Adult Swim — official series synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Warner Bros. Discovery Pressroom / Adult Swim",
+        "sourceUrl": "https://press.wbd.com/us/synopses/rick-and-morty-series-description",
+        "text": "يعود العالم العبقري ريك سانشيز إلى حياة ابنته بيث وأسرتها، لكنه لا يكتفي بالعيش معهم؛ إذ يصطحب حفيده مورتِي في رحلات خطيرة عبر الأكوان والأبعاد المختلفة. وبين اختراعات ريك غير المتوقعة ومخاوف مورتِي وتدخل بقية أفراد العائلة، تتحول المغامرات العلمية إلى مواقف فوضوية تكشف تعقيدات العلاقات بينهم."
+      }
+    },
+    "ca-archive-series-2016-planet-earth-ii": {
+      "sources": [
+        "BBC Earth — official series synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "BBC Earth",
+        "sourceUrl": "https://www.bbcearth.com/shows/planet-earth-ii",
+        "text": "يقترب المسلسل الوثائقي من حياة الحيوانات في بيئات نائية ومتنوعة، من الجزر المعزولة والجبال الشاهقة إلى الغابات والصحارى والمراعي. وتتابع الحلقات كيف تتكيف الكائنات مع ظروف قاسية، وتبحث عن الغذاء والمأوى والشريك، وتواجه منافسيها ومفترسيها. ومن خلال تصوير قريب من عالم الحيوان، يكشف العمل سلوكيات يومية ومعارك بقاء لا يراها الإنسان عادة."
+      }
+    },
+    "ca-archive-series-2018-succession": {
+      "sources": [
+        "HBO Max — official series synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "HBO Max",
+        "sourceUrl": "https://www.hbomax.com/show/a8484031-f244-4661-9fb7-0932bd1ba872",
+        "text": "تدير عائلة روي واحدة من أكبر إمبراطوريات الإعلام والترفيه، لكن تراجع الأب لوجان عن إدارة الشركة يفتح باب المنافسة بين أبنائه الأربعة على الخلافة. يحاول كل منهم تأمين موقعه داخل العائلة والمؤسسة، فتتشابك الطموحات الشخصية مع التحالفات التجارية والسياسية. وبين الولاء والمصلحة، تتحول العلاقات العائلية إلى صراع مستمر على النفوذ والسيطرة."
+      }
+    },
+    "ca-archive-series-2020-the-last-dance": {
+      "sources": [
+        "ESPN / Disney+ — official series synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "ESPN / Disney+",
+        "sourceUrl": "https://www.disneyplus.com/browse/entity-e63d276f-7334-4451-a6c1-838b88ff53b1",
+        "text": "يتابع المسلسل الوثائقي موسم شيكاغو بولز 1997–1998، حين كان الفريق يسعى إلى إحراز لقبه السادس في ثمانية مواسم بقيادة مايكل جوردان. ومن خلال لقطات أرشيفية ومتابعة خلف الكواليس، يعود العمل إلى محطات من مسيرة جوردان منذ بداياته حتى تحوله إلى نجم عالمي، ويرصد علاقة اللاعبين والجهاز الفني بالضغوط التي صاحبت محاولة أخيرة لصناعة التاريخ."
+      }
+    },
+    "ca-archive-series-2021-arcane": {
+      "sources": [
+        "Netflix Media Center — official series synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Netflix Media Center",
+        "sourceUrl": "https://media.netflix.com/en/only-on-netflix/81435684",
+        "text": "في مدينتي بيلتوفر وزاون المتجاورتين، تتصاعد الفجوة بين الطبقات مع ظهور تقنيات وقوى جديدة تغير موازين النفوذ. تجد الأختان فاى وجينكس نفسيهما على طرفي صراع يتسع مع تدخل شخصيات سياسية وعلمية تسعى إلى حماية مدينتها أو السيطرة على مستقبلها. وبين الروابط العائلية والولاءات المتضاربة، تتحول الخلافات القديمة إلى مواجهة تهدد المدينتين."
+      }
+    },
+    "ca-archive-series-2023-the-last-of-us": {
+      "sources": [
+        "HBO / Warner Bros. Discovery Pressroom — official series synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "HBO / Warner Bros. Discovery Pressroom",
+        "sourceUrl": "https://press.wbd.com/us/media-release/hbo-0/last-us/hbo-original-drama-series-last-us-debuts-january-15",
+        "text": "بعد أن يقضي وباء فطري على جزء كبير من الحضارة، يعيش الناجون داخل مناطق حجر تخضع لسلطات صارمة، بينما تنتشر الكائنات المصابة خارجها. يُكلَّف جويل، وهو رجل اعتاد النجاة في عالم قاسٍ، بتهريب الفتاة إيلي البالغة أربعة عشر عامًا إلى خارج منطقة الحجر. تبدأ المهمة كعمل محدود، لكنها تتحول إلى رحلة طويلة عبر الولايات المتحدة، يضطر خلالها الاثنان إلى الاعتماد على بعضهما لمواجهة الأخطار."
       }
     }
   }
