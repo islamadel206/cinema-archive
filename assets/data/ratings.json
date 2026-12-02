@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-02T12:54:50.263Z",
+ "generatedAt": "2026-12-02T14:03:14.546Z",
  "ratings": {
   "ca-popularity-movie-1981-das-boot-community": {
    "id": "tt0082096",
@@ -1026,6 +1026,11 @@
    "id": "tt1586680",
    "rating": 8.5,
    "votes": 341814
+  },
+  "ca-archive-movie-2010-inception": {
+   "id": "tt1375666",
+   "rating": 8.8,
+   "votes": 2894397
   }
  }
 }

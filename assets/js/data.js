@@ -802,7 +802,8 @@ const MOVIES = [
   {"year":2026,"rank":19,"title":"Punjab '95","premiere_date":"03/07/2026","imdb_rating":8.8,"imdb_votes":"107K","imdb_id":"tt28089784","genres":"سيرة ذاتية، جريمة، دراما، إثارة","kind":"movie","data_checked_on":"12/11/2026","rating_source":"IMDb","source_url":"https://www.imdb.com/title/tt28089784/","vote_status":"unusual_activity"},
   {"year":2026,"rank":20,"title":"Toy Story 5","premiere_date":"19/06/2026","imdb_rating":7.3,"imdb_votes":"104K","imdb_id":"tt29355505","genres":"رسوم متحركة، مغامرة، كوميديا، عائلي","kind":"movie","data_checked_on":"12/11/2026","rating_source":"IMDb","source_url":"https://www.imdb.com/title/tt29355505/","vote_status":"meets_100k"},
   {"year":2026,"rank":21,"title":"The Invite","premiere_date":"26/06/2026","imdb_rating":7.4,"imdb_votes":"100.8K","imdb_id":"tt14173636","genres":"كوميديا، دراما، رومانسية","kind":"movie","data_checked_on":"12/11/2026","rating_source":"IMDb","source_url":"https://www.imdb.com/title/tt14173636/","vote_status":"meets_100k"},
-  {"year":2026,"rank":22,"title":"Crime 101","premiere_date":"11/02/2026","imdb_rating":6.8,"imdb_votes":"100.3K","imdb_id":"tt32430579","genres":"جريمة، دراما، إثارة","kind":"movie","data_checked_on":"12/11/2026","rating_source":"IMDb","source_url":"https://www.imdb.com/title/tt32430579/","vote_status":"meets_100k"}
+  {"year":2026,"rank":22,"title":"Crime 101","premiere_date":"11/02/2026","imdb_rating":6.8,"imdb_votes":"100.3K","imdb_id":"tt32430579","genres":"جريمة، دراما، إثارة","kind":"movie","data_checked_on":"12/11/2026","rating_source":"IMDb","source_url":"https://www.imdb.com/title/tt32430579/","vote_status":"meets_100k"},
+  {"year":2010,"rank":1,"title":"Inception","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"مغامرة، خيال علمي، إثارة","imdb_id":"tt1375666"}
 ];
 
 /* ================= Netflix =================
