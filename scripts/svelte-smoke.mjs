@@ -1297,8 +1297,7 @@ try {
     "  if (forceQuotaTest) caches.open = async name => {",
     "    if (name === APP_CACHE) throw new DOMException('Quota exceeded (test)', 'QuotaExceededError');",
     "    return originalCacheOpen(name);",
-    "  };",
-    "  let cache;"
+    "  };"
   ].join("\n");
   assert.ok(serviceWorkerSource.includes(catalogQuotaStart), 'The catalog quota test hook could not locate dataResponse.');
   serviceWorkerSource = serviceWorkerSource.replace(catalogQuotaStart, catalogQuotaReplacement);
@@ -1338,6 +1337,8 @@ try {
   assert.ok(serviceWorkerSource.includes(documentQuotaStart), 'The document quota test hook could not locate the document fetch branch.');
   serviceWorkerSource = serviceWorkerSource.replace(documentQuotaStart, documentQuotaReplacement);
 
+  assert.doesNotThrow(() => new Function(serviceWorkerSource),
+    'The instrumented Service Worker cache fixture must remain valid JavaScript before browser registration.');
   cacheTestWorkerSource = serviceWorkerSource;
   cacheTestMode = true;
 
