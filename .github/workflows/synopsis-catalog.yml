@@ -117,10 +117,10 @@ jobs:
           if [ -z "$TMDB_API_KEY" ]; then echo "::warning::TMDB_API_KEY is not configured; the pipeline will use verified IMDb, Cinemeta, TVmaze and Wikidata/Wikipedia fallbacks."; fi
           if [ -n "$SYNOPSIS_ONLY_UID" ]; then
             echo "Running targeted synopsis refresh for $SYNOPSIS_ONLY_UID; all other catalog entries will be preserved unchanged."
-            node scripts/build-synopsis-catalog.mjs "--only-uid=$SYNOPSIS_ONLY_UID"
+            node scripts/build-synopsis-catalog.mjs "--only-uid=$SYNOPSIS_ONLY_UID" --refresh-official-stories
           else
-            echo "Running missing-details backfill with per-story outcome auditing; existing verified stories are preserved."
-            node scripts/build-synopsis-catalog.mjs --refresh-missing-details
+            echo "Running missing-details backfill and refreshing identity-matched official-source stories; stronger official plots replace older aggregator/translated versions."
+            node scripts/build-synopsis-catalog.mjs --refresh-missing-details --refresh-official-stories
           fi
       - name: Commit catalog when changed
         if: github.event_name != 'pull_request'
