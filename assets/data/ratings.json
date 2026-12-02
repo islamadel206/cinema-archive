@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-02T10:34:01.305Z",
+ "generatedAt": "2026-12-02T11:13:13.802Z",
  "ratings": {
   "ca-popularity-movie-1981-das-boot-community": {
    "id": "tt0082096",
@@ -1016,6 +1016,11 @@
    "id": "tt1632701",
    "rating": 8.4,
    "votes": 553722
+  },
+  "ca-archive-series-2011-hunter-x-hunter": {
+   "id": "tt2098220",
+   "rating": 9,
+   "votes": 210086
   }
  }
 }
