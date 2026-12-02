@@ -5,6 +5,7 @@
   interface Props {
     records: CatalogRecord[];
     activeYear?: number | 'all';
+    sectionActive?: boolean;
     retainHiddenYears?: boolean;
     favorites: string[];
     watched: string[];
@@ -14,7 +15,7 @@
   }
 
   let {
-    records, activeYear = 'all', retainHiddenYears = false,
+    records, activeYear = 'all', sectionActive = true, retainHiddenYears = false,
     favorites, watched, onFavorite, onWatched, onStory
   }: Props = $props();
 
@@ -40,6 +41,7 @@
       {record}
       index={posterIndex}
       visible={activeInYear}
+      sectionActive={sectionActive}
       stableLayout={retainHiddenYears && activeYear !== 'all' && activeInYear}
       position={visiblePosition}
       favorite={favorites.includes(record.uid)}
