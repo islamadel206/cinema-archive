@@ -156,6 +156,15 @@
   let addWorkDialog: HTMLDialogElement | null = null;
   let addWorkQuery = $state('');
   let addWorkResults = $state<AddWorkCandidate[]>([]);
+  let addWorkKindFilter = $state<'all' | 'movie' | 'series'>('all');
+  let addWorkSortBy = $state<'rating' | 'votes'>('rating');
+  let addWorkSortDirection = $state<'desc' | 'asc'>('desc');
+  let addWorkVisibleResults = $derived.by(() => {
+    const filtered = addWorkKindFilter === 'all'
+      ? addWorkResults
+      : addWorkResults.filter(item => item.kind === addWorkKindFilter);
+    return sortAddWorkResults(filtered, normalizeAddWorkText(addWorkQueryParts(addWorkQuery).title));
+  });
   let addWorkSearchSource = $state<'title' | 'year'>('title');
   let addWorkYearValue = $state<number | null>(null);
   let addWorkYearPage = $state(0);
@@ -174,6 +183,7 @@
   let addWorkRequestId = '';
   let addWorkRunUrl = '';
   let addWorkSearchController: AbortController | null = null;
+  let addWorkSearchTimer = 0;
   let addWorkPollTimer = 0;
   let addWorkTurnstileWidget: string | null = null;
   let addWorkScriptLoading: Promise<void> | null = null;
@@ -293,10 +303,23 @@
 
   function sortAddWorkResults(items: AddWorkCandidate[], normalizedQuery: string): AddWorkCandidate[] {
     return [...items].sort((a, b) => {
-      const ratingDifference = (b.rating ?? -1) - (a.rating ?? -1);
-      if (ratingDifference) return ratingDifference;
-      const voteDifference = (b.votes ?? 0) - (a.votes ?? 0);
-      if (voteDifference) return voteDifference;
+      const primaryA = addWorkSortBy === 'rating' ? a.rating : a.votes;
+      const primaryB = addWorkSortBy === 'rating' ? b.rating : b.votes;
+      if (primaryA == null && primaryB != null) return 1;
+      if (primaryA != null && primaryB == null) return -1;
+      if (primaryA != null && primaryB != null && primaryA !== primaryB) {
+        const difference = primaryA - primaryB;
+        return addWorkSortDirection === 'desc' ? -difference : difference;
+      }
+
+      const secondaryA = addWorkSortBy === 'rating' ? a.votes : a.rating;
+      const secondaryB = addWorkSortBy === 'rating' ? b.votes : b.rating;
+      if (secondaryA == null && secondaryB != null) return 1;
+      if (secondaryA != null && secondaryB == null) return -1;
+      if (secondaryA != null && secondaryB != null && secondaryA !== secondaryB) {
+        return secondaryB - secondaryA;
+      }
+
       const aExact = normalizedQuery && normalizeAddWorkText(a.title) === normalizedQuery ? 0 : 1;
       const bExact = normalizedQuery && normalizeAddWorkText(b.title) === normalizedQuery ? 0 : 1;
       return aExact - bExact || b.year - a.year || a.title.localeCompare(b.title);
@@ -378,9 +401,40 @@
     };
   }
 
+  function handleAddWorkQueryInput(value: string): void {
+    addWorkQuery = value;
+    if (addWorkSearchTimer) window.clearTimeout(addWorkSearchTimer);
+    addWorkSearchTimer = 0;
+
+    // Cancel an in-flight request immediately so stale responses cannot
+    // replace results for the text currently in the search field.
+    addWorkSearchController?.abort();
+    addWorkSearchController = null;
+    addWorkSearching = false;
+    addWorkResults = [];
+    addWorkMessage = '';
+    addWorkSelected = null;
+    addWorkYearPage = 0;
+    addWorkYearTotalPages = 0;
+    addWorkYearValue = null;
+
+    const trimmed = value.trim();
+    const normalized = normalizeAddWorkDigits(trimmed);
+    if (normalized.length < 2 || /^\d{1,3}$/.test(normalized)) return;
+    const queryParts = addWorkQueryParts(trimmed);
+    if (!queryParts.yearOnly && queryParts.title.length < 2) return;
+
+    addWorkSearchTimer = window.setTimeout(() => {
+      addWorkSearchTimer = 0;
+      void searchAddWork();
+    }, 260);
+  }
+
   async function searchAddWork(): Promise<void> {
     const value = addWorkQuery.trim();
-    if (value.length < 2 || addWorkSearching) return;
+    if (value.length < 2) return;
+    if (addWorkSearchTimer) window.clearTimeout(addWorkSearchTimer);
+    addWorkSearchTimer = 0;
     const queryParts = addWorkQueryParts(value);
     if (!queryParts.yearOnly && queryParts.title.length < 2) {
       addWorkMessage = 'اكتب اسم العمل، ويمكنك إضافة سنة الإصدار مثل Interstellar 2014.';
@@ -547,10 +601,12 @@
     }
   }
 
-  function openAddWork(): void {
+  async function openAddWork(): Promise<void> {
     if (!addWorkDialog) return;
     if (addWorkPhase !== 'processing') resetAddWorkForm();
     if (!addWorkDialog.open) addWorkDialog.showModal();
+    await tick();
+    document.getElementById('add-work-query')?.focus();
   }
 
   function saveAddWorkSession(token: string, expiresAt: number): void {
@@ -579,6 +635,8 @@
 
   function resetAddWorkForm(): void {
     if (addWorkPollTimer) window.clearTimeout(addWorkPollTimer);
+    if (addWorkSearchTimer) window.clearTimeout(addWorkSearchTimer);
+    addWorkSearchTimer = 0;
     addWorkPollTimer = 0;
     addWorkSearchController?.abort();
     addWorkSearchController = null;
@@ -589,6 +647,9 @@
     addWorkTurnstileWidget = null;
     addWorkQuery = '';
     addWorkResults = [];
+    addWorkKindFilter = 'all';
+    addWorkSortBy = 'rating';
+    addWorkSortDirection = 'desc';
     addWorkSearchSource = 'title';
     addWorkYearValue = null;
     addWorkYearPage = 0;
@@ -1958,24 +2019,59 @@
       <div>
         <span class="add-work-eyebrow">CINÉMA ARCHIVE · CATALOG MANAGER</span>
         <h2>إضافة عمل جديد</h2>
-        <p>ابحث باسم العمل، أو اكتب سنة الإصدار لعرض أعلى الأفلام والمسلسلات تقييمًا من TMDB.</p>
+        <p>ابحث باسم العمل أو السنة، واختر نوع العمل ورتّب النتائج حسب تقييم IMDb أو عدد الأصوات.</p>
       </div>
       <button class="add-work-close" type="button" aria-label="إغلاق نافذة الإضافة"
         onclick={() => addWorkDialog?.close()}>×</button>
     </header>
 
     {#if addWorkPhase === 'search'}
-      <form class="add-work-search" onsubmit={(event) => { event.preventDefault(); void searchAddWork(); }}>
-        <label for="add-work-query">اسم العمل أو سنة الإصدار</label>
+      <div class="add-work-search">
+        <label for="add-work-query">ابحث باسم العمل أو سنة الإصدار</label>
         <div class="add-work-search-row">
-          <input id="add-work-query" type="search" bind:value={addWorkQuery}
-            placeholder="مثال: The Last of Us أو Interstellar 2014 أو 2014" autocomplete="off" spellcheck="false" />
-          <button type="submit" disabled={addWorkSearching || addWorkQuery.trim().length < 2}>
-            {addWorkSearching ? 'جارٍ البحث…' : 'بحث'}
-          </button>
+          <input id="add-work-query" type="search" value={addWorkQuery}
+            oninput={(event) => handleAddWorkQueryInput((event.currentTarget as HTMLInputElement).value)}
+            placeholder="ابدأ الكتابة… مثال: The Last of Us أو 2014" autocomplete="off" spellcheck="false" />
+          <span class="add-work-search-indicator" aria-live="polite">
+            {#if addWorkSearching}
+              <span class="add-work-spinner small"></span>
+            {:else}
+              <span class="add-work-search-icon">⌕</span>
+            {/if}
+          </span>
         </div>
-        <small>اكتب اسم الفيلم أو المسلسل، أو سنة مثل 2014 لعرض أعلى النتائج. يتم اكتشاف الأعمال عبر TMDB، لكن التقييم وعدد الأصوات المعروضين من IMDb، بحد أدنى 1,000 صوت موثق.</small>
-      </form>
+        <small>البحث تلقائي أثناء الكتابة. اكتب اسمًا من حرفين على الأقل، أو سنة كاملة من 4 أرقام. الأرقام والترتيب من IMDb.</small>
+      </div>
+
+      <div class="add-work-controls" aria-label="خيارات تصفية وترتيب النتائج">
+        <div class="add-work-control-block">
+          <span class="add-work-control-label">نوع العمل</span>
+          <div class="add-work-segmented" role="group" aria-label="تصفية حسب نوع العمل">
+            <button type="button" class="add-work-filter-button" data-kind="all" class:active={addWorkKindFilter === 'all'} aria-pressed={addWorkKindFilter === 'all'}
+              onclick={() => addWorkKindFilter = 'all'}>الكل</button>
+            <button type="button" class="add-work-filter-button" class:active={addWorkKindFilter === 'movie'} aria-pressed={addWorkKindFilter === 'movie'}
+              data-kind="movie" onclick={() => addWorkKindFilter = 'movie'}>أفلام</button>
+            <button type="button" class="add-work-filter-button" class:active={addWorkKindFilter === 'series'} aria-pressed={addWorkKindFilter === 'series'}
+              data-kind="series" onclick={() => addWorkKindFilter = 'series'}>مسلسلات</button>
+          </div>
+        </div>
+        <div class="add-work-control-block">
+          <span class="add-work-control-label">ترتيب حسب</span>
+          <div class="add-work-segmented" role="group" aria-label="ترتيب النتائج حسب">
+            <button type="button" class="add-work-sort-button" data-sort="rating" class:active={addWorkSortBy === 'rating'} aria-pressed={addWorkSortBy === 'rating'}
+              onclick={() => addWorkSortBy = 'rating'}>التقييم</button>
+            <button type="button" class="add-work-sort-button" data-sort="votes" class:active={addWorkSortBy === 'votes'} aria-pressed={addWorkSortBy === 'votes'}
+              onclick={() => addWorkSortBy = 'votes'}>عدد الأصوات</button>
+          </div>
+        </div>
+        <button class="add-work-direction" type="button"
+          aria-label={addWorkSortDirection === 'desc' ? 'الترتيب من الأعلى إلى الأقل' : 'الترتيب من الأقل إلى الأعلى'}
+          aria-pressed={addWorkSortDirection === 'asc'}
+          onclick={() => addWorkSortDirection = addWorkSortDirection === 'desc' ? 'asc' : 'desc'}>
+          <span>{addWorkSortDirection === 'desc' ? 'الأعلى أولًا' : 'الأقل أولًا'}</span>
+          <b aria-hidden="true">{addWorkSortDirection === 'desc' ? '↓' : '↑'}</b>
+        </button>
+      </div>
 
       {#if addWorkSearching}
         <div class="add-work-loading" role="status"><span class="add-work-spinner"></span> جاري البحث في مصادر البيانات…</div>
@@ -1985,31 +2081,35 @@
       {/if}
       {#if addWorkResults.length}
         <div class="add-work-results-head">
-          <b>{addWorkSearchSource === 'year' && addWorkYearValue ? 'أعلى الأعمال في سنة ' + addWorkYearValue : 'نتائج البحث'}</b>
-          <span>{addWorkSearchSource === 'year' ? 'IMDb · التقييم ثم الأصوات · ' + addWorkResults.length + ' نتيجة' : 'مرتبة حسب التقييم ثم عدد الأصوات · ' + addWorkResults.length + ' نتيجة'}</span>
+          <b>{addWorkSearchSource === 'year' && addWorkYearValue ? 'أعمال سنة ' + addWorkYearValue : 'نتائج البحث'}</b>
+          <span>{addWorkSortBy === 'rating' ? 'التقييم' : 'عدد الأصوات'} · {addWorkSortDirection === 'desc' ? 'الأعلى أولًا' : 'الأقل أولًا'} · {addWorkVisibleResults.length} نتيجة</span>
         </div>
-        <div class="add-work-results">
-          {#each addWorkResults as item (item.kind + '-' + item.id)}
-            <button class="add-work-result" type="button" onclick={() => chooseAddWork(item)}>
-              {#if item.poster}
-                <img src={deliveryUrl(item.poster, 'card')} alt="" loading="lazy" />
-              {:else}
-                <span class="add-work-no-poster">CA</span>
-              {/if}
-              <span class="add-work-result-copy">
-                <b>{item.title}</b>
-                <span>{addWorkKindLabel(item.kind)} · {item.year}</span>
-                <span class="add-work-result-stats">
-                  <b class="add-work-result-rating">★ {formatAddWorkRating(item.rating)}</b>
-                  <small>{formatAddWorkVotes(item.votes)}</small>
+        {#if addWorkVisibleResults.length}
+          <div class="add-work-results">
+            {#each addWorkVisibleResults as item (item.kind + '-' + item.id)}
+              <button class="add-work-result" type="button" onclick={() => chooseAddWork(item)}>
+                {#if item.poster}
+                  <img src={deliveryUrl(item.poster, 'card')} alt="" loading="lazy" />
+                {:else}
+                  <span class="add-work-no-poster">CA</span>
+                {/if}
+                <span class="add-work-result-copy">
+                  <b>{item.title}</b>
+                  <span>{addWorkKindLabel(item.kind)} · {item.year}</span>
+                  <span class="add-work-result-stats">
+                    <b class="add-work-result-rating">★ {formatAddWorkRating(item.rating)}</b>
+                    <small>{formatAddWorkVotes(item.votes)}</small>
+                  </span>
+                  {#if item.genres.length}<small>{item.genres.slice(0, 3).join(' · ')}</small>{/if}
+                  <small class="add-work-imdb-id">{'IMDb · ' + (item.imdbId || item.id)}</small>
                 </span>
-                {#if item.genres.length}<small>{item.genres.slice(0, 3).join(' · ')}</small>{/if}
-                <small class="add-work-imdb-id">{'IMDb · ' + (item.imdbId || item.id)}</small>
-              </span>
-              <span class="add-work-result-arrow" aria-hidden="true">←</span>
-            </button>
-          {/each}
-        </div>
+                <span class="add-work-result-arrow" aria-hidden="true">←</span>
+              </button>
+            {/each}
+          </div>
+        {:else}
+          <p class="add-work-empty-filter">لا توجد نتائج من نوع العمل المحدد ضمن البحث الحالي.</p>
+        {/if}
         {#if addWorkSearchSource === 'year' && addWorkYearPage < addWorkYearTotalPages}
           <button class="add-work-load-more" type="button" disabled={addWorkSearching}
             onclick={loadMoreAddWorkYear}>
