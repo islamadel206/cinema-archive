@@ -1786,7 +1786,7 @@
       <div>
         <span class="add-work-eyebrow">CINÉMA ARCHIVE · CATALOG MANAGER</span>
         <h2>إضافة عمل جديد</h2>
-        <p>ابحث باسم الفيلم أو المسلسل، أو اكتب سنة الإصدار لعرض أعلى الأعمال تقييمًا.</p>
+        <p>ابحث باسم الفيلم أو المسلسل، ويمكنك إضافة سنة الإصدار لتضييق النتائج.</p>
       </div>
       <button class="add-work-close" type="button" aria-label="إغلاق نافذة الإضافة"
         onclick={() => addWorkDialog?.close()}>×</button>
