@@ -24,7 +24,6 @@
     rating: number | null;
     votes: number | null;
   };
-  type AddWorkYearIndex = { version: number; byYear: Record<string, AddWorkCandidate[]> };
   type AddWorkPhase = 'search' | 'confirm' | 'processing' | 'complete' | 'failed';
   type TurnstileApi = {
     render: (container: HTMLElement, options: {
@@ -168,8 +167,6 @@
   let addWorkRequestId = '';
   let addWorkRunUrl = '';
   let addWorkSearchController: AbortController | null = null;
-  let addWorkYearIndex: AddWorkYearIndex | null = null;
-  let addWorkYearIndexPromise: Promise<AddWorkYearIndex> | null = null;
   let addWorkPollTimer = 0;
   let addWorkTurnstileWidget: string | null = null;
   let addWorkScriptLoading: Promise<void> | null = null;
@@ -294,50 +291,6 @@
     }
   }
 
-  async function loadAddWorkYearIndex(): Promise<AddWorkYearIndex> {
-    if (addWorkYearIndex) return addWorkYearIndex;
-    if (!addWorkYearIndexPromise) {
-      addWorkYearIndexPromise = (async () => {
-        const url = new URL(BASE + 'data/year-search-index.json', location.origin);
-        // The Service Worker revalidates this daily data file at the stable URL.
-        const response = await fetch(url, {
-          method: 'GET',
-          headers: { Accept: 'application/json' },
-          cache: 'no-store'
-        });
-        if (!response.ok) {
-          throw new Error('تعذر تحميل فهرس السنوات (HTTP ' + response.status + '). حاول مرة أخرى.');
-        }
-        const payload = await response.json() as AddWorkYearIndex;
-        if (payload?.version !== 1 || !payload.byYear || typeof payload.byYear !== 'object') {
-          throw new Error('فهرس السنوات غير صالح حاليًا. حاول مرة أخرى بعد تحديث الموقع.');
-        }
-        addWorkYearIndex = payload;
-        return payload;
-      })().catch(error => {
-        addWorkYearIndexPromise = null;
-        throw error;
-      });
-    }
-    return addWorkYearIndexPromise;
-  }
-
-  async function searchAddWorkByYear(year: number, signal: AbortSignal): Promise<AddWorkCandidate[]> {
-    const index = await loadAddWorkYearIndex();
-    if (signal.aborted) return [];
-    const rows = index.byYear[String(year)];
-    if (!Array.isArray(rows)) return [];
-    return rows.filter(item =>
-      item && /^tt\d{5,12}$/.test(String(item.id || '')) &&
-      String(item.title || '').trim() &&
-      item.year === year &&
-      ['movie', 'series'].includes(item.kind) &&
-      item.rating !== null && Number.isFinite(item.rating) &&
-      item.rating > 0 && item.rating <= 10 &&
-      item.votes !== null && Number.isSafeInteger(item.votes) && item.votes > 0
-    ).slice(0, 100);
-  }
-
   function sortAddWorkResults(items: AddWorkCandidate[], normalizedQuery: string): AddWorkCandidate[] {
     return [...items].sort((a, b) => {
       const ratingDifference = (b.rating ?? -1) - (a.rating ?? -1);
@@ -368,12 +321,7 @@
     try {
       let results: AddWorkCandidate[] = [];
       if (queryParts.yearOnly) {
-        results = await searchAddWorkByYear(queryParts.yearOnly, controller.signal);
-        if (controller.signal.aborted) return;
-        addWorkResults = sortAddWorkResults(results, '').slice(0, 50);
-        if (!addWorkResults.length) {
-          addWorkMessage = 'لم نعثر على أعمال موثقة في السنة دي ضمن فهرس IMDb.';
-        }
+        addWorkMessage = 'البحث بالسنة وحدها متوقف مؤقتًا لحين ربط مصدر بيانات مرخّص للنشر. اكتب اسم العمل مع السنة، مثل Interstellar 2014.';
       } else {
         const responses = await Promise.allSettled([
           searchAddWorkKind('movie', queryParts.title, controller.signal),
@@ -396,7 +344,7 @@
           addWorkMessage = failures.length === 2
             ? 'تعذر الاتصال بمصادر البحث حاليًا. جرّب مرة أخرى.'
             : queryParts.yearFilter
-              ? 'لم نعثر على نتيجة موثوقة بالاسم والسنة المحددين. جرّب كتابة الاسم وحده أو السنة وحدها.'
+              ? 'لم نعثر على نتيجة موثوقة بالاسم والسنة المحددين. جرّب الاسم الإنجليزي أو سنة إصدار أخرى.'
               : 'لم نعثر على نتيجة موثوقة بالعنوان ده. جرّب الاسم الإنجليزي أو أضف سنة الإصدار.';
         } else if (failures.length) {
           addWorkMessage = 'بعض مصادر البحث غير متاحة؛ النتائج المعروضة من المصدر الذي استجاب فقط.';
@@ -1854,7 +1802,7 @@
             {addWorkSearching ? 'جارٍ البحث…' : 'بحث'}
           </button>
         </div>
-        <small>اكتب اسم العمل، أو سنة مثل 2014 لعرض أعلى الأفلام والمسلسلات تقييمًا. ويمكنك الجمع بين الاسم والسنة. مصدر تقييمات السنوات IMDb؛ نعرض الأعمال التي لديها 1000 صوت موثق على الأقل، والفهرس يُحدّث يوميًا للاستخدام غير التجاري.</small>
+        <small>اكتب اسم العمل للبحث، ويمكنك إضافة سنة الإصدار معه لتضييق النتائج، مثل Interstellar 2014. البحث بالسنة وحدها غير متاح مؤقتًا لحين ربط مصدر بيانات مرخّص للنشر.</small>
       </form>
 
       {#if addWorkSearching}
