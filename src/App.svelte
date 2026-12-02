@@ -23,8 +23,10 @@
     genres: string[];
     rating: number | null;
     votes: number | null;
+    tmdbId?: number;
+    ratingSource?: 'IMDb' | 'TMDb';
   };
-  type AddWorkPhase = 'search' | 'confirm' | 'processing' | 'complete' | 'failed';
+  type AddWorkPhase = 'search' | 'resolving' | 'confirm' | 'processing' | 'complete' | 'failed';
   type TurnstileApi = {
     render: (container: HTMLElement, options: {
       sitekey: string;
@@ -153,6 +155,10 @@
   let addWorkDialog: HTMLDialogElement | null = null;
   let addWorkQuery = $state('');
   let addWorkResults = $state<AddWorkCandidate[]>([]);
+  let addWorkSearchSource = $state<'title' | 'year'>('title');
+  let addWorkYearValue = $state<number | null>(null);
+  let addWorkYearPage = $state(0);
+  let addWorkYearTotalPages = $state(0);
   let addWorkSelected = $state<AddWorkCandidate | null>(null);
   let addWorkPhase = $state<AddWorkPhase>('search');
   let addWorkSearching = $state(false);
@@ -303,17 +309,82 @@
     });
   }
 
+  async function searchAddWorkByYear(
+    selectedYear: number,
+    page: number,
+    signal: AbortSignal
+  ): Promise<{ results: AddWorkCandidate[]; totalPages: number }> {
+    const endpoint = new URL('/tmdb/year', WORKER_BASE);
+    endpoint.searchParams.set('year', String(selectedYear));
+    endpoint.searchParams.set('page', String(page));
+    const response = await fetch(endpoint, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal,
+      cache: 'no-store'
+    });
+    const payload = await response.json().catch(() => ({})) as {
+      error?: string;
+      total_pages?: number;
+      results?: Array<{
+        tmdb_id?: number;
+        kind?: 'movie' | 'series';
+        title?: string;
+        year?: number;
+        poster_path?: string;
+        rating?: number;
+        votes?: number;
+      }>;
+    };
+    if (!response.ok) {
+      const messages: Record<string, string> = {
+        tmdb_not_configured: 'لم يتم ربط مفتاح TMDb على الخادم بعد.',
+        tmdb_auth_failed: 'مفتاح TMDb غير صحيح أو لم يتم تفعيله في Cloudflare.',
+        tmdb_rate_limited: 'وصلنا إلى حد طلبات TMDb مؤقتًا. جرّب بعد قليل.',
+        invalid_tmdb_year_query: 'السنة أو رقم الصفحة غير صالح.'
+      };
+      throw new Error(messages[String(payload?.error || '')] ||
+        'تعذر الاتصال بمصدر TMDb حاليًا. راجع إعدادات المفتاح وحاول مرة أخرى.');
+    }
+    const results = (Array.isArray(payload.results) ? payload.results : []).flatMap(item => {
+      const tmdbId = Number(item?.tmdb_id);
+      const kind = item?.kind;
+      const title = String(item?.title || '').trim();
+      const itemYear = Number(item?.year);
+      const rating = Number(item?.rating);
+      const votes = Number(item?.votes);
+      if (!Number.isSafeInteger(tmdbId) || tmdbId < 1 ||
+          !['movie', 'series'].includes(String(kind)) || !title ||
+          itemYear !== selectedYear || !Number.isFinite(rating) || rating <= 0 || rating > 10 ||
+          !Number.isSafeInteger(votes) || votes < 1000) return [];
+      const posterPath = String(item?.poster_path || '');
+      const poster = posterPath.startsWith('/') && !posterPath.includes('..')
+        ? 'https://image.tmdb.org/t/p/w500' + posterPath
+        : '';
+      return [{
+        id: 'tmdb-' + kind + '-' + tmdbId,
+        tmdbId,
+        title,
+        year: itemYear,
+        kind: kind as 'movie' | 'series',
+        poster,
+        genres: [],
+        rating,
+        votes,
+        ratingSource: 'TMDb' as const
+      }];
+    });
+    return {
+      results: sortAddWorkResults(results, ''),
+      totalPages: Math.max(1, Math.min(500, Number(payload.total_pages) || 1))
+    };
+  }
+
   async function searchAddWork(): Promise<void> {
     const value = addWorkQuery.trim();
     if (value.length < 2 || addWorkSearching) return;
     const queryParts = addWorkQueryParts(value);
-    if (queryParts.yearOnly) {
-      addWorkResults = [];
-      addWorkSelected = null;
-      addWorkMessage = 'البحث بالسنة وحدها متوقف مؤقتًا لحين ربط مصدر بيانات مرخّص للنشر. اكتب اسم العمل مع السنة، مثل Interstellar 2014.';
-      return;
-    }
-    if (queryParts.title.length < 2) {
+    if (!queryParts.yearOnly && queryParts.title.length < 2) {
       addWorkMessage = 'اكتب اسم العمل، ويمكنك إضافة سنة الإصدار مثل Interstellar 2014.';
       return;
     }
@@ -324,31 +395,46 @@
     addWorkMessage = '';
     addWorkResults = [];
     addWorkSelected = null;
+    addWorkYearPage = 0;
+    addWorkYearTotalPages = 0;
+    addWorkYearValue = queryParts.yearOnly;
+    addWorkSearchSource = queryParts.yearOnly ? 'year' : 'title';
     try {
-      let results: AddWorkCandidate[] = [];
-      const responses = await Promise.allSettled([
-          searchAddWorkKind('movie', queryParts.title, controller.signal),
-          searchAddWorkKind('series', queryParts.title, controller.signal)
-        ]);
+      if (queryParts.yearOnly) {
+        const discovery = await searchAddWorkByYear(queryParts.yearOnly, 1, controller.signal);
         if (controller.signal.aborted) return;
-        const failures = responses.filter(item => item.status === 'rejected');
-        results = responses.flatMap(item => item.status === 'fulfilled' ? item.value : []);
-        if (queryParts.yearFilter) results = results.filter(item => item.year === queryParts.yearFilter);
-        const unique = new Map<string, AddWorkCandidate>();
-        for (const item of results) {
-          const key = item.kind + '|' + item.id;
-          if (!unique.has(key)) unique.set(key, item);
-        }
-        const uniqueResults = [...unique.values()].slice(0, 30);
-        results = await addWorkRatings(uniqueResults, controller.signal);
-        if (controller.signal.aborted) return;
-        addWorkResults = sortAddWorkResults(results, normalizeAddWorkText(queryParts.title)).slice(0, 20);
+        addWorkResults = discovery.results;
+        addWorkYearPage = 1;
+        addWorkYearTotalPages = discovery.totalPages;
         if (!addWorkResults.length) {
-          addWorkMessage = failures.length === 2
-            ? 'تعذر الاتصال بمصادر البحث حاليًا. جرّب مرة أخرى.'
-            : queryParts.yearFilter
-              ? 'لم نعثر على نتيجة موثوقة بالاسم والسنة المحددين. جرّب الاسم الإنجليزي أو تأكد من سنة الإصدار.'
-              : 'لم نعثر على نتيجة موثوقة بالعنوان ده. جرّب الاسم الإنجليزي أو أضف سنة الإصدار.';
+          addWorkMessage = 'لم نعثر على أعمال مطابقة في هذه السنة بعد تطبيق حد 1,000 صوت على الأقل من TMDb.';
+        }
+        return;
+      }
+
+      const responses = await Promise.allSettled([
+        searchAddWorkKind('movie', queryParts.title, controller.signal),
+        searchAddWorkKind('series', queryParts.title, controller.signal)
+      ]);
+      if (controller.signal.aborted) return;
+      const failures = responses.filter(item => item.status === 'rejected');
+      let results = responses.flatMap(item => item.status === 'fulfilled' ? item.value : []);
+      if (queryParts.yearFilter) results = results.filter(item => item.year === queryParts.yearFilter);
+      const unique = new Map<string, AddWorkCandidate>();
+      for (const item of results) {
+        const key = item.kind + '|' + item.id;
+        if (!unique.has(key)) unique.set(key, item);
+      }
+      const uniqueResults = [...unique.values()].slice(0, 30);
+      results = await addWorkRatings(uniqueResults, controller.signal);
+      if (controller.signal.aborted) return;
+      addWorkResults = sortAddWorkResults(results, normalizeAddWorkText(queryParts.title)).slice(0, 20);
+      if (!addWorkResults.length) {
+        addWorkMessage = failures.length === 2
+          ? 'تعذر الاتصال بمصادر البحث حاليًا. جرّب مرة أخرى.'
+          : queryParts.yearFilter
+            ? 'لم نعثر على نتيجة موثوقة بالاسم والسنة المحددين. جرّب الاسم الإنجليزي أو تأكد من سنة الإصدار.'
+            : 'لم نعثر على نتيجة موثوقة بالعنوان ده. جرّب الاسم الإنجليزي أو أضف سنة الإصدار.';
       } else if (failures.length) {
         addWorkMessage = 'بعض مصادر البحث غير متاحة؛ النتائج المعروضة من المصدر الذي استجاب فقط.';
       }
@@ -356,6 +442,35 @@
       if (!controller.signal.aborted) {
         addWorkMessage = error instanceof Error ? error.message :
           'تعذر البحث الآن. تأكد من اتصال البحث وحاول مرة أخرى.';
+      }
+    } finally {
+      if (!controller.signal.aborted) addWorkSearching = false;
+    }
+  }
+
+  async function loadMoreAddWorkYear(): Promise<void> {
+    if (addWorkSearching || addWorkSearchSource !== 'year' ||
+        !addWorkYearValue || addWorkYearPage >= addWorkYearTotalPages) return;
+    const nextPage = addWorkYearPage + 1;
+    addWorkSearchController?.abort();
+    const controller = new AbortController();
+    addWorkSearchController = controller;
+    addWorkSearching = true;
+    addWorkMessage = '';
+    try {
+      const discovery = await searchAddWorkByYear(addWorkYearValue, nextPage, controller.signal);
+      if (controller.signal.aborted) return;
+      const unique = new Map<string, AddWorkCandidate>();
+      for (const item of [...addWorkResults, ...discovery.results]) {
+        const key = item.kind + '|' + item.tmdbId;
+        if (!unique.has(key)) unique.set(key, item);
+      }
+      addWorkResults = sortAddWorkResults([...unique.values()], '');
+      addWorkYearPage = nextPage;
+      addWorkYearTotalPages = discovery.totalPages;
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        addWorkMessage = error instanceof Error ? error.message : 'تعذر تحميل الصفحة التالية من TMDb.';
       }
     } finally {
       if (!controller.signal.aborted) addWorkSearching = false;
@@ -473,6 +588,10 @@
     addWorkTurnstileWidget = null;
     addWorkQuery = '';
     addWorkResults = [];
+    addWorkSearchSource = 'title';
+    addWorkYearValue = null;
+    addWorkYearPage = 0;
+    addWorkYearTotalPages = 0;
     addWorkSelected = null;
     addWorkPhase = 'search';
     addWorkSearching = false;
@@ -484,12 +603,50 @@
     addWorkRunUrl = '';
   }
 
-  function chooseAddWork(candidate: AddWorkCandidate): void {
+  async function chooseAddWork(candidate: AddWorkCandidate): Promise<void> {
     addWorkSelected = candidate;
-    addWorkPhase = 'confirm';
-    addWorkMessage = '';
     addWorkTurnstileToken = '';
-    void prepareAddWorkVerification();
+    addWorkMessage = '';
+    if (!candidate.tmdbId) {
+      addWorkPhase = 'confirm';
+      void prepareAddWorkVerification();
+      return;
+    }
+
+    addWorkPhase = 'resolving';
+    addWorkMessage = 'جارٍ مطابقة نتيجة TMDb مع معرّف IMDb المطلوب لخط تجهيز الأرشيف…';
+    try {
+      const endpoint = new URL('/tmdb/resolve', WORKER_BASE);
+      endpoint.searchParams.set('kind', candidate.kind);
+      endpoint.searchParams.set('id', String(candidate.tmdbId));
+      const response = await fetch(endpoint, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(12_000)
+      });
+      const payload = await response.json().catch(() => ({})) as { imdb_id?: string; error?: string };
+      const imdbId = String(payload?.imdb_id || '');
+      if (!response.ok || !/^tt\d{5,12}$/.test(imdbId)) {
+        const messages: Record<string, string> = {
+          tmdb_not_configured: 'مفتاح TMDb غير مضبوط على الخادم.',
+          tmdb_auth_failed: 'تعذر المصادقة مع TMDb. راجع المفتاح المحفوظ في Cloudflare.',
+          tmdb_imdb_id_missing: 'هذا العمل موجود في TMDb، لكن لا يوجد له معرّف IMDb موثق؛ اختر نتيجة أخرى.',
+          tmdb_title_not_found: 'لم يعد العمل موجودًا في TMDb. حدّث البحث وحاول مرة أخرى.'
+        };
+        throw new Error(messages[String(payload?.error || '')] ||
+          'تعذر مطابقة العمل مع IMDb حاليًا. اختر نتيجة أخرى أو أعد المحاولة.');
+      }
+      addWorkSelected = { ...candidate, id: imdbId, tmdbId: undefined };
+      addWorkPhase = 'confirm';
+      addWorkMessage = '';
+      void prepareAddWorkVerification();
+    } catch (error) {
+      addWorkSelected = null;
+      addWorkPhase = 'search';
+      addWorkMessage = error instanceof Error ? error.message :
+        'تعذر استخراج معرّف IMDb من TMDb. اختر نتيجة أخرى.';
+    }
   }
 
   async function submitAddWork(): Promise<void> {
@@ -1784,7 +1941,7 @@
       <div>
         <span class="add-work-eyebrow">CINÉMA ARCHIVE · CATALOG MANAGER</span>
         <h2>إضافة عمل جديد</h2>
-        <p>ابحث باسم الفيلم أو المسلسل، أو اكتب سنة الإصدار لعرض أعلى الأعمال تقييمًا.</p>
+        <p>ابحث باسم العمل، أو اكتب سنة الإصدار لعرض أعلى الأفلام والمسلسلات تقييمًا من TMDb.</p>
       </div>
       <button class="add-work-close" type="button" aria-label="إغلاق نافذة الإضافة"
         onclick={() => addWorkDialog?.close()}>×</button>
@@ -1795,12 +1952,12 @@
         <label for="add-work-query">اسم العمل أو سنة الإصدار</label>
         <div class="add-work-search-row">
           <input id="add-work-query" type="search" bind:value={addWorkQuery}
-            placeholder="مثال: The Last of Us أو Interstellar 2014" autocomplete="off" spellcheck="false" />
+            placeholder="مثال: The Last of Us أو Interstellar 2014 أو 2014" autocomplete="off" spellcheck="false" />
           <button type="submit" disabled={addWorkSearching || addWorkQuery.trim().length < 2}>
             {addWorkSearching ? 'جارٍ البحث…' : 'بحث'}
           </button>
         </div>
-        <small>ابحث باسم الفيلم أو المسلسل، ويمكنك إضافة سنة الإصدار لتحديد النتيجة مثل Interstellar 2014. البحث بالسنة وحدها غير متاح مؤقتًا لحين ربط مصدر بيانات مرخّص.</small>
+        <small>اكتب اسم الفيلم أو المسلسل، أو سنة مثل 2014 لعرض أعلى النتائج. نتائج السنة من TMDb وبحد أدنى 1,000 صوت موثق، مرتبة بالتقييم ثم عدد الأصوات.</small>
       </form>
 
       {#if addWorkSearching}
@@ -1811,8 +1968,8 @@
       {/if}
       {#if addWorkResults.length}
         <div class="add-work-results-head">
-          <b>نتائج البحث</b>
-          <span>مرتبة حسب التقييم ثم عدد الأصوات · {addWorkResults.length} نتيجة</span>
+          <b>{addWorkSearchSource === 'year' && addWorkYearValue ? 'أعلى الأعمال في سنة ' + addWorkYearValue : 'نتائج البحث'}</b>
+          <span>{addWorkSearchSource === 'year' ? 'TMDb · التقييم ثم الأصوات · ' + addWorkResults.length + ' نتيجة' : 'مرتبة حسب التقييم ثم عدد الأصوات · ' + addWorkResults.length + ' نتيجة'}</span>
         </div>
         <div class="add-work-results">
           {#each addWorkResults as item (item.kind + '-' + item.id)}
@@ -1830,13 +1987,25 @@
                   <small>{formatAddWorkVotes(item.votes)}</small>
                 </span>
                 {#if item.genres.length}<small>{item.genres.slice(0, 3).join(' · ')}</small>{/if}
-                <small class="add-work-imdb-id">IMDb · {item.id}</small>
+                <small class="add-work-imdb-id">{item.tmdbId ? 'TMDb · ' + item.tmdbId : 'IMDb · ' + item.id}</small>
               </span>
               <span class="add-work-result-arrow" aria-hidden="true">←</span>
             </button>
           {/each}
         </div>
+        {#if addWorkSearchSource === 'year' && addWorkYearPage < addWorkYearTotalPages}
+          <button class="add-work-load-more" type="button" disabled={addWorkSearching}
+            onclick={loadMoreAddWorkYear}>
+            {addWorkSearching ? 'جارٍ تحميل المزيد…' : 'تحميل المزيد من النتائج'}
+          </button>
+        {/if}
       {/if}
+    {:else if addWorkPhase === 'resolving'}
+      <div class="add-work-loading" role="status">
+        <span class="add-work-spinner"></span>
+        جارٍ ربط نتيجة TMDb بمعرّف IMDb للتحقق من هوية العمل…
+      </div>
+      {#if addWorkMessage}<p class="add-work-message" role="status">{addWorkMessage}</p>{/if}
     {:else if addWorkPhase === 'confirm' && addWorkSelected}
       <div class="add-work-confirm">
         <div class="add-work-selected">
@@ -1849,7 +2018,7 @@
             <small>العمل المحدد</small>
             <h3>{addWorkSelected.title}</h3>
             <p>{addWorkKindLabel(addWorkSelected.kind)} · {addWorkSelected.year}</p>
-            <p class="add-work-selected-rating">★ {formatAddWorkRating(addWorkSelected.rating)} · {formatAddWorkVotes(addWorkSelected.votes)}</p>
+            <p class="add-work-selected-rating">★ {formatAddWorkRating(addWorkSelected.rating)} · {formatAddWorkVotes(addWorkSelected.votes)} · {addWorkSelected.ratingSource ?? 'IMDb'}</p>
             <span>IMDb · {addWorkSelected.id}</span>
           </div>
         </div>
