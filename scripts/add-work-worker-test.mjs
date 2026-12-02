@@ -304,7 +304,9 @@ await withFetch(async () => {
   assert.equal(calls.length, 0);
 });
 
+let yearMockFailure = '';
 await withFetch(async (url, init) => {
+  try {
   const target = new URL(url);
   assert.equal(init.method, 'GET');
   assert.equal(init.redirect, 'manual', 'Upstream API requests must not follow unvalidated redirects.');
@@ -353,12 +355,16 @@ await withFetch(async (url, init) => {
     ]);
   }
   throw new Error('Unexpected year search upstream endpoint: ' + target.href);
+  } catch (error) {
+    yearMockFailure = String(error?.stack || error?.message || error);
+    throw error;
+  }
 }, async calls => {
   const response = await worker.fetch(tmdbYearRequest, {
     TMDB_READ_ACCESS_TOKEN: 'tmdb-test-read-access-token'
   });
   const body = await response.json();
-  assert.equal(response.status, 200, 'The annual endpoint must return IMDb-enriched movie and series results: ' + JSON.stringify(body));
+  assert.equal(response.status, 200, 'The annual endpoint must return IMDb-enriched movie and series results: ' + JSON.stringify({ body, yearMockFailure }));
   assert.equal(body.source, 'IMDb');
   assert.equal(body.discovery_source, 'TMDB');
   assert.equal(body.year, 2014);
