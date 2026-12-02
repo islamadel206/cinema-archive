@@ -576,7 +576,7 @@ async function mapWithConcurrency(items, concurrency, mapper) {
 }
 
 async function fetchAgregarrRatings(imdbIds, signal) {
-  const uniqueIds = [...new Set(imdbIds.filter(id => /^tt\\d{5,12}$/.test(String(id || ""))))];
+  const uniqueIds = [...new Set(imdbIds.filter(id => /^tt\d{5,12}$/.test(String(id || ""))))];
   if (!uniqueIds.length) return new Map();
   if (uniqueIds.length > 100) throw new Error("imdb_ratings_too_many_ids");
 
@@ -597,7 +597,7 @@ async function fetchAgregarrRatings(imdbIds, signal) {
     try { await response.body?.cancel(); } catch {}
     throw new Error("imdb_ratings_upstream_" + response.status);
   }
-  if (!/application\\/json/i.test(response.headers.get("Content-Type") || "")) {
+  if (!/application\/json/i.test(response.headers.get("Content-Type") || "")) {
     try { await response.body?.cancel(); } catch {}
     throw new Error("imdb_ratings_invalid_content_type");
   }
@@ -611,7 +611,7 @@ async function fetchAgregarrRatings(imdbIds, signal) {
     const id = String(row?.imdbId || row?.id || "");
     const rating = Number(row?.rating);
     const votes = Number(row?.votes);
-    if (requested.has(id) && /^tt\\d{5,12}$/.test(id) &&
+    if (requested.has(id) && /^tt\d{5,12}$/.test(id) &&
         Number.isFinite(rating) && rating > 0 && rating <= 10 &&
         Number.isSafeInteger(votes) && votes > 0) {
       ratings.set(id, { rating, votes });
@@ -691,7 +691,7 @@ async function tmdbYearDiscovery(request, env, headers) {
           2_592_000
         );
         const imdbId = String(external?.imdb_id || "").trim();
-        return /^tt\\d{5,12}$/.test(imdbId) ? imdbId : null;
+        return /^tt\d{5,12}$/.test(imdbId) ? imdbId : null;
       } catch (error) {
         if (/tmdb_upstream_404/.test(String(error?.message || ""))) return null;
         throw error;
@@ -743,7 +743,7 @@ async function tmdbYearDiscovery(request, env, headers) {
     }, 200, headers, 21_600);
   } catch (error) {
     const message = String(error?.message || "");
-    const upstreamStatus = Number(message.match(/tmdb_upstream_(\\d+)/)?.[1] || 0);
+    const upstreamStatus = Number(message.match(/tmdb_upstream_(\d+)/)?.[1] || 0);
     if (upstreamStatus === 401 || upstreamStatus === 403) {
       return tmdbJsonResponse({ error: "tmdb_auth_failed" }, 503, headers);
     }
