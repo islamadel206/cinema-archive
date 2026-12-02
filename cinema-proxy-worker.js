@@ -716,6 +716,18 @@ async function deleteWorkStatus(request, env, headers) {
   }, 200, headers);
 }
 
+async function deleteWorkHealth(request, env, headers) {
+  if (!ORIGINS.includes(request.headers.get("Origin"))) {
+    return jsonApiResponse({ error: "forbidden_origin" }, 403, headers);
+  }
+  const ready = !!String(env?.ADD_WORK_ADMIN_TOKEN || "").trim() &&
+    !!String(env?.GITHUB_TOKEN || "").trim();
+  return jsonApiResponse({
+    delete_work_available: ready,
+    error: ready ? null : "delete_work_not_configured"
+  }, ready ? 200 : 503, headers);
+}
+
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 const IMDB_MIN_VOTE_COUNT = 1000;
 const TMDB_UPSTREAM_TIMEOUT_MS = 12_000;
@@ -1002,6 +1014,7 @@ export default {
     const isAddWork = requestUrl.pathname === "/add-work";
     const isAddWorkStatus = requestUrl.pathname === "/add-work/status";
     const isDeleteWork = requestUrl.pathname === "/delete-work";
+    const isDeleteWorkHealth = requestUrl.pathname === "/delete-work/health";
     const isDeleteWorkStatus = requestUrl.pathname === "/delete-work/status";
     const isTmdbYear = requestUrl.pathname === "/tmdb/year";
     const isTmdbResolve = requestUrl.pathname === "/tmdb/resolve";
@@ -1022,6 +1035,9 @@ export default {
     if (isDeleteWork && request.method === "POST") {
       return deleteWorkDispatch(request, env, headers);
     }
+    if (isDeleteWorkHealth && request.method === "GET") {
+      return deleteWorkHealth(request, env, headers);
+    }
     if (isDeleteWorkStatus && request.method === "GET") {
       return deleteWorkStatus(request, env, headers);
     }
@@ -1034,7 +1050,7 @@ export default {
     if ((isTmdbYear || isTmdbResolve) && request.method !== "GET") {
       return tmdbJsonResponse({ error: "method_not_allowed" }, 405, headers);
     }
-    if ((isAddWork || isAddWorkStatus || isDeleteWork || isDeleteWorkStatus) &&
+    if ((isAddWork || isAddWorkStatus || isDeleteWork || isDeleteWorkHealth || isDeleteWorkStatus) &&
         request.method !== "GET" && !(isAddWork && request.method === "POST") &&
         !(isDeleteWork && request.method === "POST")) {
       return jsonApiResponse({ error: "method_not_allowed" }, 405, headers);

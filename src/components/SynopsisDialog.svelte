@@ -14,6 +14,7 @@
     onSelectRecord: (record: CatalogRecord) => void;
     onSearchPerson: (name: string) => void;
     canManageCatalog?: boolean;
+    showDeleteServicePending?: boolean;
     onDeleteRecord: (record: CatalogRecord) => Promise<boolean>;
   }
 
@@ -21,7 +22,7 @@
 
   let {
     record, records, onClose, onSelectRecord, onSearchPerson,
-    canManageCatalog = false, onDeleteRecord
+    canManageCatalog = false, showDeleteServicePending = false, onDeleteRecord
   }: Props = $props();
   let dialog: HTMLDialogElement;
   let deleteConfirmOpen = $state(false);
@@ -599,6 +600,9 @@
             </button>
           {/if}
         </div>
+      {/if}
+      {#if showDeleteServicePending}
+        <p class="detail-delete-pending">زر الحذف سيظهر هنا بعد تفعيل خدمة الحذف على الخادم</p>
       {/if}
       {#if canManageCatalog}
         <div class="detail-delete-work">

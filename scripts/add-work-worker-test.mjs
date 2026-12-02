@@ -315,6 +315,35 @@ await withFetch(async (url, init) => {
   assert.equal(calls.length, 2, 'A failed workflow should fetch the run summary and its failed-step report.');
 });
 
+const deleteHealthUntrusted = await worker.fetch(request(
+  'https://cinema-archive.test/delete-work/health', null, 'https://evil.example', 'GET'
+), {
+  GITHUB_TOKEN: 'github-test-token',
+  ADD_WORK_ADMIN_TOKEN: 'this-is-a-long-admin-secret-for-tests-only'
+});
+assert.equal(deleteHealthUntrusted.status, 403,
+  'Delete readiness must be restricted to the official site origin.');
+
+const deleteHealthReady = await worker.fetch(request(
+  'https://cinema-archive.test/delete-work/health', null, origin, 'GET'
+), {
+  GITHUB_TOKEN: 'github-test-token',
+  ADD_WORK_ADMIN_TOKEN: 'this-is-a-long-admin-secret-for-tests-only'
+});
+assert.equal(deleteHealthReady.status, 200);
+const deleteHealthBody = await deleteHealthReady.json();
+assert.equal(deleteHealthBody.delete_work_available, true);
+assert.equal(deleteHealthBody.error, null);
+assert.ok(!JSON.stringify(deleteHealthBody).includes('github-test-token') &&
+  !JSON.stringify(deleteHealthBody).includes('this-is-a-long-admin-secret-for-tests-only'),
+  'Delete readiness must never disclose secret contents.');
+
+const deleteHealthMissing = await worker.fetch(request(
+  'https://cinema-archive.test/delete-work/health', null, origin, 'GET'
+), {});
+assert.equal(deleteHealthMissing.status, 503);
+assert.equal((await deleteHealthMissing.json()).delete_work_available, false);
+
 const deleteRequestId = 'cinema-delete-work-test-2026-12-02';
 const deleteInput = {
   uid: 'ca-archive-series-2011-shameless',

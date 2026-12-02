@@ -58,4 +58,17 @@ assert.ok(workerSmoke.includes('workflow_run:') &&
   workerSmoke.includes("github.event.workflow_run.conclusion == 'success'"),
   'Live Worker smoke checks must run after a successful Cloudflare deployment, not concurrently with it.');
 
-console.log('Add-work duplicate short-circuit, atomic add/delete publishing, exact Pages completion, and Cloudflare deploy contracts passed.');
+const workerSource = await readFile(new URL('../cinema-proxy-worker.js', import.meta.url), 'utf8');
+const appSource = await readFile(new URL('../src/App.svelte', import.meta.url), 'utf8');
+const synopsisDialog = await readFile(new URL('../src/components/SynopsisDialog.svelte', import.meta.url), 'utf8');
+assert.ok(workerSource.includes('async function deleteWorkHealth') &&
+  workerSource.includes('isDeleteWorkHealth') &&
+  workerSource.includes('delete_work_available: ready'),
+  'The Worker must expose an origin-restricted, secret-safe delete readiness endpoint.');
+assert.ok(appSource.includes("new URL('/delete-work/health', WORKER_BASE)") &&
+  appSource.includes('canManageCatalog={!!addWorkSessionToken && deleteWorkServiceAvailable}') &&
+  appSource.includes('showDeleteServicePending={!!addWorkSessionToken && !deleteWorkServiceAvailable}') &&
+  synopsisDialog.includes('showDeleteServicePending'),
+  'The story dialog must hide the delete action until the Worker reports ready and explain when it is unavailable.');
+
+console.log('Add-work duplicate short-circuit, atomic add/delete publishing, exact Pages completion, Cloudflare deploy and delete-readiness contracts passed.');

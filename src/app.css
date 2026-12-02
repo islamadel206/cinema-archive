@@ -4938,3 +4938,13 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
 .detail-delete-confirm-action { border: 1px solid #8f3c4a; background: #722b3a; color: #ffe1e4; }
 .detail-delete-cancel { border: 1px solid #3a414c; background: #202630; color: #c2c8d2; }
 .detail-delete-confirm > small { color: #ffc3c7; font-size: 9px; line-height: 1.6; }
+
+
+.detail-delete-pending {
+  margin: 14px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(190, 151, 104, .13);
+  color: #8f99a7;
+  font-size: 9px;
+  line-height: 1.6;
+}

@@ -29,6 +29,20 @@ async function verifyAddWorkRoute() {
   console.log('Live add-work route security check passed: untrusted origins are rejected before credentials are checked.');
 }
 
+async function verifyDeleteWorkHealth() {
+  const response = await fetch(new URL('/delete-work/health', WORKER_BASE), {
+    headers: { Origin: ORIGIN, Accept: 'application/json' },
+    signal: AbortSignal.timeout(10000),
+    cache: 'no-store'
+  });
+  const body = await response.json().catch(() => null);
+  if (!response.ok || body?.delete_work_available !== true) {
+    throw new Error('The live Worker delete service is not configured and ready: ' +
+      JSON.stringify({ status: response.status, error: body?.error || null }));
+  }
+  console.log('Live delete-work readiness passed: endpoint and required Worker secrets are present.');
+}
+
 async function verifyDeleteWorkRoute() {
   const url = new URL('/delete-work', WORKER_BASE);
   let lastResult = null;
@@ -84,6 +98,7 @@ async function verifyTmdbYearRoute() {
 
 async function verifyWorker() {
   await verifyAddWorkRoute();
+  await verifyDeleteWorkHealth();
   await verifyDeleteWorkRoute();
   await verifyTmdbYearRoute();
   const url = new URL('/image', WORKER_BASE);

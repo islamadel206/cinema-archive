@@ -298,6 +298,7 @@
   let addWorkAdminToken = $state('');
   let addWorkSessionToken = $state(savedAddWorkSession?.token || '');
   let addWorkSessionExpiresAt = $state(savedAddWorkSession?.expiresAt || 0);
+  let deleteWorkServiceAvailable = $state(false);
   let addWorkSessionPersisted = $state(!!savedAddWorkSession);
   let addWorkRememberDevice = $state(true);
   let addWorkSearchController: AbortController | null = null;
@@ -1068,6 +1069,20 @@
       }, 5000);
     }
   }
+  async function refreshDeleteWorkAvailability(): Promise<void> {
+    try {
+      const response = await fetch(new URL('/delete-work/health', WORKER_BASE), {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(8000)
+      });
+      const payload = await response.json().catch(() => ({}));
+      deleteWorkServiceAvailable = response.ok && payload?.delete_work_available === true;
+    } catch {
+      deleteWorkServiceAvailable = false;
+    }
+  }
+
   async function requestDeleteWork(record: CatalogRecord): Promise<boolean> {
     if (!addWorkSessionToken || addWorkSessionExpiresAt <= Math.floor(Date.now() / 1000)) {
       throw new Error('يجب تفعيل جلسة المالك على هذا الجهاز قبل حذف الأعمال.');
@@ -1331,6 +1346,7 @@
         publishedCatalogChannel = null;
       }
     }
+    void refreshDeleteWorkAvailability();
     restoreRoute();
     for (const job of addWorkBackgroundJobs) {
       if (job.status === 'processing') {
@@ -2650,7 +2666,8 @@
       onClose={() => closeSynopsis(dialogRecord)}
       onSelectRecord={(record: CatalogRecord) => activeRecord = record}
       onSearchPerson={searchPerson}
-      canManageCatalog={!!addWorkSessionToken}
+      canManageCatalog={!!addWorkSessionToken && deleteWorkServiceAvailable}
+      showDeleteServicePending={!!addWorkSessionToken && !deleteWorkServiceAvailable}
       onDeleteRecord={requestDeleteWork}
     />
   {/key}
