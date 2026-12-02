@@ -4755,10 +4755,10 @@ if (process.argv.includes("--check")) {
     wrongImdbAccepted: !!getCuratedOfficialStory({ title: "Monster: The Jeffrey Dahmer Story", year: 2022, kind: "series" }, "tt9999999"),
     wrongMicmacsImdbAccepted: !!getCuratedOfficialStory({ title: "Micmacs", year: 2009, kind: "movie" }, "tt0000001")
   };
-  if (curatedStoryFixtures.length !== 53 || curatedStoryFailures.length ||
+  if (curatedStoryFixtures.length !== 61 || curatedStoryFailures.length ||
       Object.values(mismatchChecks).some(Boolean)) {
     throw new Error("Curated official synopsis fallbacks failed: " +
-      JSON.stringify({ expected: 53, actual: curatedStoryFixtures.length, curatedStoryFailures, mismatchChecks }));
+      JSON.stringify({ expected: 61, actual: curatedStoryFixtures.length, curatedStoryFailures, mismatchChecks }));
   }
   const peopleMergeFixture = mergePeople(
     ["Joaquin Phoenix", "Scarlett Johansson"],
