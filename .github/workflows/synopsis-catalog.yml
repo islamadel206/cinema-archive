@@ -7,7 +7,6 @@ on:
       - "assets/js/data.js"
       - "assets/data/posters.json"
       - "assets/data/synopsis-curated-overrides.json"
-      - ".github/workflows/synopsis-catalog.yml"
       - "scripts/build-synopsis-catalog.mjs"
   pull_request:
     paths:
@@ -33,7 +32,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: synopsis-catalog-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'main' }}
+  # Catalog-only pushes are no-op builds; give them unique groups so they cannot
+  # replace a pending fresh retry after a real backfill conflict.
+  group: synopsis-catalog-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[catalog-only:') && format('noop-{0}', github.run_id) || 'main') }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
