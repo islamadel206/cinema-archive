@@ -17,6 +17,17 @@ Cloudflare documents `workers.dev` as a Free/hobby-oriented hostname and recomme
 5. Run the full browser suite and Worker live canary against the configured hostname.
 6. Set `workers_dev` in `wrangler.jsonc` to `false` only after the custom hostname is active and verified. Legacy `workers.dev` cache recognition remains enabled to promote existing cached image bytes.
 
+## TMDB year-search routes
+
+The add-work dialog uses the protected Worker routes `/tmdb/year?year=2014&page=1` and `/tmdb/resolve?kind=movie&id=550`.
+
+1. Add `TMDB_READ_ACCESS_TOKEN` under **Workers & Pages → cinema-archive → Settings → Variables and Secrets** as a **Secret**. Use the API Read Access Token from TMDB, not the v3 API key. Never place it in `worker-config.json`, browser code, repository files, or workflow logs.
+2. Deploy the updated `cinema-proxy-worker.js` from the repository to the existing `cinema-archive` Worker. The GitHub Pages deployment does not deploy this Worker. If the Worker is connected to Cloudflare Workers Builds, verify that the deployment source is this repository and that the build completes; otherwise use the Cloudflare editor, replace the Worker code with the current repository file, and click **Deploy**.
+3. Confirm that the `TMDB_READ_ACCESS_TOKEN` Secret is still present after deployment.
+4. Run `node scripts/worker-live-smoke.mjs` or the GitHub Actions workflow **Cloudflare image Worker verification**. The canary checks both the protected TMDB year-search route and the transformed poster endpoint.
+
+The year-search Worker queries movie and TV discovery separately, merges their first page, and ranks the results by TMDB rating and vote count. It requires at least 1,000 votes and caches discovery responses for six hours. Selecting a result makes a second protected request for its external IDs; only records with a valid IMDb ID continue to the existing admin-only add-work workflow. TMDB ratings and vote counts must be labelled as TMDB data and the approved TMDB logo plus the required disclaimer must appear in the site's Credits section.
+
 ## Storage and cache safety
 
 CacheStorage is best-effort: if opening a cache or writing an entry fails, the Service Worker returns the network response instead of failing the page or image. The Chromium suite injects `QuotaExceededError` into image, catalog, and document requests to verify those fallbacks. Background poster warming checks `navigator.storage.estimate()`, reserves space, and skips or limits bulk downloads when free storage is low. Favorites and watched marks can be exported/imported as a JSON backup; browser cache bytes are intentionally not part of that backup. Failed localStorage writes are surfaced in the UI so a visitor knows that the current changes exist only in the current session.
