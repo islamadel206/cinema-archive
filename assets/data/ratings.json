@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-02T21:01:12.394Z",
+ "generatedAt": "2026-12-02T21:03:03.752Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1051,6 +1051,11 @@
    "id": "tt35934755",
    "rating": 6.2,
    "votes": 38595
+  },
+  "ca-archive-series-2026-i-will-find-you": {
+   "id": "tt34771210",
+   "rating": 7.1,
+   "votes": 71307
   }
  }
 }
