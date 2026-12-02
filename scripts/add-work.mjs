@@ -205,6 +205,36 @@ async function main() {
   if (!/^tt\d{5,12}$/.test(imdbId)) throw new Error('معرّف IMDb غير صالح.');
   if (!/^[a-z0-9-]{20,80}$/i.test(requestId)) throw new Error('معرّف الطلب غير صالح.');
 
+  // Check the authoritative source before any upstream request. Exact IMDb
+  // matches are conclusive, so a duplicate click can finish without a network call.
+  const source = await readFile(DATA_PATH, 'utf8');
+  const data = parseData(source);
+  const allRecords = [
+    ...data.SERIES, ...data.MOVIES, ...data.NETFLIX_SERIES,
+    ...data.NETFLIX_MOVIES, ...data.POPULARITY_RECORDS
+  ];
+  const markAlreadyPresent = async duplicate => {
+    const existingUid = String(duplicate.uid || uidFor(duplicate));
+    await writeOutputs({
+      uid: existingUid,
+      title: duplicate.title,
+      year: duplicate.year,
+      kind: duplicate.kind,
+      imdb_id: duplicate.imdb_id || imdbId,
+      already_present: true
+    });
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      await appendFile(process.env.GITHUB_STEP_SUMMARY,
+        '## العمل موجود بالفعل في المكتبة\\n\\n' +
+        '- **العنوان:** ' + String(duplicate.title || title) + '\\n' +
+        '- **السنة:** ' + Number(duplicate.year || year) + '\\n' +
+        '- **النتيجة:** لم تتم إضافة نسخة مكررة، ولا يلزم أي إجراء إضافي.\\n');
+    }
+    console.log('[ADD WORK] Already present: ' + existingUid + '. No duplicate was created.');
+  };
+  const imdbDuplicate = allRecords.find(record => String(record.imdb_id || '') === imdbId);
+  if (imdbDuplicate) return markAlreadyPresent(imdbDuplicate);
+
   const payload = await fetchJson('https://v3-cinemeta.strem.io/meta/' + kind + '/' + imdbId + '.json');
   const meta = payload?.meta;
   if (!meta || typeof meta !== 'object') throw new Error('تعذر الحصول على البيانات الأساسية من Cinemeta.');
@@ -223,37 +253,11 @@ async function main() {
       ') لا تطابق السنة المحددة (' + year + ').');
   }
 
-  const source = await readFile(DATA_PATH, 'utf8');
-  const data = parseData(source);
-  const allRecords = [
-    ...data.SERIES, ...data.MOVIES, ...data.NETFLIX_SERIES,
-    ...data.NETFLIX_MOVIES, ...data.POPULARITY_RECORDS
-  ];
   const duplicate = allRecords.find(record =>
-    String(record.imdb_id || '') === imdbId ||
-    (record.kind === kind && Number(record.year) === year &&
-      normalize(record.title) === normalize(metaTitle))
+    record.kind === kind && Number(record.year) === year &&
+    normalize(record.title) === normalize(metaTitle)
   );
-  if (duplicate) {
-    const existingUid = String(duplicate.uid || uidFor(duplicate));
-    await writeOutputs({
-      uid: existingUid,
-      title: duplicate.title,
-      year: duplicate.year,
-      kind: duplicate.kind,
-      imdb_id: duplicate.imdb_id || imdbId,
-      already_present: true
-    });
-    if (process.env.GITHUB_STEP_SUMMARY) {
-      await appendFile(process.env.GITHUB_STEP_SUMMARY,
-        '## العمل موجود بالفعل في المكتبة\n\n' +
-        '- **العنوان:** ' + String(duplicate.title || metaTitle) + '\n' +
-        '- **السنة:** ' + Number(duplicate.year || year) + '\n' +
-        '- **النتيجة:** لم تتم إضافة نسخة مكررة، ولا يلزم أي إجراء إضافي.\n');
-    }
-    console.log('[ADD WORK] Already present: ' + existingUid + '. No duplicate was created.');
-    return;
-  }
+  if (duplicate) return markAlreadyPresent(duplicate);
 
   const listName = kind === 'movie' ? 'MOVIES' : 'SERIES';
   const rank = data[listName]
