@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-02T21:14:59.899Z",
+ "generatedAt": "2026-12-02T21:16:20.538Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1091,6 +1091,11 @@
    "id": "tt31050594",
    "rating": 6.2,
    "votes": 85901
+  },
+  "ca-archive-movie-2026-the-punisher-one-last-kill": {
+   "id": "tt36042156",
+   "rating": 7,
+   "votes": 60857
   }
  }
 }

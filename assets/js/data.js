@@ -814,7 +814,8 @@ const MOVIES = [
   {"year":2026,"rank":23,"title":"Mortal Kombat II","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، مغامرة، فانتازيا","imdb_id":"tt17490712"},
   {"year":2026,"rank":24,"title":"Hoppers","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رسوم متحركة، مغامرة، كوميديا","imdb_id":"tt26443616"},
   {"year":2026,"rank":25,"title":"The End of Oak Street","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، مغامرة، غموض","imdb_id":"tt27165187"},
-  {"year":2026,"rank":26,"title":"Mercy","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، جريمة، دراما","imdb_id":"tt31050594"}
+  {"year":2026,"rank":26,"title":"Mercy","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، جريمة، دراما","imdb_id":"tt31050594"},
+  {"year":2026,"rank":27,"title":"The Punisher: One Last Kill","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، مغامرة، جريمة","imdb_id":"tt36042156"}
 ];
 
 /* ================= Netflix =================
