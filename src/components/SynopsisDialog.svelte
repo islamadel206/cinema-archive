@@ -42,6 +42,9 @@
   let mainPosterDirectFallback = false;
   let mainPosterProxyFallbackUsed = false;
   let relatedPosterProxyFallbackUsed = $state<Record<string, boolean>>({});
+  let relatedReady = $state(false);
+  let relatedWarmTimer = 0;
+  let relatedIdleHandle: number | null = null;
 
   const story = $derived(verifiedStory(entry || undefined));
   const storyNeedsReview = $derived(entry?.plot?.qualityReviewRequired === true);
@@ -148,6 +151,7 @@
     ? `https://www.imdb.com/title/${imdbId}/`
     : `https://www.imdb.com/find/?q=${encodeURIComponent(record.title + ' ' + record.year)}`);
   const related = $derived.by(() => {
+    if (!relatedReady) return [];
     const ownTags = new Set((record.genreTags?.length
       ? record.genreTags
       : String(record.genres || '').split(/[،,]/))
@@ -349,16 +353,38 @@
 
   onMount(() => {
     if (!dialog.open) dialog.showModal();
+    performance.mark('cinema-detail-dialog-opened');
+    try {
+      performance.measure('cinema-detail-dialog-open', 'cinema-detail-dialog-click', 'cinema-detail-dialog-opened');
+    } catch {}
     expanded = false;
     castExpanded = false;
     expandedCrew = {};
     awardsExpanded = false;
+
+    // The dialog is visible before any nonessential recommendations are ranked
+    // or their posters are resolved. The selected work's own data starts immediately.
     void prepareMainPoster();
-    prepareRelatedPosters();
     void loadSynopsisDetails();
+
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number;
+      cancelIdleCallback?: (handle: number) => void;
+    };
+    const warmRelated = () => {
+      relatedReady = true;
+      window.requestAnimationFrame(() => prepareRelatedPosters());
+    };
+    if (idleWindow.requestIdleCallback) {
+      relatedIdleHandle = idleWindow.requestIdleCallback(warmRelated, { timeout: 900 });
+    } else {
+      relatedWarmTimer = window.setTimeout(warmRelated, 100);
+    }
 
     return () => {
       synopsisRequestId++;
+      if (relatedWarmTimer) window.clearTimeout(relatedWarmTimer);
+      if (relatedIdleHandle !== null) idleWindow.cancelIdleCallback?.(relatedIdleHandle);
       if (dialog.open) dialog.close();
     };
   });
