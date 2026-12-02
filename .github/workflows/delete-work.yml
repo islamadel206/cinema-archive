@@ -92,6 +92,4 @@ jobs:
         env:
           DELETE_WORK_UIDS: ${{ steps.remove.outputs.removed_uids }}
           GITHUB_RUN_ID: ${{ github.run_id }}
-          PUBLISH_COMMIT_SHA: ${{ steps.publish.outputs.publish_commit_sha }}
-          GH_TOKEN: ${{ github.token }}
         run: node scripts/verify-live-pages-delete.mjs

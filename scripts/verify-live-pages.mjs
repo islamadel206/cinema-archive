@@ -230,16 +230,9 @@ async function main() {
   const expectedRecord = expectedCatalog.records?.find(item => item?.uid === uid);
   if (!expectedRecord) throw new Error('The requested UID is missing from the locally built production catalog.');
 
-  const publishCommitSha = String(process.env.PUBLISH_COMMIT_SHA || '').trim();
-  console.log('Waiting for the GitHub Pages build-and-deployment run for ' + publishCommitSha + '.');
-  const deployment = await waitForPagesDeployment({
-    publishCommitSha,
-    githubToken: process.env.GH_TOKEN || '',
-    maxAttempts: 60
-  });
-  if (deployment.superseded) {
-    console.log('The exact Pages run was superseded; exact build-info and added-work checks remain mandatory.');
-  }
+  // The live catalog is the source of truth for publication. Poll its exact
+  // build version and the full new record instead of relying on Actions run
+  // discovery, which can be delayed or unavailable to the workflow token.
   console.log('Waiting for the official Pages URL to serve the exact catalog version and verified work record.');
   await verifyLivePages({ expectedBuildInfo, expectedRecord, maxAttempts: 60 });
 }

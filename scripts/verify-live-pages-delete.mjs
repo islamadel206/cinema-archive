@@ -1,6 +1,6 @@
 import { appendFile, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { DEFAULT_SITE_URL, waitForPagesDeployment } from './verify-live-pages.mjs';
+import { DEFAULT_SITE_URL } from './verify-live-pages.mjs';
 
 const REQUEST_TIMEOUT_MS = 8000;
 
@@ -130,14 +130,10 @@ async function main() {
       remaining.map(record => record.uid).join(', '));
   }
 
-  const deployment = await waitForPagesDeployment({
-    publishCommitSha: process.env.PUBLISH_COMMIT_SHA,
-    githubToken: process.env.GH_TOKEN || '',
-    maxAttempts: 60
-  });
-  if (deployment.superseded) {
-    console.log('The exact Pages run was superseded; the live catalog must still prove all removed UIDs are absent.');
-  }
+  // Confirm publication from the live content itself: require the exact local
+  // build version and prove every removed UID is absent from the served catalog.
+  // This avoids a false failure when the Actions API does not expose the dynamic
+  // GitHub Pages run to the workflow token in time.
   await verifyLivePagesAbsence({ expectedBuildInfo, removedUids, maxAttempts: 60 });
 }
 

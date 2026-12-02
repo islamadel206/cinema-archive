@@ -40,11 +40,19 @@ assert.ok(publisher.includes('local source_catalog_update="${PUBLISH_SOURCE_CHAN
   'The publisher must sync safely, preserve the new source data, use the catalog-only marker, and fail closed on a race.');
 
 const deleteWorkflow = await readFile(new URL('../.github/workflows/delete-work.yml', import.meta.url), 'utf8');
+const addVerifier = await readFile(new URL('./verify-live-pages.mjs', import.meta.url), 'utf8');
+const deleteVerifier = await readFile(new URL('./verify-live-pages-delete.mjs', import.meta.url), 'utf8');
+const addVerifierMain = addVerifier.slice(addVerifier.indexOf('async function main()'));
 assert.ok(deleteWorkflow.includes('PUBLISH_CATALOG_OPERATION: "delete"') &&
   deleteWorkflow.includes('PUBLISH_REMOVED_UIDS: ${{ steps.remove.outputs.removed_uids }}') &&
-  deleteWorkflow.includes('PUBLISH_COMMIT_SHA: ${{ steps.publish.outputs.publish_commit_sha }}') &&
-  deleteWorkflow.includes('verify-live-pages-delete.mjs'),
-  'The delete workflow must use the atomic publisher and verify the exact Pages deployment before success.');
+  deleteWorkflow.includes('verify-live-pages-delete.mjs') &&
+  !deleteWorkflow.includes('PUBLISH_COMMIT_SHA:') &&
+  deleteVerifier.includes('await verifyLivePagesAbsence({ expectedBuildInfo, removedUids, maxAttempts: 60 })') &&
+  !deleteVerifier.includes('waitForPagesDeployment'),
+  'The delete workflow must atomically publish and verify exact live build-info plus removed UID absence without depending on Actions run discovery.');
+assert.ok(addVerifierMain.includes('await verifyLivePages({ expectedBuildInfo, expectedRecord, maxAttempts: 60 })') &&
+  !addVerifierMain.includes('waitForPagesDeployment'),
+  'The add-work workflow must confirm the exact published record directly from the official live catalog.');
 
 const workerDeploy = await readFile(new URL('../.github/workflows/deploy-worker.yml', import.meta.url), 'utf8');
 const workerSmoke = await readFile(new URL('../.github/workflows/worker-live-smoke.yml', import.meta.url), 'utf8');
@@ -76,4 +84,4 @@ assert.ok(synopsisBuilder.includes('if (process.argv.includes("--prune-stale"))'
   synopsisBuilder.includes('Refusing to prune synopsis details because current catalog records are missing'),
   'Synopsis pruning must fail closed if any remaining catalog work lacks its preserved story/details entry.');
 
-console.log('Add-work duplicate short-circuit, atomic add/delete publishing, exact Pages completion, Cloudflare deploy and delete-readiness contracts passed.');
+console.log('Add-work duplicate short-circuit, atomic add/delete publishing, direct live-catalog verification, Cloudflare deploy and delete-readiness contracts passed.');
