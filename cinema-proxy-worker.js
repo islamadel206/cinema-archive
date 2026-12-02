@@ -561,7 +561,7 @@ export default {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10000);
     try {
-      const cacheTtl = url.hostname === "api.imdbapi.dev" ? 21600 : 86400;
+      const cacheTtl = 86400;
       const upstream = await fetch(url.toString(), {
         method: "GET",
         headers: { "Accept": "application/json" },
