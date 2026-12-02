@@ -507,6 +507,9 @@ async function storeCurrentData(cache, request, response) {
 }
 
 async function dataResponse(request) {
+  const requestUrl = new URL(request.url);
+  const isVersionedCatalog = requestUrl.pathname.endsWith('/data/catalog.json') &&
+    requestUrl.searchParams.has('v');
   let cache;
   try {
     cache = await caches.open(APP_CACHE);
@@ -537,11 +540,17 @@ async function dataResponse(request) {
     return null;
   });
 
-  if (previous) {
+  // A new catalog version must be served from the network immediately.
+  // Returning an old same-path cache entry here makes the first visit after
+  // publishing show the previous archive until a second navigation.
+  if (previous && !isVersionedCatalog) {
     return { response: previous, maintenance: update.then(() => undefined) };
   }
   const response = await update;
-  if (!response) throw new Error('Archive data is unavailable and no cached copy exists.');
+  if (!response?.ok) {
+    if (previous) return { response: previous, maintenance: Promise.resolve() };
+    throw new Error('Archive data is unavailable and no cached copy exists.');
+  }
   return { response, maintenance: Promise.resolve() };
 }
 
