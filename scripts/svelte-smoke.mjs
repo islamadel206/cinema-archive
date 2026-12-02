@@ -639,6 +639,7 @@ try {
         source: 'IMDb non-commercial datasets',
         generatedAt: '2026-12-02T00:00:00.000Z',
         resultsPerYear: 100,
+        minimumVoteCount: 1000,
         totalYears: 1,
         totalTitles: 3,
         byYear: {

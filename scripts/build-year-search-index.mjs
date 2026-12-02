@@ -14,6 +14,7 @@ const BASICS_URL = 'https://datasets.imdbws.com/title.basics.tsv.gz';
 const RATINGS_URL = 'https://datasets.imdbws.com/title.ratings.tsv.gz';
 const OUTPUT_PATH = fileURLToPath(new URL('../public/data/year-search-index.json', import.meta.url));
 const RESULTS_PER_YEAR = 100;
+const MINIMUM_VOTE_COUNT = 1000;
 const USER_AGENT = 'CINEMA-ARCHIVE-Year-Index/1.0 (+https://github.com/islamadel206/cinema-archive)';
 const TIMEOUT_MS = 20 * 60 * 1000;
 
@@ -54,7 +55,7 @@ async function loadRatings() {
     const votes = Number(fields[2]);
     if (/^tt\d{5,12}$/.test(id) &&
         Number.isFinite(rating) && rating > 0 && rating <= 10 &&
-        Number.isSafeInteger(votes) && votes > 0) {
+        Number.isSafeInteger(votes) && votes >= MINIMUM_VOTE_COUNT) {
       ratings.set(id, { rating, votes });
       count++;
     }
@@ -80,7 +81,7 @@ async function buildYearIndex(ratings) {
     if (fields[4] === '1') continue;
     const rating = ratings.get(fields[0]);
     if (!rating) continue;
-    const record = createYearSearchRecord(fields, rating);
+    const record = createYearSearchRecord(fields, rating, MINIMUM_VOTE_COUNT);
     if (!record) continue;
     insertTopYearRecord(byYear, record, RESULTS_PER_YEAR);
     included++;
@@ -94,7 +95,7 @@ async function main() {
   const ratings = await loadRatings();
   const byYear = await buildYearIndex(ratings);
   if (!byYear.size) throw new Error('The IMDb year index is empty; refusing to replace the last good index.');
-  const payload = toYearSearchPayload(byYear, new Date().toISOString(), RESULTS_PER_YEAR);
+  const payload = toYearSearchPayload(byYear, new Date().toISOString(), RESULTS_PER_YEAR, MINIMUM_VOTE_COUNT);
   let previous = null;
   try {
     previous = JSON.parse(await readFile(OUTPUT_PATH, 'utf8'));
