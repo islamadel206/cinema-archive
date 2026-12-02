@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-02T20:58:58.530Z",
+ "generatedAt": "2026-12-02T21:00:01.827Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1046,6 +1046,11 @@
    "id": "tt30460310",
    "rating": 7.6,
    "votes": 78873
+  },
+  "ca-archive-series-2026-below": {
+   "id": "tt35934755",
+   "rating": 6.2,
+   "votes": 38595
   }
  }
 }
