@@ -811,7 +811,8 @@ const MOVIES = [
   {"year":2026,"rank":22,"title":"Crime 101","premiere_date":"11/02/2026","imdb_rating":6.8,"imdb_votes":"100.3K","imdb_id":"tt32430579","genres":"جريمة، دراما، إثارة","kind":"movie","data_checked_on":"12/11/2026","rating_source":"IMDb","source_url":"https://www.imdb.com/title/tt32430579/","vote_status":"meets_100k"},
   {"year":2010,"rank":1,"title":"Inception","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"مغامرة، خيال علمي، إثارة","imdb_id":"tt1375666"},
   {"year":2026,"rank":23,"title":"Mortal Kombat II","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، مغامرة، فانتازيا","imdb_id":"tt17490712"},
-  {"year":2026,"rank":24,"title":"Hoppers","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رسوم متحركة، مغامرة، كوميديا","imdb_id":"tt26443616"}
+  {"year":2026,"rank":24,"title":"Hoppers","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رسوم متحركة، مغامرة، كوميديا","imdb_id":"tt26443616"},
+  {"year":2026,"rank":25,"title":"The End of Oak Street","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، مغامرة، غموض","imdb_id":"tt27165187"}
 ];
 
 /* ================= Netflix =================
