@@ -102,4 +102,48 @@ const invalidFormat = await worker.fetch(new Request(invalidUrl, {
 }));
 assert.equal(invalidFormat.status, 400, 'Unsupported image output formats must be rejected before upstream fetch.');
 
+
+async function runLegacyApiProxy(target) {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = new URL(String(input));
+    calls.push({ url: url.href, host: url.hostname, redirect: init.redirect });
+    assert.equal(init.method || "GET", "GET");
+    assert.equal(init.redirect, "manual",
+      "Legacy API requests must retain the explicit redirect policy.");
+    return Response.json({ provider: url.hostname, ok: true });
+  };
+  try {
+    const proxyUrl = new URL("https://cinema-archive.test/");
+    proxyUrl.searchParams.set("url", target);
+    const response = await worker.fetch(new Request(proxyUrl, {
+      method: "GET",
+      headers: { Origin: "https://islamadel206.github.io", Accept: "application/json" }
+    }));
+    assert.equal(response.status, 200,
+      "Existing approved metadata/rating API routes must remain available: " + target);
+    const body = await response.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.provider, new URL(target).hostname);
+    assert.equal(calls.length, 1,
+      "Each existing API proxy route should make exactly one upstream request.");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+}
+
+// Regression coverage: the existing IMDb, Cinemeta, and Agregarr providers are
+// still explicitly allowlisted and proxied. These public APIs do not use the
+// newly added TMDB Read Access Token.
+for (const target of [
+  "https://v3.sg.media-imdb.com/suggestion/x/interstellar.json",
+  "https://v3-cinemeta.strem.io/catalog/movie/top/search=Interstellar.json",
+  "https://v3-cinemeta.strem.io/catalog/series/top/search=The%20Last%20of%20Us.json",
+  "https://api.agregarr.org/api/ratings?id=tt0133093",
+  "https://api.imdbapi.dev/titles?types=MOVIE&startYear=2014&endYear=2014&sortBy=SORT_BY_USER_RATING&sortOrder=DESC&limit=50&minVoteCount=1000"
+]) {
+  await runLegacyApiProxy(target);
+}
+
 console.log('Cloudflare image redirect, timeout-signal, WebP output, and fallback tests passed.');
