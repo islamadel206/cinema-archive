@@ -559,7 +559,80 @@ const CURATED_OFFICIAL_STORIES = [
     source: "Channel 4 Press",
     sourceUrl: "https://www.channel4.com/press/news/marvels-agents-shield",
     text: "يتابع المسلسل العميل فيل كولسون وهو يجمع فريقًا صغيرًا من عملاء منظمة شيلد للتحقيق في ظواهر وحوادث غريبة تظهر حول العالم. ويضم الفريق خبراء في التجسس والقتال والطيران والهندسة والكيمياء، إلى جانب مجندة جديدة تمتلك مهارات القرصنة، فيتعاونون لحماية الناس العاديين من أخطار تتجاوز المألوف."
+  },
+  {
+    titles: ["The Revenant"],
+    year: 2015,
+    kind: "movie",
+    imdbId: "tt1663202",
+    source: "20th Century Studios",
+    sourceUrl: "https://www.20thcenturystudios.com/movies/the-revenant",
+    text: "بعد أن يتعرض المستكشف هيو غلاس لهجوم دب خلال رحلة صيد في البرية الأمريكية، يتركه رفاقه مصابًا ويُظن أنه لن ينجو. لكن خيانة أحد أفراد المجموعة تدفعه إلى التشبث بالحياة وسط البرد والتضاريس القاسية، وينطلق في رحلة شاقة لملاحقة من تخلى عنه واستعادة كرامته."
+  },
+  {
+    titles: ["Dexter"],
+    year: 2006,
+    kind: "series",
+    imdbId: "tt0773262",
+    source: "Paramount Global Content",
+    sourceUrl: "https://paramountglobalcontent.com/title/dexter",
+    text: "يعمل ديكستر مورغان محللًا لبقع الدم في شرطة ميامي، ويساعد المحققين في كشف الجرائم نهارًا. لكنه يخفي حياة أخرى تحكمها رغبة قاتلة، تعلم منذ طفولته كيف يوجهها نحو المجرمين الذين يفلتون من العدالة. وبين عمله وعائلته وعلاقاته، يحاول الحفاظ على صورته الطبيعية من دون أن ينكشف سره."
+  },
+  {
+    titles: ["The Grand Budapest Hotel"],
+    year: 2014,
+    kind: "movie",
+    imdbId: "tt2278388",
+    source: "Searchlight Pictures",
+    sourceUrl: "https://www.searchlightpictures.com/thegrandbudapesthotel/",
+    text: "في فندق فاخر بإحدى دول أوروبا الوسطى بين الحربين، يقود غوستاف إتش فريق الخدمة بصرامة وأناقة، ويأخذ موظف الاستقبال الشاب زيرو مصطفى تحت جناحه. وبعد وفاة إحدى نزيلاته الثريات وظهور نزاع حول لوحة فنية ثمينة وثروة عائلية، يجد الاثنان نفسيهما وسط مطاردة ومؤامرة تتجاوز حدود الفندق."
+  },
+  {
+    titles: ["Once Upon a Time... in Hollywood"],
+    year: 2019,
+    kind: "movie",
+    imdbId: "tt7131622",
+    source: "Sony Pictures Entertainment",
+    sourceUrl: "https://www.sonypictures.com/movies/onceuponatimeinhollywood",
+    text: "في لوس أنجلوس عام 1969، يحاول نجم التلفزيون ريك دالتون استعادة مكانته في صناعة تتغير بسرعة، بينما يرافقه صديقه وممثل المشاهد الخطرة كليف بوث. وبين مواقع التصوير والحياة اليومية في هوليوود، تتقاطع طرقهما مع شخصيات وأحداث تعكس التحولات التي كانت تشهدها المدينة وعالم السينما."
+  },
+  {
+    titles: ["Arrival"],
+    year: 2016,
+    kind: "movie",
+    imdbId: "tt2543164",
+    source: "Paramount Pictures",
+    sourceUrl: "https://www.paramountpictures.com/movies/arrival",
+    text: "عندما تهبط سفن فضائية غامضة في مواقع متفرقة حول العالم، تُستدعى عالمة اللغويات لويز بانكس ضمن فريق متخصص لمحاولة التواصل مع الزوار وفهم سبب وصولهم. ومع تصاعد التوتر بين الحكومات واقتراب العالم من مواجهة مفتوحة، يصبح فك لغتهم سباقًا مع الزمن قد يحدد مصير البشرية."
+  },
+  {
+    titles: ["Better Call Saul"],
+    year: 2015,
+    kind: "series",
+    imdbId: "tt3032476",
+    source: "Sony Pictures Entertainment",
+    sourceUrl: "https://www.sonypictures.com/tv/bettercallsaul",
+    text: "قبل أن يصبح شاول غودمان المحامي المعروف في عالم الجريمة، كان جيمي ماكغيل محاميًا صغيرًا يحاول إثبات نفسه في ألباكركي. وبين محاولاته لبناء مهنة مستقرة وعلاقته بشقيقه تشاك، تتقاطع حياته مع شخصيات تعمل على جانبي القانون، وتدفعه قراراته تدريجيًا إلى مسار أكثر تعقيدًا."
+  },
+  {
+    titles: ["Knives Out"],
+    year: 2019,
+    kind: "movie",
+    imdbId: "tt8946378",
+    source: "Lionsgate",
+    sourceUrl: "https://app.powster.com/lionsgateus/knives-out/us/synopsis/",
+    text: "بعد العثور على روائي الجريمة هارلان ثرومبي ميتًا في منزله عقب احتفاله بعيد ميلاده، يصل المحقق بنوا بلانك لكشف ملابسات الوفاة. وبين أفراد العائلة المتنازعين والعاملين في المنزل، تتكشف روايات متناقضة وأسرار ومصالح متشابكة، ويصبح كل شخص حاضرًا احتمالًا يستحق التحقيق."
+  },
+  {
+    titles: ["Top Gun: Maverick"],
+    year: 2022,
+    kind: "movie",
+    imdbId: "tt1745960",
+    source: "Paramount Global Content",
+    sourceUrl: "https://paramountglobalcontent.com/title/top-gun-maverick",
+    text: "بعد أكثر من ثلاثين عامًا في الخدمة، يعود الطيار البحري بيت مافريك ميتشل لتدريب مجموعة من خريجي برنامج توب غان على مهمة استثنائية شديدة الخطورة. وخلال التدريب، يواجه المتدرب روستر، ابن صديقه الراحل غوس، ما يعيد إلى مافريك ذكريات وقرارات من ماضيه ويجبره على مواجهة مخاوفه."
   }
+
 ];
 
 function getCuratedOfficialStory(record, imdbId = "") {
@@ -4682,10 +4755,10 @@ if (process.argv.includes("--check")) {
     wrongImdbAccepted: !!getCuratedOfficialStory({ title: "Monster: The Jeffrey Dahmer Story", year: 2022, kind: "series" }, "tt9999999"),
     wrongMicmacsImdbAccepted: !!getCuratedOfficialStory({ title: "Micmacs", year: 2009, kind: "movie" }, "tt0000001")
   };
-  if (curatedStoryFixtures.length !== 53 || curatedStoryFailures.length ||
+  if (curatedStoryFixtures.length !== 61 || curatedStoryFailures.length ||
       Object.values(mismatchChecks).some(Boolean)) {
     throw new Error("Curated official synopsis fallbacks failed: " +
-      JSON.stringify({ expected: 53, actual: curatedStoryFixtures.length, curatedStoryFailures, mismatchChecks }));
+      JSON.stringify({ expected: 61, actual: curatedStoryFixtures.length, curatedStoryFailures, mismatchChecks }));
   }
   const peopleMergeFixture = mergePeople(
     ["Joaquin Phoenix", "Scarlett Johansson"],
@@ -4909,6 +4982,23 @@ if (process.argv.includes("--check")) {
       sherlockOfficialPatch.plot.source !== "Hartswood Films" ||
       !sherlockOfficialPatch.plot.sourceUrl.includes("hartswoodfilms.co.uk/productions/sherlock-series-1")) {
     throw new Error("Sherlock must retain its Hartswood Films source-verified story override.");
+  }
+  const officialStoryBatchFixtures = [
+    ["The Revenant", 2015, "movie", "tt1663202", "20th Century Studios"],
+    ["Dexter", 2006, "series", "tt0773262", "Paramount Global Content"],
+    ["The Grand Budapest Hotel", 2014, "movie", "tt2278388", "Searchlight Pictures"],
+    ["Once Upon a Time... in Hollywood", 2019, "movie", "tt7131622", "Sony Pictures Entertainment"],
+    ["Arrival", 2016, "movie", "tt2543164", "Paramount Pictures"],
+    ["Better Call Saul", 2015, "series", "tt3032476", "Sony Pictures Entertainment"],
+    ["Knives Out", 2019, "movie", "tt8946378", "Lionsgate"],
+    ["Top Gun: Maverick", 2022, "movie", "tt1745960", "Paramount Global Content"]
+  ];
+  for (const [title, year, kind, imdbId, source] of officialStoryBatchFixtures) {
+    const officialStory = getCuratedOfficialStory({ title, year, kind }, imdbId);
+    if (!officialStory || officialStory.source !== source ||
+        !officialStory.sourceUrl.startsWith("https://")) {
+      throw new Error("Official synopsis mapping failed for " + title + ".");
+    }
   }
   const peakyArchivePatch = curatedFixture.records["ca-archive-series-2013-peaky-blinders"];
   const peakyNetflixPatch = curatedFixture.records["ca-netflix-series-2013-peaky-blinders"];
