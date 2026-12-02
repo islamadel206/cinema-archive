@@ -3325,23 +3325,22 @@ function isQualityReviewStory(entry, record) {
 }
 
 function repairLegacyStory(plot, record = null) {
-  const sourceText = removeNonPlotSentences(
-    cleanWikipediaSourceText(String(plot?.text || ""), "ar"),
-    "ar"
-  );
-  let cleanedText = sanitizeArabicPlotText(sourceText, 950);
+  // sanitizeArabicPlotText already removes edit markers, citations and non-plot
+  // sentences; run it once so safe narrative sentences are not stripped twice.
+  let cleanedText = sanitizeArabicPlotText(String(plot?.text || ""), 950);
+  const wordEnd = "(?=[\\s،,؛:.؟]|$)";
   if (record?.kind === "series") {
     cleanedText = cleanedText
-      .replace(/^يتبع\s+الفيلم\b/u, "يتناول المسلسل")
-      .replace(/^تتبع\s+الفيلم\b/u, "يتناول المسلسل")
-      .replace(/^(تدور\s+أحداث|تدور\s+القصة|يستعرض|يعرض|يتناول)\s+الفيلم\b/u, "$1 المسلسل")
-      .replace(/^هذا\s+الفيلم\b/u, "هذا المسلسل")
-      .replace(/^الفيلم\b/u, "المسلسل");
+      .replace(new RegExp("^يتبع\\s+الفيلم" + wordEnd, "u"), "يتناول المسلسل")
+      .replace(new RegExp("^تتبع\\s+الفيلم" + wordEnd, "u"), "يتناول المسلسل")
+      .replace(new RegExp("^(تدور\\s+أحداث|تدور\\s+القصة|يستعرض|يعرض|يتناول)\\s+الفيلم" + wordEnd, "u"), "$1 المسلسل")
+      .replace(new RegExp("^هذا\\s+الفيلم" + wordEnd, "u"), "هذا المسلسل")
+      .replace(new RegExp("^الفيلم" + wordEnd, "u"), "المسلسل");
   }
   if (record?.kind === "movie") {
     cleanedText = cleanedText
-      .replace(/^(تدور\s+أحداث|تدور\s+القصة|يستعرض|يعرض|يتناول)\s+المسلسل\b/u, "$1 الفيلم")
-      .replace(/^المسلسل\b/u, "الفيلم");
+      .replace(new RegExp("^(تدور\\s+أحداث|تدور\\s+القصة|يستعرض|يعرض|يتناول)\\s+المسلسل" + wordEnd, "u"), "$1 الفيلم")
+      .replace(new RegExp("^المسلسل" + wordEnd, "u"), "الفيلم");
   }
   const repaired = { ...plot, text: cleanedText, qualityReviewCheckedAt: now };
   const issues = storyQualityReviewIssues(repaired, record);
