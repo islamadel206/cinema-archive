@@ -2487,7 +2487,7 @@ try {
       if (!active || !card) return '';
       window.__archiveGridSnapshots = window.__archiveGridSnapshots || {};
       window.__archiveGridSnapshots[active.dataset.archiveMode] = {
-        wrapper: active, card, image: card.querySelector('img')
+        wrapper: active, card, cardId: card.dataset.recordId, image: card.querySelector('img')
       };
       return active.dataset.archiveMode || '';
     });
@@ -2520,7 +2520,7 @@ try {
       const previous = previousMode ? window.__archiveGridSnapshots?.[previousMode] : null;
       const previousUnchanged = previousMode === targetMode || !previous || (
         previous.wrapper.isConnected && previous.card.isConnected && previous.wrapper.hidden &&
-        previous.wrapper.querySelector('.poster-card:not([hidden])') === previous.card &&
+        previous.wrapper.querySelector(`.poster-card[data-record-id="${previous.cardId}"]`) === previous.card &&
         (!previous.image || previous.card.querySelector('img') === previous.image)
       );
       return {
@@ -2554,7 +2554,7 @@ try {
     if (!active || !card) throw new Error('The initial active archive grid must be mounted.');
     window.__archiveGridSnapshots = window.__archiveGridSnapshots || {};
     window.__archiveGridSnapshots[active.dataset.archiveMode] = {
-      wrapper: active, card, image: card.querySelector('img')
+      wrapper: active, card, cardId: card.dataset.recordId, image: card.querySelector('img')
     };
   });
   const firstMovieSwitchAt = Date.now();
@@ -2579,8 +2579,10 @@ try {
       activeMode: active?.dataset.archiveMode,
       retainedConnected: !!retained?.wrapper?.isConnected && !!retained?.card?.isConnected,
       retainedHidden: !!retained?.wrapper?.hidden,
-      sameCard: !!retained?.wrapper && retained.wrapper.querySelector('.poster-card:not([hidden])') === retained.card,
-      sameImage: !retained?.image || retained.card?.querySelector('img') === retained.image
+      sameCard: !!retained?.wrapper && retained.wrapper.querySelector(`.poster-card[data-record-id="${retained.cardId}"]`) === retained.card,
+      sameImage: !retained?.image || retained.card?.querySelector('img') === retained.image,
+      inactiveEagerImages: document.querySelectorAll('.archive-current-results[hidden] img[loading="eager"]').length,
+      inactiveHighPriorityImages: document.querySelectorAll('.archive-current-results[hidden] img[fetchpriority="high"]').length
     };
   });
   assert.deepEqual(firstSwitchRetention.mountedModes,
@@ -2590,6 +2592,10 @@ try {
   assert.ok(firstSwitchRetention.retainedConnected && firstSwitchRetention.retainedHidden &&
     firstSwitchRetention.sameCard && firstSwitchRetention.sameImage,
     'Switching sections must preserve the previous section card and poster image DOM.');
+  assert.equal(firstSwitchRetention.inactiveEagerImages, 0,
+    'Hidden section grids must not issue eager poster image requests.');
+  assert.equal(firstSwitchRetention.inactiveHighPriorityImages, 0,
+    'Hidden section grids must not compete for high-priority poster downloads.');
   console.log(`Direct 2013 Series → Movies switch passed: ${firstMovieSwitchMs}ms; all six grids retained.`);
   const firstMovieYears = await page.locator('.year-pill:not(.all-years)').evaluateAll(buttons =>
     buttons.map(button => button.querySelector('b')?.textContent?.trim() || '').filter(Boolean)
