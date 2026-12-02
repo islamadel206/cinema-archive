@@ -32,6 +32,17 @@ on:
       - "svelte.config.js"
       - "tsconfig.json"
       - ".github/workflows/**"
+  # Backend add-work/security edits run a focused Node test suite on main.
+  # They do not need to rebuild the UI or launch the full Chromium browser suite.
+  push:
+    branches: [main]
+    paths:
+      - "scripts/add-work.mjs"
+      - "scripts/add-work-worker-test.mjs"
+      - "scripts/add-work-pipeline-test.mjs"
+      - "scripts/worker-security-test.mjs"
+      - ".github/workflows/add-work.yml"
+      - ".github/workflows/performance-ci.yml"
   # Full regression suite is reserved for pull requests and deliberate/manual verification.
   # Normal main-branch deployments use the focused checks in publish-pages.sh.
   schedule:
@@ -49,7 +60,7 @@ jobs:
   build-and-browser-tests:
     # A one-work catalog commit is fully checked by the fast deploy path.
     # Reserve the full Chromium regression suite for code/config changes and PRs.
-    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[catalog-only:') }}
+    if: ${{ github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -87,3 +98,23 @@ jobs:
           git diff --check
           bash -n scripts/publish-pages.sh
           node --check scripts/worker-live-smoke.mjs
+  focused-backend-tests:
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install pinned project dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Run focused backend and add-work safety tests
+        run: npm run test:worker
+      - name: Check changed source syntax and whitespace
+        run: |
+          git diff --check
+          node --check scripts/add-work.mjs
+          node --check scripts/add-work-pipeline-test.mjs
