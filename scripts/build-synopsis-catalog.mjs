@@ -764,15 +764,6 @@ const CURATED_OFFICIAL_STORIES = [
 
   ,
   {
-    titles: ["The Devil’s Bath", "The Devil's Bath"],
-    year: 2024,
-    kind: "movie",
-    imdbId: "tt29141112",
-    source: "Austrian Film Institute",
-    sourceUrl: "https://filminstitut.at/en/movies/the-devils-bath",
-    text: "في النمسا العليا خلال القرن الثامن عشر، تنتقل أغنيس إلى حياة زوجية في عالم زوجها الريفي، لكنها لا تشعر بالانتماء إليه. ومع ازدياد عزلتها وتراجع قدرتها على التأقلم مع أعمال الحياة اليومية، تتعمق أزمتها النفسية وتصبح محاصرة بين تدينها الصارم والضغوط الاجتماعية المحيطة بها. يتابع الفيلم رحلتها داخل مجتمع لا يتيح لها مساحة للاختيار، مستندًا إلى سجلات تاريخية توثق تجربة نساء في تلك الحقبة."
-  },
-  {
     titles: ["Last Week Tonight with John Oliver"],
     year: 2014,
     kind: "series",
@@ -5114,7 +5105,7 @@ if (process.argv.includes("--check")) {
   const lastWeekTonightFixture = officialStoryFixtures.find(({ item }) =>
     item.titles.includes("Last Week Tonight with John Oliver"));
   if (!lastWeekTonightFixture?.record ||
-      lastWeekTonightFixture.record.imdb_id !== "tt3530232" ||
+      lastWeekTonightFixture.item.imdbId !== "tt3530232" ||
       lastWeekTonightFixture.curated?.source !== "HBO Max" ||
       lastWeekTonightFixture.curated?.sourceUrl !== "https://www.hbomax.com/show/f7ebcd02-6641-4ec5-a392-07e58196808f") {
     throw new Error("Last Week Tonight must resolve to the official HBO Max synopsis using its exact IMDb identity.");
