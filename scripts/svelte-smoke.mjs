@@ -203,11 +203,16 @@ console.log('Complete synopsis coverage passed: ' + recordsWithDetailFields + '/
   publishedCatalog.records.length + ' records; stories ' + recordsWithStories +
   '; award ledgers ' + recordsWithAwards + '; year files ' + synopsisShards.size + '.');
 
-const normalizeSearchAudit = value => normalizeWorkTitle(String(value || '')
+const normalizeSearchAudit = value => String(value || '')
   .replace(/&apos;?|&#0*39;?|&#x0*27;?/gi, "'")
   .replace(/&quot;?|&#0*34;?|&#x0*22;?/gi, '"')
   .replace(/&nbsp;?/gi, ' ')
-  .replace(/&amp;?/gi, '&'));
+  .replace(/&amp;?/gi, '&')
+  .normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '')
+  .toLowerCase().replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+  .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+  .replace(/&/g, ' and ')
+  .replace(/[^\\p{L}\\p{N}]+/gu, ' ').replace(/\\s+/g, ' ').trim();
 const expectedDamelio = normalizeSearchAudit("Vincent D'Amelio");
 for (const encoded of ["Vincent D&apos;Amelio", "Vincent D&#39;Amelio", "Vincent D&#x27;Amelio"]) {
   assert.equal(normalizeSearchAudit(encoded), expectedDamelio,
@@ -215,6 +220,12 @@ for (const encoded of ["Vincent D&apos;Amelio", "Vincent D&#39;Amelio", "Vincent
 }
 assert.equal(normalizeSearchAudit("A&amp;B"), normalizeSearchAudit("A&B"),
   'Person search must normalize HTML ampersand entities before indexing names.');
+assert.equal(normalizeSearchAudit("张莱"), "张莱",
+  'Person search must preserve non-Latin names instead of deleting them.');
+assert.equal(normalizeSearchAudit("張萊"), "張萊",
+  'Person search must preserve traditional Chinese credit names as well.');
+assert.ok(publishedPeopleIndex.people?.[normalizeSearchAudit("张莱")]?.ids?.includes("ca-popularity-series-2022-under-the-skin-community"),
+  'The lazy index must retain the verified Chinese screenplay credit and link it to its work.');
 
 const searchableCreditLabels = new Set([
   'المخرجون', 'أبرز الممثلين', 'مدير التصوير', 'كتاب السيناريو'

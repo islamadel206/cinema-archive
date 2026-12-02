@@ -38,7 +38,7 @@ function normalizeSearch(value) {
     .replace(/[أإآٱ]/g, 'ا')
     .replace(/ة/g, 'ه').replace(/ى/g, 'ي')
     .replace(/&/g, ' and ')
-    .replace(/[^a-z0-9\u0600-\u06FF]+/g, ' ').replace(/\s+/g, ' ').trim();
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
 }
 
 const aliases = ALIASES;

@@ -37,7 +37,7 @@ function normalize(value: unknown): string {
   return decoded.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
-    .replace(/&/g, ' and ').replace(/[^a-z0-9\u0600-\u06FF]+/g, ' ')
+    .replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ')
     .replace(/\s+/g, ' ').trim();
 }
 
