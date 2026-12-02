@@ -420,7 +420,7 @@
 
     const trimmed = value.trim();
     const normalized = normalizeAddWorkDigits(trimmed);
-    if (normalized.length < 2 || /^\\d{1,3}$/.test(normalized)) return;
+    if (normalized.length < 2 || /^\d{1,3}$/.test(normalized)) return;
     const queryParts = addWorkQueryParts(trimmed);
     if (!queryParts.yearOnly && queryParts.title.length < 2) return;
 
