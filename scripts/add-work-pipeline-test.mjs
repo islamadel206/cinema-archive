@@ -92,7 +92,9 @@ assert.ok(workerSmoke.includes('workflow_run:') &&
 const workerSource = await readFile(new URL('../cinema-proxy-worker.js', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../src/App.svelte', import.meta.url), 'utf8');
 const openAddWorkStart = appSource.indexOf('async function openAddWork(): Promise<void> {');
-const openAddWorkEnd = appSource.indexOf('\\n  function saveAddWorkSession', openAddWorkStart);
+const openAddWorkEnd = appSource.indexOf('function saveAddWorkSession', openAddWorkStart);
+assert.ok(openAddWorkStart >= 0 && openAddWorkEnd > openAddWorkStart,
+  'The Add Work open handler must be available for the selected-year prefill regression check.');
 const openAddWorkSource = appSource.slice(openAddWorkStart, openAddWorkEnd);
 assert.ok(openAddWorkSource.includes("const selectedYear = typeof year === 'number' ? year : null;") &&
   openAddWorkSource.includes('resetAddWorkForm();') &&
