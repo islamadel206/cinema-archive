@@ -313,9 +313,9 @@ await withFetch(async (url, init) => {
   if (target.hostname === 'api.themoviedb.org') {
     assert.equal(init.headers.Authorization, 'Bearer tmdb-test-read-access-token',
       'The Worker must inject the TMDB secret as a Bearer token; it must never come from the browser.');
-    assert.equal(target.searchParams.get('page'), '1');
   }
   if (target.pathname === '/3/discover/movie') {
+    assert.equal(target.searchParams.get('page'), '1');
     assert.equal(target.searchParams.get('primary_release_year'), '2014');
     assert.equal(target.searchParams.get('sort_by'), 'vote_count.desc');
     assert.equal(target.searchParams.has('vote_count.gte'), false,
@@ -329,6 +329,7 @@ await withFetch(async (url, init) => {
     });
   }
   if (target.pathname === '/3/discover/tv') {
+    assert.equal(target.searchParams.get('page'), '1');
     assert.equal(target.searchParams.get('first_air_date_year'), '2014');
     assert.equal(target.searchParams.get('sort_by'), 'vote_count.desc');
     assert.equal(target.searchParams.has('vote_count.gte'), false);
