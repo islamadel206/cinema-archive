@@ -8,8 +8,7 @@
 const API_HOSTS = new Set([
   "v3.sg.media-imdb.com",
   "v3-cinemeta.strem.io",
-  "api.agregarr.org",
-  "api.imdbapi.dev"
+  "api.agregarr.org"
 ]);
 const IMAGE_HOSTS = new Set([
   "images.metahub.space",
@@ -41,30 +40,6 @@ function allowedApiTarget(url) {
     return url.pathname === "/api/ratings" &&
       ids.length > 0 && ids.length <= 100 &&
       ids.every(id => /^tt\d{5,12}$/.test(id));
-  }
-  if (url.hostname === "api.imdbapi.dev") {
-    if (url.pathname !== "/titles") return false;
-    const allowedKeys = new Set([
-      "types", "startYear", "endYear", "sortBy", "sortOrder", "limit", "minVoteCount"
-    ]);
-    for (const key of url.searchParams.keys()) {
-      if (!allowedKeys.has(key)) return false;
-    }
-    const types = url.searchParams.getAll("types");
-    const allowedTypes = new Set(["MOVIE", "TV_MOVIE", "TV_SERIES", "TV_MINI_SERIES"]);
-    const startYear = Number(url.searchParams.get("startYear"));
-    const endYear = Number(url.searchParams.get("endYear"));
-    const limit = Number(url.searchParams.get("limit"));
-    const minVotes = url.searchParams.has("minVoteCount")
-      ? Number(url.searchParams.get("minVoteCount")) : 0;
-    return types.length > 0 && types.length <= 4 &&
-      new Set(types).size === types.length && types.every(type => allowedTypes.has(type)) &&
-      Number.isInteger(startYear) && startYear >= 1900 && startYear <= 2200 &&
-      Number.isInteger(endYear) && endYear === startYear &&
-      url.searchParams.get("sortBy") === "SORT_BY_USER_RATING" &&
-      url.searchParams.get("sortOrder") === "DESC" &&
-      Number.isInteger(limit) && limit >= 1 && limit <= 50 &&
-      Number.isInteger(minVotes) && minVotes >= 0 && minVotes <= 1000000000;
   }
   return false;
 }
