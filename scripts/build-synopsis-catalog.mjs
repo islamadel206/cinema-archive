@@ -5087,7 +5087,7 @@ if (process.argv.includes("--check")) {
   if (officialStoryFixtures.length !== 14 ||
       officialStoryFixtures.some(({ item, record, curated }) =>
         !record || !curated || curated.text.length < 120 || curated.text.length > 950 ||
-        !/^https:\/\/\//i.test(curated.sourceUrl) || !isNarrativeArabicPlot(curated.text))) {
+        !String(curated.sourceUrl).startsWith("https://") || !isNarrativeArabicPlot(curated.text))) {
     throw new Error("New official-source editorial stories must match a catalog work and pass the Arabic narrative gate: " +
       JSON.stringify(officialStoryFixtures.filter(item => !item.curated).map(item => item.item.titles[0])));
   }
