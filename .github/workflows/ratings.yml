@@ -21,8 +21,8 @@ concurrency:
 jobs:
   build:
     # A catalog-only add already resolves its one poster/rating in add-work.yml.
-    # Avoid reprocessing the entire archive for that marked data commit.
-    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[catalog-only:') }}
+    # Pipeline-only changes must not launch an archive-wide refresh either.
+    if: ${{ github.event_name != 'push' || (!contains(github.event.head_commit.message, '[catalog-only:') && !contains(github.event.head_commit.message, '[fast-add]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -49,4 +49,4 @@ jobs:
           git pull --rebase origin "$GITHUB_REF_NAME"
           git push origin "HEAD:$GITHUB_REF_NAME"
           # Pushes made with GITHUB_TOKEN do not start other workflows; start the site build explicitly.
-          if [ "$GITHUB_REF_NAME" = "main" ]; then gh workflow run deploy-svelte.yml --ref main; fi
+          if [ "$GITHUB_REF_NAME" = "main" ]; then gh workflow run deploy-svelte.yml --ref main -f mode=fast-data; fi

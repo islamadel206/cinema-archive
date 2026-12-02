@@ -5,6 +5,7 @@ const source = await readFile(new URL('./add-work.mjs', import.meta.url), 'utf8'
 const workflow = await readFile(new URL('../.github/workflows/add-work.yml', import.meta.url), 'utf8');
 const publisher = await readFile(new URL('./publish-pages.sh', import.meta.url), 'utf8');
 const ratingsBuilder = await readFile(new URL('./build-ratings.mjs', import.meta.url), 'utf8');
+const ratingsWorkflow = await readFile(new URL('../.github/workflows/ratings.yml', import.meta.url), 'utf8');
 const helper = source.indexOf('const markAlreadyPresent = async duplicate => {');
 const idLookup = source.indexOf("const imdbDuplicate = allRecords.find(record => String(record.imdb_id || '') === imdbId);");
 const networkLookup = source.indexOf("const payload = await fetchJson('https://v3-cinemeta.strem.io/meta/' + kind + '/' + imdbId + '.json');");
@@ -26,6 +27,12 @@ assert.ok(ratingsBuilder.includes('const maxAttempts = onlyUid ? 1 : 3;') &&
   ratingsBuilder.includes('const timeoutMs = onlyUid ? 9000 : 20000;') &&
   ratingsBuilder.includes('if (attempt === maxAttempts) throw error;'),
   'A single new-work rating must use one bounded request while full-catalog refreshes retain retries.');
+assert.ok(ratingsWorkflow.includes("!contains(github.event.head_commit.message, '[fast-add]')") &&
+  ratingsWorkflow.includes('gh workflow run deploy-svelte.yml --ref main -f mode=fast-data') &&
+  publisher.includes('assets/data/ratings.json') &&
+  publisher.includes('node scripts/build-ratings.mjs --check') &&
+  publisher.includes('Ratings manifest integrity passed:'),
+  'Ratings refreshes must avoid pipeline-only triggers and use the validated fast-data deployment path.');
 assert.ok(workflow.includes('PUBLISH_SOURCE_CHANGES: "true"') &&
   workflow.includes('PUBLISH_CATALOG_UID: ${{ steps.add.outputs.uid }}') &&
   !workflow.includes('name: Commit validated source and generated data'),

@@ -12,6 +12,8 @@ publish() {
   local fast_sw=false
   local fast_add=false
   local fast_data=false
+  local fast_data_synopsis=false
+  local fast_data_ratings=false
   local fast_data_changed=0
   local source_fast_data="${PUBLISH_FAST_DATA:-false}"
   local source_catalog_update="${PUBLISH_SOURCE_CHANGES:-false}"
@@ -69,15 +71,20 @@ publish() {
         [[ -z "$changed_path" ]] && continue
         fast_data_changed=$((fast_data_changed + 1))
         case "$changed_path" in
-          assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json) ;;
+          assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json)
+            fast_data_synopsis=true
+            ;;
+          assets/data/ratings.json)
+            fast_data_ratings=true
+            ;;
           *)
-            echo "::error::Fast synopsis-data deployment rejected unexpected changed file: $changed_path"
+            echo "::error::Fast data deployment rejected unexpected changed file: $changed_path"
             return 1
             ;;
         esac
       done < <(git diff-tree --no-commit-id --name-only -r HEAD)
       if [[ "$fast_data_changed" -eq 0 ]]; then
-        echo "::error::Fast synopsis-data deployment found no synopsis catalog commit to publish."
+        echo "::error::Fast data deployment found no approved catalog-data files to publish."
         return 1
       fi
       fast_data=true
@@ -133,7 +140,7 @@ publish() {
       fast_add=true
       while IFS= read -r changed_path; do
         case "$changed_path" in
-          .github/workflows/add-work.yml|.github/workflows/deploy-svelte.yml|.github/workflows/synopsis-catalog.yml|.github/workflows/performance-ci.yml|scripts/add-work-pipeline-test.mjs|scripts/publish-pages.sh) ;;
+          .github/workflows/add-work.yml|.github/workflows/deploy-svelte.yml|.github/workflows/ratings.yml|.github/workflows/synopsis-catalog.yml|.github/workflows/performance-ci.yml|scripts/add-work-pipeline-test.mjs|scripts/build-ratings.mjs|scripts/publish-pages.sh) ;;
           *) fast_add=false; break ;;
         esac
       done < <(git diff-tree --no-commit-id --name-only -r HEAD)
@@ -152,7 +159,7 @@ publish() {
     if [[ "$catalog_only" == true ]]; then
       echo "::notice title=Fast catalog deployment::Verified data-only update for $catalog_uid; retaining production build and data checks, skipping the full Chromium UI regression suite."
     elif [[ "$fast_data" == true ]]; then
-      echo "::notice title=Fast synopsis-data deployment::Validated synopsis catalog changes only; running catalog integrity checks and a production build without the unrelated Chromium UI regression suite."
+      echo "::notice title=Fast data deployment::Validated synopsis or ratings data only; running data integrity checks and a production build without the unrelated Chromium UI regression suite."
     elif [[ "$fast_ui" == true ]]; then
       echo "::notice title=Fast visual deployment::Visual-only Svelte changes will run type checks and a production build; the full Chromium suite remains on logic changes and pull requests."
     elif [[ "$fast_sw" == true ]]; then
@@ -215,10 +222,33 @@ if (operation === 'add') {
 }
 NODE
     elif [[ "$fast_data" == true ]]; then
-      # Synopsis refreshes touch only prebuilt story/details/awards data. Validate
-      # the complete synopsis catalog, then rebuild and finalize the full site.
-      node --check scripts/build-synopsis-catalog.mjs
-      node scripts/build-synopsis-catalog.mjs --check
+      # These commits are restricted above to generated synopsis or ratings data.
+      # Validate the relevant manifest(s), then rebuild the complete production site.
+      if [[ "$fast_data_synopsis" == "true" ]]; then
+        node --check scripts/build-synopsis-catalog.mjs
+        node scripts/build-synopsis-catalog.mjs --check
+      fi
+      if [[ "$fast_data_ratings" == "true" ]]; then
+        node --check scripts/build-ratings.mjs
+        node scripts/build-ratings.mjs --check
+        node - <<'NODE'
+const fs = require('node:fs');
+const manifest = JSON.parse(fs.readFileSync('assets/data/ratings.json', 'utf8'));
+if (manifest?.version !== 1 || !manifest.ratings || typeof manifest.ratings !== 'object' || Array.isArray(manifest.ratings)) {
+  throw new Error('Ratings manifest is missing its versioned ratings object.');
+}
+let checked = 0;
+for (const [uid, row] of Object.entries(manifest.ratings)) {
+  const rating = Number(row?.rating);
+  const votes = Number(row?.votes);
+  if (!/^tt\\d{5,12}$/.test(String(row?.id || '')) || !Number.isFinite(rating) || rating <= 0 || rating > 10 || !Number.isSafeInteger(votes) || votes <= 0) {
+    throw new Error('Invalid verified rating row: ' + uid);
+  }
+  checked++;
+}
+console.log('Ratings manifest integrity passed: ' + checked + ' verified rows.');
+NODE
+      fi
       node scripts/build-catalog.mjs
       npx vite build
       node scripts/finalize-build.mjs
