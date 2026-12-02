@@ -294,7 +294,8 @@ const SERIES = [
   {"year":2010,"rank":3,"title":"Sherlock","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"جريمة، دراما، غموض","imdb_id":"tt1475582"},
   {"year":2026,"rank":5,"title":"Spider-Noir","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"أكشن، مغامرة، جريمة","imdb_id":"tt30460310"},
   {"year":2026,"rank":6,"title":"Below","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"دراما، رعب، غموض","imdb_id":"tt35934755"},
-  {"year":2026,"rank":7,"title":"I Will Find You","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"جريمة، دراما، غموض","imdb_id":"tt34771210"}
+  {"year":2026,"rank":7,"title":"I Will Find You","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"جريمة، دراما، غموض","imdb_id":"tt34771210"},
+  {"year":2026,"rank":8,"title":"Crystal Lake","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"دراما، رعب، إثارة","imdb_id":"tt23148340"}
 ];
 
 /* ================= الأفلام ================= */
