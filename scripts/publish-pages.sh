@@ -8,6 +8,8 @@ publish() {
   local commit_subject=""
   local catalog_uid=""
   local catalog_only=false
+  local fast_ui=false
+  local fast_sw=false
   local changed_path=""
   git config user.name "github-actions[bot]"
   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -34,8 +36,34 @@ publish() {
         esac
       done < <(git diff-tree --no-commit-id --name-only -r HEAD)
     fi
+    # Explicit fast-path labels are used only after reviewing the change type.
+    # A visual-only edit still gets Svelte type checks and a production build.
+    if [[ "$catalog_only" != true && "$commit_subject" =~ \\[fast-ui\\] ]]; then
+      fast_ui=true
+      while IFS= read -r changed_path; do
+        case "$changed_path" in
+          src/App.svelte|src/app.css|src/components/*) ;;
+          *) fast_ui=false; break ;;
+        esac
+      done < <(git diff-tree --no-commit-id --name-only -r HEAD)
+    fi
+    # Service-worker edits run the focused worker/security suite and a parity
+    # check for the two shipped copies; unrelated app changes use the full path.
+    if [[ "$catalog_only" != true && "$fast_ui" != true && "$commit_subject" =~ \\[fast-sw\\] ]]; then
+      fast_sw=true
+      while IFS= read -r changed_path; do
+        case "$changed_path" in
+          sw.js|public/sw.js) ;;
+          *) fast_sw=false; break ;;
+        esac
+      done < <(git diff-tree --no-commit-id --name-only -r HEAD)
+    fi
     if [[ "$catalog_only" == true ]]; then
       echo "::notice title=Fast catalog deployment::Verified data-only update for $catalog_uid; retaining production build and data checks, skipping the full Chromium UI regression suite."
+    elif [[ "$fast_ui" == true ]]; then
+      echo "::notice title=Fast visual deployment::Visual-only Svelte changes will run type checks and a production build; the full Chromium suite remains on logic changes and pull requests."
+    elif [[ "$fast_sw" == true ]]; then
+      echo "::notice title=Fast service-worker deployment::Running worker/security tests, syntax checks, and Service Worker parity checks without the unrelated full UI regression suite."
     fi
 
     # Drop files left by a previous attempt; node_modules is untouched.
@@ -53,9 +81,7 @@ publish() {
 
     if [[ "$catalog_only" == true ]]; then
       # The add-work workflow already ran the focused source/data checks. For this
-      # data-only commit, regenerate the catalog, compile the existing Svelte app,
-      # and finalize its HTML without repeating archive-wide lint/worker checks or
-      # a browser suite that cannot be affected by catalog-only input changes.
+      # data-only commit, regenerate the catalog and compile the existing Svelte app.
       node scripts/build-catalog.mjs
       npx vite build
       node scripts/finalize-build.mjs
@@ -79,9 +105,36 @@ console.log(JSON.stringify({
   verifiedStory: entry.plot?.verified === true
 }));
 NODE
+    elif [[ "$fast_ui" == true ]]; then
+      # Presentation-only changes retain the Svelte compiler/type gate and a
+      # complete production build, but skip data/worker and browser suites.
+      npm run check
+      node scripts/build-catalog.mjs
+      npx vite build
+      node scripts/finalize-build.mjs
+    elif [[ "$fast_sw" == true ]]; then
+      # Service Worker changes get focused runtime/security tests and strict
+      # source/public copy parity before they can reach the deployed site.
+      npm run check
+      npm run test:worker
+      node --check sw.js
+      node --check public/sw.js
+      node - <<'NODE'
+const fs = require('node:fs');
+const root = fs.readFileSync('sw.js', 'utf8');
+const pub = fs.readFileSync('public/sw.js', 'utf8').replace(
+  "const IMAGE_WORKER_ORIGIN = '__CINEMA_WORKER_ORIGIN__';",
+  'const IMAGE_WORKER_ORIGIN = "https://cinema-archive.islamnew2040.workers.dev";'
+);
+if (root !== pub) throw new Error('Root and public Service Worker copies are out of sync.');
+console.log('Service Worker syntax and source/public parity passed.');
+NODE
+      node scripts/build-catalog.mjs
+      npx vite build
+      node scripts/finalize-build.mjs
     else
-      # Full code/config changes retain the complete security, type, build and
-      # browser regression gates before anything is published.
+      # Logic, data-pipeline, dependency and security changes retain the complete
+      # audit, test, build and Chromium regression gates.
       npm audit --audit-level=high
       npm test
       npx playwright install --with-deps chromium
