@@ -5,7 +5,7 @@ const TYPE_KIND = new Map([
   ['tvMiniSeries', 'series']
 ]);
 
-export function createYearSearchRecord(fields, rating) {
+export function createYearSearchRecord(fields, rating, minimumVoteCount = 1) {
   if (!Array.isArray(fields) || fields.length < 9 || !rating) return null;
   const [
     id, type, primaryTitle, originalTitle, isAdult, rawYear,
@@ -20,7 +20,7 @@ export function createYearSearchRecord(fields, rating) {
       !title || !kind || isAdult === '1' ||
       !Number.isInteger(year) || year < 1900 || year > 2200 ||
       !Number.isFinite(score) || score <= 0 || score > 10 ||
-      !Number.isSafeInteger(votes) || votes < 1) return null;
+      !Number.isSafeInteger(votes) || votes < minimumVoteCount) return null;
   const genres = rawGenres && rawGenres !== '\\N'
     ? String(rawGenres).split(',').map(value => value.trim()).filter(Boolean).slice(0, 4)
     : [];
@@ -59,7 +59,7 @@ export function insertTopYearRecord(byYear, record, limit = 100) {
   byYear.set(key, rows);
 }
 
-export function toYearSearchPayload(byYear, generatedAt, resultsPerYear = 100) {
+export function toYearSearchPayload(byYear, generatedAt, resultsPerYear = 100, minimumVoteCount = 1) {
   const orderedYears = [...byYear.keys()].sort((a, b) => Number(a) - Number(b));
   const records = Object.fromEntries(orderedYears.map(year => [year, byYear.get(year)]));
   const totalTitles = Object.values(records).reduce((sum, rows) => sum + rows.length, 0);
@@ -68,6 +68,7 @@ export function toYearSearchPayload(byYear, generatedAt, resultsPerYear = 100) {
     source: 'IMDb non-commercial datasets',
     generatedAt,
     resultsPerYear,
+    minimumVoteCount,
     totalYears: orderedYears.length,
     totalTitles,
     byYear: records
