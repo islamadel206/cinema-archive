@@ -75,7 +75,7 @@ const AR_STRONG_STORY_SIGNAL = /(يتابع|تتابع|يتتبع|تتتبع|ي�
 const EN_METADATA_SENTENCE = /\b(?:is an? (?:american |british |canadian |french |german |japanese |south korean )?(?:television series|tv series|drama series|comedy series|miniseries)|is a film|is a movie|was created|created by|developed by|written by|directed by|produced by|starring|premiered|first aired|aired on|was released|was broadcast|debuted on|was renewed|was cancelled|was canceled|received positive reviews|the series stars|cast includes)\b/i;
 const AR_METADATA_SENTENCE = /((?:يُعد|يعتبر|يُعتبر|هو|هي)\s+(?:فيلم|مسلسل)|هو مسلسل(?: تلفزيوني)?|هي سلسلة تلفزيونية|فيلم(?: سينمائي)? أمريكي|مسلسل دراما|مسلسل كوميدي|من إنشاء|من تأليف|من إخراج|من بطولة|من إنتاج|المسلسل من|الفيلم من|عرض لأول مرة|عُرض لأول مرة|تم عرض (?:المسلسل|الفيلم)|أُصدر الفيلم|أعلنت .* تجديد|تم تجديد (?:المسلسل|العمل)|تلقى (?:المسلسل|الفيلم|العمل) مراجعات|حصل (?:المسلسل|الفيلم|العمل) على|الموسم الأول المكون من|الحلقات العشر|الحلقات التسع|قامت شركة .* بإنتاج|تولت شركة .* إنتاج|إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|نجاح\s+تجاري)/iu;
 const AR_STORY_METADATA_CUES = /(?:إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|نجاح\s+تجاري|نجاحًا\s+تجاريًا|نجاحا\s+تجاريا|حقق\s+(?:الفيلم|المسلسل|العمل)\s+.{0,70}(?:\d|مليون|مليار|دولار|يورو|جنيه)|حققت\s+(?:الفيلم|المسلسل|العمل)\s+.{0,70}(?:\d|مليون|مليار|دولار|يورو|جنيه))/iu;
-const AR_RELEASE_METADATA_CUES = /(?:عُرض\s+(?:الفيلم|الفلم|المسلسل|العمل|فيلم|مسلسل)?\s*لأول\s+مرة|عرض\s+(?:الفيلم|الفلم|المسلسل|العمل|فيلم|مسلسل)?\s*لأول\s+مرة|تم\s+عرض\s+.{1,70}\s+لأول\s+مرة|تم\s+عرض(?:ه)?(?:\s+(?:الفيلم|المسلسل|العمل|فيلم|مسلسل))?\s+(?:(?:أيضًا|عالميًا)\s+)?في\s+(?:مهرجان|دور\s+العرض|الولايات\s+المتحدة|المملكة\s+المتحدة|نتفليكس|Netflix)|تم\s+عرضه\s+(?:رقميًا|على)\s+(?:نتفليكس|Netflix)|(?:أُصدر|صدر|صدرت)\s+(?:الفيلم|الفلم|المسلسل|العمل|فيلم|مسلسل|الموسم|جميع\s+حلقات)\s+(?:في|على|بال)|تم\s+إصدار\s+.{1,70}\s+(?:في|على)\s+(?:نتفليكس|Netflix|Amazon|Prime|الولايات\s+المتحدة|المملكة\s+المتحدة|دور\s+العرض)|أصدرت\s+(?:شركة\s+)?(?:نتفليكس|Netflix|Sony|أمازون)\s+(?:الفيلم|المسلسل)|أصدرت\s+(?:الفيلم|المسلسل|العمل)\s+(?:في|على|باسم)|أُصدر\s+(?:الفيلم|المسلسل|العمل)\s+(?:في|على)|تم\s+إصداره\s+(?:لأول\s+مرة|في|على|بال)|صدر\s+(?:على|في)\s+الولايات\s+المتحدة\s+في\s+\d{1,2}|تم\s+طرح(?:ه)?\s+(?:في\s+دور\s+العرض|على\s+نتفليكس|في\s+الولايات\s+المتحدة)|بدأ\s+عرض\s+(?:الفيلم|المسلسل|العمل|فيلم|مسلسل)|العرض\s+الأول\s+(?:للفيلم|للمسلسل|للعمل)|قبل\s+العرض\s+الأول)/iu;
+const AR_RELEASE_METADATA_CUES = /(?:عُرض\s+(?:الفيلم|الفلم|المسلسل|العمل|فيلم|مسلسل)?\s*لأول\s+مرة|عرض\s+(?:الفيلم|الفلم|المسلسل|العمل|فيلم|مسلسل)?\s*لأول\s+مرة|تم\s+عرض\s+.{1,70}\s+لأول\s+مرة|تم\s+عرض(?:ه)?(?:\s+(?:الفيلم|المسلسل|العمل|فيلم|مسلسل))?\s+(?:(?:أيضًا|عالميًا)\s+)?في\s+(?:مهرجان|دور\s+العرض|الولايات\s+المتحدة|المملكة\s+المتحدة|نتفليكس|Netflix)|تم\s+عرضه\s+(?:رقميًا|على)\s+(?:نتفليكس|Netflix)|(?:أُصدر|صدر|صدرت)\s+(?:الفيلم|الفلم|المسلسل|العمل|فيلم|مسلسل|الموسم|جميع\s+حلقات)\s+(?:في|على|بال)|تم\s+إصدار\s+.{1,70}\s+(?:في|على)\s+(?:نتفليكس|Netflix|Amazon|Prime|الولايات\s+المتحدة|المملكة\s+المتحدة|دور\s+العرض)|أصدرت\s+(?:شركة\s+)?(?:نتفليكس|Netflix|Sony|أمازون)\s+(?:الفيلم|المسلسل)|أصدرت\s+(?:الفيلم|المسلسل|العمل)\s+(?:في|على|باسم)|أُصدر\s+(?:الفيلم|المسلسل|العمل)\s+(?:في|على)|تم\s+إصداره\s+(?:لأول\s+مرة|في|على|بال)|صدر\s+(?:على|في)\s+الولايات\s+المتحدة\s+في\s+\d{1,2}|تم\s+طرح(?:ه)?\s+(?:في\s+دور\s+العرض|على\s+نتفليكس|في\s+الولايات\s+المتحدة)|بدأ\s+عرض\s+(?:الفيلم|المسلسل|العمل|فيلم|مسلسل)|العرض\s+الأول\s+(?:للفيلم|للمسلسل|للعمل)|قبل\s+العرض\s+الأول|صدر\s+في\s+دور\s+العرض)/iu;
 const AR_BIOGRAPHY_CUES = /(وُلِد|ولد في|ولدت في|من مواليد|توفي في|مسيرته الفنية|حياته المهنية|ممثلة أمريكية|ممثل أمريكي|مخرج أمريكي|مخرجة أمريكية|كاتب أمريكي|مغني أمريكي)/i;
 
 const CURATED_OFFICIAL_STORIES = [
@@ -669,7 +669,7 @@ const CURATED_OFFICIAL_STORIES = [
     imdbId: "tt1740299",
     source: "Amazon Prime Video",
     sourceUrl: "https://www.primevideo.com/-/ar/detail/0MJFK5BDOS4K13C3WBUIB7NY98?tr=gu",
-    text: "في واقع بديل انتهت فيه الحرب العالمية الثانية بانتصار دول المحور، تعيش الولايات المتحدة تحت سيطرة ألمانيا النازية واليابان، بينما تنقسم البلاد إلى مناطق نفوذ تفصل بينها منطقة محايدة. تعثر جوليانا كراين على فيلم غامض يصل إليها بعد مقتل أختها، وتبدأ رحلة للعثور على الرجل الذي يربط هذه التسجيلات بأمل مقاومة النظام. وفي الوقت نفسه، يجد فرانك وجو نفسيهما داخل شبكة من الأسرار والولاءات المتعارضة."
+    text: "في واقع بديل انتهت فيه الحرب العالمية الثانية بانتصار دول المحور، تعيش الولايات المتحدة تحت سيطرة ألمانيا النازية واليابان، بينما تنقسم البلاد إلى مناطق نفوذ تفصل بينها منطقة محايدة. تعثر جوليانا كراين على فيلم غامض يصل إليها بعد مقتل أختها، وتبحث عن الرجل الذي يربط هذه التسجيلات بأمل مقاومة النظام. وفي الوقت نفسه، يجد فرانك وجو نفسيهما داخل شبكة من الأسرار والولاءات المتعارضة."
   },
   {
     titles: ["Frantz"],
@@ -4895,10 +4895,10 @@ if (process.argv.includes("--check")) {
     wrongImdbAccepted: !!getCuratedOfficialStory({ title: "Monster: The Jeffrey Dahmer Story", year: 2022, kind: "series" }, "tt9999999"),
     wrongMicmacsImdbAccepted: !!getCuratedOfficialStory({ title: "Micmacs", year: 2009, kind: "movie" }, "tt0000001")
   };
-  if (curatedStoryFixtures.length !== 61 || curatedStoryFailures.length ||
+  if (curatedStoryFixtures.length !== 75 || curatedStoryFailures.length ||
       Object.values(mismatchChecks).some(Boolean)) {
     throw new Error("Curated official synopsis fallbacks failed: " +
-      JSON.stringify({ expected: 61, actual: curatedStoryFixtures.length, curatedStoryFailures, mismatchChecks }));
+      JSON.stringify({ expected: 75, actual: curatedStoryFixtures.length, curatedStoryFailures, mismatchChecks }));
   }
   const peopleMergeFixture = mergePeople(
     ["Joaquin Phoenix", "Scarlett Johansson"],
@@ -5072,6 +5072,7 @@ if (process.argv.includes("--check")) {
         .includes("release-and-publication-metadata") ||
       !cleanedReleaseMetadataFixture.includes("يحاول الوصول إلى الحقيقة") ||
       /عُرض الفيلم لأول مرة|صدر في دور العرض/.test(cleanedReleaseMetadataFixture) ||
+      !AR_RELEASE_METADATA_CUES.test("صدر في دور العرض.") ||
       AR_RELEASE_METADATA_CUES.test("بدأ تطوير الفيلم في عام 2009 بعد إصدار فيلم X-Men Origins.") ||
       AR_RELEASE_METADATA_CUES.test("رواية صدرت في عام 2014 للكاتبة كارولين كيبنيس.")) {
     throw new Error("Story review must detect earnings and release metadata while retaining complete narrative sentences.");
