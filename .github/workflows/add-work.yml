@@ -52,13 +52,8 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Install pinned dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Confirm the work is already present (no duplicate)
-        if: steps.add.outputs.already_present == 'true'
-        run: echo "The selected title is already in the archive. No duplicate or rebuild is required."
-
+      # The add-work script uses only Node.js built-ins, so inspect duplicates
+      # before downloading any project dependencies.
       - name: Validate and add the selected work to the authoritative source
         id: add
         env:
@@ -68,6 +63,14 @@ jobs:
           ADD_WORK_IMDB_ID: ${{ inputs.imdb_id }}
           ADD_WORK_REQUEST_ID: ${{ inputs.request_id }}
         run: node scripts/add-work.mjs
+
+      - name: Confirm the work is already present (no duplicate)
+        if: steps.add.outputs.already_present == 'true'
+        run: echo "The selected title is already in the archive. No duplicate or rebuild is required."
+
+      - name: Install pinned dependencies
+        if: steps.add.outputs.already_present != 'true'
+        run: npm ci --no-audit --no-fund
 
       - name: Resolve and preserve the new work poster
         if: steps.add.outputs.already_present != 'true'
