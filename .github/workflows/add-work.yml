@@ -55,6 +55,10 @@ jobs:
       - name: Install pinned dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Confirm the work is already present (no duplicate)
+        if: steps.add.outputs.already_present == 'true'
+        run: echo "The selected title is already in the archive. No duplicate or rebuild is required."
+
       - name: Validate and add the selected work to the authoritative source
         id: add
         env:
@@ -66,14 +70,17 @@ jobs:
         run: node scripts/add-work.mjs
 
       - name: Resolve and preserve the new work poster
+        if: steps.add.outputs.already_present != 'true'
         env:
           POSTER_ONLY_UID: ${{ steps.add.outputs.uid }}
         run: node scripts/build-poster-manifest.mjs
 
       - name: Collect the new work rating without rewriting existing ratings
+        if: steps.add.outputs.already_present != 'true'
         run: node scripts/build-ratings.mjs --only-uid=${{ steps.add.outputs.uid }}
 
       - name: Enrich only the newly added work
+        if: steps.add.outputs.already_present != 'true'
         env:
           AWARDDB_API_KEY: ${{ secrets.AWARDDB_API_KEY }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
@@ -81,6 +88,7 @@ jobs:
         run: node scripts/build-synopsis-catalog.mjs --only-uid=${{ steps.add.outputs.uid }}
 
       - name: Run focused checks for the changed catalog data
+        if: steps.add.outputs.already_present != 'true'
         run: |
           node scripts/add-work.mjs --check
           node scripts/build-poster-manifest.mjs --check
@@ -89,6 +97,7 @@ jobs:
           git diff --check
 
       - name: Commit validated source and generated data
+        if: steps.add.outputs.already_present != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           ADD_WORK_UID: ${{ steps.add.outputs.uid }}
@@ -111,13 +120,14 @@ jobs:
       # and this commit is data-only, so the publisher reuses node_modules and runs
       # the focused production build instead of starting a second workflow/runner.
       - name: Build and publish the verified single-work update
+        if: steps.add.outputs.already_present != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           SKIP_NPM_INSTALL: "true"
         run: bash scripts/publish-pages.sh
 
       - name: Remove completed synopsis checkpoint branch
-        if: always() && success()
+        if: always() && success() && steps.add.outputs.already_present != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: git push origin --delete synopsis-checkpoints || true
