@@ -2483,7 +2483,7 @@ try {
     const preservedYear = (await page.locator('.year-pill.active:not(.all-years) b').innerText()).trim();
     const previousMode = await page.evaluate(() => {
       const active = document.querySelector('.archive-current-results:not([hidden])[data-archive-mode]');
-      const card = active?.querySelector('.poster-card:not([hidden])');
+      const card = active?.querySelector('.poster-card');
       if (!active || !card) return '';
       window.__archiveGridSnapshots = window.__archiveGridSnapshots || {};
       window.__archiveGridSnapshots[active.dataset.archiveMode] = {
@@ -2550,7 +2550,7 @@ try {
 
   await page.evaluate(() => {
     const active = document.querySelector('.archive-current-results:not([hidden])[data-archive-mode]');
-    const card = active?.querySelector('.poster-card:not([hidden])');
+    const card = active?.querySelector('.poster-card');
     if (!active || !card) throw new Error('The initial active archive grid must be mounted.');
     window.__archiveGridSnapshots = window.__archiveGridSnapshots || {};
     window.__archiveGridSnapshots[active.dataset.archiveMode] = {
