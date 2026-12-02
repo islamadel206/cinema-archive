@@ -97,10 +97,12 @@
         year: Number(item.year),
         status: item.status as AddWorkBackgroundJob['status'],
         message: typeof item.message === 'string' ? item.message.slice(0, 500) : '',
-        runUrl: typeof item.runUrl === 'string' ? item.runUrl : '',
+        runUrl: typeof item.runUrl === 'string' &&
+          /^https:\/\/github\.com\/islamadel206\/cinema-archive\/actions\/runs\/\d+$/.test(item.runUrl)
+          ? item.runUrl : '',
         failureReport: Array.isArray(item.failureReport) ? item.failureReport.slice(0, 12)
-          .filter((step: unknown) => !!step && typeof step === 'object')
-          .map((step: { job?: unknown; step?: unknown; conclusion?: unknown }) => ({
+          .filter((step): step is Record<string, unknown> => !!step && typeof step === 'object')
+          .map(step => ({
             job: String(step.job || '').slice(0, 120),
             step: String(step.step || '').slice(0, 160),
             conclusion: String(step.conclusion || '').slice(0, 40)
@@ -885,6 +887,13 @@
     } catch (error) {
       addWorkPhase = 'confirm';
       addWorkAdminToken = '';
+      if (!addWorkSessionToken) {
+        addWorkTurnstileToken = '';
+        const api = (window as TurnstileWindow).turnstile;
+        if (addWorkTurnstileWidget && api) {
+          try { api.reset(addWorkTurnstileWidget); } catch {}
+        }
+      }
       addWorkMessage = error instanceof Error ? error.message : 'تعذر إرسال طلب الإضافة.';
     } finally {
       addWorkSubmitting = false;
@@ -906,7 +915,9 @@
       });
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const result = await response.json();
-      const runUrl = typeof result?.run_url === 'string' ? result.run_url : current.runUrl;
+      const proposedRunUrl = typeof result?.run_url === 'string' ? result.run_url : '';
+      const runUrl = /^https:\/\/github\.com\/islamadel206\/cinema-archive\/actions\/runs\/\d+$/.test(proposedRunUrl)
+        ? proposedRunUrl : current.runUrl;
 
       if (result?.status === 'completed') {
         const failureReport: AddWorkFailureStep[] = Array.isArray(result?.failure_report)
