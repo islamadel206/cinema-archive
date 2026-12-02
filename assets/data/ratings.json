@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-02T21:05:23.064Z",
+ "generatedAt": "2026-12-02T21:06:48.648Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1066,6 +1066,11 @@
    "id": "tt11540908",
    "rating": 7.8,
    "votes": 73318
+  },
+  "ca-archive-movie-2026-mortal-kombat-ii": {
+   "id": "tt17490712",
+   "rating": 6.3,
+   "votes": 98899
   }
  }
 }
