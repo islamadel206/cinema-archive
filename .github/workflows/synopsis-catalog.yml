@@ -7,6 +7,7 @@ on:
       - "assets/js/data.js"
       - "assets/data/posters.json"
       - "assets/data/synopsis-curated-overrides.json"
+      - ".github/workflows/synopsis-catalog.yml"
       - "scripts/build-synopsis-catalog.mjs"
   pull_request:
     paths:
@@ -18,6 +19,12 @@ on:
       - "scripts/build-synopsis-catalog.mjs"
       - ".github/workflows/synopsis-catalog.yml"
   workflow_dispatch:
+    inputs:
+      retry_attempt:
+        description: Internal retry counter used when a catalog refresh conflicts with a newer main commit
+        required: false
+        type: number
+        default: 0
   schedule:
     - cron: "35 3 * * 1"
 
@@ -27,7 +34,7 @@ permissions:
 
 concurrency:
   group: synopsis-catalog-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'main' }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -77,6 +84,7 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
+          SYNOPSIS_RETRY_ATTEMPT: ${{ inputs.retry_attempt || 0 }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -86,7 +94,48 @@ jobs:
             exit 0
           fi
           git commit -m "chore: refresh prebuilt synopsis catalog"
-          git pull --rebase origin main
-          git push origin main
+
+          schedule_fresh_retry() {
+            local conflicted_paths="$1"
+            local retry_attempt="${SYNOPSIS_RETRY_ATTEMPT:-0}"
+            if ! [[ "$retry_attempt" =~ ^[0-9]+$ ]]; then retry_attempt=0; fi
+            if [ "$retry_attempt" -ge 2 ]; then
+              echo "::error title=Synopsis refresh conflict limit reached::The catalog changed during three consecutive refresh attempts. No generated data was pushed; run the refresh again after catalog edits settle."
+              printf '%s\n' "$conflicted_paths"
+              return 1
+            fi
+            local next_attempt=$((retry_attempt + 1))
+            echo "::warning title=Newer catalog changes detected::Discarding this stale generated snapshot and starting a fresh refresh from the latest main (retry $next_attempt/2)."
+            printf '%s\n' "$conflicted_paths"
+            gh workflow run synopsis-catalog.yml --ref main -f retry_attempt="$next_attempt"
+            exit 0
+          }
+
+          if ! git pull --rebase origin main; then
+            conflicted_paths="$(git diff --name-only --diff-filter=U || true)"
+            git rebase --abort || true
+            if [ -n "$conflicted_paths" ]; then
+              schedule_fresh_retry "$conflicted_paths"
+            fi
+            echo "::error::Could not synchronize the synopsis refresh with main."
+            exit 1
+          fi
+
+          if ! git push origin main; then
+            git fetch --no-tags origin main
+            if ! git rebase origin/main; then
+              conflicted_paths="$(git diff --name-only --diff-filter=U || true)"
+              git rebase --abort || true
+              if [ -n "$conflicted_paths" ]; then
+                schedule_fresh_retry "$conflicted_paths"
+              fi
+              echo "::error::Could not rebase the synopsis refresh after a concurrent main update."
+              exit 1
+            fi
+            if ! git push origin main; then
+              schedule_fresh_retry "main advanced again while publishing the synopsis catalog"
+            fi
+          fi
+
           # Pushes made with GITHUB_TOKEN do not start other workflows; start the site build explicitly.
           gh workflow run deploy-svelte.yml --ref main -f mode=fast-data
