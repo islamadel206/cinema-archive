@@ -687,7 +687,7 @@ try {
         contentType: 'application/json',
         headers: { 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=60' },
         body: JSON.stringify({
-          source: 'TMDb',
+          source: 'TMDB',
           year: 2014,
           page: pageNumber,
           min_vote_count: 1000,
@@ -1716,27 +1716,27 @@ try {
     'The confirmation screen must require the owner-only admin credential.');
   assert.equal(await page.locator('.add-work-submit').isDisabled(), true,
     'The submission button must remain disabled until Turnstile and server configuration are active.');
-  // Year-only discovery now uses TMDb and merges films/series into one ranked list.
+  // Year-only discovery now uses TMDB and merges films/series into one ranked list.
   await page.locator('.add-work-back').click();
   await page.locator('#add-work-query').fill('2014');
   await page.locator('.add-work-search-row button[type="submit"]').click();
   await page.locator('.add-work-result').first().waitFor({ state: 'visible', timeout: 5000 });
   assert.equal(await page.locator('.add-work-result').count(), 2,
-    'The year search must merge movie and series results from TMDb.');
+    'The year search must merge movie and series results from TMDB.');
   const tmdbYearTitles = await page.locator('.add-work-result-copy > b').allTextContents();
   assert.deepEqual(tmdbYearTitles.map(title => title.trim()), ['TMDB TOP SERIES', 'TMDB TOP FILM'],
-    'TMDb year results must sort by rating descending, then vote count.');
-  assert.match(await page.locator('.add-work-result-copy .add-work-imdb-id').first().textContent(), /TMDb · 901/);
+    'TMDB year results must sort by rating descending, then vote count.');
+  assert.match(await page.locator('.add-work-result-copy .add-work-imdb-id').first().textContent(), /TMDB · 901/);
   await page.locator('.add-work-load-more').click();
   await page.locator('.add-work-result').nth(2).waitFor({ state: 'visible', timeout: 5000 });
   assert.equal(await page.locator('.add-work-result').count(), 3,
-    'The year search must allow loading the next page from TMDb.');
+    'The year search must allow loading the next page from TMDB.');
   await page.locator('.add-work-result').first().click();
   await page.locator('.add-work-selected h3').waitFor({ state: 'visible', timeout: 5000 });
   assert.equal((await page.locator('.add-work-selected h3').textContent()).trim(), 'TMDB TOP SERIES');
-  assert.ok((await page.locator('.add-work-selected-rating').textContent()).includes('TMDb'));
+  assert.ok((await page.locator('.add-work-selected-rating').textContent()).includes('TMDB'));
   assert.match(await page.locator('.add-work-selected div > span').textContent(), /tt9876543/,
-    'A TMDb result must be resolved to an IMDb ID before the existing add-work workflow can be used.');
+    'A TMDB result must be resolved to an IMDb ID before the existing add-work workflow can be used.');
   assert.equal(removedImdbIndexRequestHits, 0,
     'The application must not request the removed public IMDb-derived dataset.');
 
