@@ -630,6 +630,39 @@ try {
     }
     return route.abort();
   });
+  await page.route(url => new URL(url).pathname.endsWith('/data/year-search-index.json'), route => {
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        version: 1,
+        source: 'IMDb non-commercial datasets',
+        generatedAt: '2026-12-02T00:00:00.000Z',
+        resultsPerYear: 100,
+        totalYears: 1,
+        totalTitles: 3,
+        byYear: {
+          '2014': [
+            {
+              id: 'tt2000001', title: 'YEAR TOP SCORE', year: 2014, kind: 'series',
+              poster: 'https://images.metahub.space/poster/small/tt2000001/img',
+              genres: ['Crime'], rating: 9.3, votes: 210000
+            },
+            {
+              id: 'tt2000002', title: 'YEAR TIE MORE VOTES', year: 2014, kind: 'movie',
+              poster: 'https://images.metahub.space/poster/small/tt2000002/img',
+              genres: ['Adventure'], rating: 9.0, votes: 800000
+            },
+            {
+              id: 'tt2000003', title: 'YEAR TIE FEWER VOTES', year: 2014, kind: 'movie',
+              poster: 'https://images.metahub.space/poster/small/tt2000003/img',
+              genres: ['Drama'], rating: 9.0, votes: 120000
+            }
+          ]
+        }
+      })
+    });
+  });
   await page.route(url => {
     const target = new URL(url);
     return target.hostname.endsWith('.workers.dev') && target.pathname === '/' &&
@@ -670,42 +703,6 @@ try {
           rating: 8.4,
           votes: 34567
         }])
-      });
-    }
-    if (target.hostname === 'api.imdbapi.dev' && target.pathname === '/titles') {
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        headers: { 'access-control-allow-origin': '*' },
-        body: JSON.stringify({ titles: [
-          {
-            id: 'tt2000003',
-            type: 'MOVIE',
-            primaryTitle: 'YEAR TIE FEWER VOTES',
-            startYear: 2014,
-            primaryImage: { url: 'https://image.tmdb.org/t/p/w500/year-tie-fewer.jpg' },
-            rating: { aggregateRating: 9.0, voteCount: 120000 },
-            genres: ['Drama']
-          },
-          {
-            id: 'tt2000001',
-            type: 'TV_SERIES',
-            primaryTitle: 'YEAR TOP SCORE',
-            startYear: 2014,
-            primaryImage: { url: 'https://image.tmdb.org/t/p/w500/year-top-score.jpg' },
-            rating: { aggregateRating: 9.3, voteCount: 210000 },
-            genres: ['Crime']
-          },
-          {
-            id: 'tt2000002',
-            type: 'MOVIE',
-            primaryTitle: 'YEAR TIE MORE VOTES',
-            startYear: 2014,
-            primaryImage: { url: 'https://image.tmdb.org/t/p/w500/year-tie-more.jpg' },
-            rating: { aggregateRating: 9.0, voteCount: 800000 },
-            genres: ['Adventure']
-          }
-        ] })
       });
     }
     return route.abort();

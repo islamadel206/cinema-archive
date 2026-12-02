@@ -13,7 +13,7 @@
     "test:browser": "node scripts/svelte-smoke.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "postbuild": "node scripts/finalize-build.mjs",
-    "test:worker": "node scripts/worker-security-test.mjs && node scripts/add-work-worker-test.mjs && node scripts/add-work.mjs --check && node scripts/build-poster-manifest.mjs --check && node scripts/build-ratings.mjs --check"
+    "test:worker": "node scripts/worker-security-test.mjs && node scripts/add-work-worker-test.mjs && node scripts/year-search-index-test.mjs && node scripts/add-work.mjs --check && node scripts/build-poster-manifest.mjs --check && node scripts/build-ratings.mjs --check"
   },
   "engines": {
     "node": ">=22.12.0"

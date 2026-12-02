@@ -1,0 +1,52 @@
+name: Refresh IMDb year-search index
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/build-year-search-index.mjs"
+      - "scripts/lib/year-search-index.mjs"
+      - "scripts/year-search-index-test.mjs"
+      - ".github/workflows/year-search-index.yml"
+  schedule:
+    - cron: "20 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: cinema-year-search-index
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the latest main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build the daily IMDb year-search index
+        run: node scripts/build-year-search-index.mjs
+      - name: Commit changed index and publish without a full browser regression
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/year-search-index.json
+          if git diff --cached --quiet; then
+            echo "IMDb year-search index is unchanged; no deployment is needed."
+            exit 0
+          fi
+          git commit --quiet -m "data: refresh IMDb year-search index [catalog-only:year-index]"
+          git push origin HEAD:main
+          gh workflow run deploy-svelte.yml --ref main
