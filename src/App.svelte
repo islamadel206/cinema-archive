@@ -2616,7 +2616,7 @@
         <button type="button" onclick={clearFilters}>مسح الفلاتر</button>
       </div>
     {:else if coreModeGridsReady}
-      <div hidden={mode !== 'series'} aria-hidden={mode !== 'series'}>
+      <div class="archive-current-results" data-archive-mode="series" hidden={mode !== 'series'} aria-hidden={mode !== 'series'}>
         <GridResults
           records={seriesGridRecords}
           activeYear={year}
@@ -2628,7 +2628,7 @@
           onStory={openStory}
         />
       </div>
-      <div hidden={mode !== 'movie'} aria-hidden={mode !== 'movie'}>
+      <div class="archive-current-results" data-archive-mode="movie" hidden={mode !== 'movie'} aria-hidden={mode !== 'movie'}>
         <GridResults
           records={movieGridRecords}
           activeYear={year}
@@ -2641,16 +2641,18 @@
         />
       </div>
       {#if mode !== 'series' && mode !== 'movie'}
-        <GridResults
-          records={yearGridRecords}
-          activeYear={year}
-          retainHiddenYears={yearGridBaseActive}
-          {favorites}
-          {watched}
-          onFavorite={toggleFavorite}
-          onWatched={toggleWatched}
-          onStory={openStory}
-        />
+        <div class="archive-current-results">
+          <GridResults
+            records={yearGridRecords}
+            activeYear={year}
+            retainHiddenYears={yearGridBaseActive}
+            {favorites}
+            {watched}
+            onFavorite={toggleFavorite}
+            onWatched={toggleWatched}
+            onStory={openStory}
+          />
+        </div>
       {/if}
     {:else if viewMode === 'shelves' && year === 'all' && !isSearching}
       <div class="shelves-list">
@@ -2669,16 +2671,18 @@
         {/each}
       </div>
     {:else}
-      <GridResults
-        records={yearGridRecords}
-        activeYear={year}
-        retainHiddenYears={yearGridBaseActive}
-        {favorites}
-        {watched}
-        onFavorite={toggleFavorite}
-        onWatched={toggleWatched}
-        onStory={openStory}
-      />
+      <div class="archive-current-results">
+        <GridResults
+          records={yearGridRecords}
+          activeYear={year}
+          retainHiddenYears={yearGridBaseActive}
+          {favorites}
+          {watched}
+          onFavorite={toggleFavorite}
+          onWatched={toggleWatched}
+          onStory={openStory}
+        />
+      </div>
     {/if}
 
     {#if !isSearching && !favoritesOnly && year !== 'all'}
