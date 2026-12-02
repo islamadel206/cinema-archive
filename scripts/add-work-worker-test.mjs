@@ -310,12 +310,12 @@ await withFetch(async (url, init) => {
   assert.equal(init.redirect, 'manual', 'TMDB API requests must not follow unvalidated redirects.');
   assert.equal(init.headers.Authorization, 'Bearer tmdb-test-read-access-token',
     'The Worker must inject the secret as a Bearer token; it must never come from the browser.');
-  assert.equal(target.searchParams.get('vote_count.gte'), '1000',
-    'Year search must apply the minimum verified vote threshold.');
   assert.equal(target.searchParams.get('page'), '1');
-  assert.equal(target.searchParams.get('sort_by'), 'vote_average.desc');
   if (target.pathname === '/3/discover/movie') {
     assert.equal(target.searchParams.get('primary_release_year'), '2014');
+    assert.equal(target.searchParams.get('sort_by'), 'vote_count.desc');
+    assert.equal(target.searchParams.has('vote_count.gte'), false,
+      'TMDB vote counts must not be used as the IMDb vote threshold.');
     return Response.json({
       page: 1, total_pages: 2, total_results: 21,
       results: [{
@@ -326,6 +326,8 @@ await withFetch(async (url, init) => {
   }
   if (target.pathname === '/3/discover/tv') {
     assert.equal(target.searchParams.get('first_air_date_year'), '2014');
+    assert.equal(target.searchParams.get('sort_by'), 'vote_count.desc');
+    assert.equal(target.searchParams.has('vote_count.gte'), false);
     return Response.json({
       page: 1, total_pages: 3, total_results: 35,
       results: [{
@@ -334,23 +336,41 @@ await withFetch(async (url, init) => {
       }]
     });
   }
-  throw new Error('Unexpected TMDB endpoint: ' + target.pathname);
+  if (target.pathname === '/3/movie/550/external_ids') {
+    return Response.json({ imdb_id: 'tt0133093' });
+  }
+  if (target.pathname === '/3/tv/1234/external_ids') {
+    return Response.json({ imdb_id: 'tt0903747' });
+  }
+  if (target.hostname === 'api.agregarr.org' && target.pathname === '/api/ratings') {
+    assert.deepEqual(target.searchParams.getAll('id').sort(), ['tt0133093', 'tt0903747']);
+    assert.equal(init.redirect, 'manual');
+    return Response.json([
+      { imdbId: 'tt0133093', rating: 8.7, votes: 2100000 },
+      { imdbId: 'tt0903747', rating: 8.1, votes: 650000 }
+    ]);
+  }
+  throw new Error('Unexpected year search upstream endpoint: ' + target.href);
 }, async calls => {
   const response = await worker.fetch(tmdbYearRequest, {
     TMDB_READ_ACCESS_TOKEN: 'tmdb-test-read-access-token'
   });
-  assert.equal(response.status, 200, 'The TMDB year endpoint should return a merged result set.');
+  assert.equal(response.status, 200, 'The annual endpoint must return IMDb-enriched movie and series results.');
   const body = await response.json();
-  assert.equal(body.source, 'TMDB');
+  assert.equal(body.source, 'IMDb');
+  assert.equal(body.discovery_source, 'TMDB');
   assert.equal(body.year, 2014);
   assert.equal(body.min_vote_count, 1000);
   assert.equal(body.total_pages, 3, 'Pagination must include the larger movie or TV page count.');
   assert.equal(body.total_results, 56);
-  assert.deepEqual(body.results.map(item => item.title), ['TMDB Test Series', 'TMDB Test Film'],
-    'Movies and series must be merged and sorted by rating, then vote count.');
-  assert.equal(body.results[0].kind, 'series');
-  assert.equal(body.results[1].kind, 'movie');
-  assert.equal(calls.length, 2, 'Each year page should query movies and TV in parallel.');
+  assert.deepEqual(body.results.map(item => item.title), ['TMDB Test Film', 'TMDB Test Series'],
+    'Results must be sorted using IMDb rating/votes, not TMDB ratings/votes.');
+  assert.deepEqual(body.results.map(item => item.rating), [8.7, 8.1]);
+  assert.deepEqual(body.results.map(item => item.votes), [2100000, 650000]);
+  assert.equal(body.results[0].imdb_id, 'tt0133093');
+  assert.ok(body.results.every(item => item.rating_source === 'IMDb'));
+  assert.equal(calls.length, 5,
+    'A year page should query movies/TV, resolve both IMDb IDs, and retrieve one ratings batch.');
   assert.ok(!JSON.stringify(body).includes('tmdb-test-read-access-token'),
     'The server-side TMDB token must never appear in the public response.');
 });
