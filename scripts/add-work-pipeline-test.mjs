@@ -91,6 +91,13 @@ assert.ok(workerSmoke.includes('workflow_run:') &&
 
 const workerSource = await readFile(new URL('../cinema-proxy-worker.js', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../src/App.svelte', import.meta.url), 'utf8');
+assert.ok(appSource.includes("if (updates.status === 'completed')") &&
+  appSource.includes('scheduleAddWorkToastDismiss(requestId, ADD_WORK_SUCCESS_NOTICE_MS)') &&
+  appSource.includes("else if (updates.status === 'failed' && activeAddWorkToastId === requestId)") &&
+  appSource.includes('showTransientAddWorkMessage') &&
+  appSource.includes('ADD_WORK_SUCCESS_MESSAGE_MS') &&
+  appSource.includes('dismissAddWorkBackgroundJob(requestId)'),
+  'Every successful add/delete job notice and confirmation message must auto-expire, while failed reports remain reviewable.');
 assert.ok(appSource.includes('async function isDeleteWorkAbsentOnPublishedSite') &&
   appSource.includes('data/build-info.json') &&
   appSource.includes('generatedAt < job.startedAt - 15000') &&
