@@ -1240,6 +1240,8 @@ try {
   const browserDetailTiming = await lazyStoryDialog.evaluate(() =>
     performance.getEntriesByName('cinema-detail-dialog-open').at(-1)?.duration ?? null
   );
+  assert.ok(browserDetailTiming !== null && browserDetailTiming < 150,
+    'The dialog mount itself should complete within 150 ms: ' + browserDetailTiming + ' ms.');
   console.log('Fast first-frame detail dialog passed: ' + JSON.stringify({
     clickToVisibleMs: firstDetailOpenMs,
     measuredDialogMountMs: browserDetailTiming
