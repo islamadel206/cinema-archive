@@ -2919,7 +2919,7 @@
       record={dialogRecord}
       {records}
       onClose={() => closeSynopsis(dialogRecord)}
-      onSelectRecord={(record: CatalogRecord) => activeRecord = record}
+      onSelectRecord={openStory}
       onSearchPerson={searchPerson}
       canManageCatalog={!!addWorkSessionToken && deleteWorkServiceAvailable}
       showDeleteServicePending={!!addWorkSessionToken && !deleteWorkServiceAvailable}
