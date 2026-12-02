@@ -80,6 +80,14 @@ assert.ok(workerSmoke.includes('workflow_run:') &&
 
 const workerSource = await readFile(new URL('../cinema-proxy-worker.js', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../src/App.svelte', import.meta.url), 'utf8');
+assert.ok(appSource.includes('async function isDeleteWorkAbsentOnPublishedSite') &&
+  appSource.includes('data/build-info.json') &&
+  appSource.includes('generatedAt < job.startedAt - 15000') &&
+  appSource.includes('normalizeAddWorkText(record?.title) === normalizeAddWorkText(job.title)') &&
+  appSource.includes('signal: AbortSignal.timeout(6000)') &&
+  appSource.includes('}, 2300);') &&
+  appSource.includes('تم حذف العمل من الكتالوج المنشور والتأكد من اختفائه.'),
+  'Delete status must confirm the fresh live catalog directly and poll promptly instead of waiting only for GitHub Actions.');
 const synopsisDialog = await readFile(new URL('../src/components/SynopsisDialog.svelte', import.meta.url), 'utf8');
 const synopsisBuilder = await readFile(new URL('./build-synopsis-catalog.mjs', import.meta.url), 'utf8');
 assert.ok(workerSource.includes('async function deleteWorkHealth') &&

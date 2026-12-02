@@ -45,6 +45,8 @@
   type AddWorkBackgroundJob = {
     requestId: string;
     operation?: 'add' | 'delete';
+    uid?: string;
+    imdbId?: string;
     title: string;
     kind: 'movie' | 'series';
     year: number;
@@ -95,6 +97,8 @@
       ).slice(-8).map(item => ({
         requestId: item.requestId,
         operation: item.operation === 'delete' ? 'delete' : 'add',
+        uid: typeof item.uid === 'string' && /^ca-[\p{L}\p{N}-]{8,180}$/u.test(item.uid) ? item.uid : undefined,
+        imdbId: typeof item.imdbId === 'string' && /^tt\d{5,12}$/.test(item.imdbId) ? item.imdbId : undefined,
         title: item.title.slice(0, 140),
         kind: item.kind as 'movie' | 'series',
         year: Number(item.year),
@@ -1166,7 +1170,10 @@
       throw new Error(messages[String(payload?.error || '')] || String(payload?.error || 'تعذر إرسال طلب الحذف.'));
     }
     const job: AddWorkBackgroundJob = {
-      requestId, operation: 'delete', title: record.title, kind: record.kind,
+      requestId, operation: 'delete', uid: record.uid,
+      imdbId: /^tt\d{5,12}$/.test(String(record.imdb_id || record.poster?.id || ''))
+        ? String(record.imdb_id || record.poster?.id || '') : undefined,
+      title: record.title, kind: record.kind,
       year: Number(record.year), status: 'processing',
       message: 'تم قبول الحذف؛ يجري التحقق من سجل العمل ثم حذفه وإعادة نشر الموقع.',
       runUrl: '', failureReport: [], startedAt: Date.now()
@@ -1178,21 +1185,89 @@
     return true;
   }
 
+  async function isDeleteWorkAbsentOnPublishedSite(job: AddWorkBackgroundJob): Promise<boolean> {
+    const cacheKey = job.requestId + '-' + Date.now().toString(36);
+    const infoUrl = new URL(BASE + 'data/build-info.json', window.location.origin);
+    infoUrl.searchParams.set('ca_delete_status', cacheKey);
+    const fetchJson = async (url: URL): Promise<any | null> => {
+      const response = await fetch(url, {
+        headers: { Accept: 'application/json', 'Cache-Control': 'no-cache, no-store, max-age=0' },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(7000)
+      });
+      return response.ok ? response.json() : null;
+    };
+    const info = await fetchJson(infoUrl);
+    const generatedAt = Date.parse(String(info?.generatedAt || ''));
+    if (!/^[a-f0-9]{20}$/.test(String(info?.catalogVersion || '')) ||
+        !Number.isFinite(generatedAt) || generatedAt < job.startedAt - 15000) return false;
+
+    const catalogUrl = new URL(BASE + 'data/catalog.json', window.location.origin);
+    catalogUrl.searchParams.set('ca_delete_status', cacheKey);
+    const catalog = await fetchJson(catalogUrl);
+    if (catalog?.schemaVersion !== 1 || !Array.isArray(catalog.records) ||
+        Number(info?.catalogRecords) !== catalog.records.length) return false;
+    const stillPresent = catalog.records.some((record: {
+      uid?: unknown; kind?: unknown; title?: unknown; year?: unknown;
+      imdb_id?: unknown; poster?: { id?: unknown }
+    }) => {
+      if (String(record?.kind || '').toLowerCase() !== job.kind) return false;
+      if (job.uid && String(record?.uid || '') === job.uid) return true;
+      const recordImdbId = String(record?.imdb_id || record?.poster?.id || '');
+      if (job.imdbId && recordImdbId === job.imdbId) return true;
+      return normalizeAddWorkText(record?.title) === normalizeAddWorkText(job.title) &&
+        Number(record?.year) === job.year;
+    });
+    return !stillPresent;
+  }
+
   async function pollDeleteWorkStatus(requestId: string): Promise<void> {
     const current = addWorkBackgroundJobs.find(job => job.requestId === requestId);
     if (!current || current.status !== 'processing' || addWorkBackgroundPollInFlight.has(requestId)) return;
     addWorkBackgroundPollInFlight.add(requestId);
-    try {
+    let result: Record<string, unknown> | null = null;
+    let statusError: unknown = null;
+    const liveCheck = Date.now() - current.startedAt >= 2500
+      ? isDeleteWorkAbsentOnPublishedSite(current).catch(() => false)
+      : Promise.resolve(false);
+    const statusCheck = (async () => {
       const url = new URL('/delete-work/status', WORKER_BASE);
       url.searchParams.set('id', requestId);
       const response = await fetch(url, {
-        headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12000), cache: 'no-store'
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(6000),
+        cache: 'no-store'
       });
       if (!response.ok) throw new Error('HTTP ' + response.status);
-      const result = await response.json();
+      return await response.json() as Record<string, unknown>;
+    })();
+
+    try {
+      const first = await Promise.race([
+        statusCheck.then(value => ({ type: 'status' as const, value }),
+          error => ({ type: 'error' as const, error })),
+        liveCheck.then(absent => absent ? ({ type: 'deleted' as const }) : null)
+      ]);
+      if (first?.type === 'deleted') {
+        updateAddWorkBackgroundJob(requestId, {
+          status: 'completed',
+          message: 'تم التأكد من اختفاء العمل من الكتالوج المنشور بعد اكتمال الحذف.'
+        });
+        queuePublishedCatalogRefresh();
+        return;
+      }
+      if (first?.type === 'status') {
+        result = first.value;
+      } else {
+        try { result = await statusCheck; }
+        catch (error) { statusError = error; }
+      }
+
       const candidateUrl = typeof result?.run_url === 'string' ? result.run_url : '';
       const runUrl = /^https:\/\/github\.com\/islamadel206\/cinema-archive\/actions\/runs\/\d+$/.test(candidateUrl)
         ? candidateUrl : current.runUrl;
+      const liveDeleted = await liveCheck;
+
       if (result?.status === 'completed') {
         const failureReport: AddWorkFailureStep[] = Array.isArray(result?.failure_report)
           ? result.failure_report.slice(0, 12).map((step: { job?: unknown; step?: unknown; conclusion?: unknown }) => ({
@@ -1201,26 +1276,33 @@
               conclusion: typeof step.conclusion === 'string' ? step.conclusion : undefined
             }))
           : [];
-        const succeeded = result?.conclusion === 'success';
+        const succeeded = result?.conclusion === 'success' || liveDeleted;
         updateAddWorkBackgroundJob(requestId, {
           status: succeeded ? 'completed' : 'failed',
-          runUrl, failureReport,
+          runUrl, failureReport: succeeded ? [] : failureReport,
           message: succeeded
-            ? 'تم حذف العمل من المصدر والكتالوج، والتأكد من اختفائه من الموقع بعد النشر.'
+            ? (liveDeleted
+                ? 'تم حذف العمل من الكتالوج المنشور والتأكد من اختفائه.'
+                : 'تم حذف العمل من المصدر والكتالوج، والتأكد من اختفائه من الموقع بعد النشر.')
             : 'لم يكتمل الحذف؛ لم نعتبر العمل محذوفًا من الموقع. ' +
               (failureReport.map(step => step.step).filter(Boolean).join('، ') || 'افتح تقرير التنفيذ لمعرفة السبب.')
         });
         if (succeeded) queuePublishedCatalogRefresh();
+      } else if (liveDeleted) {
+        updateAddWorkBackgroundJob(requestId, {
+          status: 'completed',
+          runUrl,
+          message: 'تم حذف العمل من الكتالوج المنشور والتأكد من اختفائه.'
+        });
+        queuePublishedCatalogRefresh();
       } else {
         updateAddWorkBackgroundJob(requestId, {
-          runUrl, message: 'الحذف قيد التحقق وإعادة بناء الموقع والنشر في الخلفية.'
+          runUrl,
+          message: statusError
+            ? 'تعذر تحديث حالة GitHub مؤقتًا؛ نتحقق من الكتالوج المنشور ونعيد المحاولة تلقائيًا.'
+            : 'الحذف قيد التنفيذ؛ يتم فحص الكتالوج المنشور بالتوازي مع متابعة النشر.'
         });
       }
-    } catch (error) {
-      updateAddWorkBackgroundJob(requestId, {
-        message: 'طلب الحذف ما زال قيد التنفيذ، لكن تعذر تحديث حالته الآن (' +
-          (error instanceof Error ? error.message : 'خطأ اتصال') + '). سنحاول مرة أخرى.'
-      });
     } finally {
       addWorkBackgroundPollInFlight.delete(requestId);
     }
@@ -1230,7 +1312,7 @@
       addWorkBackgroundPollTimers[requestId] = window.setTimeout(() => {
         delete addWorkBackgroundPollTimers[requestId];
         void pollDeleteWorkStatus(requestId);
-      }, 5000);
+      }, 2300);
     }
   }
 
