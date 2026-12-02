@@ -7,6 +7,7 @@ on:
       - "assets/js/data.js"
       - "assets/data/posters.json"
       - "assets/data/synopsis-curated-overrides.json"
+      - ".github/workflows/synopsis-catalog.yml"
       - "scripts/build-synopsis-catalog.mjs"
   pull_request:
     paths:
@@ -26,8 +27,11 @@ permissions:
   contents: write
 
 concurrency:
-  group: synopsis-catalog-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'main' }}
-  cancel-in-progress: true
+  # Serialize full synopsis backfills with the atomic add/delete publisher.
+  # Catalog-only commits already contain their own synopsis data and are skipped below,
+  # so they get a unique no-op group and never delay an interactive add/delete request.
+  group: ${{ github.event_name == 'pull_request' && format('synopsis-catalog-pr-{0}', github.event.pull_request.number) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[catalog-only:') && format('synopsis-catalog-noop-{0}', github.run_id) || 'cinema-add-work-main') }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
