@@ -91,6 +91,14 @@ assert.ok(workerSmoke.includes('workflow_run:') &&
 
 const workerSource = await readFile(new URL('../cinema-proxy-worker.js', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../src/App.svelte', import.meta.url), 'utf8');
+const openAddWorkStart = appSource.indexOf('async function openAddWork(): Promise<void> {');
+const openAddWorkEnd = appSource.indexOf('\\n  function saveAddWorkSession', openAddWorkStart);
+const openAddWorkSource = appSource.slice(openAddWorkStart, openAddWorkEnd);
+assert.ok(openAddWorkSource.includes("const selectedYear = typeof year === 'number' ? year : null;") &&
+  openAddWorkSource.includes('resetAddWorkForm();') &&
+  openAddWorkSource.includes('if (selectedYear !== null) handleAddWorkQueryInput(String(selectedYear));'),
+  'Opening Add Work from a selected archive year must prefill and automatically search that year; all-years view must remain blank.');
+
 assert.ok(appSource.includes("if (updates.status === 'completed')") &&
   appSource.includes('scheduleAddWorkToastDismiss(requestId, ADD_WORK_SUCCESS_NOTICE_MS)') &&
   appSource.includes("else if (updates.status === 'failed' && activeAddWorkToastId === requestId)") &&
