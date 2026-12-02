@@ -74,7 +74,8 @@ const EN_STRONG_STORY_SIGNAL = /\b(follows?|focuses? on|tells? the story|story o
 const AR_STRONG_STORY_SIGNAL = /(يتابع|تتابع|يتتبع|تتتبع|يتبع|تتبع|يركز|تركز|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يحاول|تحاول|يكتشف|تكتشف|يتورط|تتورط|يُجبر|تُجبر|يجبر|تجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|ينتقم|تنتقم|يتنازل|تتنازل|يلتقي|تلتقي|ينضم|تنضم|يضطر|تضطر|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يتعين عليه|يتعين عليها|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|يستعين|تستعين|يتلقى|تتلقى|يقود|تقود|ينقذ|تنقذ|يدخل|تدخل|يخرج|تخرج|يتعرض|تتعرض|يحصل على|تحصل على|يصبح|تصبح|يتحول|تتحول|يكتسب|تكتسب|يمتلك|تمتلك|يملك|تملك|يُكلف|تُكلف|يكلف|تكلف|يُرسل|تُرسل|يرسل|ترسل|يكتشف نفسه|تكتشف نفسها|ينطلق في|تنطلق في|يبدأ في|تبدأ في|يتعاون|تتعاون|يتعقب|تتعقب|يختار|تختار|يفقد|تفقد|يخسر|تخسر|يهرب|تهرب|ينجو|تنجو|يتحدى|تتحدى|يعمل على|تعمل على|يسعى إلى|تسعى إلى|يسعى وراء|تسعى وراء|يعثر على|تعثر على|تشتبه|يشتبه|يصارع|تصارع|يتولى|تتولى|يشارك|تشارك|يرافق|ترافق|يؤسس|تؤسس|يستكشف|تستكشف|يشرع في|تشرع في|تتشابك|تتقاطع|تجبره|يدفعه|تقوده|تدفعها|يحل|تحل|يحاولان|تبحث عن|يبحث عن)/i;
 const EN_METADATA_SENTENCE = /\b(?:is an? (?:american |british |canadian |french |german |japanese |south korean )?(?:television series|tv series|drama series|comedy series|miniseries)|is a film|is a movie|was created|created by|developed by|written by|directed by|produced by|starring|premiered|first aired|aired on|was released|was broadcast|debuted on|was renewed|was cancelled|was canceled|received positive reviews|the series stars|cast includes)\b/i;
 const AR_METADATA_SENTENCE = /((?:يُعد|يعتبر|يُعتبر|هو|هي)\s+(?:فيلم|مسلسل)|هو مسلسل(?: تلفزيوني)?|هي سلسلة تلفزيونية|فيلم(?: سينمائي)? أمريكي|مسلسل دراما|مسلسل كوميدي|من إنشاء|من تأليف|من إخراج|من بطولة|من إنتاج|المسلسل من|الفيلم من|عرض لأول مرة|عُرض لأول مرة|تم عرض (?:المسلسل|الفيلم)|أُصدر الفيلم|أعلنت .* تجديد|تم تجديد (?:المسلسل|العمل)|تلقى (?:المسلسل|الفيلم|العمل) مراجعات|حصل (?:المسلسل|الفيلم|العمل) على|الموسم الأول المكون من|الحلقات العشر|الحلقات التسع|قامت شركة .* بإنتاج|تولت شركة .* إنتاج|إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|نجاح\s+تجاري)/iu;
-const AR_STORY_METADATA_CUES = /(?:إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|نجاح\s+تجاري|نجاحًا\s+تجاريًا|نجاحا\s+تجاريا)/iu;
+const AR_STORY_METADATA_CUES = /(?:إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|نجاح\s+تجاري|نجاحًا\s+تجاريًا|نجاحا\s+تجاريا|حقق\s+(?:الفيلم|المسلسل|العمل)\s+.{0,70}(?:\d|مليون|مليار|دولار|يورو|جنيه)|حققت\s+(?:الفيلم|المسلسل|العمل)\s+.{0,70}(?:\d|مليون|مليار|دولار|يورو|جنيه))/iu;
+const AR_RELEASE_METADATA_CUES = /(?:عُرض\s+(?:الفيلم|الفلم|المسلسل|العمل|فيلم|مسلسل)?\s*لأول\s+مرة|عرض\s+(?:الفيلم|الفلم|المسلسل|العمل|فيلم|مسلسل)?\s*لأول\s+مرة|تم\s+عرض\s+.{1,70}\s+لأول\s+مرة|تم\s+عرض(?:ه)?(?:\s+(?:الفيلم|المسلسل|العمل|فيلم|مسلسل))?\s+(?:(?:أيضًا|عالميًا)\s+)?في\s+(?:مهرجان|دور\s+العرض|الولايات\s+المتحدة|المملكة\s+المتحدة|نتفليكس|Netflix)|تم\s+عرضه\s+(?:رقميًا|على)\s+(?:نتفليكس|Netflix)|(?:أُصدر|صدر|صدرت)\s+(?:الفيلم|الفلم|المسلسل|العمل|فيلم|مسلسل|الموسم|جميع\s+حلقات)\s+(?:في|على|بال)|تم\s+إصدار\s+.{1,70}\s+(?:في|على)\s+(?:نتفليكس|Netflix|Amazon|Prime|الولايات\s+المتحدة|المملكة\s+المتحدة|دور\s+العرض)|أصدرت\s+(?:شركة\s+)?(?:نتفليكس|Netflix|Sony|أمازون)\s+(?:الفيلم|المسلسل)|أصدرت\s+(?:الفيلم|المسلسل|العمل)\s+(?:في|على|باسم)|أُصدر\s+(?:الفيلم|المسلسل|العمل)\s+(?:في|على)|تم\s+إصداره\s+(?:لأول\s+مرة|في|على|بال)|صدر\s+(?:على|في)\s+الولايات\s+المتحدة\s+في\s+\d{1,2}|تم\s+طرح(?:ه)?\s+(?:في\s+دور\s+العرض|على\s+نتفليكس|في\s+الولايات\s+المتحدة)|بدأ\s+عرض\s+(?:الفيلم|المسلسل|العمل|فيلم|مسلسل)|العرض\s+الأول\s+(?:للفيلم|للمسلسل|للعمل)|قبل\s+العرض\s+الأول|صدر\s+في\s+دور\s+العرض)/iu;
 const AR_BIOGRAPHY_CUES = /(وُلِد|ولد في|ولدت في|من مواليد|توفي في|مسيرته الفنية|حياته المهنية|ممثلة أمريكية|ممثل أمريكي|مخرج أمريكي|مخرجة أمريكية|كاتب أمريكي|مغني أمريكي)/i;
 
 const CURATED_OFFICIAL_STORIES = [
@@ -633,6 +634,133 @@ const CURATED_OFFICIAL_STORIES = [
     text: "بعد أكثر من ثلاثين عامًا في الخدمة، يعود الطيار البحري بيت مافريك ميتشل لتدريب مجموعة من خريجي برنامج توب غان على مهمة استثنائية شديدة الخطورة. وخلال التدريب، يواجه المتدرب روستر، ابن صديقه الراحل غوس، ما يعيد إلى مافريك ذكريات وقرارات من ماضيه ويجبره على مواجهة مخاوفه."
   }
 
+  ,
+  {
+    titles: ["Divergent"],
+    year: 2014,
+    kind: "movie",
+    imdbId: "tt1840309",
+    source: "American Film Institute",
+    sourceUrl: "https://watch.afi.com/movie/divergent",
+    text: "في مجتمع مستقبلي قُسِّم سكانه إلى فصائل تُحدَّد وفق صفات شخصية محددة، تستعد بياتريس برايور لاختيار الفصيل الذي ستقضي بقية حياتها بين أفراده. لكن اختبارها يكشف أنها مختلفة عن التصنيفات المعروفة، وهو ما يجعلها موضع خطر في نظام لا يتسامح مع الاختلاف. ومع اقتراب مؤامرة تستهدف أصحاب هذه الطبيعة، تبحث بياتريس عن طريقة لفهم هويتها وتقرر من يمكنها الوثوق به."
+  },
+  {
+    titles: ["The Honourable Woman"],
+    year: 2014,
+    kind: "series",
+    imdbId: "",
+    source: "Drama Republic",
+    sourceUrl: "https://drama-republic.squarespace.com/the-honourable-woman",
+    text: "تتابع القصة نيسا شتاين، سيدة أعمال ترث شركة عائلتها ثم تحوّل نشاطها من تجارة السلاح إلى مشروعات اتصالات تهدف إلى دعم السلام بين إسرائيل والضفة الغربية. لكن مقتل رجل أعمال فلسطيني مرتبط بشركتها بعد حصوله على عقد مهم يضعها هي وشقيقها إفرا وسط لعبة من التجسس والتضليل. ومع عودة أسرار ماضي العائلة إلى الواجهة، تحاول نيسا حماية مشروعها ومواجهة القوى التي تسعى إلى استغلاله."
+  },
+  {
+    titles: ["Wild Tales"],
+    year: 2014,
+    kind: "movie",
+    imdbId: "tt3011894",
+    source: "Film Factory Entertainment",
+    sourceUrl: "https://www.filmfactoryentertainment.com/films/wild-tales/",
+    text: "تجمع حكايات برية ست قصص مستقلة تتصاعد فيها الضغوط اليومية إلى مواقف غير متوقعة، إذ يجد أشخاص عاديون أنفسهم أمام الإهانة أو الخيانة أو الاستغلال أو الظلم. وبين خلافات تبدأ بتفاصيل صغيرة ومواجهات تتجاوز حدود الاحتمال، يقترب كل بطل من لحظة يفقد فيها السيطرة ويختار كيف يرد. تتباين الشخصيات والظروف، لكن خيط الغضب والرغبة في الانتقام يربط الحكايات."
+  },
+  {
+    titles: ["The Man in the High Castle"],
+    year: 2015,
+    kind: "series",
+    imdbId: "tt1740299",
+    source: "Amazon Prime Video",
+    sourceUrl: "https://www.primevideo.com/-/ar/detail/0MJFK5BDOS4K13C3WBUIB7NY98?tr=gu",
+    text: "في واقع بديل انتهت فيه الحرب العالمية الثانية بانتصار دول المحور، تعيش الولايات المتحدة تحت سيطرة ألمانيا النازية واليابان، بينما تنقسم البلاد إلى مناطق نفوذ تفصل بينها منطقة محايدة. تعثر جوليانا كراين على فيلم غامض يصل إليها بعد مقتل أختها، وتبحث عن الرجل الذي يربط هذه التسجيلات بأمل مقاومة النظام. وفي الوقت نفسه، يجد فرانك وجو نفسيهما داخل شبكة من الأسرار والولاءات المتعارضة."
+  },
+  {
+    titles: ["Frantz"],
+    year: 2016,
+    kind: "movie",
+    imdbId: "tt5029608",
+    source: "Académie des César",
+    sourceUrl: "https://www.academie-cinema.org/films/frantz/-38931/",
+    text: "في بلدة ألمانية صغيرة بعد نهاية الحرب العالمية الأولى، تزور آنا قبر خطيبها فرانتز الذي قُتل على الجبهة الفرنسية. يتغير روتينها عندما يظهر شاب فرنسي يُدعى أدريان عند القبر نفسه، ويكشف حضوره أنه كان يعرف خطيبها. وبين حزن البلدة ومرارة الهزيمة والشك في الزائر الغريب، تنشأ علاقة تكشف كيف يحاول أشخاص من الطرفين التعامل مع خسائر الحرب والبحث عن الحقيقة."
+  },
+  {
+    titles: ["On My Block"],
+    year: 2018,
+    kind: "series",
+    imdbId: "tt7879820",
+    source: "Netflix",
+    sourceUrl: "https://www.netflix.com/eg/title/80117809",
+    text: "في أحد أحياء لوس أنجلوس الصعبة، يحاول أربعة أصدقاء أذكياء ومرحون الحفاظ على صداقتهم مع انتقالهم إلى المرحلة الثانوية. لكن ضغوط المدرسة والعائلة والشارع تضع علاقتهم على المحك، ويجد كل واحد منهم نفسه أمام اختبارات تتطلب الشجاعة والوفاء لبعضهم. وبين الأحلام والمواقف الكوميدية والمخاطر التي تحيط بحيهم، يكتشفون أن دخول مرحلة جديدة لن يكون سهلاً كما توقعوا."
+  },
+  {
+    titles: ["The Ballad of Buster Scruggs"],
+    year: 2018,
+    kind: "movie",
+    imdbId: "tt6412452",
+    source: "Netflix Media Center",
+    sourceUrl: "https://media.netflix.com/en/only-on-netflix/80200267",
+    text: "يتكون الفيلم من ست حكايات منفصلة عن الغرب الأمريكي، لكل منها شخصياتها وظروفها ومسارها المستقل. تنتقل القصص بين مواجهات على الطرق المفتوحة ومواقف تختبر الطموح والخوف والطمع والنجاة، وتقدم رؤى مختلفة عن الحياة على تخوم الغرب. يجمع هذه الحكايات أسلوب الأخوين كوين الساخر، مع احتفاظ كل فصل بعالمه ونبرته الخاصة."
+  },
+  {
+    titles: ["Hierro"],
+    year: 2019,
+    kind: "series",
+    imdbId: "tt8337662",
+    source: "Movistar Plus",
+    sourceUrl: "https://www.movistarplus.es/comunicacion/email/hierro-con-candela-pena-y-dario-grandinetti-carteles-oficiales-y-teasers/",
+    text: "تصل القاضية كانديلا إلى جزيرة إل هييرو النائية لتولي منصب جديد لا تشعر فيه بالانسجام مع مجتمع صغير يعرف أفراده بعضهم جيدًا. وفي يوم وصولها، يُعثر على شاب يُدعى فران مقتولًا، وكان يستعد للزواج من ابنة دياز، رجل أعمال محلي غامض يصبح المشتبه به الأول. وبينما يتتبع كل منهما خيوط القضية بطريقته، يجد دياز والقاضية نفسيهما مضطرين إلى البحث عن الحقيقة من جانبين متعارضين."
+  },
+  {
+    titles: ["Dhindora"],
+    year: 2021,
+    kind: "series",
+    imdbId: "tt14650074",
+    source: "BB Ki Vines",
+    sourceUrl: "https://www.youtube.com/watch?v=IUsiTOUo3HE",
+    text: "تسير حياة بوفان وعائلته في إطار يومي بسيط، إلى أن يفوز بابلـو بتذكرة يانصيب فتقلب المكاسب المفاجئة روتين الأسرة رأسًا على عقب. وبين فرحة الفوز وما يتبعها من مواقف غير متوقعة، يجد أفراد العائلة أنفسهم داخل سلسلة من المفارقات التي تكشف أحلامهم ومخاوفهم وطريقة تعاملهم مع المال والروابط الأسرية. تتحول حياة المنزل إلى كوميديا من سوء الفهم والمواقف المتلاحقة."
+  },
+  {
+    titles: ["The Chestnut Man"],
+    year: 2021,
+    kind: "series",
+    imdbId: "tt10834220",
+    source: "Netflix",
+    sourceUrl: "https://about.netflix.com/en/news/the-chestnut-man",
+    text: "في ضاحية هادئة من كوبنهاغن، تعثر الشرطة صباح يوم عاصف على امرأة شابة مقتولة في ملعب أطفال وقد فقدت إحدى يديها، وبجوارها تمثال صغير مصنوع من حبات الكستناء. تتولى المحققة نايا تولين القضية بمساعدة شريكها الجديد مارك هيس، ثم يقودهما الدليل الغريب إلى خيط يرتبط باختفاء ابنة سياسية قبل عام. ومع تتابع الجرائم، يحاول المحققان فهم الصلة بين الضحايا والرسائل التي يتركها القاتل."
+  },
+  {
+    titles: ["The Devil’s Bath", "The Devil's Bath"],
+    year: 2024,
+    kind: "movie",
+    imdbId: "tt29141112",
+    source: "Austrian Film Institute",
+    sourceUrl: "https://filminstitut.at/en/movies/the-devils-bath",
+    text: "في النمسا العليا خلال القرن الثامن عشر، تنتقل أغنيس إلى حياة زوجية في عالم زوجها الريفي، لكنها لا تشعر بالانتماء إليه. ومع ازدياد عزلتها وتراجع قدرتها على التأقلم مع أعمال الحياة اليومية، تتعمق أزمتها النفسية وتصبح محاصرة بين تدينها الصارم والضغوط الاجتماعية المحيطة بها. يتابع الفيلم رحلتها داخل مجتمع لا يتيح لها مساحة للاختيار، مستندًا إلى سجلات تاريخية توثق تجربة نساء في تلك الحقبة."
+  },
+  {
+    titles: ["The Seed of the Sacred Fig"],
+    year: 2024,
+    kind: "movie",
+    imdbId: "tt32178949",
+    source: "NEON",
+    sourceUrl: "https://www.neonrated.com/film/the-seed-of-the-sacred-fig",
+    text: "يُرقّى إيمان، المحقق في المحكمة الثورية بطهران، إلى منصب جديد بالتزامن مع احتجاجات واسعة تعصف بالمدينة عقب وفاة شابة. وبينما تحاول زوجته نجمة الحفاظ على تماسك الأسرة، تتبنى ابنتاهما رضوان وسناء مواقف أكثر جرأة تجاه الأحداث. وعندما يختفي سلاح إيمان من المنزل، تتسلل الشكوك إلى علاقاته الأقرب ويبدأ في النظر إلى أفراد أسرته بعين الريبة، فتتحول الخلافات داخل البيت إلى صراع على الثقة والسلطة."
+  },
+  {
+    titles: ["Forever"],
+    year: 2025,
+    kind: "series",
+    imdbId: "tt15515490",
+    source: "Netflix",
+    sourceUrl: "https://www.netflix.com/eg-en/title/81418639",
+    text: "بعد أن يجمع لقاء جديد بين صديقي طفولة، جاستن وكيشا، خلال سنوات المراهقة، يجد الاثنان نفسيهما أمام مشاعر حب أولى تغير نظرتهما إلى الحياة والعلاقات. ومع بدء رحلتهما العاطفية، يختبران فرحة التقارب والقلق من سوء الفهم والضغوط التي ترافق الانتقال إلى مرحلة جديدة. يتابع المسلسل نمو العلاقة بينهما وما تتركه من أثر في اختياراتهما ومستقبلهما."
+  },
+  {
+    titles: ["The Final Problem"],
+    year: 2026,
+    kind: "series",
+    imdbId: "tt36832679",
+    source: "Netflix Media Center",
+    sourceUrl: "https://media.netflix.com/en/only-on-netflix/81731510",
+    text: "في ربيع عام 1959، تعزل عاصفة ثلاثة عشر شخصًا على جزيرة صغيرة قرب مايوركا، حيث ينزلون في فندق محدود النزلاء والموظفين. سرعان ما تُعثر على السائحة الإنجليزية إليسا ماندر ميتة، وما يبدو في البداية حادثًا غامضًا يتخذ ملامح جريمة قتل. يجد الممثل المتقاعد باسيل، الذي اشتهر سابقًا بتجسيد شخصية محقق شهير، نفسه أمام مهمة كشف ما حدث، بينما يتحول كل من في الفندق إلى مشتبه به محتمل."
+  }
 ];
 
 function getCuratedOfficialStory(record, imdbId = "") {
@@ -1000,6 +1128,7 @@ function removeNonPlotSentences(text, language = "en") {
       // Box-office, award and critical-reception sentences are not plot.
       // Remove them even when a generic action verb appears in the same sentence.
       if (AR_STORY_METADATA_CUES.test(sentence)) return false;
+      if (AR_RELEASE_METADATA_CUES.test(sentence) && !AR_STRONG_STORY_SIGNAL.test(sentence)) return false;
       return !(AR_METADATA_SENTENCE.test(sentence) && !AR_STRONG_STORY_SIGNAL.test(sentence));
     }
     return !(EN_METADATA_SENTENCE.test(sentence) && !EN_STRONG_STORY_SIGNAL.test(sentence));
@@ -3383,6 +3512,9 @@ function storyQualityReviewIssues(plot, record = null) {
   if (AR_STORY_METADATA_CUES.test(text)) {
     issues.push("box-office-awards-or-critics-metadata");
   }
+  if (AR_RELEASE_METADATA_CUES.test(text)) {
+    issues.push("release-and-publication-metadata");
+  }
   if (/(?:مكة\s+المترامية\s+الأطراف|المكة\s+المترامية\s+الأطراف)/u.test(text)) {
     issues.push("translation-place-name-error");
   }
@@ -3510,7 +3642,15 @@ function checkpointEntryNeedsRefresh(checkpoint, record, refreshMissing) {
   if (!refreshMissing) return false;
   const entry = checkpoint.records[recordUid(record)];
   // A checkpoint confirms that a record was processed, not that its story exists.
-  return hasMissingRequiredDetails(record, entry) || !isVerifiedStory(entry, record);
+  // New curated official plots must also replace previously verified but weaker translations or aggregator synopses.
+  const preferredOfficialStory = getCuratedOfficialStory(record, savedImdbId(record, entry));
+  const hasPreferredOfficialStory = !!preferredOfficialStory &&
+    entry?.plot?.quality === "curated-editorial-verified" &&
+    entry?.plot?.sourceUrl === preferredOfficialStory.sourceUrl &&
+    normalize(entry?.plot?.text) === normalize(preferredOfficialStory.text);
+  return hasMissingRequiredDetails(record, entry) ||
+    !isVerifiedStory(entry, record) ||
+    (!!preferredOfficialStory && !hasPreferredOfficialStory);
 }
 
 function buildStoryAuditSummary(records, baselineRecords, currentRecords, baselineGeneratedAt = null) {
@@ -4755,10 +4895,10 @@ if (process.argv.includes("--check")) {
     wrongImdbAccepted: !!getCuratedOfficialStory({ title: "Monster: The Jeffrey Dahmer Story", year: 2022, kind: "series" }, "tt9999999"),
     wrongMicmacsImdbAccepted: !!getCuratedOfficialStory({ title: "Micmacs", year: 2009, kind: "movie" }, "tt0000001")
   };
-  if (curatedStoryFixtures.length !== 61 || curatedStoryFailures.length ||
+  if (curatedStoryFixtures.length !== 75 || curatedStoryFailures.length ||
       Object.values(mismatchChecks).some(Boolean)) {
     throw new Error("Curated official synopsis fallbacks failed: " +
-      JSON.stringify({ expected: 61, actual: curatedStoryFixtures.length, curatedStoryFailures, mismatchChecks }));
+      JSON.stringify({ expected: 75, actual: curatedStoryFixtures.length, curatedStoryFailures, mismatchChecks }));
   }
   const peopleMergeFixture = mergePeople(
     ["Joaquin Phoenix", "Scarlett Johansson"],
@@ -4923,6 +5063,33 @@ if (process.argv.includes("--check")) {
       /مراجعات نقدية/.test(removeNonPlotSentences(
         "يتابع الفيلم عائلة تحاول النجاة من خطر يهدد منزلها. وقد تلقى الفيلم مراجعات نقدية إيجابية.", "ar"))) {
     throw new Error("Story quality checks must flag award/box-office/critics metadata without rejecting clean narrative text.");
+  }
+  const releaseMetadataFixture = "تدور أحداث الفيلم حول محقق يحاول الوصول إلى الحقيقة. عُرض الفيلم لأول مرة في مهرجان سينمائي، ثم صدر في دور العرض.";
+  const cleanedReleaseMetadataFixture = removeNonPlotSentences(releaseMetadataFixture, "ar");
+  if (!storyQualityReviewIssues({ text: "حقق الفيلم 23 مليون دولار في شباك التذاكر." })
+        .includes("box-office-awards-or-critics-metadata") ||
+      !storyQualityReviewIssues({ text: "تم عرض الفيلم لأول مرة في مهرجان دولي." })
+        .includes("release-and-publication-metadata") ||
+      !cleanedReleaseMetadataFixture.includes("يحاول الوصول إلى الحقيقة") ||
+      /عُرض الفيلم لأول مرة|صدر في دور العرض/.test(cleanedReleaseMetadataFixture) ||
+      !AR_RELEASE_METADATA_CUES.test("صدر في دور العرض.") ||
+      AR_RELEASE_METADATA_CUES.test("بدأ تطوير الفيلم في عام 2009 بعد إصدار فيلم X-Men Origins.") ||
+      AR_RELEASE_METADATA_CUES.test("رواية صدرت في عام 2014 للكاتبة كارولين كيبنيس.")) {
+    throw new Error("Story review must detect earnings and release metadata while retaining complete narrative sentences.");
+  }
+  const officialStoryFixtures = CURATED_OFFICIAL_STORIES.slice(-14).map(item => {
+    const record = uniqueRecords.find(candidate =>
+      Number(candidate.year) === item.year && candidate.kind === item.kind &&
+      item.titles.some(title => normalize(title) === normalize(candidate.title)));
+    const curated = record ? getCuratedOfficialStory(record, item.imdbId) : null;
+    return { item, record, curated };
+  });
+  if (officialStoryFixtures.length !== 14 ||
+      officialStoryFixtures.some(({ item, record, curated }) =>
+        !record || !curated || curated.text.length < 120 || curated.text.length > 950 ||
+        !String(curated.sourceUrl).startsWith("https://") || !isNarrativeArabicPlot(curated.text))) {
+    throw new Error("New official-source editorial stories must match a catalog work and pass the Arabic narrative gate: " +
+      JSON.stringify(officialStoryFixtures.filter(item => !item.curated).map(item => item.item.titles[0])));
   }
   const byteFixture = splitTranslationChunksByBytes("Vikings explores family conflict and power struggles across distant lands.", 40);
   if (!byteFixture.length || byteFixture.some(chunk => Buffer.byteLength(chunk, "utf8") > 40)) {

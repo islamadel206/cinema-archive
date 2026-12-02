@@ -2295,6 +2295,12 @@
   function openStory(record: CatalogRecord) {
     // Keep the story dialog in the main app bundle so the first click always
     // opens synchronously; the small dialog is more reliable than a late chunk.
+    try {
+      performance.clearMarks('cinema-detail-dialog-click');
+      performance.clearMarks('cinema-detail-dialog-opened');
+      performance.clearMeasures('cinema-detail-dialog-open');
+      performance.mark('cinema-detail-dialog-click');
+    } catch {}
     activeRecord = record;
   }
 
@@ -2913,7 +2919,7 @@
       record={dialogRecord}
       {records}
       onClose={() => closeSynopsis(dialogRecord)}
-      onSelectRecord={(record: CatalogRecord) => activeRecord = record}
+      onSelectRecord={openStory}
       onSearchPerson={searchPerson}
       canManageCatalog={!!addWorkSessionToken && deleteWorkServiceAvailable}
       showDeleteServicePending={!!addWorkSessionToken && !deleteWorkServiceAvailable}

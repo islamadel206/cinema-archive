@@ -8,6 +8,7 @@ on:
       - "assets/data/posters.json"
       - "assets/data/synopsis-curated-overrides.json"
       - "scripts/build-synopsis-catalog.mjs"
+      - "scripts/audit-synopsis-quality.mjs"
   pull_request:
     paths:
       - "assets/js/data.js"
@@ -16,6 +17,7 @@ on:
       - "src/**"
       - "public/sw.js"
       - "scripts/build-synopsis-catalog.mjs"
+      - "scripts/audit-synopsis-quality.mjs"
       - ".github/workflows/synopsis-catalog.yml"
   workflow_dispatch:
     inputs:
@@ -89,7 +91,9 @@ jobs:
         run: |
           node --check assets/js/data.js
           node --check scripts/build-synopsis-catalog.mjs
+          node --check scripts/audit-synopsis-quality.mjs
           node scripts/build-synopsis-catalog.mjs --check
+          node scripts/audit-synopsis-quality.mjs
           if [ -n "$TARGET_UID" ]; then
             node scripts/build-synopsis-catalog.mjs --check "--only-uid=$TARGET_UID"
           else
@@ -121,6 +125,16 @@ jobs:
           else
             echo "Running missing-details backfill and refreshing identity-matched official-source stories; stronger official plots replace older aggregator/translated versions."
             node scripts/build-synopsis-catalog.mjs --refresh-missing-details --refresh-official-stories
+          fi
+      - name: Enforce synopsis quality after the catalog refresh
+        if: github.event_name != 'pull_request'
+        env:
+          SYNOPSIS_ONLY_UID: ${{ steps.synopsis-target.outputs.only_uid }}
+        run: |
+          if [ -n "$SYNOPSIS_ONLY_UID" ]; then
+            node scripts/audit-synopsis-quality.mjs
+          else
+            node scripts/audit-synopsis-quality.mjs --strict-verified
           fi
       - name: Commit catalog when changed
         if: github.event_name != 'pull_request'
