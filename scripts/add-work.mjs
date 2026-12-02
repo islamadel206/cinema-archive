@@ -225,10 +225,10 @@ async function main() {
     });
     if (process.env.GITHUB_STEP_SUMMARY) {
       await appendFile(process.env.GITHUB_STEP_SUMMARY,
-        '## العمل موجود بالفعل في المكتبة\\n\\n' +
-        '- **العنوان:** ' + String(duplicate.title || title) + '\\n' +
-        '- **السنة:** ' + Number(duplicate.year || year) + '\\n' +
-        '- **النتيجة:** لم تتم إضافة نسخة مكررة، ولا يلزم أي إجراء إضافي.\\n');
+        '## العمل موجود بالفعل في المكتبة\n\n' +
+        '- **العنوان:** ' + String(duplicate.title || title) + '\n' +
+        '- **السنة:** ' + Number(duplicate.year || year) + '\n' +
+        '- **النتيجة:** لم تتم إضافة نسخة مكررة، ولا يلزم أي إجراء إضافي.\n');
     }
     console.log('[ADD WORK] Already present: ' + existingUid + '. No duplicate was created.');
   };
