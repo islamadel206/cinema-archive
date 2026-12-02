@@ -4620,65 +4620,236 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
   .add-work-selected h3 { font-size: 14px; }
 }
 
-.archive-credits {
+
+.header-actions {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 20px;
-  max-width: 1240px;
-  margin: 34px auto 26px;
-  padding: 18px 22px;
-  border: 1px solid rgba(146, 159, 176, .13);
-  border-radius: 12px;
-  background: rgba(17, 22, 30, .78);
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
 }
-.archive-credits-logo {
+.credits-trigger {
   display: grid;
-  flex: 0 0 auto;
   place-items: center;
-  width: 92px;
-  min-height: 58px;
-  opacity: .9;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border: 1px solid #343b48;
+  border-radius: 9px;
+  background: #141820;
+  color: #c6ab7a;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
 }
-.archive-credits-logo img {
+.credits-trigger:hover {
+  border-color: #9a8158;
+  background: #211d18;
+  color: #f0d39e;
+}
+.archive-about-dialog {
+  width: min(450px, calc(100vw - 28px));
+  max-width: 450px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #454b57;
+  border-radius: 14px;
+  background: #11151d;
+  color: #edf0f5;
+  box-shadow: 0 24px 80px rgba(0,0,0,.58);
+}
+.archive-about-dialog::backdrop {
+  background: rgba(3,5,9,.76);
+  backdrop-filter: blur(4px);
+}
+.archive-about-dialog > section {
+  display: grid;
+  gap: 16px;
+  padding: 17px;
+}
+.archive-about-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #2d3541;
+}
+.archive-about-heading small {
+  color: #c4a36e;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .13em;
+}
+.archive-about-heading h2 {
+  margin: 4px 0 0;
+  color: #f1e8d8;
+  font-size: 15px;
+  font-weight: 850;
+}
+.archive-about-heading button {
+  width: 29px;
+  height: 29px;
+  border: 1px solid #414b59;
+  border-radius: 7px;
+  background: #1b222d;
+  color: #c5ceda;
+  font-size: 19px;
+  line-height: 1;
+}
+.archive-about-tmdb {
+  display: grid;
+  grid-template-columns: 82px minmax(0,1fr);
+  align-items: center;
+  gap: 8px 13px;
+  padding: 13px;
+  border: 1px solid rgba(146, 159, 176, .16);
+  border-radius: 9px;
+  background: rgba(17, 22, 30, .72);
+}
+.archive-about-tmdb img {
+  grid-row: 1 / span 2;
   display: block;
   width: 76px;
-  max-height: 52px;
+  max-height: 46px;
   object-fit: contain;
 }
-.archive-credits-copy {
+.archive-about-tmdb p {
+  margin: 0;
+  color: #c0c8d3;
+  font-size: 10px;
+  line-height: 1.7;
+}
+.archive-about-tmdb a {
+  width: fit-content;
+  color: #d3b47c;
+  font-size: 9px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .header-actions { gap: 6px; }
+  .credits-trigger { width: 32px; height: 32px; font-size: 15px; }
+}
+.add-work-background-inline {
+  display: grid;
+  gap: 7px;
+  margin: 4px 0;
+}
+.add-work-background-floating {
+  position: fixed;
+  z-index: 30;
+  inset-inline-start: 16px;
+  bottom: 16px;
+  display: grid;
+  gap: 8px;
+  width: min(390px, calc(100vw - 32px));
+  max-height: min(42vh, 360px);
+  overflow: auto;
+  pointer-events: none;
+}
+.add-work-background-row {
+  display: grid;
+  grid-template-columns: 26px minmax(0,1fr) auto;
+  align-items: start;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid rgba(179, 151, 104, .28);
+  border-radius: 10px;
+  background: rgba(18, 23, 31, .97);
+  box-shadow: 0 10px 32px rgba(0,0,0,.32);
+  color: #e7eaf0;
+  pointer-events: auto;
+}
+.add-work-background-row.success { border-color: rgba(104, 166, 126, .4); }
+.add-work-background-row.failed { border-color: rgba(190, 91, 100, .5); }
+.add-work-background-icon {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border: 1px solid rgba(190, 151, 91, .38);
+  border-radius: 50%;
+  background: rgba(135, 102, 54, .15);
+  color: #e5c58d;
+  font-size: 13px;
+  font-weight: 900;
+}
+.add-work-background-row.success .add-work-background-icon {
+  border-color: rgba(104, 166, 126, .5);
+  background: rgba(49, 105, 72, .2);
+  color: #b9e2c7;
+}
+.add-work-background-row.failed .add-work-background-icon {
+  border-color: rgba(190, 91, 100, .58);
+  background: rgba(132, 49, 59, .2);
+  color: #ffc3c7;
+}
+.add-work-background-copy {
   display: grid;
   gap: 4px;
   min-width: 0;
 }
-.archive-credits-copy b {
-  color: #e4d3b3;
+.add-work-background-copy > b {
+  color: #f0dfbf;
   font-size: 10px;
   font-weight: 850;
 }
-.archive-credits-copy p {
-  margin: 0;
-  color: #8f9aaa;
+.add-work-background-row.success .add-work-background-copy > b { color: #b9e2c7; }
+.add-work-background-row.failed .add-work-background-copy > b { color: #ffc3c7; }
+.add-work-background-copy > span {
+  color: #d0d6df;
+  font-size: 10px;
+  font-weight: 750;
+}
+.add-work-background-copy > small {
+  color: #9aa5b3;
+  font-size: 9px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.add-work-background-copy ul {
+  display: grid;
+  gap: 3px;
+  margin: 2px 0;
+  padding-inline-start: 15px;
+  color: #f0b6b9;
   font-size: 9px;
   line-height: 1.6;
 }
-.archive-credits-copy a {
+.add-work-background-copy ul b { color: #e9c9a0; }
+.add-work-background-copy a {
   width: fit-content;
-  color: #c5a777;
+  color: #d7b77f;
   font-size: 9px;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 2px;
+}
+.add-work-background-dismiss {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid #3b4655;
+  border-radius: 6px;
+  background: #202733;
+  color: #aeb8c5;
+  font-size: 15px;
+  line-height: 1;
+}
+.add-work-background-dismiss:hover {
+  border-color: #a36f76;
+  color: #ffd2d4;
 }
 @media (max-width: 600px) {
-  .archive-credits {
-    align-items: flex-start;
-    gap: 12px;
-    margin: 24px 10px 18px;
-    padding: 13px;
+  .add-work-background-floating {
+    inset-inline-start: 9px;
+    bottom: 9px;
+    width: calc(100vw - 18px);
+    max-height: 38vh;
   }
-  .archive-credits-logo { width: 62px; min-height: 48px; }
-  .archive-credits-logo img { width: 58px; max-height: 42px; }
-  .archive-credits-copy p { font-size: 8px; }
+  .add-work-background-row { padding: 8px 9px; }
 }
 
 .add-work-admin {
