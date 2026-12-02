@@ -204,6 +204,7 @@
   let clearWatchedTimer = 0;
 
   let addWorkDialog: HTMLDialogElement | null = null;
+  let creditsDialog: HTMLDialogElement | null = null;
   let addWorkBackgroundJobs = $state<AddWorkBackgroundJob[]>(savedAddWorkJobs);
   let addWorkBackgroundPollTimers: Record<string, number> = {};
   const addWorkBackgroundPollInFlight = new Set<string>();
@@ -1899,13 +1900,32 @@
     {/if}
   </label>
 
-  <button class:active={favoritesOnly} class="my-list-button" type="button" aria-pressed={favoritesOnly}
-    onclick={toggleFavoritesView}>
-    <span>{favoritesOnly ? '♥' : '♡'}</span>
-    <b>قائمتي</b>
-    <small>{favoriteCount}</small>
-  </button>
+  <div class="header-actions">
+    <button class="credits-trigger" type="button" aria-label="عن الأرشيف ومصادر البيانات"
+      title="عن الأرشيف ومصادر البيانات" onclick={() => creditsDialog?.showModal()}>ⓘ</button>
+    <button class:active={favoritesOnly} class="my-list-button" type="button" aria-pressed={favoritesOnly}
+      onclick={toggleFavoritesView}>
+      <span>{favoritesOnly ? '♥' : '♡'}</span>
+      <b>قائمتي</b>
+      <small>{favoriteCount}</small>
+    </button>
+  </div>
 </header>
+
+<dialog class="archive-about-dialog" bind:this={creditsDialog} aria-label="عن الأرشيف ومصادر البيانات">
+  <section>
+    <header class="archive-about-heading">
+      <div><small>CINÉMA ARCHIVE</small><h2>عن الأرشيف ومصادر البيانات</h2></div>
+      <button type="button" aria-label="إغلاق" onclick={() => creditsDialog?.close()}>×</button>
+    </header>
+    <div class="archive-about-tmdb">
+      <img src="https://www.themoviedb.org/assets/2/v4/logos/stacked-white.svg"
+        alt="The Movie Database (TMDB)" width="92" height="48" loading="lazy" />
+      <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer">The Movie Database</a>
+    </div>
+  </section>
+</dialog>
 
 <nav class="sticky-dock" id="sticky-dock" aria-label="التنقل في الأرشيف">
   <div class="mode-row">
