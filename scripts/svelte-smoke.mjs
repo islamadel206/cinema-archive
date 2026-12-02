@@ -674,6 +674,7 @@ try {
     }
     return route.abort();
   });
+  let tmdbResolveRequestHits = 0;
   await page.route(url => {
     const target = new URL(url);
     return target.hostname.endsWith('.workers.dev') &&
@@ -687,25 +688,27 @@ try {
         contentType: 'application/json',
         headers: { 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=60' },
         body: JSON.stringify({
-          source: 'TMDB',
+          source: 'IMDb',
+          discovery_source: 'TMDB',
           year: 2014,
           page: pageNumber,
           min_vote_count: 1000,
           total_pages: 2,
           total_results: 3,
           results: pageNumber === 1 ? [
-            { tmdb_id: 901, kind: 'series', title: 'TMDB TOP SERIES', year: 2014,
-              poster_path: '/tmdb-top-series.jpg', rating: 9.4, votes: 12000 },
-            { tmdb_id: 902, kind: 'movie', title: 'TMDB TOP FILM', year: 2014,
-              poster_path: '/tmdb-top-film.jpg', rating: 9.1, votes: 9000 }
+            { tmdb_id: 901, imdb_id: 'tt9876543', kind: 'series', title: 'IMDb TOP SERIES', year: 2014,
+              poster_path: '/tmdb-top-series.jpg', rating: 8.9, votes: 1234567, rating_source: 'IMDb' },
+            { tmdb_id: 902, imdb_id: 'tt7654321', kind: 'movie', title: 'IMDb TOP FILM', year: 2014,
+              poster_path: '/tmdb-top-film.jpg', rating: 8.5, votes: 654321, rating_source: 'IMDb' }
           ] : [
-            { tmdb_id: 903, kind: 'movie', title: 'TMDB NEXT FILM', year: 2014,
-              poster_path: '/tmdb-next-film.jpg', rating: 8.9, votes: 8000 }
+            { tmdb_id: 903, imdb_id: 'tt3344556', kind: 'movie', title: 'IMDb NEXT FILM', year: 2014,
+              poster_path: '/tmdb-next-film.jpg', rating: 8.1, votes: 210000, rating_source: 'IMDb' }
           ]
         })
       });
     }
     if (target.pathname === '/tmdb/resolve') {
+      tmdbResolveRequestHits++;
       assert.equal(target.searchParams.get('kind'), 'series');
       assert.equal(target.searchParams.get('id'), '901');
       return route.fulfill({
@@ -1716,31 +1719,35 @@ try {
     'The confirmation screen must require the owner-only admin credential.');
   assert.equal(await page.locator('.add-work-submit').isDisabled(), true,
     'The submission button must remain disabled until Turnstile and server configuration are active.');
-  // Year-only discovery now uses TMDB and merges films/series into one ranked list.
+  // TMDB discovers candidates, but only IMDb ratings/vote counts determine the ranked list.
   await page.locator('.add-work-back').click();
   await page.locator('#add-work-query').fill('2014');
   await page.locator('.add-work-search-row button[type="submit"]').click();
   await page.locator('.add-work-result').first().waitFor({ state: 'visible', timeout: 5000 });
   assert.equal(await page.locator('.add-work-result').count(), 2,
-    'The year search must merge movie and series results from TMDB.');
-  const tmdbYearTitles = await page.locator('.add-work-result-copy > b').allTextContents();
-  assert.deepEqual(tmdbYearTitles.map(title => title.trim()), ['TMDB TOP SERIES', 'TMDB TOP FILM'],
-    'TMDB year results must sort by rating descending, then vote count.');
-  assert.match(await page.locator('.add-work-result-copy .add-work-imdb-id').first().textContent(), /TMDB · 901/);
+    'The year search must merge movie and series results with verified IMDb ratings.');
+  const imdbYearTitles = await page.locator('.add-work-result-copy > b').allTextContents();
+  assert.deepEqual(imdbYearTitles.map(title => title.trim()), ['IMDb TOP SERIES', 'IMDb TOP FILM'],
+    'Year results must sort by IMDb rating descending, then IMDb vote count.');
+  assert.match(await page.locator('.add-work-result-copy .add-work-imdb-id').first().textContent(), /IMDb · tt9876543/);
+  assert.match(await page.locator('.add-work-result').first().textContent(), /1\.2M صوت/,
+    'The result card must display the IMDb vote count rather than the smaller TMDB vote count.');
   await page.locator('.add-work-load-more').click();
   await page.locator('.add-work-result').nth(2).waitFor({ state: 'visible', timeout: 5000 });
   assert.equal(await page.locator('.add-work-result').count(), 3,
-    'The year search must allow loading the next page from TMDB.');
+    'The year search must allow loading the next page of IMDb-ranked results.');
   await page.locator('.add-work-result').first().click();
   await page.locator('.add-work-selected h3').waitFor({ state: 'visible', timeout: 5000 });
-  assert.equal((await page.locator('.add-work-selected h3').textContent()).trim(), 'TMDB TOP SERIES');
-  assert.ok((await page.locator('.add-work-selected-rating').textContent()).includes('TMDB'));
+  assert.equal((await page.locator('.add-work-selected h3').textContent()).trim(), 'IMDb TOP SERIES');
+  assert.ok((await page.locator('.add-work-selected-rating').textContent()).includes('IMDb'));
   assert.match(await page.locator('.add-work-selected div > span').textContent(), /tt9876543/,
-    'A TMDB result must be resolved to an IMDb ID before the existing add-work workflow can be used.');
+    'A year result must carry its already-verified IMDb ID into the add-work workflow.');
+  assert.equal(tmdbResolveRequestHits, 0,
+    'A result that already has its verified IMDb ID must not trigger a redundant TMDB lookup.');
   assert.equal(removedImdbIndexRequestHits, 0,
     'The application must not request the removed public IMDb-derived dataset.');
 
-  // Return from the TMDB confirmation screen before testing the existing
+  // Return from the IMDb confirmation screen before testing the existing
   // title-provider name + year search. Selecting a result leaves the dialog
   // in its confirmation phase by design.
   await page.locator('.add-work-back').click();

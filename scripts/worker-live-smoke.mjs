@@ -39,16 +39,17 @@ async function verifyTmdbYearRoute() {
     signal: AbortSignal.timeout(15_000)
   });
   const body = await response.json().catch(() => null);
-  if (!response.ok || body?.source !== 'TMDB' || body?.year !== 2014 ||
+  if (!response.ok || body?.source !== 'IMDb' || body?.discovery_source !== 'TMDB' || body?.year !== 2014 ||
       body?.min_vote_count !== 1000 || !Array.isArray(body?.results) ||
       body.results.length === 0 ||
       !body.results.every(item => item && Number.isInteger(item.tmdb_id) &&
+        /^tt\d{5,12}$/.test(item.imdb_id || '') &&
         ['movie', 'series'].includes(item.kind) && Number.isFinite(item.rating) &&
-        Number.isInteger(item.votes) && item.votes >= 1000)) {
-    throw new Error('The live Worker TMDB year-discovery route is not ready. ' +
+        Number.isInteger(item.votes) && item.votes >= 1000 && item.rating_source === 'IMDb')) {
+    throw new Error('The live Worker IMDb-enriched year-discovery route is not ready. ' +
       JSON.stringify({ status: response.status, error: body?.error || null }));
   }
-  console.log('Live TMDB year-discovery check passed: protected movie/TV results and vote threshold are valid.');
+  console.log('Live IMDb year-discovery check passed: TMDB discovery is enriched with verified IMDb ratings and votes.');
 }
 
 async function verifyWorker() {
