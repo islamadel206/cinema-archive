@@ -622,7 +622,7 @@ try {
     // catalog loading and the first completed worker filter.
     const startupStateObserver = new MutationObserver(() => {
       const emptyTitle = document.querySelector('.empty-state b')?.textContent?.trim();
-      if (emptyTitle === 'لا توجد نتائج مطابقة' && !document.querySelector('.poster-card')) {
+      if (emptyTitle === 'لا توجد نتائج مطابقة' && !document.querySelector('.archive-current-results:not([hidden]) .poster-card')) {
         window.__cinemaMetrics.emptyStateFlash = true;
       }
     });
@@ -803,15 +803,15 @@ try {
     console.log('Initial page failure diagnostics: ' + JSON.stringify({ ...initialFailure, badResponses }));
     throw error;
   }
-  await page.locator('.poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
-  await page.waitForFunction(() => [...document.querySelectorAll('.poster-card img')].filter(image => {
+  await page.locator('.archive-current-results:not([hidden]) .poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
+  await page.waitForFunction(() => [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card img')].filter(image => {
     const rect = image.getBoundingClientRect();
     return rect.bottom > 0 && rect.top < innerHeight && image.complete && image.naturalWidth > 0;
   }).length >= 8, null, { timeout: 1000 });
   const catalogIndependentStartup = await page.evaluate(() => ({
-    cards: document.querySelectorAll('.poster-card').length,
+    cards: document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card').length,
     count: document.querySelector('.result-count b')?.textContent?.trim(),
-    loadedVisibleImages: [...document.querySelectorAll('.poster-card img')].filter(image => {
+    loadedVisibleImages: [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card img')].filter(image => {
       const rect = image.getBoundingClientRect();
       return rect.bottom > 0 && rect.top < innerHeight && image.complete && image.naturalWidth > 0;
     }).length
@@ -835,23 +835,23 @@ try {
 
   await page.waitForFunction(() => document.querySelectorAll('.year-pill:not(.all-years)').length >= 8, null,
     { timeout: 20000 });
-  await page.locator('.poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
-  await page.waitForFunction(() => document.querySelectorAll('.poster-card').length > 48, null, { timeout: 20000 });
+  await page.locator('.archive-current-results:not([hidden]) .poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
+  await page.waitForFunction(() => document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card').length > 48, null, { timeout: 20000 });
   assert.equal(delayedSearchWorkerHits, 1,
     'The browser test must intercept and delay the production search worker asset.');
   assert.equal(searchWorkerDelayReleased, false,
     'The first result cards must appear before the deliberately delayed search worker responds.');
-  await page.waitForFunction(() => [...document.querySelectorAll('.poster-card img')].filter(image => {
+  await page.waitForFunction(() => [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card img')].filter(image => {
     const rect = image.getBoundingClientRect();
     return rect.bottom > 0 && rect.top < innerHeight && image.complete && image.naturalWidth > 0;
   }).length >= 8, null, { timeout: 1300 });
   const primedStartup = await page.evaluate(() => ({
-    cards: document.querySelectorAll('.poster-card').length,
-    visibleImages: [...document.querySelectorAll('.poster-card img')].filter(image => {
+    cards: document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card').length,
+    visibleImages: [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card img')].filter(image => {
       const rect = image.getBoundingClientRect();
       return rect.bottom > 0 && rect.top < innerHeight;
     }).length,
-    loadedVisibleImages: [...document.querySelectorAll('.poster-card img')].filter(image => {
+    loadedVisibleImages: [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card img')].filter(image => {
       const rect = image.getBoundingClientRect();
       return rect.bottom > 0 && rect.top < innerHeight && image.complete && image.naturalWidth > 0;
     }).length,
@@ -864,7 +864,7 @@ try {
   console.log('Cached first-paint before delayed search worker passed: ' +
     JSON.stringify({ ...primedStartup, workerDelayMs: 1500 }));
   const startupDiagnostics = await page.evaluate(() => ({
-    cards: document.querySelectorAll('.poster-card').length,
+    cards: document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card').length,
     body: document.body.innerText.slice(0, 1800),
     heading: document.querySelector('.results-heading h1')?.textContent?.trim(),
     yearPills: document.querySelectorAll('.year-pill:not(.all-years)').length,
@@ -874,13 +874,13 @@ try {
   console.log('Startup diagnostics: ' + JSON.stringify(startupDiagnostics));
   assert.equal(startupDiagnostics.emptyStateFlash, false,
     'The initial catalog/worker handoff must never flash a false "no matching results" message.');
-  await page.locator('.poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
+  await page.locator('.archive-current-results:not([hidden]) .poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
   await page.waitForFunction(() => document.querySelectorAll('.year-pill:not(.all-years)').length >= 8);
   const preWorkerYearOrder = await page.locator('.year-pill:not(.all-years)').evaluateAll(buttons =>
     buttons.map(button => button.querySelector('b')?.textContent?.trim() || '')
   );
   const initial = await page.evaluate(() => ({
-    cards: document.querySelectorAll('.poster-card').length,
+    cards: document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card').length,
     eagerPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[loading="eager"]').length,
     highPriorityPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[fetchpriority="high"]').length,
     optimizedWebpPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card picture source[type="image/webp"][srcset*="format=webp"]').length,
@@ -974,7 +974,7 @@ try {
   // A director, cast member, cinematographer, or screenwriter in a work's
   // detail card must launch a global search for every distinct credited work.
   const personSourceCard = page.locator(
-    '.poster-card[data-record-id="' + personSearchFixture.sourceRecord.uid + '"]'
+    '.archive-current-results:not([hidden]) .poster-card[data-record-id="' + personSearchFixture.sourceRecord.uid + '"]'
   );
   await personSourceCard.locator('.story-action').click();
   const personSourceDialog = page.locator('dialog.synopsis-dialog[open]');
@@ -1020,7 +1020,7 @@ try {
     ['كاتب السيناريو', screenwriterSearchFixture]
   ]) {
     const sourceCard = page.locator(
-      '.poster-card[data-record-id="' + fixture.sourceRecord.uid + '"]'
+      '.archive-current-results:not([hidden]) .poster-card[data-record-id="' + fixture.sourceRecord.uid + '"]'
     );
     await sourceCard.locator('.story-action').click();
     const sourceDialog = page.locator('dialog.synopsis-dialog[open]');
@@ -2044,10 +2044,10 @@ try {
   const originalViewport = page.viewportSize();
   await page.setViewportSize({ width: 700, height: 844 });
   await page.waitForTimeout(80);
-  const tabletIntrinsicSize = await page.locator('.poster-card').first().evaluate(card => getComputedStyle(card).containIntrinsicSize);
+  const tabletIntrinsicSize = await page.locator('.archive-current-results:not([hidden]) .poster-card').first().evaluate(card => getComputedStyle(card).containIntrinsicSize);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(80);
-  const mobileIntrinsicSize = await page.locator('.poster-card').first().evaluate(card => getComputedStyle(card).containIntrinsicSize);
+  const mobileIntrinsicSize = await page.locator('.archive-current-results:not([hidden]) .poster-card').first().evaluate(card => getComputedStyle(card).containIntrinsicSize);
   await page.setViewportSize(originalViewport || { width: 1440, height: 980 });
   assert.ok(tabletIntrinsicSize.includes('520px'),
     `Tablet cards must reserve enough vertical room: ${tabletIntrinsicSize}`);
@@ -2120,7 +2120,7 @@ try {
     'Reduced-motion users must not be forced into smooth document scrolling.');
 
   const cardAccessibility = await page.evaluate(() => {
-    const firstCard = document.querySelector('.poster-card');
+    const firstCard = document.querySelector('.archive-current-results:not([hidden]) .poster-card');
     const posterLink = firstCard?.querySelector('.poster-link');
     const posterImage = posterLink?.querySelector('img');
     const actionRow = firstCard?.querySelector('.poster-actions');
@@ -2207,7 +2207,7 @@ try {
   console.log('Readable archive typography passed: ' + JSON.stringify(readableSizes));
   console.log(`Initial render passed: ${initial.cards} cards mounted, count ${initial.records}.`);
   const desktopFirstScreen = await page.evaluate(() => {
-    const first = document.querySelector('.poster-card .poster-link');
+    const first = document.querySelector('.archive-current-results:not([hidden]) .poster-card .poster-link');
     const header = document.querySelector('.site-header');
     const dock = document.querySelector('.sticky-dock');
     const filter = document.querySelector('.filter-panel');
@@ -2221,7 +2221,7 @@ try {
       dockHeight: dock?.getBoundingClientRect().height ?? 0,
       filterHeight: filter?.getBoundingClientRect().height ?? 0,
       headingHeight: heading?.getBoundingClientRect().height ?? 0,
-      visibleCards: [...document.querySelectorAll('.poster-card .poster-link')]
+      visibleCards: [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card .poster-link')]
         .filter(node => { const box = node.getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0; }).length,
       goldToken: getComputedStyle(document.documentElement).getPropertyValue('--gold').trim(),
       logoStroke: getComputedStyle(document.querySelector('.brand-mark svg')).stroke,
@@ -2243,13 +2243,13 @@ try {
   await page.setViewportSize({ width:390, height:844 });
   await page.waitForTimeout(150);
   const mobileFirstScreen = await page.evaluate(() => {
-    const first = document.querySelector('.poster-card .poster-link');
+    const first = document.querySelector('.archive-current-results:not([hidden]) .poster-card .poster-link');
     const rect = first?.getBoundingClientRect();
     return {
       viewport: innerHeight,
       posterTop: rect?.top ?? 9999,
       visiblePosterHeight: rect ? Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0)) : 0,
-      visibleCards: [...document.querySelectorAll('.poster-card .poster-link')]
+      visibleCards: [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card .poster-link')]
         .filter(node => { const box = node.getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0; }).length,
       filterHeight: document.querySelector('.filter-panel')?.getBoundingClientRect().height ?? 0,
       horizontalOverflow: document.documentElement.scrollWidth > innerWidth
@@ -2292,7 +2292,7 @@ try {
           maxScroll: document.documentElement.scrollHeight - window.innerHeight,
           documentHeight: document.documentElement.scrollHeight,
           resultText: document.querySelector('.results-heading h1')?.textContent,
-          cardCount: document.querySelectorAll('.poster-card').length,
+          cardCount: document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card').length,
           spacerVariable: document.getElementById('archive-view')?.style.getPropertyValue('--year-scroll-spacer'),
           pseudoSpacerHeight: document.getElementById('archive-view')
             ? getComputedStyle(document.getElementById('archive-view'), '::after').height : null,
@@ -2481,6 +2481,19 @@ try {
 
   const switchSectionWithYearSelected = async (buttonIndex, sectionLabel, subtabIndex = null) => {
     const preservedYear = (await page.locator('.year-pill.active:not(.all-years) b').innerText()).trim();
+    const previousMode = await page.evaluate(() => {
+      const active = document.querySelector('.archive-current-results:not([hidden])[data-archive-mode]');
+      const card = active?.querySelector('.poster-card:not([hidden])');
+      if (!active || !card) return '';
+      window.__archiveGridSnapshots = window.__archiveGridSnapshots || {};
+      window.__archiveGridSnapshots[active.dataset.archiveMode] = {
+        wrapper: active, card, image: card.querySelector('img')
+      };
+      return active.dataset.archiveMode || '';
+    });
+    const targetMode = buttonIndex === 4
+      ? (subtabIndex === 0 ? 'popularity-movie' : 'popularity-series')
+      : (['series','movie','netflix-series','netflix-movie'][buttonIndex] || '');
     const startedAt = Date.now();
     await modeButtonsForFastYear.nth(buttonIndex).click();
     if (subtabIndex !== null) {
@@ -2501,6 +2514,28 @@ try {
     const modeElapsedMs = Date.now() - startedAt;
     assert.ok(modeElapsedMs < 1000,
       `Switching to ${sectionLabel} with year ${preservedYear} selected must be instant: ${modeElapsedMs}ms`);
+    const sectionRetention = await page.evaluate(({ previousMode, targetMode }) => {
+      const wrappers = [...document.querySelectorAll('.archive-current-results[data-archive-mode]')];
+      const active = document.querySelector('.archive-current-results:not([hidden])[data-archive-mode]');
+      const previous = previousMode ? window.__archiveGridSnapshots?.[previousMode] : null;
+      const previousUnchanged = previousMode === targetMode || !previous || (
+        previous.wrapper.isConnected && previous.card.isConnected && previous.wrapper.hidden &&
+        previous.wrapper.querySelector('.poster-card:not([hidden])') === previous.card &&
+        (!previous.image || previous.card.querySelector('img') === previous.image)
+      );
+      return {
+        wrapperCount: wrappers.length,
+        activeMode: active?.dataset.archiveMode || '',
+        allModesMounted: ['series','movie','netflix-series','netflix-movie','popularity-series','popularity-movie']
+          .every(mode => wrappers.some(wrapper => wrapper.dataset.archiveMode === mode)),
+        previousUnchanged
+      };
+    }, { previousMode, targetMode });
+    assert.equal(sectionRetention.wrapperCount, 6,
+      'Every archive section grid must stay mounted during section navigation.');
+    assert.ok(sectionRetention.allModesMounted && sectionRetention.activeMode === targetMode &&
+      sectionRetention.previousUnchanged,
+      `Section navigation must only hide/show existing grids: ${JSON.stringify(sectionRetention)}`);
 
     const availableYears = await page.locator('.year-pill:not(.all-years)').evaluateAll((buttons, current) =>
       buttons.map(button => button.querySelector('b')?.textContent?.trim() || '')
@@ -2513,6 +2548,15 @@ try {
     console.log(`Year-preserving section switch passed for ${sectionLabel}: mode ${modeElapsedMs}ms, year ${yearElapsedMs}ms, selected ${nextYear}.`);
   };
 
+  await page.evaluate(() => {
+    const active = document.querySelector('.archive-current-results:not([hidden])[data-archive-mode]');
+    const card = active?.querySelector('.poster-card:not([hidden])');
+    if (!active || !card) throw new Error('The initial active archive grid must be mounted.');
+    window.__archiveGridSnapshots = window.__archiveGridSnapshots || {};
+    window.__archiveGridSnapshots[active.dataset.archiveMode] = {
+      wrapper: active, card, image: card.querySelector('img')
+    };
+  });
   const firstMovieSwitchAt = Date.now();
   await modeButtonsForFastYear.nth(1).click();
   await page.waitForFunction(() =>
@@ -2526,7 +2570,27 @@ try {
   const firstMovieSwitchMs = Date.now() - firstMovieSwitchAt;
   assert.ok(firstMovieSwitchMs < 1000,
     `Series 2013 → Movies 2013 must not fall back to worker loading: ${firstMovieSwitchMs}ms`);
-  console.log(`Direct 2013 Series → Movies switch passed: ${firstMovieSwitchMs}ms.`);
+  const firstSwitchRetention = await page.evaluate(() => {
+    const wrappers = [...document.querySelectorAll('.archive-current-results[data-archive-mode]')];
+    const active = document.querySelector('.archive-current-results:not([hidden])[data-archive-mode]');
+    const retained = window.__archiveGridSnapshots?.series;
+    return {
+      mountedModes: wrappers.map(node => node.dataset.archiveMode).sort(),
+      activeMode: active?.dataset.archiveMode,
+      retainedConnected: !!retained?.wrapper?.isConnected && !!retained?.card?.isConnected,
+      retainedHidden: !!retained?.wrapper?.hidden,
+      sameCard: !!retained?.wrapper && retained.wrapper.querySelector('.poster-card:not([hidden])') === retained.card,
+      sameImage: !retained?.image || retained.card?.querySelector('img') === retained.image
+    };
+  });
+  assert.deepEqual(firstSwitchRetention.mountedModes,
+    ['movie','netflix-movie','netflix-series','popularity-movie','popularity-series','series'].sort(),
+    'All six independent archive grids must be mounted together.');
+  assert.equal(firstSwitchRetention.activeMode, 'movie');
+  assert.ok(firstSwitchRetention.retainedConnected && firstSwitchRetention.retainedHidden &&
+    firstSwitchRetention.sameCard && firstSwitchRetention.sameImage,
+    'Switching sections must preserve the previous section card and poster image DOM.');
+  console.log(`Direct 2013 Series → Movies switch passed: ${firstMovieSwitchMs}ms; all six grids retained.`);
   const firstMovieYears = await page.locator('.year-pill:not(.all-years)').evaluateAll(buttons =>
     buttons.map(button => button.querySelector('b')?.textContent?.trim() || '').filter(Boolean)
   );
@@ -2540,11 +2604,21 @@ try {
   await switchSectionWithYearSelected(4, 'الشعبية العالمية · أفلام', 0);
   await switchSectionWithYearSelected(4, 'الشعبية العالمية · مسلسلات', 1);
   await switchSectionWithYearSelected(0, 'المسلسلات');
+  const allSectionRetention = await page.evaluate(() => ({
+    capturedModes: Object.keys(window.__archiveGridSnapshots || {}).sort(),
+    allOriginalWrappersConnected: Object.values(window.__archiveGridSnapshots || {})
+      .every(snapshot => snapshot.wrapper?.isConnected && snapshot.card?.isConnected),
+    allSixCurrentlyMounted: document.querySelectorAll('.archive-current-results[data-archive-mode]').length === 6
+  }));
+  assert.deepEqual(allSectionRetention.capturedModes,
+    ['movie','netflix-movie','netflix-series','popularity-movie','popularity-series','series'].sort());
+  assert.ok(allSectionRetention.allOriginalWrappersConnected && allSectionRetention.allSixCurrentlyMounted,
+    `Repeated section navigation must retain all six original grids: ${JSON.stringify(allSectionRetention)}`);
   // Search is global even while another year / collection was selected.
   const search = page.locator('.global-search input');
   await search.fill('Peaky Blinders');
   await page.waitForFunction(() => {
-    const cards = [...document.querySelectorAll('.poster-card h2')];
+    const cards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card h2')];
     return cards.some(card => card.textContent?.toLowerCase().includes('peaky blinders'));
   }, null, { timeout: 10000 });
   const searchPosterNumbers = await page.evaluate(() =>
@@ -2556,10 +2630,10 @@ try {
   assert.ok(searchPosterNumbers.length > 0 && searchPosterNumbers.every(item =>
     item.actual === String(item.expected) && /^\d+$/.test(item.actual)
   ), `Global search grid numbering must also be continuously ascending: ${JSON.stringify(searchPosterNumbers)}`);
-  const legacyPoster = page.locator('.poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"] .poster-link img').first();
+  const legacyPoster = page.locator('.archive-current-results:not([hidden]) .poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"] .poster-link img').first();
   await legacyPoster.waitFor({ state: 'attached', timeout: 5000 });
   await page.waitForFunction(id => {
-    const image = document.querySelector(`.poster-card[data-record-id="${id}"] .poster-link img`);
+    const image = document.querySelector(`.archive-current-results:not([hidden]) .poster-card[data-record-id="${id}"] .poster-link img`);
     return !!image && image.complete && image.naturalWidth > 0 &&
       new URL(image.currentSrc).hostname === 'images.metahub.space';
   }, 'ca-archive-series-2013-peaky-blinders', { timeout: 8000 });
@@ -2578,17 +2652,17 @@ try {
   await page.locator('.year-pill.all-years').click();
   // Filtering is asynchronous: wait until the full section has replaced the search results.
   await page.waitForFunction(() => {
-    const rendered = document.querySelectorAll('.poster-card').length;
+    const rendered = document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card').length;
     const expected = Number(document.querySelector('.result-count b')?.textContent || 0);
     return rendered > 48 && rendered === expected;
   });
   console.log('Section tabs, global search, and year-filter independence passed.');
 
   // Favorites and watched use the exact legacy storage keys and values.
-  const recordId = await page.locator('.poster-card').first().getAttribute('data-record-id');
+  const recordId = await page.locator('.archive-current-results:not([hidden]) .poster-card').first().getAttribute('data-record-id');
   assert.ok(recordId, 'Every rendered poster needs a stable legacy-compatible record ID.');
   // Pin the card by ID: a positional locator could point at another record by the next action.
-  const firstCard = page.locator(`.poster-card[data-record-id="${recordId}"]`).first();
+  const firstCard = page.locator(`.archive-current-results:not([hidden]) .poster-card[data-record-id="${recordId}"]`).first();
   await firstCard.locator('.favorite-action').click();
   await firstCard.locator('.watched-action').click();
   assert.equal(await firstCard.locator('.watched-action.active').count(), 1,
@@ -2612,10 +2686,10 @@ try {
     `Marks must be saved for the clicked record ${recordId}: ${JSON.stringify(saved)}`);
 
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
-  const restored = page.locator(`.poster-card[data-record-id="${recordId}"]`).first();
+  const restored = page.locator(`.archive-current-results:not([hidden]) .poster-card[data-record-id="${recordId}"]`).first();
   await restored.waitFor({ state: 'attached', timeout: 15000 });
   await page.waitForFunction(id => {
-    const card = document.querySelector(`.poster-card[data-record-id="${id}"]`);
+    const card = document.querySelector(`.archive-current-results:not([hidden]) .poster-card[data-record-id="${id}"]`);
     return !!card?.querySelector('.favorite-action.active') &&
       !!card?.querySelector('.watched-action.active');
   }, recordId, { timeout: 30000 });
@@ -2630,7 +2704,7 @@ try {
   await page.locator('.my-list-button').click();
   await page.waitForFunction(() => document.querySelector('.year-pill.all-years')?.classList.contains('active'));
   await page.waitForFunction(id =>
-    !!document.querySelector(`.poster-card[data-record-id="${id}"]`),
+    !!document.querySelector(`.archive-current-results:not([hidden]) .poster-card[data-record-id="${id}"]`),
     recordId,
     { timeout: 7000 }
   );
@@ -2645,7 +2719,7 @@ try {
 
   // Duplicate appearances share favorite and watched marks across the archive and Netflix.
   await search.fill('Peaky Blinders');
-  const archivePeaky = page.locator('.poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"]').first();
+  const archivePeaky = page.locator('.archive-current-results:not([hidden]) .poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"]').first();
   await archivePeaky.waitFor({ state: 'attached', timeout: 8000 });
   await archivePeaky.locator('.favorite-action').click();
   await archivePeaky.locator('.watched-action').click();
@@ -2657,7 +2731,7 @@ try {
   assert.ok(linkedMarks.watched.includes('ca-netflix-series-2013-peaky-blinders'));
   await search.fill('');
   await page.getByRole('button', { name: /Netflix.*مسلسلات/ }).click();
-  const netflixPeaky = page.locator('.poster-card[data-record-id="ca-netflix-series-2013-peaky-blinders"]').first();
+  const netflixPeaky = page.locator('.archive-current-results:not([hidden]) .poster-card[data-record-id="ca-netflix-series-2013-peaky-blinders"]').first();
   await netflixPeaky.waitFor({ state: 'attached', timeout: 10000 });
   assert.ok(await netflixPeaky.locator('.favorite-action.active').count());
   assert.ok(await netflixPeaky.locator('.watched-action.active').count());
