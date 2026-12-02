@@ -28,8 +28,31 @@ async function verifyAddWorkRoute() {
   console.log('Live add-work route security check passed: untrusted origins are rejected before credentials are checked.');
 }
 
+async function verifyTmdbYearRoute() {
+  const url = new URL('/tmdb/year', WORKER_BASE);
+  url.searchParams.set('year', '2014');
+  url.searchParams.set('page', '1');
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: { Origin: REFERER.replace(/\\/$/, ''), Accept: 'application/json' },
+    signal: AbortSignal.timeout(15_000)
+  });
+  const body = await response.json().catch(() => null);
+  if (!response.ok || body?.source !== 'TMDB' || body?.year !== 2014 ||
+      body?.min_vote_count !== 1000 || !Array.isArray(body?.results) ||
+      body.results.length === 0 ||
+      !body.results.every(item => item && Number.isInteger(item.tmdb_id) &&
+        ['movie', 'series'].includes(item.kind) && Number.isFinite(item.rating) &&
+        Number.isInteger(item.votes) && item.votes >= 1000)) {
+    throw new Error('The live Worker TMDB year-discovery route is not ready. ' +
+      JSON.stringify({ status: response.status, error: body?.error || null }));
+  }
+  console.log('Live TMDB year-discovery check passed: protected movie/TV results and vote threshold are valid.');
+}
+
 async function verifyWorker() {
   await verifyAddWorkRoute();
+  await verifyTmdbYearRoute();
   const url = new URL('/image', WORKER_BASE);
   url.searchParams.set('url', SOURCE);
   url.searchParams.set('size', 'card');
