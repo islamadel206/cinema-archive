@@ -41,6 +41,18 @@
     remove?: (widgetId: string) => void;
   };
   type TurnstileWindow = Window & { turnstile?: TurnstileApi };
+  type AddWorkFailureStep = { job: string; step: string; conclusion?: string };
+  type AddWorkBackgroundJob = {
+    requestId: string;
+    title: string;
+    kind: 'movie' | 'series';
+    year: number;
+    status: 'processing' | 'completed' | 'failed';
+    message: string;
+    runUrl: string;
+    failureReport: AddWorkFailureStep[];
+    startedAt: number;
+  };
 
   const WORKER_BASE = new URL(workerConfig.baseUrl).origin;
   const ADD_WORK_SITE_KEY = String(workerConfig.turnstileSiteKey || '').trim();
@@ -49,6 +61,7 @@
   const HIDE_WATCHED_KEY = 'cinema-archive-hide-watched-v1';
   const ONLY_WATCHED_KEY = 'cinema-archive-only-watched-v1';
   const ADD_WORK_SESSION_KEY = 'cinema-archive-add-work-session-v1';
+  const ADD_WORK_BACKGROUND_JOBS_KEY = 'cinema-archive-add-work-background-v1';
   function readSavedAddWorkSession(): { token: string; expiresAt: number } | null {
     try {
       const raw = localStorage.getItem(ADD_WORK_SESSION_KEY);
@@ -64,7 +77,42 @@
     }
     return null;
   }
+  function readSavedAddWorkJobs(): AddWorkBackgroundJob[] {
+    try {
+      const raw = localStorage.getItem(ADD_WORK_BACKGROUND_JOBS_KEY);
+      if (!raw) return [];
+      const saved = JSON.parse(raw);
+      if (!Array.isArray(saved)) return [];
+      const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
+      return saved.filter(item =>
+        item && typeof item.requestId === 'string' && /^[a-z0-9-]{20,80}$/i.test(item.requestId) &&
+        typeof item.title === 'string' && ['movie', 'series'].includes(item.kind) &&
+        Number.isInteger(Number(item.year)) &&
+        ['processing', 'completed', 'failed'].includes(item.status) &&
+        Number(item.startedAt) >= cutoff
+      ).slice(-8).map(item => ({
+        requestId: item.requestId,
+        title: item.title.slice(0, 140),
+        kind: item.kind as 'movie' | 'series',
+        year: Number(item.year),
+        status: item.status as AddWorkBackgroundJob['status'],
+        message: typeof item.message === 'string' ? item.message.slice(0, 500) : '',
+        runUrl: typeof item.runUrl === 'string' ? item.runUrl : '',
+        failureReport: Array.isArray(item.failureReport) ? item.failureReport.slice(0, 12)
+          .filter((step: unknown) => !!step && typeof step === 'object')
+          .map((step: { job?: unknown; step?: unknown; conclusion?: unknown }) => ({
+            job: String(step.job || '').slice(0, 120),
+            step: String(step.step || '').slice(0, 160),
+            conclusion: String(step.conclusion || '').slice(0, 40)
+          })) : [],
+        startedAt: Number(item.startedAt)
+      }));
+    } catch {
+      return [];
+    }
+  }
   const savedAddWorkSession = readSavedAddWorkSession();
+  const savedAddWorkJobs = readSavedAddWorkJobs();
   const BASE = import.meta.env.BASE_URL;
   const DEBUG = new URLSearchParams(location.search).has('debug');
   const TEST_EXPORT = DEBUG && new URLSearchParams(location.search).has('testExport');
@@ -154,6 +202,9 @@
   let clearWatchedTimer = 0;
 
   let addWorkDialog: HTMLDialogElement | null = null;
+  let addWorkBackgroundJobs = $state<AddWorkBackgroundJob[]>(savedAddWorkJobs);
+  let addWorkBackgroundPollTimers: Record<string, number> = {};
+  const addWorkBackgroundPollInFlight = new Set<string>();
   let addWorkQuery = $state('');
   let addWorkResults = $state<AddWorkCandidate[]>([]);
   let addWorkKindFilter = $state<'all' | 'movie' | 'series'>('all');
@@ -180,11 +231,8 @@
   let addWorkSessionExpiresAt = $state(savedAddWorkSession?.expiresAt || 0);
   let addWorkSessionPersisted = $state(!!savedAddWorkSession);
   let addWorkRememberDevice = $state(true);
-  let addWorkRequestId = '';
-  let addWorkRunUrl = '';
   let addWorkSearchController: AbortController | null = null;
   let addWorkSearchTimer = 0;
-  let addWorkPollTimer = 0;
   let addWorkTurnstileWidget: string | null = null;
   let addWorkScriptLoading: Promise<void> | null = null;
 
@@ -572,7 +620,8 @@
   }
 
   async function prepareAddWorkVerification(): Promise<void> {
-    if (!ADD_WORK_SITE_KEY) return;
+    // A valid signed owner session has already completed human verification.
+    if (!ADD_WORK_SITE_KEY || addWorkSessionToken) return;
     try {
       await loadTurnstileApi();
       await tick();
@@ -603,7 +652,8 @@
 
   async function openAddWork(): Promise<void> {
     if (!addWorkDialog) return;
-    if (addWorkPhase !== 'processing') resetAddWorkForm();
+    const hasPendingBackgroundJob = addWorkBackgroundJobs.some(job => job.status === 'processing');
+    if (!hasPendingBackgroundJob) resetAddWorkForm();
     if (!addWorkDialog.open) addWorkDialog.showModal();
     await tick();
     document.getElementById('add-work-query')?.focus();
@@ -626,25 +676,56 @@
     }
   }
 
-  function forgetAddWorkSession(): void {
-    addWorkSessionToken = '';
-    addWorkSessionExpiresAt = 0;
-    addWorkSessionPersisted = false;
-    try { localStorage.removeItem(ADD_WORK_SESSION_KEY); } catch {}
-  }
-
-  function resetAddWorkForm(): void {
-    if (addWorkPollTimer) window.clearTimeout(addWorkPollTimer);
-    if (addWorkSearchTimer) window.clearTimeout(addWorkSearchTimer);
-    addWorkSearchTimer = 0;
-    addWorkPollTimer = 0;
-    addWorkSearchController?.abort();
-    addWorkSearchController = null;
+  function removeAddWorkTurnstileWidget(): void {
     const api = (window as TurnstileWindow).turnstile;
     if (addWorkTurnstileWidget && api) {
       try { api.remove?.(addWorkTurnstileWidget); } catch {}
     }
     addWorkTurnstileWidget = null;
+    addWorkTurnstileToken = '';
+  }
+
+  function forgetAddWorkSession(): void {
+    addWorkSessionToken = '';
+    addWorkSessionExpiresAt = 0;
+    addWorkSessionPersisted = false;
+    try { localStorage.removeItem(ADD_WORK_SESSION_KEY); } catch {}
+    removeAddWorkTurnstileWidget();
+    void tick().then(() => prepareAddWorkVerification());
+  }
+
+  function saveAddWorkBackgroundJobs(jobs: AddWorkBackgroundJob[]): void {
+    addWorkBackgroundJobs = jobs.slice(-8);
+    try {
+      localStorage.setItem(ADD_WORK_BACKGROUND_JOBS_KEY, JSON.stringify(addWorkBackgroundJobs));
+    } catch {
+      // The current-page status still works even when browser storage is unavailable.
+    }
+  }
+
+  function updateAddWorkBackgroundJob(requestId: string, updates: Partial<AddWorkBackgroundJob>): void {
+    if (!addWorkBackgroundJobs.some(job => job.requestId === requestId)) return;
+    saveAddWorkBackgroundJobs(addWorkBackgroundJobs.map(job =>
+      job.requestId === requestId ? { ...job, ...updates } : job
+    ));
+  }
+
+  function dismissAddWorkBackgroundJob(requestId: string): void {
+    const job = addWorkBackgroundJobs.find(item => item.requestId === requestId);
+    if (!job || job.status === 'processing') return;
+    if (addWorkBackgroundPollTimers[requestId]) {
+      window.clearTimeout(addWorkBackgroundPollTimers[requestId]);
+      delete addWorkBackgroundPollTimers[requestId];
+    }
+    saveAddWorkBackgroundJobs(addWorkBackgroundJobs.filter(item => item.requestId !== requestId));
+  }
+
+  function resetAddWorkForm(): void {
+    if (addWorkSearchTimer) window.clearTimeout(addWorkSearchTimer);
+    addWorkSearchTimer = 0;
+    addWorkSearchController?.abort();
+    addWorkSearchController = null;
+    removeAddWorkTurnstileWidget();
     addWorkQuery = '';
     addWorkResults = [];
     addWorkKindFilter = 'all';
@@ -661,8 +742,6 @@
     addWorkMessage = '';
     addWorkTurnstileToken = '';
     addWorkAdminToken = '';
-    addWorkRequestId = '';
-    addWorkRunUrl = '';
   }
 
   async function chooseAddWork(candidate: AddWorkCandidate): Promise<void> {
@@ -713,23 +792,26 @@
   }
 
   async function submitAddWork(): Promise<void> {
-    if (!addWorkSelected || !ADD_WORK_SITE_KEY || !addWorkTurnstileToken ||
+    if (!addWorkSelected || (!addWorkSessionToken && !ADD_WORK_SITE_KEY) ||
+        (!addWorkSessionToken && !addWorkTurnstileToken) ||
         (!addWorkSessionToken && addWorkAdminToken.trim().length < 32) || addWorkSubmitting) return;
+
     addWorkSubmitting = true;
     addWorkMessage = '';
     const requestId = 'cinema-add-' + crypto.randomUUID().replace(/-/g, '');
-    addWorkRequestId = requestId;
+    const selected = { ...addWorkSelected };
+
     try {
       const response = await fetch(new URL('/add-work', WORKER_BASE), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
-          title: addWorkSelected.title,
-          kind: addWorkSelected.kind,
-          year: addWorkSelected.year,
-          imdb_id: addWorkSelected.id,
+          title: selected.title,
+          kind: selected.kind,
+          year: selected.year,
+          imdb_id: selected.id,
           request_id: requestId,
-          turnstile_token: addWorkTurnstileToken,
+          turnstile_token: addWorkSessionToken ? '' : addWorkTurnstileToken,
           ...(addWorkSessionToken
             ? { session_token: addWorkSessionToken }
             : { admin_token: addWorkAdminToken.trim() })
@@ -742,13 +824,10 @@
       }
       if (String(payload?.error || '') === 'admin_session_invalid') {
         forgetAddWorkSession();
-        addWorkTurnstileToken = '';
         addWorkPhase = 'confirm';
-        addWorkMessage = 'انتهت جلسة الإدارة لهذا الجهاز. أدخل الرمز الإداري مرة أخرى لإعادة تفعيل التذكّر.';
-        const api = (window as TurnstileWindow).turnstile;
-        if (addWorkTurnstileWidget && api) {
-          try { api.reset(addWorkTurnstileWidget); } catch {}
-        }
+        addWorkMessage = 'انتهت جلسة هذا الجهاز. أدخل رمز الإدارة وأكمل التحقق مرة واحدة لتجديدها.';
+        await tick();
+        void prepareAddWorkVerification();
         return;
       }
       if (!response.ok || payload?.accepted !== true) {
@@ -757,11 +836,9 @@
           let upstreamDetail = String(payload?.detail || '').trim();
           try {
             const parsedDetail = JSON.parse(upstreamDetail);
-            if (typeof parsedDetail?.message === 'string') {
-              upstreamDetail = parsedDetail.message;
-            }
+            if (typeof parsedDetail?.message === 'string') upstreamDetail = parsedDetail.message;
           } catch {
-            // Keep a plain-text upstream diagnostic when GitHub does not return JSON.
+            // Keep plain-text upstream diagnostics when GitHub does not return JSON.
           }
           upstreamDetail = upstreamDetail
             .replace(/(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,})/g, '[secret hidden]')
@@ -773,12 +850,12 @@
           );
         }
         const messages: Record<string, string> = {
-          add_work_not_configured: 'ميزة الإضافة لم تُفعّل على الخادم بعد. يلزم إعداد مفاتيح الحماية والتفويض.',
-          admin_access_not_configured: 'لم تُضبط صلاحية مدير الأرشيف على الخادم بعد.',
-          admin_verification_failed: 'رمز الإدارة غير صحيح. أدخل الرمز الإداري الصحيح وحاول مرة أخرى.',
-          admin_session_invalid: 'انتهت جلسة الإدارة على هذا الجهاز. أدخل الرمز الإداري مرة أخرى.',
+          add_work_not_configured: 'ميزة الإضافة غير مفعّلة على الخادم؛ راجع إعدادات العامل ومفاتيح الخدمة.',
+          admin_access_not_configured: 'لم تُضبط صلاحية مدير الأرشيف على الخادم.',
+          admin_verification_failed: 'رمز الإدارة غير صحيح. راجعه وحاول مرة أخرى.',
+          admin_session_invalid: 'انتهت جلسة هذا الجهاز. أعد تفعيلها.',
           human_verification_not_configured: 'إعداد الحماية الأمنية غير مكتمل على الخادم.',
-          human_verification_failed: 'فشل التحقق الأمني. أعد التحقق ثم حاول مرة أخرى.',
+          human_verification_failed: 'فشل التحقق الأمني. أعد التحقق مرة واحدة ثم حاول.',
           github_dispatch_failed: 'تعذر إرسال الطلب إلى خط تجهيز المستودع.',
           github_unavailable: 'خدمة GitHub غير متاحة مؤقتًا.',
           human_verification_unavailable: 'خدمة التحقق الأمني غير متاحة مؤقتًا.'
@@ -786,14 +863,27 @@
         throw new Error(messages[String(payload?.error || '')] ||
           String(payload?.error || 'تعذر إرسال طلب الإضافة.'));
       }
-      addWorkPhase = 'processing';
-      addWorkMessage = 'تم قبول الطلب. يجري الآن تجهيز بيانات العمل والبوستر والتفاصيل والطاقم والقصة، ثم فحوصات الكتالوج والبناء والنشر.';
-      addWorkTurnstileToken = '';
+
+      removeAddWorkTurnstileWidget();
       addWorkAdminToken = '';
       addWorkSubmitting = false;
+      addWorkPhase = 'search';
+      addWorkMessage = 'تم إرسال الطلب بنجاح. بدأ التجهيز في الخلفية، ويمكنك مواصلة البحث وإضافة أعمال أخرى.';
+      const backgroundJob: AddWorkBackgroundJob = {
+        requestId,
+        title: selected.title,
+        kind: selected.kind,
+        year: selected.year,
+        status: 'processing',
+        message: 'تم قبول الطلب؛ يجري تجهيز البيانات والصور والطاقم والقصة ثم فحوصات الأمان والنشر.',
+        runUrl: '',
+        failureReport: [],
+        startedAt: Date.now()
+      };
+      saveAddWorkBackgroundJobs([...addWorkBackgroundJobs, backgroundJob]);
       void pollAddWorkStatus(requestId);
     } catch (error) {
-      addWorkPhase = 'failed';
+      addWorkPhase = 'confirm';
       addWorkAdminToken = '';
       addWorkMessage = error instanceof Error ? error.message : 'تعذر إرسال طلب الإضافة.';
     } finally {
@@ -802,7 +892,10 @@
   }
 
   async function pollAddWorkStatus(requestId: string): Promise<void> {
-    if (addWorkPhase !== 'processing' || addWorkRequestId !== requestId) return;
+    const current = addWorkBackgroundJobs.find(job => job.requestId === requestId);
+    if (!current || current.status !== 'processing' || addWorkBackgroundPollInFlight.has(requestId)) return;
+    addWorkBackgroundPollInFlight.add(requestId);
+
     try {
       const url = new URL('/add-work/status', WORKER_BASE);
       url.searchParams.set('id', requestId);
@@ -813,25 +906,53 @@
       });
       if (!response.ok) throw new Error('HTTP ' + response.status);
       const result = await response.json();
-      if (result?.run_url) addWorkRunUrl = String(result.run_url);
-      if (result?.status === 'completed') {
-        if (result.conclusion === 'success') {
-          addWorkPhase = 'complete';
-          addWorkMessage = 'تم التحقق من العمل وتجهيز ملفات الموقع ورفع النسخة الجديدة للنشر بنجاح. قد يستغرق ظهورها على الموقع لحظات؛ حدّث الصفحة بعد قليل.';
-        } else {
-          addWorkPhase = 'failed';
-          addWorkMessage = 'لم تكتمل عملية الإضافة بنجاح. افتح سجل التشغيل لمعرفة خطوة الفشل؛ لم يتم اعتبار العمل منشورًا.';
-        }
-        return;
-      }
-    } catch {
-      addWorkMessage = 'الطلب ما زال محفوظًا في GitHub؛ تعذر تحديث الحالة الآن وسنحاول مجددًا.';
-    }
-    addWorkPollTimer = window.setTimeout(() => {
-      void pollAddWorkStatus(requestId);
-    }, 12000);
-  }
+      const runUrl = typeof result?.run_url === 'string' ? result.run_url : current.runUrl;
 
+      if (result?.status === 'completed') {
+        const failureReport: AddWorkFailureStep[] = Array.isArray(result?.failure_report)
+          ? result.failure_report.slice(0, 12).map((step: { job?: unknown; step?: unknown; conclusion?: unknown }) => ({
+              job: String(step.job || 'مهمة التجهيز'),
+              step: String(step.step || 'خطوة غير محددة'),
+              conclusion: typeof step.conclusion === 'string' ? step.conclusion : undefined
+            }))
+          : [];
+        const succeeded = result?.conclusion === 'success';
+        const failedStepNames = failureReport.map(step => step.step).filter(Boolean);
+        updateAddWorkBackgroundJob(requestId, {
+          status: succeeded ? 'completed' : 'failed',
+          runUrl,
+          failureReport,
+          message: succeeded
+            ? 'اكتملت إضافة العمل واجتازت الفحوصات والنشر بنجاح. حدّث الموقع لرؤية النسخة الجديدة.'
+            : 'لم تكتمل الإضافة؛ لم يتم اعتبار العمل منشورًا. ' +
+              (failedStepNames.length ? 'الخطوة التي فشلت: ' + failedStepNames.join('، ') : 'افتح تقرير التنفيذ لمعرفة السبب.')
+        });
+      } else {
+        updateAddWorkBackgroundJob(requestId, {
+          runUrl,
+          message: result?.found === false
+            ? 'تم قبول الطلب؛ يجري إدراجه في قائمة التجهيز.'
+            : 'العمل قيد التجهيز والفحص والنشر في الخلفية.'
+        });
+      }
+    } catch (error) {
+      updateAddWorkBackgroundJob(requestId, {
+        message: 'عملية التجهيز مستمرة في الخلفية، لكن تعذر تحديث الحالة الآن (' +
+          (error instanceof Error ? error.message : 'خطأ اتصال') + '). سنحاول مرة أخرى.'
+      });
+    } finally {
+      addWorkBackgroundPollInFlight.delete(requestId);
+    }
+
+    const latest = addWorkBackgroundJobs.find(job => job.requestId === requestId);
+    if (latest?.status === 'processing') {
+      if (addWorkBackgroundPollTimers[requestId]) window.clearTimeout(addWorkBackgroundPollTimers[requestId]);
+      addWorkBackgroundPollTimers[requestId] = window.setTimeout(() => {
+        delete addWorkBackgroundPollTimers[requestId];
+        void pollAddWorkStatus(requestId);
+      }, 10000);
+    }
+  }
   function addWorkKindLabel(kind: 'movie' | 'series'): string {
     return kind === 'movie' ? 'فيلم' : 'مسلسل';
   }
@@ -983,6 +1104,9 @@
     }
     if (hideWatched && onlyWatched) onlyWatched = false;
     restoreRoute();
+    for (const job of addWorkBackgroundJobs) {
+      if (job.status === 'processing') void pollAddWorkStatus(job.requestId);
+    }
 
     // Register the worker before the catalog request so returning visits are
     // controlled early and can read their cached document/data without delay.
@@ -1992,21 +2116,6 @@
   </section>
 </main>
 
-<footer class="archive-credits" id="data-credits" aria-label="مصادر البيانات والاعتمادات">
-  <a class="archive-credits-logo" href="https://www.themoviedb.org" target="_blank" rel="noreferrer"
-    aria-label="The Movie Database — TMDB">
-    <img src="https://www.themoviedb.org/assets/2/v4/logos/stacked-white.svg"
-      alt="The Movie Database (TMDB)" width="112" height="52" loading="lazy" />
-  </a>
-  <div class="archive-credits-copy">
-    <b>مصادر البيانات والاعتمادات</b>
-    <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-    <a href="https://www.themoviedb.org/about/logos-attribution" target="_blank" rel="noreferrer">
-      إرشادات TMDB والعلامة التجارية
-    </a>
-  </div>
-</footer>
-
 {#if showBottomNavigation}
   <button class="floating-to-top" type="button" aria-label="العودة إلى أعلى الصفحة" onclick={scrollToTop}>
     <span>↑</span><small>للأعلى</small>
@@ -2076,6 +2185,36 @@
       {#if addWorkSearching}
         <div class="add-work-loading" role="status"><span class="add-work-spinner"></span> جاري البحث في مصادر البيانات…</div>
       {/if}
+      {#if addWorkBackgroundJobs.length}
+        <section class="add-work-background-inline" aria-label="حالة تجهيز الأعمال" aria-live="polite">
+          {#each [...addWorkBackgroundJobs].reverse().slice(0, 3) as job (job.requestId)}
+            <article class="add-work-background-row" class:success={job.status === 'completed'} class:failed={job.status === 'failed'}>
+              <span class="add-work-background-icon" aria-hidden="true">
+                {#if job.status === 'processing'}<span class="add-work-spinner small"></span>
+                {:else if job.status === 'completed'}✓{:else}!{/if}
+              </span>
+              <div class="add-work-background-copy">
+                <b>{job.status === 'processing' ? 'جاري التجهيز في الخلفية' : job.status === 'completed' ? 'تمت الإضافة بنجاح' : 'تعذر إكمال الإضافة'}</b>
+                <span>{job.title} · {addWorkKindLabel(job.kind)} · {job.year}</span>
+                <small>{job.message}</small>
+                {#if job.failureReport.length}
+                  <ul>
+                    {#each job.failureReport as failure, index}
+                      <li><b>{failure.job}</b> — الخطوة: {failure.step}</li>
+                    {/each}
+                  </ul>
+                {/if}
+                {#if job.runUrl}<a href={job.runUrl} target="_blank" rel="noreferrer">فتح تقرير التنفيذ الكامل ↗</a>{/if}
+              </div>
+              {#if job.status !== 'processing'}
+                <button class="add-work-background-dismiss" type="button" aria-label="إخفاء تقرير {job.title}"
+                  onclick={() => dismissAddWorkBackgroundJob(job.requestId)}>×</button>
+              {/if}
+            </article>
+          {/each}
+        </section>
+      {/if}
+
       {#if addWorkMessage}
         <p class="add-work-message" role="status">{addWorkMessage}</p>
       {/if}
@@ -2146,14 +2285,14 @@
         {#if addWorkSessionToken}
           <div class="add-work-session-active" role="status">
             <div>
-              <b>الدخول الإداري مفعّل على هذا الجهاز</b>
+              <b>الحماية مفعّلة على هذا الجهاز</b>
               {#if addWorkSessionPersisted}
-                <small>لن تحتاج إدخال الرمز لمدة 30 يومًا، حتى {new Date(addWorkSessionExpiresAt * 1000).toLocaleDateString('ar-EG')}.</small>
+                <small>تم التحقق مرة واحدة. لن تحتاج لإعادة التحقق مع كل إضافة حتى {new Date(addWorkSessionExpiresAt * 1000).toLocaleDateString('ar-EG')}.</small>
               {:else}
-                <small>الجلسة متاحة طوال بقاء الصفحة مفتوحة فقط.</small>
+                <small>تم التحقق مرة واحدة؛ الجلسة مستمرة طوال بقاء الصفحة مفتوحة.</small>
               {/if}
             </div>
-            <button type="button" onclick={forgetAddWorkSession}>إزالة التذكّر</button>
+            <button type="button" onclick={forgetAddWorkSession}>إلغاء تفعيل الجهاز</button>
           </div>
         {:else}
           <div class="add-work-admin">
@@ -2162,66 +2301,69 @@
               bind:value={addWorkAdminToken} minlength="32" maxlength="512"
               placeholder="أدخل الرمز الإداري السري"
               aria-describedby="add-work-admin-help" />
-            <small id="add-work-admin-help">أدخله مرة واحدة فقط. سنحفظ جلسة إدارية محدودة الصلاحية بدلًا من حفظ الرمز نفسه.</small>
+            <small id="add-work-admin-help">أدخله مرة واحدة فقط. لن نحفظ الرمز نفسه؛ سنحفظ جلسة موقّعة وآمنة لمدة 30 يومًا.</small>
           </div>
           <label class="add-work-remember-device">
             <input type="checkbox" bind:checked={addWorkRememberDevice} />
             <span>تذكر هذا الجهاز لمدة 30 يومًا</span>
           </label>
           <small class="add-work-remember-note">احفظ التذكّر على جهازك الشخصي فقط، وليس على جهاز مشترك.</small>
-        {/if}
-        {#if !ADD_WORK_SITE_KEY}
-          <p class="add-work-setup-warning">
-            البحث جاهز، لكن الإرسال يحتاج إعداد Cloudflare Turnstile ومفاتيح الحماية الإدارية على الخادم. لن نرسل أي طلب قبل اكتمال الإعداد.
-          </p>
-        {:else}
-          <div class="add-work-verification">
-            <span>تحقق أمني قبل إرسال الطلب</span>
-            <div id="add-work-turnstile"></div>
-          </div>
+          {#if !ADD_WORK_SITE_KEY}
+            <p class="add-work-setup-warning">
+              لم يكتمل إعداد Cloudflare Turnstile على الخادم؛ لا يمكن تفعيل الإضافة قبل ضبط مفاتيح الحماية.
+            </p>
+          {:else}
+            <div class="add-work-verification">
+              <span>تحقق أمني لمرة واحدة عند تفعيل الجهاز</span>
+              <div id="add-work-turnstile"></div>
+            </div>
+          {/if}
         {/if}
         {#if addWorkMessage}<p class="add-work-message" role="status">{addWorkMessage}</p>{/if}
         <div class="add-work-actions">
-          <button class="add-work-back" type="button" onclick={() => { addWorkPhase = 'search'; addWorkSelected = null; addWorkTurnstileToken = ''; addWorkAdminToken = ''; }}>
+          <button class="add-work-back" type="button" onclick={() => { removeAddWorkTurnstileWidget(); addWorkPhase = 'search'; addWorkSelected = null; addWorkAdminToken = ''; }}>
             رجوع للنتائج
           </button>
           <button class="add-work-submit" type="button"
-            disabled={!ADD_WORK_SITE_KEY || !addWorkTurnstileToken || (!addWorkSessionToken && addWorkAdminToken.trim().length < 32) || addWorkSubmitting}
+            disabled={(!addWorkSessionToken && (!ADD_WORK_SITE_KEY || !addWorkTurnstileToken || addWorkAdminToken.trim().length < 32)) || addWorkSubmitting}
             onclick={submitAddWork}>
             {addWorkSubmitting ? 'جارٍ إرسال الطلب…' : 'تأكيد إضافة العمل'}
           </button>
         </div>
       </div>
-    {:else if addWorkPhase === 'processing'}
-      <div class="add-work-status">
-        <span class="add-work-spinner large"></span>
-        <h3>جاري تجهيز العمل</h3>
-        <p>{addWorkMessage}</p>
-        <small>تشمل العملية فحص التكرار، تجهيز بيانات العمل والبوستر والتفاصيل، فحوصات الكتالوج والبناء والأمان، ثم النشر. لا يُشغَّل اختبار المتصفح الكامل عند إضافة عمل واحد.</small>
-        {#if addWorkRunUrl}<a href={addWorkRunUrl} target="_blank" rel="noreferrer">متابعة سجل التنفيذ على GitHub ↗</a>{/if}
-      </div>
-    {:else if addWorkPhase === 'complete'}
-      <div class="add-work-status success">
-        <span class="add-work-status-icon">✓</span>
-        <h3>اكتملت عملية التجهيز</h3>
-        <p>{addWorkMessage}</p>
-        {#if addWorkRunUrl}<a href={addWorkRunUrl} target="_blank" rel="noreferrer">عرض تقرير الاختبارات والنشر ↗</a>{/if}
-        <button class="add-work-submit" type="button" onclick={() => { addWorkDialog?.close(); location.reload(); }}>
-          تحديث الموقع
-        </button>
-        <button class="add-work-back" type="button" onclick={resetAddWorkForm}>إضافة عمل آخر</button>
-      </div>
-    {:else if addWorkPhase === 'failed'}
-      <div class="add-work-status failed">
-        <span class="add-work-status-icon">!</span>
-        <h3>تعذر إكمال الإضافة</h3>
-        <p>{addWorkMessage}</p>
-        {#if addWorkRunUrl}<a href={addWorkRunUrl} target="_blank" rel="noreferrer">فتح سجل التشغيل لمعرفة السبب ↗</a>{/if}
-        <button class="add-work-back" type="button" onclick={resetAddWorkForm}>العودة والبدء من جديد</button>
-      </div>
     {/if}
   </div>
 </dialog>
+
+{#if addWorkBackgroundJobs.length}
+  <aside class="add-work-background-floating" aria-label="حالة تجهيز الأعمال" aria-live="polite">
+    {#each [...addWorkBackgroundJobs].reverse().slice(0, 3) as job (job.requestId)}
+      <article class="add-work-background-row" class:success={job.status === 'completed'} class:failed={job.status === 'failed'}>
+        <span class="add-work-background-icon" aria-hidden="true">
+          {#if job.status === 'processing'}<span class="add-work-spinner small"></span>
+          {:else if job.status === 'completed'}✓{:else}!{/if}
+        </span>
+        <div class="add-work-background-copy">
+          <b>{job.status === 'processing' ? 'جاري التجهيز في الخلفية' : job.status === 'completed' ? 'تمت الإضافة بنجاح' : 'تعذر إكمال الإضافة'}</b>
+          <span>{job.title} · {addWorkKindLabel(job.kind)} · {job.year}</span>
+          <small>{job.message}</small>
+          {#if job.failureReport.length}
+            <ul>
+              {#each job.failureReport as failure, index}
+                <li><b>{failure.job}</b> — الخطوة: {failure.step}</li>
+              {/each}
+            </ul>
+          {/if}
+          {#if job.runUrl}<a href={job.runUrl} target="_blank" rel="noreferrer">فتح تقرير التنفيذ الكامل ↗</a>{/if}
+        </div>
+        {#if job.status !== 'processing'}
+          <button class="add-work-background-dismiss" type="button" aria-label="إخفاء تقرير {job.title}"
+            onclick={() => dismissAddWorkBackgroundJob(job.requestId)}>×</button>
+        {/if}
+      </article>
+    {/each}
+  </aside>
+{/if}
 
 {#if activeRecord}
   {#key activeRecord.uid}
