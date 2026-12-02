@@ -41,9 +41,6 @@ on:
       - "assets/data/synopsis-catalog.json"
       - "assets/data/worker-config.json"
       - "scripts/build-catalog.mjs"
-      - "scripts/build-year-search-index.mjs"
-      - "scripts/lib/year-search-index.mjs"
-      - "scripts/year-search-index-test.mjs"
       - "scripts/catalog-enrichment.mjs"
       - "scripts/build-synopsis-catalog.mjs"
       - "scripts/svelte-smoke.mjs"
@@ -109,5 +106,3 @@ jobs:
           git diff --check
           bash -n scripts/publish-pages.sh
           node --check scripts/worker-live-smoke.mjs
-          node --check scripts/build-year-search-index.mjs
-          node --check scripts/lib/year-search-index.mjs
