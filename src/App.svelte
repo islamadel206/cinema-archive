@@ -2615,11 +2615,11 @@
       </div>
     {:else if allSectionGridsReady}
       {#each ARCHIVE_GRID_MODES as sectionMode (sectionMode)}
+        {@const sectionHasResults = sectionGridRecords[sectionMode].some(record =>
+          year === 'all' || record.year === year
+        )}
         <div class="archive-current-results" data-archive-mode={sectionMode}
           hidden={mode !== sectionMode} aria-hidden={mode !== sectionMode}>
-          {@const sectionHasResults = sectionGridRecords[sectionMode].some(record =>
-            year === 'all' || record.year === year
-          )}
           <GridResults
             records={sectionGridRecords[sectionMode]}
             activeYear={year}
