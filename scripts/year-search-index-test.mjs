@@ -18,6 +18,14 @@ assert.equal(record('tt1234567', 'tvMovie', 'TV Film', 2014, 8.2, 120).kind, 'mo
 assert.equal(record('tt1234567', 'movie', 'Adult', 2014, 9.9, 100, '1'), null);
 assert.equal(record('tt1234567', 'tvEpisode', 'Episode', 2014, 9.9, 100), null);
 assert.equal(record('tt1234567', 'movie', 'No rating', 2014, null, null), null);
+assert.equal(createYearSearchRecord(
+  ['tt1234567', 'movie', 'Below threshold', 'Below threshold', '0', '2014', '\\N', '\\N', 'Drama'],
+  { rating: 9.8, votes: 999 }, 1000
+), null);
+assert.equal(createYearSearchRecord(
+  ['tt1234567', 'movie', 'At threshold', 'At threshold', '0', '2014', '\\N', '\\N', 'Drama'],
+  { rating: 8.0, votes: 1000 }, 1000
+).votes, 1000);
 
 const topScore = record('tt2000001', 'tvSeries', 'Top score', 2014, 9.3, 210000);
 const tieFewer = record('tt2000003', 'movie', 'Tie fewer votes', 2014, 9.0, 120000);
@@ -48,8 +56,9 @@ for (let i = 1; i <= 105; i++) {
 assert.equal(capped.get('2000').length, 100);
 assert.ok(capped.get('2000')[0].rating >= capped.get('2000')[99].rating);
 
-const payload = toYearSearchPayload(years, '2026-12-02T00:00:00.000Z');
+const payload = toYearSearchPayload(years, '2026-12-02T00:00:00.000Z', 100, 1000);
 assert.equal(payload.version, 1);
+assert.equal(payload.minimumVoteCount, 1000);
 assert.equal(payload.totalYears, 1);
 assert.equal(payload.totalTitles, 3);
 assert.deepEqual(Object.keys(payload.byYear), ['2014']);
