@@ -1,101 +1,131 @@
 {
  "version": 1,
- "generatedAt": "2026-12-02T16:02:29.175Z",
+ "generatedAt": "2026-12-02T16:12:35.646Z",
  "ratings": {
+  "ca-archive-movie-2010-inception": {
+   "id": "tt1375666",
+   "rating": 8.8,
+   "votes": 2894397
+  },
+  "ca-archive-series-2010-the-walking-dead": {
+   "id": "tt1520211",
+   "rating": 8.1,
+   "votes": 1223673
+  },
+  "ca-archive-series-2011-game-of-thrones": {
+   "id": "tt0944947",
+   "rating": 9.2,
+   "votes": 2688680
+  },
+  "ca-archive-series-2011-hunter-x-hunter": {
+   "id": "tt2098220",
+   "rating": 9,
+   "votes": 210086
+  },
+  "ca-archive-series-2011-shameless": {
+   "id": "tt1586680",
+   "rating": 8.5,
+   "votes": 341814
+  },
+  "ca-archive-series-2011-suits": {
+   "id": "tt1632701",
+   "rating": 8.4,
+   "votes": 553722
+  },
   "ca-popularity-movie-1981-das-boot-community": {
    "id": "tt0082096",
    "rating": 8.3,
-   "votes": 291988
+   "votes": 292000
   },
   "ca-popularity-movie-1985-mishima-a-life-in-four-chapters-community": {
    "id": "tt0089603",
    "rating": 7.9,
-   "votes": 17449
+   "votes": 17453
   },
   "ca-popularity-movie-1985-my-life-as-a-dog-community": {
    "id": "tt0089606",
    "rating": 7.5,
-   "votes": 23206
+   "votes": 23208
   },
   "ca-popularity-movie-1985-tampopo-community": {
    "id": "tt0092048",
    "rating": 7.9,
-   "votes": 27819
+   "votes": 27825
   },
   "ca-popularity-movie-1988-the-vanishing-community": {
    "id": "tt0096163",
    "rating": 7.6,
-   "votes": 57653
+   "votes": 57669
   },
   "ca-popularity-movie-1994-chungking-express-community": {
    "id": "tt0109424",
    "rating": 7.9,
-   "votes": 115416
+   "votes": 115442
   },
   "ca-popularity-movie-1994-in-the-mouth-of-madness-community": {
    "id": "tt0113409",
    "rating": 7.1,
-   "votes": 93279
+   "votes": 93300
   },
   "ca-popularity-movie-1995-la-haine-community": {
    "id": "tt0113247",
    "rating": 8.1,
-   "votes": 234546
+   "votes": 234599
   },
   "ca-popularity-movie-1996-pusher-community": {
    "id": "tt0117407",
    "rating": 7.3,
-   "votes": 53846
+   "votes": 53864
   },
   "ca-popularity-movie-1997-cure-community": {
    "id": "tt0123948",
    "rating": 7.5,
-   "votes": 43135
+   "votes": 43167
   },
   "ca-popularity-movie-1998-run-lola-run-community": {
    "id": "tt0130827",
    "rating": 7.6,
-   "votes": 219273
+   "votes": 219287
   },
   "ca-popularity-movie-1999-audition-community": {
    "id": "tt0235198",
    "rating": 7.1,
-   "votes": 101612
+   "votes": 101622
   },
   "ca-popularity-movie-2000-amores-perros-community": {
    "id": "tt0245712",
    "rating": 8,
-   "votes": 274410
+   "votes": 274427
   },
   "ca-popularity-movie-2000-battle-royale-community": {
    "id": "tt0266308",
    "rating": 7.5,
-   "votes": 209870
+   "votes": 209888
   },
   "ca-popularity-movie-2000-crouching-tiger-hidden-dragon-community": {
    "id": "tt0190332",
    "rating": 7.8,
-   "votes": 298945
+   "votes": 298962
   },
   "ca-popularity-movie-2000-nine-queens-community": {
    "id": "tt0247586",
    "rating": 7.9,
-   "votes": 64475
+   "votes": 64483
   },
   "ca-popularity-movie-2001-amelie-community": {
    "id": "tt0211915",
    "rating": 8.2,
-   "votes": 851066
+   "votes": 851144
   },
   "ca-popularity-movie-2002-city-of-god-community": {
    "id": "tt0317248",
    "rating": 8.6,
-   "votes": 888530
+   "votes": 888606
   },
   "ca-popularity-movie-2002-the-twilight-samurai-community": {
    "id": "tt0351817",
    "rating": 8,
-   "votes": 27431
+   "votes": 27432
   },
   "ca-popularity-movie-2003-high-tension-community": {
    "id": "tt0338095",
@@ -105,77 +135,77 @@
   "ca-popularity-movie-2003-memories-of-murder-community": {
    "id": "tt0353969",
    "rating": 8.1,
-   "votes": 279718
+   "votes": 279777
   },
   "ca-popularity-movie-2003-oldboy-community": {
    "id": "tt0364569",
    "rating": 8.3,
-   "votes": 740041
+   "votes": 740143
   },
   "ca-popularity-movie-2004-dead-man-s-shoes-community": {
    "id": "tt0419677",
    "rating": 7.5,
-   "votes": 64516
+   "votes": 64528
   },
   "ca-popularity-movie-2005-a-bittersweet-life-community": {
    "id": "tt0456912",
    "rating": 7.4,
-   "votes": 48329
+   "votes": 48332
   },
   "ca-popularity-movie-2005-noroi-the-curse-community": {
    "id": "tt0930083",
    "rating": 6.8,
-   "votes": 20721
+   "votes": 20726
   },
   "ca-popularity-movie-2005-the-descent-community": {
    "id": "tt0435625",
    "rating": 7.2,
-   "votes": 280406
+   "votes": 280424
   },
   "ca-popularity-movie-2006-pan-s-labyrinth-community": {
    "id": "tt0457430",
    "rating": 8.2,
-   "votes": 758060
+   "votes": 758106
   },
   "ca-popularity-movie-2006-the-lives-of-others-community": {
    "id": "tt0405094",
    "rating": 8.4,
-   "votes": 449538
+   "votes": 449568
   },
   "ca-popularity-movie-2007-elite-squad-community": {
    "id": "tt0861739",
    "rating": 8,
-   "votes": 122107
+   "votes": 122118
   },
   "ca-popularity-movie-2007-rec-community": {
    "id": "tt1038988",
    "rating": 7.4,
-   "votes": 222645
+   "votes": 222664
   },
   "ca-popularity-movie-2007-the-man-from-earth-community": {
    "id": "tt0756683",
    "rating": 7.8,
-   "votes": 223260
+   "votes": 223286
   },
   "ca-popularity-movie-2007-the-orphanage-community": {
    "id": "tt0464141",
    "rating": 7.4,
-   "votes": 172684
+   "votes": 172693
   },
   "ca-popularity-movie-2007-timecrimes-community": {
    "id": "tt0480669",
    "rating": 7.1,
-   "votes": 77352
+   "votes": 77357
   },
   "ca-popularity-movie-2008-let-the-right-one-in-community": {
    "id": "tt1139797",
    "rating": 7.8,
-   "votes": 242962
+   "votes": 242966
   },
   "ca-popularity-movie-2008-the-chaser-community": {
    "id": "tt1190539",
    "rating": 7.8,
-   "votes": 83722
+   "votes": 83733
   },
   "ca-popularity-movie-2008-the-good-the-bad-the-weird-community": {
    "id": "tt0901487",
@@ -185,117 +215,117 @@
   "ca-popularity-movie-2009-a-prophet-community": {
    "id": "tt1235166",
    "rating": 7.8,
-   "votes": 108856
+   "votes": 108855
   },
   "ca-popularity-movie-2009-about-elly-community": {
    "id": "tt1360860",
    "rating": 7.9,
-   "votes": 61960
+   "votes": 61964
   },
   "ca-popularity-movie-2009-cell-211-community": {
    "id": "tt1242422",
    "rating": 7.6,
-   "votes": 74917
+   "votes": 74925
   },
   "ca-popularity-movie-2009-dogtooth-community": {
    "id": "tt1379182",
    "rating": 7.1,
-   "votes": 126050
+   "votes": 126067
   },
   "ca-popularity-movie-2009-enter-the-void-community": {
    "id": "tt1191111",
    "rating": 7.2,
-   "votes": 96229
+   "votes": 96239
   },
   "ca-popularity-movie-2009-micmacs-community": {
    "id": "tt1149361",
    "rating": 7.1,
-   "votes": 32303
+   "votes": 32304
   },
   "ca-popularity-movie-2009-the-secret-in-their-eyes-community": {
    "id": "tt1305806",
    "rating": 8.2,
-   "votes": 247296
+   "votes": 247328
   },
   "ca-popularity-movie-2010-i-saw-the-devil-community": {
    "id": "tt1588170",
    "rating": 7.8,
-   "votes": 170618
+   "votes": 170644
   },
   "ca-popularity-movie-2010-incendies-community": {
    "id": "tt1255953",
    "rating": 8.3,
-   "votes": 264148
+   "votes": 264233
   },
   "ca-popularity-movie-2010-klown-community": {
    "id": "tt1680136",
    "rating": 7.1,
-   "votes": 12518
+   "votes": 12519
   },
   "ca-popularity-movie-2010-no-mercy-community": {
    "id": "tt1662557",
    "rating": 7.4,
-   "votes": 11283
+   "votes": 11285
   },
   "ca-popularity-movie-2011-a-separation-community": {
    "id": "tt1832382",
    "rating": 8.3,
-   "votes": 282006
+   "votes": 282013
   },
   "ca-popularity-movie-2011-juan-of-the-dead-community": {
    "id": "tt1838571",
    "rating": 6.4,
-   "votes": 11641
+   "votes": 11642
   },
   "ca-popularity-movie-2011-once-upon-a-time-in-anatolia-community": {
    "id": "tt1827487",
    "rating": 7.8,
-   "votes": 55764
+   "votes": 55773
   },
   "ca-popularity-movie-2011-sleep-tight-community": {
    "id": "tt1437358",
    "rating": 7.2,
-   "votes": 50808
+   "votes": 50813
   },
   "ca-popularity-movie-2011-the-intouchables-community": {
    "id": "tt1675434",
    "rating": 8.5,
-   "votes": 1050313
+   "votes": 1050453
   },
   "ca-popularity-movie-2011-the-raid-redemption-community": {
    "id": "tt1899353",
    "rating": 7.6,
-   "votes": 234463
+   "votes": 234478
   },
   "ca-popularity-movie-2011-the-skin-i-live-in-community": {
    "id": "tt1189073",
    "rating": 7.6,
-   "votes": 183531
+   "votes": 183547
   },
   "ca-popularity-movie-2012-gangs-of-wasseypur-community": {
    "id": "tt1954470",
    "rating": 8.2,
-   "votes": 116624
+   "votes": 116637
   },
   "ca-popularity-movie-2012-holy-motors-community": {
    "id": "tt2076220",
    "rating": 7,
-   "votes": 51920
+   "votes": 51927
   },
   "ca-popularity-movie-2012-the-body-community": {
    "id": "tt1937149",
    "rating": 7.5,
-   "votes": 81599
+   "votes": 81618
   },
   "ca-popularity-movie-2012-the-hunt-community": {
    "id": "tt2106476",
    "rating": 8.3,
-   "votes": 423741
+   "votes": 423804
   },
   "ca-popularity-movie-2013-coherence-community": {
    "id": "tt2866360",
    "rating": 7.1,
-   "votes": 181964
+   "votes": 181996
   },
   "ca-popularity-movie-2013-montage-community": {
    "id": "tt2969522",
@@ -305,147 +335,147 @@
   "ca-popularity-movie-2013-these-final-hours-community": {
    "id": "tt2268458",
    "rating": 6.6,
-   "votes": 20733
+   "votes": 20737
   },
   "ca-popularity-movie-2014-a-girl-walks-home-alone-at-night-community": {
    "id": "tt2326554",
    "rating": 6.9,
-   "votes": 42005
+   "votes": 42006
   },
   "ca-popularity-movie-2014-force-majeure-community": {
    "id": "tt2121382",
    "rating": 7.2,
-   "votes": 73998
+   "votes": 74004
   },
   "ca-popularity-movie-2014-goodnight-mommy-community": {
    "id": "tt3086442",
    "rating": 6.7,
-   "votes": 65369
+   "votes": 65374
   },
   "ca-popularity-movie-2014-predestination-community": {
    "id": "tt2397535",
    "rating": 7.4,
-   "votes": 344339
+   "votes": 344391
   },
   "ca-popularity-movie-2014-the-babadook-community": {
    "id": "tt2321549",
    "rating": 6.8,
-   "votes": 275461
+   "votes": 275486
   },
   "ca-popularity-movie-2014-wild-tales-community": {
    "id": "tt3011894",
    "rating": 8.1,
-   "votes": 243481
+   "votes": 243507
   },
   "ca-popularity-movie-2015-mustang-community": {
    "id": "tt3966404",
    "rating": 7.6,
-   "votes": 43604
+   "votes": 43605
   },
   "ca-popularity-movie-2016-aquarius-community": {
    "id": "tt5221584",
    "rating": 7.4,
-   "votes": 22415
+   "votes": 22416
   },
   "ca-popularity-movie-2016-frantz-community": {
    "id": "tt5029608",
    "rating": 7.5,
-   "votes": 19035
+   "votes": 19036
   },
   "ca-popularity-movie-2016-the-handmaiden-community": {
    "id": "tt4016934",
    "rating": 8.1,
-   "votes": 210748
+   "votes": 210781
   },
   "ca-popularity-movie-2016-the-invisible-guest-community": {
    "id": "tt4857264",
    "rating": 8,
-   "votes": 219810
+   "votes": 219857
   },
   "ca-popularity-movie-2016-the-untamed-community": {
    "id": "tt5265960",
    "rating": 6.1,
-   "votes": 8007
+   "votes": 8009
   },
   "ca-popularity-movie-2016-the-wailing-community": {
    "id": "tt5215952",
    "rating": 7.4,
-   "votes": 104935
+   "votes": 104953
   },
   "ca-popularity-movie-2016-train-to-busan-community": {
    "id": "tt5700672",
    "rating": 7.6,
-   "votes": 319883
+   "votes": 319952
   },
   "ca-popularity-movie-2017-bad-genius-community": {
    "id": "tt6788942",
    "rating": 7.6,
-   "votes": 25961
+   "votes": 25962
   },
   "ca-popularity-movie-2017-forgotten-community": {
    "id": "tt7057496",
    "rating": 7.4,
-   "votes": 65966
+   "votes": 65987
   },
   "ca-popularity-movie-2018-capernaum-community": {
    "id": "tt8267604",
    "rating": 8.4,
-   "votes": 128385
+   "votes": 128410
   },
   "ca-popularity-movie-2018-shoplifters-community": {
    "id": "tt8075192",
    "rating": 7.9,
-   "votes": 97525
+   "votes": 97538
   },
   "ca-popularity-movie-2018-the-guilty-community": {
    "id": "tt6742252",
    "rating": 7.5,
-   "votes": 70541
+   "votes": 70545
   },
   "ca-popularity-movie-2018-the-nightingale-community": {
    "id": "tt4068576",
    "rating": 7.3,
-   "votes": 41823
+   "votes": 41829
   },
   "ca-popularity-movie-2018-tumbbad-community": {
    "id": "tt8239946",
    "rating": 8.2,
-   "votes": 78665
+   "votes": 78672
   },
   "ca-popularity-movie-2019-portrait-of-a-lady-on-fire-community": {
    "id": "tt8613070",
    "rating": 8,
-   "votes": 131741
+   "votes": 131760
   },
   "ca-popularity-movie-2019-the-platform-community": {
    "id": "tt8228288",
    "rating": 7,
-   "votes": 333160
+   "votes": 333190
   },
   "ca-popularity-movie-2021-the-innocents-community": {
    "id": "tt4028464",
    "rating": 7,
-   "votes": 30908
+   "votes": 30919
   },
   "ca-popularity-movie-2021-the-worst-person-in-the-world-community": {
    "id": "tt10370710",
    "rating": 7.7,
-   "votes": 134897
+   "votes": 134957
   },
   "ca-popularity-movie-2022-close-community": {
    "id": "tt9660502",
    "rating": 7.8,
-   "votes": 49945
+   "votes": 49952
   },
   "ca-popularity-movie-2022-rrr-community": {
    "id": "tt8178634",
    "rating": 7.8,
-   "votes": 229312
+   "votes": 229339
   },
   "ca-popularity-movie-2022-speak-no-evil-community": {
    "id": "tt14253846",
    "rating": 6.7,
-   "votes": 66789
+   "votes": 66797
   },
   "ca-popularity-movie-2022-the-blue-caftan-community": {
    "id": "tt17679584",
@@ -455,122 +485,122 @@
   "ca-popularity-movie-2023-perfect-days-community": {
    "id": "tt27503384",
    "rating": 7.9,
-   "votes": 115983
+   "votes": 116037
   },
   "ca-popularity-movie-2023-red-rooms-community": {
    "id": "tt22207786",
    "rating": 7.1,
-   "votes": 25608
+   "votes": 25617
   },
   "ca-popularity-movie-2023-when-evil-lurks-community": {
    "id": "tt16300962",
    "rating": 6.9,
-   "votes": 66472
+   "votes": 66501
   },
   "ca-popularity-movie-2024-exhuma-community": {
    "id": "tt27802490",
    "rating": 6.9,
-   "votes": 32439
+   "votes": 32445
   },
   "ca-popularity-movie-2024-manjummel-boys-community": {
    "id": "tt26458038",
    "rating": 8.2,
-   "votes": 35898
+   "votes": 35908
   },
   "ca-popularity-movie-2024-the-devil-s-bath-community": {
    "id": "tt29141112",
    "rating": 6.6,
-   "votes": 8918
+   "votes": 8922
   },
   "ca-popularity-movie-2024-the-girl-with-the-needle-community": {
    "id": "tt10236164",
    "rating": 7.5,
-   "votes": 21515
+   "votes": 21520
   },
   "ca-popularity-movie-2024-the-seed-of-the-sacred-fig-community": {
    "id": "tt32178949",
    "rating": 7.5,
-   "votes": 21587
+   "votes": 21593
   },
   "ca-popularity-series-1999-spaced-community": {
    "id": "tt0187664",
    "rating": 8.5,
-   "votes": 61351
+   "votes": 61362
   },
   "ca-popularity-series-2000-black-books-community": {
    "id": "tt0262150",
    "rating": 8.4,
-   "votes": 65027
+   "votes": 65033
   },
   "ca-popularity-series-2002-the-shield-community": {
    "id": "tt0286486",
    "rating": 8.7,
-   "votes": 99457
+   "votes": 99473
   },
   "ca-popularity-series-2003-carnivale-community": {
    "id": "tt0319969",
    "rating": 8.4,
-   "votes": 50245
+   "votes": 50248
   },
   "ca-popularity-series-2003-peep-show-community": {
    "id": "tt0387764",
    "rating": 8.7,
-   "votes": 75269
+   "votes": 75286
   },
   "ca-popularity-series-2004-deadwood-community": {
    "id": "tt0348914",
    "rating": 8.6,
-   "votes": 131252
+   "votes": 131266
   },
   "ca-popularity-series-2004-doc-martin-community": {
    "id": "tt0408381",
    "rating": 8.4,
-   "votes": 23542
+   "votes": 23546
   },
   "ca-popularity-series-2005-rome-community": {
    "id": "tt0384766",
    "rating": 8.7,
-   "votes": 208995
+   "votes": 209011
   },
   "ca-popularity-series-2005-spiral-community": {
    "id": "tt0477507",
    "rating": 8.5,
-   "votes": 7480
+   "votes": 7481
   },
   "ca-popularity-series-2005-the-thick-of-it-community": {
    "id": "tt0459159",
    "rating": 8.7,
-   "votes": 29978
+   "votes": 29979
   },
   "ca-popularity-series-2006-life-on-mars-community": {
    "id": "tt0478942",
    "rating": 8.3,
-   "votes": 35563
+   "votes": 35564
   },
   "ca-popularity-series-2007-the-black-donnellys-community": {
    "id": "tt0805661",
    "rating": 8.1,
-   "votes": 14842
+   "votes": 14844
   },
   "ca-popularity-series-2007-the-killing-community": {
    "id": "tt0826760",
    "rating": 8.4,
-   "votes": 33072
+   "votes": 33075
   },
   "ca-popularity-series-2008-ashes-to-ashes-community": {
    "id": "tt1008108",
    "rating": 8.1,
-   "votes": 12465
+   "votes": 12466
   },
   "ca-popularity-series-2010-borgen-community": {
    "id": "tt1526318",
    "rating": 8.4,
-   "votes": 33087
+   "votes": 33093
   },
   "ca-popularity-series-2010-justified-community": {
    "id": "tt1489428",
    "rating": 8.6,
-   "votes": 133726
+   "votes": 133743
   },
   "ca-popularity-series-2010-rake-community": {
    "id": "tt1587000",
@@ -590,12 +620,12 @@
   "ca-popularity-series-2010-the-pacific-community": {
    "id": "tt0374463",
    "rating": 8.3,
-   "votes": 147309
+   "votes": 147330
   },
   "ca-popularity-series-2011-the-hour-community": {
    "id": "tt1778108",
    "rating": 8,
-   "votes": 12689
+   "votes": 12693
   },
   "ca-popularity-series-2011-the-shadow-line-community": {
    "id": "tt1701920",
@@ -605,37 +635,37 @@
   "ca-popularity-series-2011-wilfred-community": {
    "id": "tt1703925",
    "rating": 7.8,
-   "votes": 45921
+   "votes": 45923
   },
   "ca-popularity-series-2013-banshee-community": {
    "id": "tt2017109",
    "rating": 8.4,
-   "votes": 154201
+   "votes": 154233
   },
   "ca-popularity-series-2013-rectify-community": {
    "id": "tt2183404",
    "rating": 8.3,
-   "votes": 29821
+   "votes": 29835
   },
   "ca-popularity-series-2013-the-americans-community": {
    "id": "tt2149175",
    "rating": 8.4,
-   "votes": 128449
+   "votes": 128484
   },
   "ca-popularity-series-2013-utopia-community": {
    "id": "tt2384811",
    "rating": 8.4,
-   "votes": 56835
+   "votes": 56844
   },
   "ca-popularity-series-2014-gomorrah-community": {
    "id": "tt2049116",
    "rating": 8.6,
-   "votes": 51265
+   "votes": 51277
   },
   "ca-popularity-series-2014-halt-and-catch-fire-community": {
    "id": "tt2543312",
    "rating": 8.4,
-   "votes": 39258
+   "votes": 39259
   },
   "ca-popularity-series-2014-review-community": {
    "id": "tt2141913",
@@ -645,27 +675,27 @@
   "ca-popularity-series-2014-the-knick-community": {
    "id": "tt2937900",
    "rating": 8.4,
-   "votes": 58054
+   "votes": 58058
   },
   "ca-popularity-series-2014-the-missing-community": {
    "id": "tt3877200",
    "rating": 8.1,
-   "votes": 33009
+   "votes": 33013
   },
   "ca-popularity-series-2015-call-my-agent-community": {
    "id": "tt4277922",
    "rating": 8.3,
-   "votes": 19263
+   "votes": 19264
   },
   "ca-popularity-series-2015-deutschland-83-community": {
    "id": "tt4445154",
    "rating": 8,
-   "votes": 16346
+   "votes": 16349
   },
   "ca-popularity-series-2015-glitch-community": {
    "id": "tt4192782",
    "rating": 7.2,
-   "votes": 23822
+   "votes": 23827
   },
   "ca-popularity-series-2015-nirvana-in-fire-community": {
    "id": "tt5141800",
@@ -675,47 +705,47 @@
   "ca-popularity-series-2015-patriot-community": {
    "id": "tt4687882",
    "rating": 8.2,
-   "votes": 22272
+   "votes": 22276
   },
   "ca-popularity-series-2015-reply-1988-community": {
    "id": "tt5182866",
    "rating": 9,
-   "votes": 20623
+   "votes": 20629
   },
   "ca-popularity-series-2015-the-bureau-community": {
    "id": "tt4063800",
    "rating": 8.7,
-   "votes": 20334
+   "votes": 20343
   },
   "ca-popularity-series-2015-the-last-man-on-earth-community": {
    "id": "tt3230454",
    "rating": 7.4,
-   "votes": 69582
+   "votes": 69593
   },
   "ca-popularity-series-2015-trapped-community": {
    "id": "tt3561180",
    "rating": 8,
-   "votes": 27254
+   "votes": 27256
   },
   "ca-popularity-series-2016-animal-kingdom-community": {
    "id": "tt5574490",
    "rating": 8.2,
-   "votes": 61171
+   "votes": 61190
   },
   "ca-popularity-series-2016-bordertown-community": {
    "id": "tt4937942",
    "rating": 7.6,
-   "votes": 13472
+   "votes": 13474
   },
   "ca-popularity-series-2016-high-maintenance-community": {
    "id": "tt6078096",
    "rating": 8.1,
-   "votes": 12285
+   "votes": 12286
   },
   "ca-popularity-series-2016-love-community": {
    "id": "tt4061080",
    "rating": 7.6,
-   "votes": 49090
+   "votes": 49094
   },
   "ca-popularity-series-2016-search-party-community": {
    "id": "tt5460226",
@@ -725,7 +755,7 @@
   "ca-popularity-series-2016-signal-community": {
    "id": "tt5332206",
    "rating": 8.4,
-   "votes": 12812
+   "votes": 12814
   },
   "ca-popularity-series-2016-the-kettering-incident-community": {
    "id": "tt4228802",
@@ -740,22 +770,22 @@
   "ca-popularity-series-2017-babylon-berlin-community": {
    "id": "tt4378376",
    "rating": 8.4,
-   "votes": 35202
+   "votes": 35217
   },
   "ca-popularity-series-2017-counterpart-community": {
    "id": "tt4643084",
    "rating": 8,
-   "votes": 35522
+   "votes": 35528
   },
   "ca-popularity-series-2017-prison-playbook-community": {
    "id": "tt7622902",
    "rating": 8.3,
-   "votes": 6548
+   "votes": 6549
   },
   "ca-popularity-series-2017-stranger-community": {
    "id": "tt6461346",
    "rating": 8.4,
-   "votes": 12609
+   "votes": 12612
   },
   "ca-popularity-series-2018-deadwind-community": {
    "id": "tt6616260",
@@ -765,17 +795,17 @@
   "ca-popularity-series-2018-mr-inbetween-community": {
    "id": "tt7472896",
    "rating": 8.7,
-   "votes": 56795
+   "votes": 56825
   },
   "ca-popularity-series-2018-my-brilliant-friend-community": {
    "id": "tt7278862",
    "rating": 8.6,
-   "votes": 23942
+   "votes": 23943
   },
   "ca-popularity-series-2018-my-mister-community": {
    "id": "tt7923710",
    "rating": 8.9,
-   "votes": 16637
+   "votes": 16649
   },
   "ca-popularity-series-2018-mystery-road-community": {
    "id": "tt7298596",
@@ -785,32 +815,32 @@
   "ca-popularity-series-2018-sacred-games-community": {
    "id": "tt6077448",
    "rating": 8.5,
-   "votes": 99573
+   "votes": 99580
   },
   "ca-popularity-series-2018-the-bodyguard-community": {
    "id": "tt7493974",
    "rating": 8,
-   "votes": 175176
+   "votes": 175209
   },
   "ca-popularity-series-2019-beforeigners-community": {
    "id": "tt8332130",
    "rating": 7.7,
-   "votes": 13463
+   "votes": 13471
   },
   "ca-popularity-series-2019-delhi-crime-community": {
    "id": "tt9398466",
    "rating": 8.4,
-   "votes": 31535
+   "votes": 31537
   },
   "ca-popularity-series-2019-for-all-mankind-community": {
    "id": "tt7772588",
    "rating": 8.1,
-   "votes": 95150
+   "votes": 95169
   },
   "ca-popularity-series-2019-giri-haji-community": {
    "id": "tt8001106",
    "rating": 7.8,
-   "votes": 19835
+   "votes": 19838
   },
   "ca-popularity-series-2019-hierro-community": {
    "id": "tt8337662",
@@ -820,12 +850,12 @@
   "ca-popularity-series-2019-kingdom-community": {
    "id": "tt6611916",
    "rating": 8.3,
-   "votes": 65859
+   "votes": 65873
   },
   "ca-popularity-series-2019-marianne-community": {
    "id": "tt10875696",
    "rating": 7.3,
-   "votes": 23304
+   "votes": 23310
   },
   "ca-popularity-series-2019-pen15-community": {
    "id": "tt8324422",
@@ -835,17 +865,17 @@
   "ca-popularity-series-2019-quicksand-community": {
    "id": "tt7340738",
    "rating": 7.4,
-   "votes": 29399
+   "votes": 29403
   },
   "ca-popularity-series-2019-someday-or-one-day-community": {
    "id": "tt11262762",
    "rating": 8.4,
-   "votes": 2598
+   "votes": 2599
   },
   "ca-popularity-series-2019-the-family-man-community": {
    "id": "tt9544034",
    "rating": 8.6,
-   "votes": 115005
+   "votes": 115010
   },
   "ca-popularity-series-2019-the-virtues-community": {
    "id": "tt7186126",
@@ -855,32 +885,32 @@
   "ca-popularity-series-2019-wisting-community": {
    "id": "tt7875794",
    "rating": 7.3,
-   "votes": 10380
+   "votes": 10383
   },
   "ca-popularity-series-2019-zerozerozero-community": {
    "id": "tt8332438",
    "rating": 8.1,
-   "votes": 33820
+   "votes": 33824
   },
   "ca-popularity-series-2020-antidisturbios-community": {
    "id": "tt10883660",
    "rating": 8,
-   "votes": 6258
+   "votes": 6259
   },
   "ca-popularity-series-2020-paatal-lok-community": {
    "id": "tt9680440",
    "rating": 8.2,
-   "votes": 76922
+   "votes": 76928
   },
   "ca-popularity-series-2020-patria-community": {
    "id": "tt6625730",
    "rating": 8.2,
-   "votes": 7707
+   "votes": 7709
   },
   "ca-popularity-series-2020-scam-1992-community": {
    "id": "tt12392504",
    "rating": 9.2,
-   "votes": 176303
+   "votes": 176318
   },
   "ca-popularity-series-2020-the-bad-kids-community": {
    "id": "tt12477942",
@@ -890,67 +920,67 @@
   "ca-popularity-series-2021-beyond-evil-community": {
    "id": "tt13634872",
    "rating": 8.1,
-   "votes": 8321
+   "votes": 8324
   },
   "ca-popularity-series-2021-d-p-community": {
    "id": "tt13024974",
    "rating": 8.2,
-   "votes": 13071
+   "votes": 13073
   },
   "ca-popularity-series-2021-move-to-heaven-community": {
    "id": "tt11052470",
    "rating": 8.5,
-   "votes": 13614
+   "votes": 13617
   },
   "ca-popularity-series-2021-my-name-community": {
    "id": "tt12940504",
    "rating": 7.8,
-   "votes": 47098
+   "votes": 47112
   },
   "ca-popularity-series-2021-reservation-dogs-community": {
    "id": "tt13623580",
    "rating": 8.3,
-   "votes": 29034
+   "votes": 29041
   },
   "ca-popularity-series-2021-station-eleven-community": {
    "id": "tt10574236",
    "rating": 7.5,
-   "votes": 45469
+   "votes": 45478
   },
   "ca-popularity-series-2021-the-chestnut-man-community": {
    "id": "tt10834220",
    "rating": 7.6,
-   "votes": 71124
+   "votes": 71139
   },
   "ca-popularity-series-2021-the-innocent-community": {
    "id": "tt10147644",
    "rating": 7.8,
-   "votes": 45440
+   "votes": 45449
   },
   "ca-popularity-series-2021-the-newsreader-community": {
    "id": "tt13925142",
    "rating": 7.9,
-   "votes": 6040
+   "votes": 6042
   },
   "ca-popularity-series-2022-dark-winds-community": {
    "id": "tt15017118",
    "rating": 7.7,
-   "votes": 36180
+   "votes": 36193
   },
   "ca-popularity-series-2022-pachinko-community": {
    "id": "tt8888462",
    "rating": 8.4,
-   "votes": 18901
+   "votes": 18904
   },
   "ca-popularity-series-2022-pantheon-community": {
    "id": "tt11680642",
    "rating": 8.5,
-   "votes": 24808
+   "votes": 24832
   },
   "ca-popularity-series-2022-the-rehearsal-community": {
    "id": "tt10802170",
    "rating": 8.5,
-   "votes": 41309
+   "votes": 41366
   },
   "ca-popularity-series-2022-under-the-skin-community": {
    "id": "tt18774086",
@@ -960,22 +990,22 @@
   "ca-popularity-series-2022-we-own-this-city-community": {
    "id": "tt14192504",
    "rating": 7.6,
-   "votes": 34318
+   "votes": 34327
   },
   "ca-popularity-series-2023-deadloch-community": {
    "id": "tt14671678",
    "rating": 7.5,
-   "votes": 18944
+   "votes": 18947
   },
   "ca-popularity-series-2023-mrs-davis-community": {
    "id": "tt14759574",
    "rating": 7.3,
-   "votes": 15670
+   "votes": 15673
   },
   "ca-popularity-series-2023-scavengers-reign-community": {
    "id": "tt21056886",
    "rating": 8.6,
-   "votes": 38607
+   "votes": 38622
   },
   "ca-popularity-series-2023-the-long-season-community": {
    "id": "tt27628576",
@@ -985,52 +1015,22 @@
   "ca-popularity-series-2024-bodkin-community": {
    "id": "tt21072112",
    "rating": 6.9,
-   "votes": 24124
+   "votes": 24131
   },
   "ca-popularity-series-2025-dope-thief-community": {
    "id": "tt21638826",
    "rating": 7,
-   "votes": 13275
+   "votes": 13279
   },
   "ca-popularity-series-2025-task-community": {
    "id": "tt28013708",
    "rating": 7.9,
-   "votes": 83433
+   "votes": 83470
   },
   "ca-popularity-series-2025-the-studio-community": {
    "id": "tt23649128",
    "rating": 8,
-   "votes": 72206
-  },
-  "ca-archive-series-2011-game-of-thrones": {
-   "id": "tt0944947",
-   "rating": 9.2,
-   "votes": 2688260
-  },
-  "ca-archive-series-2010-the-walking-dead": {
-   "id": "tt1520211",
-   "rating": 8.1,
-   "votes": 1223587
-  },
-  "ca-archive-series-2011-suits": {
-   "id": "tt1632701",
-   "rating": 8.4,
-   "votes": 553722
-  },
-  "ca-archive-series-2011-hunter-x-hunter": {
-   "id": "tt2098220",
-   "rating": 9,
-   "votes": 210086
-  },
-  "ca-archive-series-2011-shameless": {
-   "id": "tt1586680",
-   "rating": 8.5,
-   "votes": 341814
-  },
-  "ca-archive-movie-2010-inception": {
-   "id": "tt1375666",
-   "rating": 8.8,
-   "votes": 2894397
+   "votes": 72230
   }
  }
 }
