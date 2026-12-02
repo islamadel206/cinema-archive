@@ -35,7 +35,7 @@ async function verifyTmdbYearRoute() {
   url.searchParams.set('page', '1');
   const response = await fetch(url, {
     method: 'GET',
-    headers: { Origin, Accept: 'application/json' },
+    headers: { Origin: ORIGIN, Accept: 'application/json' },
     signal: AbortSignal.timeout(15_000)
   });
   const body = await response.json().catch(() => null);
