@@ -141,6 +141,16 @@ The currently selected year chunk stays in memory for reuse during the session.
 
 Film and television award summaries follow the same prebuilt, versioned year-chunk path. Oscar nominations and wins are enriched from OscarBase's public, no-key read API. Wikidata adds wider film and TV recognitions by matching the exact IMDb identifier, including person-level awards linked to a work through the documented `for work` / `in work` qualifiers. Nominee/recipient rows are collapsed by award and year so a single work/category is not counted repeatedly. Official submission events are not treated as competitive Academy Award nominations. AwardDB remains an optional additional source for Academy and Cannes records when `AWARDDB_API_KEY` is configured. Missing Wikidata records are not interpreted as proof that a title received no awards; the source's coverage is community-maintained and incomplete. The builder never sends API credentials to the browser. Award data has an independent 90-day TTL and is persisted in the same synopsis year file, reused in memory and through the Service Worker cache, including offline reads.
 
+## 8A. Synopsis quality gate
+
+The synopsis builder applies identity, narrative, spoiler, and source checks to every year-sharded story. The independent `scripts/audit-synopsis-quality.mjs` audits the full source catalog and reports story coverage, source classes, quality-score bands, verified defects, and the weakest entries.
+
+High-confidence defects include title/year/type mismatch, missing or invalid source URLs, encyclopedia-style lead paragraphs, short or truncated premises, box-office/award/reception text, release-date announcements, Wiki reference artifacts, wrong movie/series labels, and obvious ending spoilers. A refresh rechecks affected checkpoint records; curated official/industry-source synopses replace weaker translations or aggregator text only when title, year, type, and optional IMDb identity match. The catalog workflow runs the audit after refresh and blocks publication when a story still marked verified has a high-confidence defect.
+
+## 8B. First-frame detail dialog
+
+The detail dialog is mounted synchronously on click. Its first frame is not gated by synopsis loading, main poster resolution, related-title ranking, or related poster resolution. The selected work's synopsis request starts immediately; recommendations and their poster work are scheduled for idle time after the dialog appears. The full-screen modal backdrop intentionally uses a translucent color without a viewport-wide blur. Browser smoke coverage measures click-to-visible time and guards the first-frame budget.
+
 ## 9. User data compatibility
 
 The following localStorage keys are persistent user data and must not be renamed during routine refactors:
