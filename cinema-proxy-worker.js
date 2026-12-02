@@ -516,7 +516,7 @@ async function addWorkStatus(request, env, headers) {
 
 
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
-const TMDB_MIN_VOTE_COUNT = 1000;
+const IMDB_MIN_VOTE_COUNT = 1000;
 const TMDB_UPSTREAM_TIMEOUT_MS = 12_000;
 
 function tmdbJsonResponse(body, status, headers, maxAge = 0) {
@@ -560,6 +560,66 @@ async function fetchTmdbJson(path, token, signal, cacheTtl) {
   return response.json();
 }
 
+
+async function mapWithConcurrency(items, concurrency, mapper) {
+  const output = new Array(items.length);
+  let nextIndex = 0;
+  const workerCount = Math.min(concurrency, items.length);
+  await Promise.all(Array.from({ length: workerCount }, async () => {
+    while (true) {
+      const index = nextIndex++;
+      if (index >= items.length) return;
+      output[index] = await mapper(items[index], index);
+    }
+  }));
+  return output;
+}
+
+async function fetchAgregarrRatings(imdbIds, signal) {
+  const uniqueIds = [...new Set(imdbIds.filter(id => /^tt\\d{5,12}$/.test(String(id || ""))))];
+  if (!uniqueIds.length) return new Map();
+  if (uniqueIds.length > 100) throw new Error("imdb_ratings_too_many_ids");
+
+  const url = new URL("https://api.agregarr.org/api/ratings");
+  for (const id of uniqueIds) url.searchParams.append("id", id);
+  const response = await fetch(url.toString(), {
+    method: "GET",
+    headers: { "Accept": "application/json" },
+    redirect: "manual",
+    signal,
+    cf: { cacheTtl: 3600, cacheEverything: true }
+  });
+  if (response.status >= 300 && response.status < 400) {
+    try { await response.body?.cancel(); } catch {}
+    throw new Error("imdb_ratings_redirect_blocked");
+  }
+  if (!response.ok) {
+    try { await response.body?.cancel(); } catch {}
+    throw new Error("imdb_ratings_upstream_" + response.status);
+  }
+  if (!/application\\/json/i.test(response.headers.get("Content-Type") || "")) {
+    try { await response.body?.cancel(); } catch {}
+    throw new Error("imdb_ratings_invalid_content_type");
+  }
+  const payload = await response.json();
+  const rows = Array.isArray(payload) ? payload : payload?.ratings;
+  if (!Array.isArray(rows)) throw new Error("imdb_ratings_invalid_response");
+
+  const requested = new Set(uniqueIds);
+  const ratings = new Map();
+  for (const row of rows) {
+    const id = String(row?.imdbId || row?.id || "");
+    const rating = Number(row?.rating);
+    const votes = Number(row?.votes);
+    if (requested.has(id) && /^tt\\d{5,12}$/.test(id) &&
+        Number.isFinite(rating) && rating > 0 && rating <= 10 &&
+        Number.isSafeInteger(votes) && votes > 0) {
+      ratings.set(id, { rating, votes });
+    }
+  }
+  return ratings;
+}
+
 async function tmdbYearDiscovery(request, env, headers) {
   if (!ORIGINS.includes(request.headers.get("Origin"))) {
     return tmdbJsonResponse({ error: "forbidden_origin" }, 403, headers);
@@ -582,16 +642,14 @@ async function tmdbYearDiscovery(request, env, headers) {
     language: "en-US",
     page: String(page),
     primary_release_year: String(year),
-    sort_by: "vote_average.desc",
-    "vote_count.gte": String(TMDB_MIN_VOTE_COUNT)
+    sort_by: "vote_count.desc"
   });
   const tvParams = new URLSearchParams({
     include_adult: "false",
     language: "en-US",
     page: String(page),
     first_air_date_year: String(year),
-    sort_by: "vote_average.desc",
-    "vote_count.gte": String(TMDB_MIN_VOTE_COUNT)
+    sort_by: "vote_count.desc"
   });
 
   const controller = new AbortController();
@@ -606,40 +664,86 @@ async function tmdbYearDiscovery(request, env, headers) {
       const title = String(kind === "movie" ? (item?.title || "") : (item?.name || "")).trim();
       const date = String(kind === "movie" ? (item?.release_date || "") : (item?.first_air_date || ""));
       const itemYear = Number(date.slice(0, 4));
-      const rating = Number(item?.vote_average);
-      const votes = Number(item?.vote_count);
-      if (!Number.isSafeInteger(id) || id < 1 || !title || itemYear !== year ||
-          !Number.isFinite(rating) || rating <= 0 || rating > 10 ||
-          !Number.isSafeInteger(votes) || votes < TMDB_MIN_VOTE_COUNT) return [];
+      if (!Number.isSafeInteger(id) || id < 1 || !title || itemYear !== year) return [];
       return [{
         tmdb_id: id,
         kind: kind === "movie" ? "movie" : "series",
         title,
         year: itemYear,
         poster_path: typeof item?.poster_path === "string" ? item.poster_path : "",
-        rating,
-        votes
+        tmdb_votes: Number(item?.vote_count) || 0
       }];
     });
-    const results = [...mapRows(movies?.results, "movie"), ...mapRows(shows?.results, "series")]
-      .sort((a, b) => b.rating - a.rating || b.votes - a.votes || a.title.localeCompare(b.title))
+
+    // TMDB is used only to discover candidates. The displayed score and vote
+    // count must come from IMDb's daily ratings dataset via Agregarr.
+    const candidates = [...mapRows(movies?.results, "movie"), ...mapRows(shows?.results, "series")]
+      .sort((a, b) => b.tmdb_votes - a.tmdb_votes || a.title.localeCompare(b.title))
       .slice(0, 40);
+
+    const imdbIds = await mapWithConcurrency(candidates, 8, async item => {
+      const type = item.kind === "movie" ? "movie" : "tv";
+      try {
+        const external = await fetchTmdbJson(
+          "/" + type + "/" + item.tmdb_id + "/external_ids",
+          token,
+          controller.signal,
+          2_592_000
+        );
+        const imdbId = String(external?.imdb_id || "").trim();
+        return /^tt\\d{5,12}$/.test(imdbId) ? imdbId : null;
+      } catch (error) {
+        if (/tmdb_upstream_404/.test(String(error?.message || ""))) return null;
+        throw error;
+      }
+    });
+
+    const validIds = imdbIds.filter(Boolean);
+    let ratings = new Map();
+    if (validIds.length) {
+      try {
+        ratings = await fetchAgregarrRatings(validIds, controller.signal);
+      } catch {
+        return tmdbJsonResponse({ error: "imdb_ratings_unavailable" }, 503, headers);
+      }
+    }
+
+    const results = candidates.flatMap((item, index) => {
+      const imdbId = imdbIds[index];
+      const value = imdbId ? ratings.get(imdbId) : null;
+      if (!imdbId || !value || value.votes < IMDB_MIN_VOTE_COUNT) return [];
+      return [{
+        tmdb_id: item.tmdb_id,
+        imdb_id: imdbId,
+        kind: item.kind,
+        title: item.title,
+        year: item.year,
+        poster_path: item.poster_path,
+        rating: value.rating,
+        votes: value.votes,
+        rating_source: "IMDb"
+      }];
+    }).sort((a, b) =>
+      b.rating - a.rating || b.votes - a.votes || a.title.localeCompare(b.title)
+    );
+
     const totalPages = Math.max(
       Math.min(500, Number(movies?.total_pages) || 0),
       Math.min(500, Number(shows?.total_pages) || 0)
     );
     return tmdbJsonResponse({
-      source: "TMDB",
+      source: "IMDb",
+      discovery_source: "TMDB",
       year,
       page,
-      min_vote_count: TMDB_MIN_VOTE_COUNT,
+      min_vote_count: IMDB_MIN_VOTE_COUNT,
       total_pages: totalPages,
       total_results: (Number(movies?.total_results) || 0) + (Number(shows?.total_results) || 0),
       results
     }, 200, headers, 21_600);
   } catch (error) {
     const message = String(error?.message || "");
-    const upstreamStatus = Number(message.match(/tmdb_upstream_(\d+)/)?.[1] || 0);
+    const upstreamStatus = Number(message.match(/tmdb_upstream_(\\d+)/)?.[1] || 0);
     if (upstreamStatus === 401 || upstreamStatus === 403) {
       return tmdbJsonResponse({ error: "tmdb_auth_failed" }, 503, headers);
     }
