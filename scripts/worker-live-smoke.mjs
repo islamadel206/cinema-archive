@@ -4,6 +4,7 @@ const workerConfig = JSON.parse(await readFile(new URL('../assets/data/worker-co
 const WORKER_BASE = new URL(workerConfig.baseUrl).origin;
 const SOURCE = 'https://images.metahub.space/poster/small/tt2467372/img';
 const REFERER = 'https://islamadel206.github.io/cinema-archive/';
+const ORIGIN = 'https://islamadel206.github.io';
 const MAX_ATTEMPTS = 12;
 const RETRY_DELAY_MS = 15_000;
 
@@ -34,7 +35,7 @@ async function verifyTmdbYearRoute() {
   url.searchParams.set('page', '1');
   const response = await fetch(url, {
     method: 'GET',
-    headers: { Origin: REFERER.replace(/\\/$/, ''), Accept: 'application/json' },
+    headers: { Origin, Accept: 'application/json' },
     signal: AbortSignal.timeout(15_000)
   });
   const body = await response.json().catch(() => null);
