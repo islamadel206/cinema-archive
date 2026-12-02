@@ -24,7 +24,8 @@
     rating: number | null;
     votes: number | null;
     tmdbId?: number;
-    ratingSource?: 'IMDb' | 'TMDB';
+    imdbId?: string;
+    ratingSource?: 'IMDb';
   };
   type AddWorkPhase = 'search' | 'resolving' | 'confirm' | 'processing' | 'complete' | 'failed';
   type TurnstileApi = {
@@ -208,20 +209,6 @@
     return { yearOnly: null, title: normalized, yearFilter: null };
   }
 
-  function candidateRating(meta: Record<string, unknown>): number | null {
-    const ratingObject = meta?.rating && typeof meta.rating === 'object'
-      ? meta.rating as Record<string, unknown> : {};
-    const value = Number(ratingObject.aggregateRating ?? meta?.imdbRating ?? meta?.ratingValue);
-    return Number.isFinite(value) && value > 0 && value <= 10 ? value : null;
-  }
-
-  function candidateVotes(meta: Record<string, unknown>): number | null {
-    const ratingObject = meta?.rating && typeof meta.rating === 'object'
-      ? meta.rating as Record<string, unknown> : {};
-    const value = Number(ratingObject.voteCount ?? meta?.voteCount ?? meta?.imdbVotes);
-    return Number.isSafeInteger(value) && value > 0 ? value : null;
-  }
-
   function addWorkCandidates(payload: unknown, kind: 'movie' | 'series'): AddWorkCandidate[] {
     const rows = Array.isArray((payload as { metas?: unknown[] })?.metas)
       ? (payload as { metas: Record<string, unknown>[] }).metas : [];
@@ -240,7 +227,7 @@
       const genres = Array.isArray(meta?.genres)
         ? meta.genres.map(value => String(value || '').trim()).filter(Boolean).slice(0, 4)
         : [];
-      results.push({ id, title, year, kind, poster, genres, rating: candidateRating(meta), votes: candidateVotes(meta) });
+      results.push({ id, title, year, kind, poster, genres, rating: null, votes: null });
     }
     return results;
   }
@@ -282,18 +269,25 @@
         const id = String(row?.imdbId || row?.id || '');
         const rating = Number(row?.rating);
         const votes = Number(row?.votes);
-        if (/^tt\d{5,12}$/.test(id) && rating > 0 && rating <= 10 &&
+        if (/^tt\\d{5,12}$/.test(id) && rating > 0 && rating <= 10 &&
             Number.isSafeInteger(votes) && votes > 0) {
           ratings.set(id, { rating, votes });
         }
       }
       return candidates.map(item => {
         const value = ratings.get(item.id);
-        return value ? { ...item, rating: value.rating, votes: value.votes } : item;
+        return {
+          ...item,
+          rating: value?.rating ?? null,
+          votes: value?.votes ?? null,
+          ratingSource: 'IMDb' as const
+        };
       });
     } catch (error) {
       if (signal.aborted) throw error;
-      return candidates;
+      // Never fall back to Cinemeta's sparse or stale values and present them as
+      // verified IMDb statistics. Missing provider data stays explicitly empty.
+      return candidates.map(item => ({ ...item, rating: null, votes: null, ratingSource: 'IMDb' as const }));
     }
   }
 
@@ -328,6 +322,7 @@
       total_pages?: number;
       results?: Array<{
         tmdb_id?: number;
+        imdb_id?: string;
         kind?: 'movie' | 'series';
         title?: string;
         year?: number;
@@ -341,6 +336,7 @@
         tmdb_not_configured: 'لم يتم ربط مفتاح TMDB على الخادم بعد.',
         tmdb_auth_failed: 'مفتاح TMDB غير صحيح أو لم يتم تفعيله في Cloudflare.',
         tmdb_rate_limited: 'وصلنا إلى حد طلبات TMDB مؤقتًا. جرّب بعد قليل.',
+        imdb_ratings_unavailable: 'تعذر تحميل تقييمات IMDb الموثقة حاليًا. جرّب مرة أخرى بعد قليل.',
         invalid_tmdb_year_query: 'السنة أو رقم الصفحة غير صالح.'
       };
       throw new Error(messages[String(payload?.error || '')] ||
@@ -348,12 +344,13 @@
     }
     const results = (Array.isArray(payload.results) ? payload.results : []).flatMap(item => {
       const tmdbId = Number(item?.tmdb_id);
+      const imdbId = String(item?.imdb_id || '').trim();
       const kind = item?.kind;
       const title = String(item?.title || '').trim();
       const itemYear = Number(item?.year);
       const rating = Number(item?.rating);
       const votes = Number(item?.votes);
-      if (!Number.isSafeInteger(tmdbId) || tmdbId < 1 ||
+      if (!Number.isSafeInteger(tmdbId) || tmdbId < 1 || !/^tt\\d{5,12}$/.test(imdbId) ||
           !['movie', 'series'].includes(String(kind)) || !title ||
           itemYear !== selectedYear || !Number.isFinite(rating) || rating <= 0 || rating > 10 ||
           !Number.isSafeInteger(votes) || votes < 1000) return [];
@@ -362,7 +359,8 @@
         ? 'https://image.tmdb.org/t/p/w500' + posterPath
         : '';
       return [{
-        id: 'tmdb-' + kind + '-' + tmdbId,
+        id: imdbId,
+        imdbId,
         tmdbId,
         title,
         year: itemYear,
@@ -371,7 +369,7 @@
         genres: [],
         rating,
         votes,
-        ratingSource: 'TMDB' as const
+        ratingSource: 'IMDb' as const
       }];
     });
     return {
@@ -407,7 +405,7 @@
         addWorkYearPage = 1;
         addWorkYearTotalPages = discovery.totalPages;
         if (!addWorkResults.length) {
-          addWorkMessage = 'لم نعثر على أعمال مطابقة في هذه السنة بعد تطبيق حد 1,000 صوت على الأقل من TMDB.';
+          addWorkMessage = 'لم نعثر على أعمال مرتبطة بمعرّف IMDb وتقييم موثّق بما لا يقل عن 1,000 صوت في هذه السنة.';
         }
         return;
       }
@@ -429,6 +427,7 @@
       results = await addWorkRatings(uniqueResults, controller.signal);
       if (controller.signal.aborted) return;
       addWorkResults = sortAddWorkResults(results, normalizeAddWorkText(queryParts.title)).slice(0, 20);
+      const missingRatings = addWorkResults.some(item => item.rating == null || item.votes == null);
       if (!addWorkResults.length) {
         addWorkMessage = failures.length === 2
           ? 'تعذر الاتصال بمصادر البحث حاليًا. جرّب مرة أخرى.'
@@ -437,6 +436,8 @@
             : 'لم نعثر على نتيجة موثوقة بالعنوان ده. جرّب الاسم الإنجليزي أو أضف سنة الإصدار.';
       } else if (failures.length) {
         addWorkMessage = 'بعض مصادر البحث غير متاحة؛ النتائج المعروضة من المصدر الذي استجاب فقط.';
+      } else if (missingRatings) {
+        addWorkMessage = 'بعض النتائج لا تتوفر لها أرقام تقييم وأصوات IMDb موثقة؛ لم نستخدم أرقامًا تقديرية أو من مصدر آخر.';
       }
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -470,7 +471,7 @@
       addWorkYearTotalPages = discovery.totalPages;
     } catch (error) {
       if (!controller.signal.aborted) {
-        addWorkMessage = error instanceof Error ? error.message : 'تعذر تحميل الصفحة التالية من TMDB.';
+        addWorkMessage = error instanceof Error ? error.message : 'تعذر تحميل الصفحة التالية من IMDb.';
       }
     } finally {
       if (!controller.signal.aborted) addWorkSearching = false;
@@ -607,7 +608,8 @@
     addWorkSelected = candidate;
     addWorkTurnstileToken = '';
     addWorkMessage = '';
-    if (!candidate.tmdbId) {
+    if (!candidate.tmdbId || candidate.imdbId) {
+      addWorkSelected = { ...candidate, id: candidate.imdbId || candidate.id };
       addWorkPhase = 'confirm';
       void prepareAddWorkVerification();
       return;
@@ -1972,7 +1974,7 @@
             {addWorkSearching ? 'جارٍ البحث…' : 'بحث'}
           </button>
         </div>
-        <small>اكتب اسم الفيلم أو المسلسل، أو سنة مثل 2014 لعرض أعلى النتائج. نتائج السنة من TMDB وبحد أدنى 1,000 صوت موثق، مرتبة بالتقييم ثم عدد الأصوات.</small>
+        <small>اكتب اسم الفيلم أو المسلسل، أو سنة مثل 2014 لعرض أعلى النتائج. يتم اكتشاف الأعمال عبر TMDB، لكن التقييم وعدد الأصوات المعروضين من IMDb، بحد أدنى 1,000 صوت موثق.</small>
       </form>
 
       {#if addWorkSearching}
@@ -1984,7 +1986,7 @@
       {#if addWorkResults.length}
         <div class="add-work-results-head">
           <b>{addWorkSearchSource === 'year' && addWorkYearValue ? 'أعلى الأعمال في سنة ' + addWorkYearValue : 'نتائج البحث'}</b>
-          <span>{addWorkSearchSource === 'year' ? 'TMDB · التقييم ثم الأصوات · ' + addWorkResults.length + ' نتيجة' : 'مرتبة حسب التقييم ثم عدد الأصوات · ' + addWorkResults.length + ' نتيجة'}</span>
+          <span>{addWorkSearchSource === 'year' ? 'IMDb · التقييم ثم الأصوات · ' + addWorkResults.length + ' نتيجة' : 'مرتبة حسب التقييم ثم عدد الأصوات · ' + addWorkResults.length + ' نتيجة'}</span>
         </div>
         <div class="add-work-results">
           {#each addWorkResults as item (item.kind + '-' + item.id)}
@@ -2002,7 +2004,7 @@
                   <small>{formatAddWorkVotes(item.votes)}</small>
                 </span>
                 {#if item.genres.length}<small>{item.genres.slice(0, 3).join(' · ')}</small>{/if}
-                <small class="add-work-imdb-id">{item.tmdbId ? 'TMDB · ' + item.tmdbId : 'IMDb · ' + item.id}</small>
+                <small class="add-work-imdb-id">'IMDb · ' + (item.imdbId || item.id)</small>
               </span>
               <span class="add-work-result-arrow" aria-hidden="true">←</span>
             </button>
