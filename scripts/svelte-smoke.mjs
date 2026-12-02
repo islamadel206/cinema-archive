@@ -208,6 +208,12 @@ const normalizeSearchAudit = value => normalizeWorkTitle(String(value || '')
   .replace(/&quot;?|&#0*34;?|&#x0*22;?/gi, '"')
   .replace(/&nbsp;?/gi, ' ')
   .replace(/&amp;?/gi, '&'));
+const personSearchWorkerSource = await readFile(resolve('src/lib/search.worker.ts'), 'utf8');
+assert.ok(
+  personSearchWorkerSource.includes(".replace(/&apos;?|&#0*39;?|&#x0*27;?/gi") &&
+  personSearchWorkerSource.includes(".replace(/&amp;?/gi"),
+  'The search Worker must decode the same HTML entities as the generated person index.'
+);
 const expectedDamelio = normalizeSearchAudit("Vincent D'Amelio");
 for (const encoded of ["Vincent D&apos;Amelio", "Vincent D&#39;Amelio", "Vincent D&#x27;Amelio"]) {
   assert.equal(normalizeSearchAudit(encoded), expectedDamelio,
