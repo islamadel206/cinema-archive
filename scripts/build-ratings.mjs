@@ -40,17 +40,21 @@ if (process.argv.includes('--check')) {
 }
 
 async function requestBatch(ids) {
+  // A single new-work rating is optional. Do not let an upstream outage hold
+  // publication for three 20-second retries; keep full-catalog retries intact.
+  const maxAttempts = onlyUid ? 1 : 3;
+  const timeoutMs = onlyUid ? 9000 : 20000;
   const url = `${API}?${new URLSearchParams(ids.map(id => ['id', id]))}`;
-  for (let attempt = 1; ; attempt++) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(20000), headers: { Accept: 'application/json' } });
+      const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { Accept: 'application/json' } });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const body = await response.json();
       const rows = Array.isArray(body) ? body : body?.ratings;
       if (!Array.isArray(rows)) throw new Error('Unexpected response');
       return rows;
     } catch (error) {
-      if (attempt === 3) throw error;
+      if (attempt === maxAttempts) throw error;
       await new Promise(resolve => setTimeout(resolve, attempt * 3000));
     }
   }
