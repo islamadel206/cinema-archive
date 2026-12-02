@@ -629,7 +629,7 @@ async function tmdbYearDiscovery(request, env, headers) {
       Math.min(500, Number(shows?.total_pages) || 0)
     );
     return tmdbJsonResponse({
-      source: "TMDb",
+      source: "TMDB",
       year,
       page,
       min_vote_count: TMDB_MIN_VOTE_COUNT,
