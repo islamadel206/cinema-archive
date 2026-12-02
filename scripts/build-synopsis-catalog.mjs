@@ -759,7 +759,7 @@ const CURATED_OFFICIAL_STORIES = [
     imdbId: "tt36832679",
     source: "Netflix Media Center",
     sourceUrl: "https://media.netflix.com/en/only-on-netflix/81731510",
-    text: "في ربيع عام 1959، تعزل عاصفة ثلاثة عشر شخصًا على جزيرة صغيرة قرب مايوركا، حيث ينزلون في فندق محدود النزلاء والموظفين. سرعان ما تُعثر على السائحة الإنجليزية إليسا ماندر ميتة، وما يبدو في البداية حادثًا غامضًا يتخذ ملامح جريمة قتل. يجد الممثل المتقاعد بنيامين باسل، الذي اشتهر سابقًا بتجسيد شخصية محقق شهير، نفسه أمام مهمة كشف ما حدث، بينما يتحول كل من في الفندق إلى مشتبه به محتمل."
+    text: "في ربيع عام 1959، تعزل عاصفة ثلاثة عشر شخصًا على جزيرة صغيرة قرب مايوركا، حيث ينزلون في فندق محدود النزلاء والموظفين. سرعان ما تُعثر على السائحة الإنجليزية إليسا ماندر ميتة، وما يبدو في البداية حادثًا غامضًا يتخذ ملامح جريمة قتل. يجد الممثل المتقاعد باسيل، الذي اشتهر سابقًا بتجسيد شخصية محقق شهير، نفسه أمام مهمة كشف ما حدث، بينما يتحول كل من في الفندق إلى مشتبه به محتمل."
   }
 ];
 
@@ -5063,6 +5063,30 @@ if (process.argv.includes("--check")) {
       /مراجعات نقدية/.test(removeNonPlotSentences(
         "يتابع الفيلم عائلة تحاول النجاة من خطر يهدد منزلها. وقد تلقى الفيلم مراجعات نقدية إيجابية.", "ar"))) {
     throw new Error("Story quality checks must flag award/box-office/critics metadata without rejecting clean narrative text.");
+  }
+  const releaseMetadataFixture = "تدور أحداث الفيلم حول محقق يحاول الوصول إلى الحقيقة. عُرض الفيلم لأول مرة في مهرجان سينمائي، ثم صدر في دور العرض.";
+  const cleanedReleaseMetadataFixture = removeNonPlotSentences(releaseMetadataFixture, "ar");
+  if (!storyQualityReviewIssues({ text: "حقق الفيلم 23 مليون دولار في شباك التذاكر." })
+        .includes("box-office-awards-or-critics-metadata") ||
+      !storyQualityReviewIssues({ text: "تم عرض الفيلم لأول مرة في مهرجان دولي." })
+        .includes("release-and-publication-metadata") ||
+      !cleanedReleaseMetadataFixture.includes("يحاول الوصول إلى الحقيقة") ||
+      /عُرض الفيلم لأول مرة|صدر في دور العرض/.test(cleanedReleaseMetadataFixture)) {
+    throw new Error("Story review must detect earnings and release metadata while retaining complete narrative sentences.");
+  }
+  const officialStoryFixtures = CURATED_OFFICIAL_STORIES.slice(-14).map(item => {
+    const record = uniqueRecords.find(candidate =>
+      Number(candidate.year) === item.year && candidate.kind === item.kind &&
+      item.titles.some(title => normalize(title) === normalize(candidate.title)));
+    const curated = record ? getCuratedOfficialStory(record, item.imdbId) : null;
+    return { item, record, curated };
+  });
+  if (officialStoryFixtures.length !== 14 ||
+      officialStoryFixtures.some(({ item, record, curated }) =>
+        !record || !curated || curated.text.length < 120 || curated.text.length > 950 ||
+        !/^https:\\/\\//i.test(curated.sourceUrl) || !isNarrativeArabicPlot(curated.text))) {
+    throw new Error("New official-source editorial stories must match a catalog work and pass the Arabic narrative gate: " +
+      JSON.stringify(officialStoryFixtures.filter(item => !item.curated).map(item => item.item.titles[0])));
   }
   const byteFixture = splitTranslationChunksByBytes("Vikings explores family conflict and power struggles across distant lands.", 40);
   if (!byteFixture.length || byteFixture.some(chunk => Buffer.byteLength(chunk, "utf8") > 40)) {
