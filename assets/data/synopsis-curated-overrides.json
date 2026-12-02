@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "Source-verified detail corrections for archive entries. Applied after provider enrichment; existing story text and catalog identity remain untouched.",
+  "description": "Source-verified detail and story corrections for archive entries. Applied after provider enrichment; validated plot overrides replace weaker stories while catalog identity remains intact.",
   "records": {
     "ca-popularity-series-2000-black-books-community": {
       "sources": [
@@ -1163,6 +1163,18 @@
         "source": "Netflix",
         "sourceUrl": "https://www.netflix.com/eg-en/title/70264888",
         "text": "يقدم المسلسل في كل حلقة حكاية مستقلة تدور في عالم قريب من واقعنا، حيث تتقاطع التكنولوجيا ووسائل الإعلام مع سلوك البشر وعلاقاتهم. ومن خلال قصص قاتمة ومفاجئة، يكشف العمل الجوانب المظلمة في الطبيعة الإنسانية، ويستكشف ما قد تفضي إليه الابتكارات الحديثة من تحولات غير متوقعة في الحياة اليومية."
+      }
+    },
+    "ca-archive-series-2010-sherlock": {
+      "sources": [
+        "Hartswood Films — official Sherlock Series 1 episode synopses",
+        "Apple TV — official Sherlock series episode description"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Hartswood Films",
+        "sourceUrl": "https://hartswoodfilms.co.uk/productions/sherlock-series-1/",
+        "text": "تدور أحداث المسلسل في لندن المعاصرة، حيث يلتقي الطبيب جون واتسون، العائد من الخدمة العسكرية في أفغانستان، بالمحقق الاستشاري شيرلوك هولمز، وتبدأ بينهما شراكة لحل الجرائم الغامضة. يواجه الاثنان سلسلة من حالات الانتحار التي تحيّر شرطة سكوتلاند يارد، ثم يقودهما التحقيق إلى شفرات سرية وجمعية غامضة، قبل أن يجد هولمز نفسه أمام تحديات متتابعة يفرضها مفجّر مجهول. ومع كل قضية، تتكامل خبرة واتسون العملية مع قدرة هولمز على الملاحظة والاستنتاج."
       }
     }
   }
