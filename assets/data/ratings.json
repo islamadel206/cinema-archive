@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-02T17:25:26.321Z",
+ "generatedAt": "2026-12-02T17:27:48.948Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1026,6 +1026,11 @@
    "id": "tt23649128",
    "rating": 8,
    "votes": 72230
+  },
+  "ca-archive-series-2010-sherlock": {
+   "id": "tt1475582",
+   "rating": 9,
+   "votes": 1106500
   }
  }
 }
