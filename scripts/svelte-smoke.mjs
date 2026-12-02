@@ -881,10 +881,10 @@ try {
   );
   const initial = await page.evaluate(() => ({
     cards: document.querySelectorAll('.poster-card').length,
-    eagerPosters: document.querySelectorAll('.results-grid .poster-card img[loading="eager"]').length,
-    highPriorityPosters: document.querySelectorAll('.results-grid .poster-card img[fetchpriority="high"]').length,
-    optimizedWebpPosters: document.querySelectorAll('.results-grid .poster-card picture source[type="image/webp"][srcset*="format=webp"]').length,
-    eagerOptimizedWebpPosters: document.querySelectorAll('.results-grid .poster-card img[loading="eager"]').length,
+    eagerPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[loading="eager"]').length,
+    highPriorityPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[fetchpriority="high"]').length,
+    optimizedWebpPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card picture source[type="image/webp"][srcset*="format=webp"]').length,
+    eagerOptimizedWebpPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[loading="eager"]').length,
     title: document.querySelector('.results-heading h1')?.textContent?.trim(),
     records: document.querySelector('.result-count b')?.textContent?.trim()
   }));
@@ -909,7 +909,7 @@ try {
   );
   assert.deepEqual(postWorkerYearOrder, preWorkerYearOrder,
     'The year rail must keep the same ordered year items while worker counts refresh.');
-  const nearestVisibleYear = await page.locator('.results-grid .poster-card:not([hidden])').first()
+  const nearestVisibleYear = await page.locator('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])').first()
     .getAttribute('data-record-year');
   let warmedSynopsisMetrics = { cachedYearFiles: 0, cachedMiB: 0, nearestYearCached: false };
   for (let attempt = 0; attempt < 120; attempt++) {
@@ -942,7 +942,7 @@ try {
 
   // A story opened after the warmup should render its plot, technical facts and
   // awards from memory/cache without making another synopsis network request.
-  const warmedStoryCard = page.locator('.results-grid .poster-card:not([hidden])').first();
+  const warmedStoryCard = page.locator('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])').first();
   const warmedStoryTitle = (await warmedStoryCard.locator('h2').innerText()).trim();
   const warmedStoryStartedAt = Date.now();
   await warmedStoryCard.locator('.story-action').click();
@@ -994,7 +994,7 @@ try {
       !document.querySelector('dialog.synopsis-dialog[open]') &&
       Number(grid?.getAttribute('data-result-count')) === fixture.expectedIds.length;
   }, personSearchFixture, { timeout: 10000 });
-  const actualPersonWorkIds = await page.locator('.results-grid .poster-card:not([hidden])')
+  const actualPersonWorkIds = await page.locator('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])')
     .evaluateAll(cards => cards.map(card => card.getAttribute('data-record-id')).filter(Boolean));
   assert.deepEqual(
     [...actualPersonWorkIds].sort(),
@@ -1040,7 +1040,7 @@ try {
         !document.querySelector('dialog.synopsis-dialog[open]') &&
         Number(grid?.getAttribute('data-result-count')) === expected.expectedIds.length;
     }, fixture, { timeout: 10000 });
-    const actualIds = await page.locator('.results-grid .poster-card:not([hidden])')
+    const actualIds = await page.locator('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])')
       .evaluateAll(cards => cards.map(card => card.getAttribute('data-record-id')).filter(Boolean));
     assert.deepEqual([...actualIds].sort(), [...fixture.expectedIds].sort(),
       `Clicking a ${role} credit must return every distinct matching work.`);
@@ -1069,7 +1069,7 @@ try {
   // image elements. Retain one decoded poster node, visit another year, then
   // return and assert it is the exact same DOM/image object.
   const retainedPosterSample = await page.evaluate(() => {
-    const image = [...document.querySelectorAll('.results-grid .poster-card img')]
+    const image = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img')]
       .find(candidate => candidate.complete && candidate.naturalWidth > 0);
     const card = image?.closest('.poster-card');
     if (!image || !card) throw new Error('No already-loaded poster is available for the year-retention test.');
@@ -1080,7 +1080,7 @@ try {
   const yearPills = page.locator('.year-pill:not(.all-years)');
   const targetYear = await page.evaluate(currentYear => {
     const groups = new Map();
-    for (const card of document.querySelectorAll('.results-grid .poster-card')) {
+    for (const card of document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card')) {
       const year = card.getAttribute('data-record-year');
       if (!year || year === currentYear) continue;
       const image = card.querySelector('img');
@@ -1151,7 +1151,7 @@ try {
     for (const release of gate.waiters.splice(0)) release();
   });
   const selectedYearPriority = await page.evaluate(() => {
-    const visibleCards = [...document.querySelectorAll('.results-grid .poster-card:not([hidden])')];
+    const visibleCards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])')];
     const firstFourteenImages = visibleCards.slice(0, 14)
       .map(card => card.querySelector('img')).filter(Boolean);
     const firstEightImages = visibleCards.slice(0, 8)
@@ -1163,7 +1163,7 @@ try {
       highPriorityImages: firstEightImages.filter(image => image.fetchPriority === 'high').length,
       expectedHighPriorityImages: firstEightImages.length,
       hiddenHighPriorityImages: document.querySelectorAll(
-        '.results-grid .poster-card[hidden] img[fetchpriority="high"]'
+        '.archive-current-results:not([hidden]) .results-grid .poster-card[hidden] img[fetchpriority="high"]'
       ).length,
       stableYearLayout: visibleCards.length > 0 && visibleCards.every(card => {
         const style = getComputedStyle(card);
@@ -1188,9 +1188,9 @@ try {
       sameImage: !!card && card.querySelector('img') === image,
       hidden: !!card?.hidden,
       imageLoaded: !!image?.complete && image.naturalWidth > 0,
-      totalCards: document.querySelectorAll('.results-grid .poster-card').length,
-      visibleCards: document.querySelectorAll('.results-grid .poster-card:not([hidden])').length,
-      allVisibleCardsMatchYear: [...document.querySelectorAll('.results-grid .poster-card:not([hidden])')]
+      totalCards: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card').length,
+      visibleCards: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])').length,
+      allVisibleCardsMatchYear: [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])')]
         .every(item => item.getAttribute('data-record-year') === document.querySelector('.year-pill[aria-pressed="true"]:not(.all-years) b')?.textContent?.trim())
     };
   });
@@ -1215,7 +1215,7 @@ try {
     sameImage: window.__stableYearPosterCard?.querySelector('img') === window.__stableYearPosterImage,
     visible: !!window.__stableYearPosterCard && !window.__stableYearPosterCard.hidden,
     imageLoaded: !!window.__stableYearPosterImage?.complete && window.__stableYearPosterImage.naturalWidth > 0,
-    totalCards: document.querySelectorAll('.results-grid .poster-card').length
+    totalCards: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card').length
   }));
   assert.ok(restoredPosterState.cardConnected && restoredPosterState.sameImage &&
     restoredPosterState.visible && restoredPosterState.imageLoaded &&
@@ -1227,7 +1227,7 @@ try {
 
   // Regression guard: in grid view the story action must synchronously mount
   // the story dialog and show the selected work title.
-  const lazyStoryAction = page.locator('.results-grid .poster-card:not([hidden]) .story-action').first();
+  const lazyStoryAction = page.locator('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden]) .story-action').first();
   const firstDetailClickAt = Date.now();
   await lazyStoryAction.click();
   const lazyStoryDialog = page.locator('dialog.synopsis-dialog[open]');
@@ -1947,15 +1947,15 @@ try {
   // sequence; off-year cards stay mounted but are intentionally hidden.
   await page.locator('.year-pill.all-years').click();
   await page.waitForFunction(() => {
-    const cards = [...document.querySelectorAll('.results-grid .poster-card')];
-    const visibleCards = document.querySelectorAll('.results-grid .poster-card:not([hidden])').length;
+    const cards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card')];
+    const visibleCards = document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])').length;
     return document.querySelector('.year-pill.all-years')?.getAttribute('aria-pressed') === 'true' &&
       cards.length > 0 && visibleCards === cards.length &&
       document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true';
   }, null, { timeout: 10000 });
 
   const initialPosterSequence = await page.evaluate(() => {
-    const cards = [...document.querySelectorAll('.results-grid .poster-card')];
+    const cards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card')];
     const rankElement = cards[0]?.querySelector('.poster-rank');
     const rankStyle = rankElement ? getComputedStyle(rankElement) : null;
     return {
@@ -2022,7 +2022,7 @@ try {
   console.log('Continuous all-years poster numbering, refined glass badge contrast, and clean poster overlays passed.');
 
   const offscreenRendering = await page.evaluate(() => {
-    const card = document.querySelector('.results-grid .poster-card');
+    const card = document.querySelector('.archive-current-results:not([hidden]) .results-grid .poster-card');
     const style = card ? getComputedStyle(card) : null;
     return {
       contentVisibility: style?.contentVisibility,
@@ -2057,7 +2057,7 @@ try {
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight * 0.48, behavior: 'instant' }));
   await page.waitForTimeout(160);
   const visibleCardGeometry = await page.evaluate(() => {
-    const cards = [...document.querySelectorAll('.results-grid .poster-card')];
+    const cards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card')];
     const measured = cards.flatMap(card => {
       const cardRect = card.getBoundingClientRect();
       if (cardRect.top < -900 || cardRect.top > innerHeight + 900) return [];
@@ -2189,7 +2189,7 @@ try {
   await page.getByRole('button', { name: 'شبكة', exact: true }).click();
   await page.waitForFunction(() => {
     const expected = Number(document.querySelector('.result-count b')?.textContent || 0);
-    const rendered = document.querySelectorAll('.results-grid .poster-card').length;
+    const rendered = document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card').length;
     return expected > 0 && rendered === expected;
   }, null, { timeout: 7000 });
   assert.equal(await page.locator('.grid-sentinel').count(), 0,
@@ -2548,7 +2548,7 @@ try {
     return cards.some(card => card.textContent?.toLowerCase().includes('peaky blinders'));
   }, null, { timeout: 10000 });
   const searchPosterNumbers = await page.evaluate(() =>
-    [...document.querySelectorAll('.results-grid .poster-card')].map((card, index) => ({
+    [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card')].map((card, index) => ({
       expected: index + 1,
       actual: card.querySelector('.poster-rank')?.textContent?.trim() || ''
     }))
