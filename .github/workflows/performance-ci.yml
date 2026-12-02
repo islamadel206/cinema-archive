@@ -28,33 +28,10 @@ on:
       - "svelte.config.js"
       - "tsconfig.json"
       - ".github/workflows/**"
-  push:
-    branches: [main]
-    paths:
-      - "vite-entry.html"
-      - "src/**"
-      - "public/**"
-      - "sw.js"
-      - "assets/js/data.js"
-      - "assets/data/posters.json"
-      - "assets/data/ratings.json"
-      - "assets/data/synopsis-catalog.json"
-      - "assets/data/worker-config.json"
-      - "scripts/build-catalog.mjs"
-      - "scripts/catalog-enrichment.mjs"
-      - "scripts/build-synopsis-catalog.mjs"
-      - "scripts/svelte-smoke.mjs"
-      - "scripts/worker-live-smoke.mjs"
-      - "scripts/worker-security-test.mjs"
-      - "scripts/add-work-worker-test.mjs"
-      - "cinema-proxy-worker.js"
-      - "scripts/publish-pages.sh"
-      - "package.json"
-      - "package-lock.json"
-      - "vite.config.ts"
-      - "svelte.config.js"
-      - "tsconfig.json"
-      - ".github/workflows/**"
+  # Full regression suite is reserved for pull requests and deliberate/manual verification.
+  # Normal main-branch deployments use the focused checks in publish-pages.sh.
+  schedule:
+    - cron: "20 3 * * 1"
   workflow_dispatch:
 
 permissions:
