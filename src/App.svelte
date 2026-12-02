@@ -269,7 +269,7 @@
         const id = String(row?.imdbId || row?.id || '');
         const rating = Number(row?.rating);
         const votes = Number(row?.votes);
-        if (/^tt\\d{5,12}$/.test(id) && rating > 0 && rating <= 10 &&
+        if (/^tt\d{5,12}$/.test(id) && rating > 0 && rating <= 10 &&
             Number.isSafeInteger(votes) && votes > 0) {
           ratings.set(id, { rating, votes });
         }
@@ -350,7 +350,7 @@
       const itemYear = Number(item?.year);
       const rating = Number(item?.rating);
       const votes = Number(item?.votes);
-      if (!Number.isSafeInteger(tmdbId) || tmdbId < 1 || !/^tt\\d{5,12}$/.test(imdbId) ||
+      if (!Number.isSafeInteger(tmdbId) || tmdbId < 1 || !/^tt\d{5,12}$/.test(imdbId) ||
           !['movie', 'series'].includes(String(kind)) || !title ||
           itemYear !== selectedYear || !Number.isFinite(rating) || rating <= 0 || rating > 10 ||
           !Number.isSafeInteger(votes) || votes < 1000) return [];
@@ -2004,7 +2004,7 @@
                   <small>{formatAddWorkVotes(item.votes)}</small>
                 </span>
                 {#if item.genres.length}<small>{item.genres.slice(0, 3).join(' · ')}</small>{/if}
-                <small class="add-work-imdb-id">'IMDb · ' + (item.imdbId || item.id)</small>
+                <small class="add-work-imdb-id">{'IMDb · ' + (item.imdbId || item.id)}</small>
               </span>
               <span class="add-work-result-arrow" aria-hidden="true">←</span>
             </button>
