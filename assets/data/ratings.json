@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-02T11:13:13.802Z",
+ "generatedAt": "2026-12-02T12:54:50.263Z",
  "ratings": {
   "ca-popularity-movie-1981-das-boot-community": {
    "id": "tt0082096",
@@ -1021,6 +1021,11 @@
    "id": "tt2098220",
    "rating": 9,
    "votes": 210086
+  },
+  "ca-archive-series-2011-shameless": {
+   "id": "tt1586680",
+   "rating": 8.5,
+   "votes": 341814
   }
  }
 }

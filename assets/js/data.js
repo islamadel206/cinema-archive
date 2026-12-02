@@ -288,7 +288,8 @@ const SERIES = [
   {"year":2011,"rank":1,"title":"Game of Thrones","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"دراما، فانتازيا","imdb_id":"tt0944947"},
   {"year":2010,"rank":1,"title":"The Walking Dead","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"دراما، رعب، إثارة","imdb_id":"tt1520211"},
   {"year":2011,"rank":2,"title":"Suits","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"كوميديا، دراما","imdb_id":"tt1632701"},
-  {"year":2011,"rank":3,"title":"Hunter X Hunter","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"رسوم متحركة، أكشن، مغامرة","imdb_id":"tt2098220"}
+  {"year":2011,"rank":3,"title":"Hunter X Hunter","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"رسوم متحركة، أكشن، مغامرة","imdb_id":"tt2098220"},
+  {"year":2011,"rank":4,"title":"Shameless","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"كوميديا، دراما","imdb_id":"tt1586680"}
 ];
 
 /* ================= الأفلام ================= */
