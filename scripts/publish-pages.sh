@@ -29,7 +29,7 @@ publish() {
       catalog_only=true
       while IFS= read -r changed_path; do
         case "$changed_path" in
-          assets/js/data.js|assets/data/posters.json|assets/data/ratings.json|assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json|public/data/year-search-index.json) ;;
+          assets/js/data.js|assets/data/posters.json|assets/data/ratings.json|assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json) ;;
           *) catalog_only=false; break ;;
         esac
       done < <(git diff-tree --no-commit-id --name-only -r HEAD)
@@ -59,49 +59,7 @@ publish() {
       node scripts/build-catalog.mjs
       npx vite build
       node scripts/finalize-build.mjs
-      if [[ "$catalog_uid" == "year-index" ]]; then
-        node - <<'NODE'
-const fs = require('node:fs');
-const index = JSON.parse(fs.readFileSync('dist/data/year-search-index.json', 'utf8'));
-const years = Object.keys(index.byYear || {});
-const records = Object.values(index.byYear || {});
-const count = records.reduce((sum, rows) => sum + (Array.isArray(rows) ? rows.length : 0), 0);
-if (index.version !== 1 || years.length < 1 || count < 50) {
-  throw new Error('The production year-search index is missing or too small: ' +
-    JSON.stringify({ version: index.version, years: years.length, count }));
-}
-for (const [year, rows] of Object.entries(index.byYear)) {
-  if (!/^\d{4}$/.test(year) || !Array.isArray(rows) || rows.length > 100) {
-    throw new Error('Invalid year-search bucket: ' + year);
-  }
-  for (let i = 0; i < rows.length; i++) {
-    const item = rows[i];
-    if (!/^tt\d{5,12}$/.test(item.id) ||
-        !['movie', 'series'].includes(item.kind) ||
-        Number(item.year) !== Number(year) ||
-        !Number.isFinite(item.rating) || item.rating <= 0 || item.rating > 10 ||
-        !Number.isSafeInteger(item.votes) || item.votes < (index.minimumVoteCount || 1)) {
-      throw new Error('Invalid year-search record in ' + year + ': ' + JSON.stringify(item));
-    }
-    if (i > 0) {
-      const previous = rows[i - 1];
-      if (previous.rating < item.rating ||
-          (previous.rating === item.rating && previous.votes < item.votes)) {
-        throw new Error('Year-search records are not ranked by rating then votes: ' + year);
-      }
-    }
-  }
-}
-console.log(JSON.stringify({
-  yearSearchIndexSmoke: true,
-  generatedAt: index.generatedAt,
-  years: years.length,
-  records: count,
-  resultsPerYear: index.resultsPerYear
-}));
-NODE
-      else
-node - "$catalog_uid" <<'NODE'
+      node - "$catalog_uid" <<'NODE'
 const fs = require('node:fs');
 const uid = process.argv[2];
 const catalog = JSON.parse(fs.readFileSync('dist/data/catalog.json', 'utf8'));
@@ -121,7 +79,6 @@ console.log(JSON.stringify({
   verifiedStory: entry.plot?.verified === true
 }));
 NODE
-      fi
     else
       # Full code/config changes retain the complete security, type, build and
       # browser regression gates before anything is published.
@@ -136,7 +93,6 @@ NODE
     test -s dist/sw.js
     test -s dist/data/catalog.json
     test -s dist/data/synopsis-index.json
-    if [[ "$catalog_uid" == "year-index" ]]; then test -s dist/data/year-search-index.json; fi
     test -d dist/assets
     node -e "const fs=require('node:fs'); const p=JSON.parse(fs.readFileSync('dist/data/build-info.json','utf8')); if(p.catalogRecords < 1200 || p.synopsisRecords < 1) process.exit(1); console.log(p)"
 
