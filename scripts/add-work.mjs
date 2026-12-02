@@ -106,6 +106,22 @@ function parseYear(value) {
   return match ? Number(match[1]) : null;
 }
 
+
+function releaseYear(meta) {
+  return parseYear(meta?.released) ?? parseYear(meta?.releaseInfo) ?? parseYear(meta?.year);
+}
+
+function findTargetDuplicate(records, { imdbId = '', year = null, title = '' } = {}) {
+  const byImdb = imdbId
+    ? records.find(record => String(record.imdb_id || '') === imdbId)
+    : null;
+  if (byImdb) return byImdb;
+  if (!title || !Number.isInteger(Number(year))) return null;
+  return records.find(record =>
+    Number(record.year) === Number(year) && normalize(record.title) === normalize(title)
+  ) || null;
+}
+
 function parseDate(value) {
   const input = String(value ?? '');
   let match = input.match(/\b((?:19|20)\d{2})-(\d{2})-(\d{2})\b/);
@@ -187,7 +203,33 @@ async function checkOnly() {
       }
     }
   }
-  console.log('Add-work parser and in-memory insertion checks passed: ' + total + ' source records; movie and series insertion simulation OK.');
+  const justifiedCommunityRecord = data.POPULARITY_RECORDS.find(record =>
+    record.kind === 'series' && Number(record.year) === 2010 && normalize(record.title) === 'justified'
+  );
+  if (justifiedCommunityRecord) {
+    if (findTargetDuplicate(data.SERIES, {
+      imdbId: 'tt1489428', year: 2010, title: 'Justified'
+    })) {
+      throw new Error('A popularity-only Justified record must not block adding the same series to the main archive.');
+    }
+    const promotedJustified = {
+      year: 2010, rank: 999999, title: 'Justified', kind: 'series', imdb_id: 'tt1489428'
+    };
+    const withMainArchiveCopy = [...data.SERIES, promotedJustified];
+    if (findTargetDuplicate(withMainArchiveCopy, {
+      imdbId: 'tt1489428', year: 2010, title: 'Justified'
+    }) !== promotedJustified) {
+      throw new Error('An existing Justified record in the main archive must still be detected as a duplicate.');
+    }
+  }
+  if (releaseYear({
+    released: '2010-03-16T00:00:00.000Z',
+    releaseInfo: '2010–2015',
+    year: 2010
+  }) !== 2010) {
+    throw new Error('The original release date must determine the archive year automatically.');
+  }
+  console.log('Add-work parser, target-collection duplicate checks and automatic premiere-year checks passed: ' + total + ' source records; movie and series insertion simulation OK.');
 }
 
 async function main() {
@@ -209,10 +251,8 @@ async function main() {
   // matches are conclusive, so a duplicate click can finish without a network call.
   const source = await readFile(DATA_PATH, 'utf8');
   const data = parseData(source);
-  const allRecords = [
-    ...data.SERIES, ...data.MOVIES, ...data.NETFLIX_SERIES,
-    ...data.NETFLIX_MOVIES, ...data.POPULARITY_RECORDS
-  ];
+  const listName = kind === 'movie' ? 'MOVIES' : 'SERIES';
+  const targetRecords = data[listName];
   const markAlreadyPresent = async duplicate => {
     const existingUid = String(duplicate.uid || uidFor(duplicate));
     await writeOutputs({
@@ -232,7 +272,7 @@ async function main() {
     }
     console.log('[ADD WORK] Already present: ' + existingUid + '. No duplicate was created.');
   };
-  const imdbDuplicate = allRecords.find(record => String(record.imdb_id || '') === imdbId);
+  const imdbDuplicate = findTargetDuplicate(targetRecords, { imdbId });
   if (imdbDuplicate) return markAlreadyPresent(imdbDuplicate);
 
   const payload = await fetchJson('https://v3-cinemeta.strem.io/meta/' + kind + '/' + imdbId + '.json');
@@ -247,20 +287,16 @@ async function main() {
   if (!metaTitle || normalize(metaTitle) !== normalize(title)) {
     throw new Error('العنوان في المصدر لا يطابق العمل المحدد؛ أوقفنا الإضافة لتجنب ربط بيانات غير صحيحة.');
   }
-  const metaYear = parseYear(meta.releaseInfo || meta.released || meta.year);
+  const metaYear = releaseYear(meta);
   if (metaYear !== year) {
     throw new Error('سنة المصدر (' + (metaYear || 'غير محددة') +
       ') لا تطابق السنة المحددة (' + year + ').');
   }
 
-  const duplicate = allRecords.find(record =>
-    record.kind === kind && Number(record.year) === year &&
-    normalize(record.title) === normalize(metaTitle)
-  );
+  const duplicate = findTargetDuplicate(targetRecords, { year, imdbId, title: metaTitle });
   if (duplicate) return markAlreadyPresent(duplicate);
 
-  const listName = kind === 'movie' ? 'MOVIES' : 'SERIES';
-  const rank = data[listName]
+  const rank = targetRecords
     .filter(record => Number(record.year) === year)
     .reduce((highest, record) => Math.max(highest, Number(record.rank) || 0), 0) + 1;
   const record = {
