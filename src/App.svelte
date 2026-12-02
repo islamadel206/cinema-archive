@@ -2019,7 +2019,7 @@
       <div>
         <span class="add-work-eyebrow">CINÉMA ARCHIVE · CATALOG MANAGER</span>
         <h2>إضافة عمل جديد</h2>
-        <p>ابحث باسم العمل، أو اكتب سنة الإصدار لعرض أعلى الأفلام والمسلسلات تقييمًا من TMDB.</p>
+        <p>ابحث باسم العمل أو السنة، واختر نوع العمل ورتّب النتائج حسب تقييم IMDb أو عدد الأصوات.</p>
       </div>
       <button class="add-work-close" type="button" aria-label="إغلاق نافذة الإضافة"
         onclick={() => addWorkDialog?.close()}>×</button>
