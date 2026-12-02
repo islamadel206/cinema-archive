@@ -1347,7 +1347,16 @@ try {
   const cachePage = await cacheContext.newPage();
   try {
     await cachePage.goto(origin + '__cache_test__/index.html', { waitUntil: 'domcontentloaded', timeout: 15000 });
-    await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
+    await cachePage.waitForFunction(() => {
+      const status = document.querySelector('#status')?.dataset.cacheStatus;
+      return status === 'ready' || status === 'failed';
+    }, null, { timeout: 15000 });
+    const cacheBootState = await cachePage.locator('#status').evaluate(element => ({
+      status: element.dataset.cacheStatus,
+      message: element.textContent
+    }));
+    assert.equal(cacheBootState.status, 'ready',
+      'The isolated Service Worker cache fixture failed during startup: ' + JSON.stringify(cacheBootState));
     const cacheUrl = origin + '__cache_test__/poster.svg';
     const batchCacheUrl = origin + '__cache_test__/batch-poster.svg';
     const directPosterCacheUrl = 'https://images.metahub.space/poster/small/tt1856010/img';
