@@ -75,7 +75,7 @@ const AR_STRONG_STORY_SIGNAL = /(يتابع|تتابع|يتتبع|تتتبع|ي�
 const EN_METADATA_SENTENCE = /\b(?:is an? (?:american |british |canadian |french |german |japanese |south korean )?(?:television series|tv series|drama series|comedy series|miniseries)|is a film|is a movie|was created|created by|developed by|written by|directed by|produced by|starring|premiered|first aired|aired on|was released|was broadcast|debuted on|was renewed|was cancelled|was canceled|received positive reviews|the series stars|cast includes)\b/i;
 const AR_METADATA_SENTENCE = /((?:يُعد|يعتبر|يُعتبر|هو|هي)\s+(?:فيلم|مسلسل)|هو مسلسل(?: تلفزيوني)?|هي سلسلة تلفزيونية|فيلم(?: سينمائي)? أمريكي|مسلسل دراما|مسلسل كوميدي|من إنشاء|من تأليف|من إخراج|من بطولة|من إنتاج|المسلسل من|الفيلم من|عرض لأول مرة|عُرض لأول مرة|تم عرض (?:المسلسل|الفيلم)|أُصدر الفيلم|أعلنت .* تجديد|تم تجديد (?:المسلسل|العمل)|تلقى (?:المسلسل|الفيلم|العمل) مراجعات|حصل (?:المسلسل|الفيلم|العمل) على|الموسم الأول المكون من|الحلقات العشر|الحلقات التسع|قامت شركة .* بإنتاج|تولت شركة .* إنتاج|إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|نجاح\s+تجاري)/iu;
 const AR_STORY_METADATA_CUES = /(?:إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|نجاح\s+تجاري|نجاحًا\s+تجاريًا|نجاحا\s+تجاريا|حقق\s+(?:الفيلم|المسلسل|العمل)\s+.{0,70}(?:\d|مليون|مليار|دولار|يورو|جنيه)|حققت\s+(?:الفيلم|المسلسل|العمل)\s+.{0,70}(?:\d|مليون|مليار|دولار|يورو|جنيه))/iu;
-const AR_RELEASE_METADATA_CUES = /(?:عُرض(?:\s+(?:الفيلم|المسلسل|العمل))?\s+لأول\s+مرة|عرض(?:\s+(?:الفيلم|المسلسل|العمل))?\s+لأول\s+مرة|تم\s+عرض\s+(?:الفيلم|المسلسل|العمل)|تم\s+إصدار\s+(?:الفيلم|المسلسل|العمل)|صدر\s+(?:الفيلم|المسلسل|العمل)\s+(?:في|على)|بدأ\s+عرض\s+(?:الفيلم|المسلسل|العمل)|تم\s+إصداره|صدر\s+على\s+نتفليكس|أُصدر\s+(?:الفيلم|المسلسل|العمل)|تم\s+طرح\s+(?:الفيلم|المسلسل|العمل))/iu;
+const AR_RELEASE_METADATA_CUES = /(?:عُرض(?:\s+.{1,55})?\s+لأول\s+مرة|عرض(?:\s+.{1,55})?\s+لأول\s+مرة|تم\s+عرض(?:ه)?(?:\s+.{1,55})?\s+(?:لأول\s+مرة|في|على)|تم\s+إصدار(?:ه)?(?:\s+.{1,55})?\s+(?:لأول\s+مرة|في|على)|صدر\s+على\s+(?:نتفليكس|منصة)|صدر(?:ت)?\s+.{1,55}\s+(?:في|على)|بدأ\s+.{1,35}\s+(?:عرض|إصدار)|تم\s+طرح(?:ه)?(?:\s+.{1,55})?\s+(?:في|على)|العرض\s+الأول\s+(?:للفيلم|للمسلسل|للعمل)|قبل\s+العرض\s+الأول|سيتم\s+إصدار)/iu;
 const AR_BIOGRAPHY_CUES = /(وُلِد|ولد في|ولدت في|من مواليد|توفي في|مسيرته الفنية|حياته المهنية|ممثلة أمريكية|ممثل أمريكي|مخرج أمريكي|مخرجة أمريكية|كاتب أمريكي|مغني أمريكي)/i;
 
 const CURATED_OFFICIAL_STORIES = [
@@ -5084,7 +5084,7 @@ if (process.argv.includes("--check")) {
   if (officialStoryFixtures.length !== 14 ||
       officialStoryFixtures.some(({ item, record, curated }) =>
         !record || !curated || curated.text.length < 120 || curated.text.length > 950 ||
-        !/^https:\\/\\//i.test(curated.sourceUrl) || !isNarrativeArabicPlot(curated.text))) {
+        !/^https:\/\/\//i.test(curated.sourceUrl) || !isNarrativeArabicPlot(curated.text))) {
     throw new Error("New official-source editorial stories must match a catalog work and pass the Arabic narrative gate: " +
       JSON.stringify(officialStoryFixtures.filter(item => !item.curated).map(item => item.item.titles[0])));
   }
