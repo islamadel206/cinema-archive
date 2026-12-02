@@ -25,6 +25,15 @@ on:
       - "tsconfig.json"
       - ".github/workflows/deploy-svelte.yml"
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Full regression or focused synopsis-data deployment
+        required: true
+        default: full
+        type: choice
+        options:
+          - full
+          - fast-data
 
 permissions:
   contents: write
@@ -60,4 +69,5 @@ jobs:
       - name: Build and publish the site
         env:
           GH_TOKEN: ${{ github.token }}
+          PUBLISH_FAST_DATA: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'fast-data' && 'true' || 'false' }}
         run: bash scripts/publish-pages.sh

@@ -11,6 +11,9 @@ publish() {
   local fast_ui=false
   local fast_sw=false
   local fast_add=false
+  local fast_data=false
+  local fast_data_changed=0
+  local source_fast_data="${PUBLISH_FAST_DATA:-false}"
   local source_catalog_update="${PUBLISH_SOURCE_CHANGES:-false}"
   local source_catalog_uid="${PUBLISH_CATALOG_UID:-}"
   local source_catalog_operation="${PUBLISH_CATALOG_OPERATION:-add}"
@@ -57,6 +60,28 @@ publish() {
     commit_subject=$(git log -1 --format=%s)
     catalog_uid=""
     catalog_only=false
+    if [[ "$source_fast_data" == "true" ]]; then
+      if [[ "$source_catalog_update" == "true" ]]; then
+        echo "::error::Fast synopsis-data publishing cannot be combined with atomic add-work publishing."
+        return 1
+      fi
+      while IFS= read -r changed_path; do
+        [[ -z "$changed_path" ]] && continue
+        fast_data_changed=$((fast_data_changed + 1))
+        case "$changed_path" in
+          assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json) ;;
+          *)
+            echo "::error::Fast synopsis-data deployment rejected unexpected changed file: $changed_path"
+            return 1
+            ;;
+        esac
+      done < <(git diff-tree --no-commit-id --name-only -r HEAD)
+      if [[ "$fast_data_changed" -eq 0 ]]; then
+        echo "::error::Fast synopsis-data deployment found no synopsis catalog commit to publish."
+        return 1
+      fi
+      fast_data=true
+    fi
     # POSIX alnum honors the runner's UTF-8 locale so Arabic/non-Latin slugs
     # remain eligible for the fast data-only path as well.
     if [[ "$commit_subject" =~ \[catalog-only:([[:alnum:]-]+)\] ]]; then
@@ -93,7 +118,7 @@ publish() {
 
     # Explicit fast-path labels are used only after reviewing the change type.
     # A visual-only edit still gets Svelte type checks and a production build.
-    if [[ "$catalog_only" != true && "$commit_subject" =~ \[fast-ui\] ]]; then
+    if [[ "$catalog_only" != true && "$fast_data" != true && "$commit_subject" =~ \[fast-ui\] ]]; then
       fast_ui=true
       while IFS= read -r changed_path; do
         case "$changed_path" in
@@ -104,18 +129,18 @@ publish() {
     fi
     # Pipeline-only maintenance is validated with the add-work, worker-security,
     # shell-syntax and build gates without the unrelated Chromium regression suite.
-    if [[ "$catalog_only" != true && "$fast_ui" != true && "$fast_sw" != true && "$commit_subject" =~ \[fast-add\] ]]; then
+    if [[ "$catalog_only" != true && "$fast_data" != true && "$fast_ui" != true && "$fast_sw" != true && "$commit_subject" =~ \[fast-add\] ]]; then
       fast_add=true
       while IFS= read -r changed_path; do
         case "$changed_path" in
-          .github/workflows/add-work.yml|.github/workflows/performance-ci.yml|scripts/add-work-pipeline-test.mjs|scripts/publish-pages.sh) ;;
+          .github/workflows/add-work.yml|.github/workflows/deploy-svelte.yml|.github/workflows/synopsis-catalog.yml|.github/workflows/performance-ci.yml|scripts/add-work-pipeline-test.mjs|scripts/publish-pages.sh) ;;
           *) fast_add=false; break ;;
         esac
       done < <(git diff-tree --no-commit-id --name-only -r HEAD)
     fi
     # Service-worker edits run the focused worker/security suite and a parity
     # check for the two shipped copies; unrelated app changes use the full path.
-    if [[ "$catalog_only" != true && "$fast_ui" != true && "$commit_subject" =~ \[fast-sw\] ]]; then
+    if [[ "$catalog_only" != true && "$fast_data" != true && "$fast_ui" != true && "$commit_subject" =~ \[fast-sw\] ]]; then
       fast_sw=true
       while IFS= read -r changed_path; do
         case "$changed_path" in
@@ -126,6 +151,8 @@ publish() {
     fi
     if [[ "$catalog_only" == true ]]; then
       echo "::notice title=Fast catalog deployment::Verified data-only update for $catalog_uid; retaining production build and data checks, skipping the full Chromium UI regression suite."
+    elif [[ "$fast_data" == true ]]; then
+      echo "::notice title=Fast synopsis-data deployment::Validated synopsis catalog changes only; running catalog integrity checks and a production build without the unrelated Chromium UI regression suite."
     elif [[ "$fast_ui" == true ]]; then
       echo "::notice title=Fast visual deployment::Visual-only Svelte changes will run type checks and a production build; the full Chromium suite remains on logic changes and pull requests."
     elif [[ "$fast_sw" == true ]]; then
@@ -187,6 +214,14 @@ if (operation === 'add') {
   }));
 }
 NODE
+    elif [[ "$fast_data" == true ]]; then
+      # Synopsis refreshes touch only prebuilt story/details/awards data. Validate
+      # the complete synopsis catalog, then rebuild and finalize the full site.
+      node --check scripts/build-synopsis-catalog.mjs
+      node scripts/build-synopsis-catalog.mjs --check
+      node scripts/build-catalog.mjs
+      npx vite build
+      node scripts/finalize-build.mjs
     elif [[ "$fast_ui" == true ]]; then
       # Presentation-only changes retain the Svelte compiler/type gate and a
       # complete production build, but skip data/worker and browser suites.

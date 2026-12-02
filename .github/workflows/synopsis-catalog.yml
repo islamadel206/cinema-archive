@@ -114,6 +114,6 @@ jobs:
           git pull --rebase origin main
           git push origin main
           # Pushes made with GITHUB_TOKEN do not start other workflows; start the site build explicitly.
-          gh workflow run deploy-svelte.yml --ref main
+          gh workflow run deploy-svelte.yml --ref main -f mode=fast-data
           # Remove resumable state only after the finished catalog is safely published to main.
           git push origin --delete synopsis-checkpoints || echo "::warning::Could not remove the completed synopsis checkpoint branch."
