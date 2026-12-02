@@ -4272,6 +4272,24 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
   overflow: auto;
   padding: 1px 2px 3px;
 }
+.add-work-load-more {
+  justify-self: center;
+  min-height: 36px;
+  padding: 0 18px;
+  border: 1px solid #746044;
+  border-radius: 8px;
+  background: #1b222d;
+  color: #dfc69c;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  transition: border-color .16s ease, background .16s ease;
+}
+.add-work-load-more:hover:not(:disabled) {
+  border-color: #b99763;
+  background: #242c38;
+}
+.add-work-load-more:disabled { opacity: .55; cursor: wait; }
 .add-work-result {
   display: grid;
   grid-template-columns: 52px minmax(0,1fr) 16px;
