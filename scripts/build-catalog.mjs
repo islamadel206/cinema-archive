@@ -269,47 +269,26 @@ if (unmatchedSynopsis.length) {
   );
 }
 
-const storyBuckets = { byCollection: {}, byYear: {} };
-const missingStories = [];
-const missingByReason = {};
-let verifiedStories = 0;
-for (const record of records) {
-  const entry = synopsis.records[record.uid];
-  const verified = isVerifiedStory(record, entry);
-  const collection = record.collectionKey || (record.netflix ? 'netflix' : 'archive');
-  const year = String(record.year);
-  for (const [target, key] of [[storyBuckets.byCollection, collection], [storyBuckets.byYear, year]]) {
-    const bucket = target[key] || (target[key] = { total: 0, verified: 0, missing: 0 });
-    bucket.total++;
-    bucket[verified ? 'verified' : 'missing']++;
-  }
-  if (verified) verifiedStories++;
-  else {
-    const reason = String(entry?.storyAudit?.reason || 'legacy-unclassified');
-    missingByReason[reason] = (missingByReason[reason] || 0) + 1;
-    missingStories.push({
-      uid: record.uid, title: record.title, year: Number(record.year),
-      kind: record.kind, collection, reason,
-      sourceChecks: Array.isArray(entry?.storyAudit?.sourceChecks) ? entry.storyAudit.sourceChecks : []
-    });
-  }
+const strictStoryAudit = synopsis.storyAudit;
+if (!strictStoryAudit || strictStoryAudit.schemaVersion !== 2 ||
+    Number(strictStoryAudit.total) !== records.length ||
+    !Number.isInteger(Number(strictStoryAudit.verified)) ||
+    !Number.isInteger(Number(strictStoryAudit.review)) ||
+    !Number.isInteger(Number(strictStoryAudit.missing)) ||
+    Number(strictStoryAudit.verified) + Number(strictStoryAudit.review) +
+      Number(strictStoryAudit.missing) !== records.length ||
+    !Number.isFinite(Number(strictStoryAudit.coveragePercent))) {
+  throw new Error('Strict synopsis story audit is missing, incomplete, or does not match the current catalog. Rebuild the synopsis catalog before publishing.');
 }
-const storyCoveragePercent = Number((verifiedStories / Math.max(1, records.length) * 100).toFixed(2));
-const storyAuditReport = {
-  schemaVersion: 1,
-  generatedAt: synopsis.generatedAt,
-  status: missingStories.length ? 'partial' : 'complete',
-  total: records.length,
-  verified: verifiedStories,
-  missing: missingStories.length,
-  coveragePercent: storyCoveragePercent,
-  byCollection: storyBuckets.byCollection,
-  byYear: storyBuckets.byYear,
-  delta: synopsis.storyAudit?.delta || null,
-  translationProviders: synopsis.storyAudit?.translationProviders || null,
-  missingByReason,
-  missingRecords: missingStories
-};
+
+// Use the same strict identity, narrative, metadata and spoiler checks that
+// produced the synopsis catalog's audit. Do not infer "verified" from a
+// legacy verified flag alone: this previously overstated site coverage.
+const storyAuditReport = strictStoryAudit;
+const verifiedStories = Number(strictStoryAudit.verified);
+const reviewStories = Number(strictStoryAudit.review);
+const missingStories = Number(strictStoryAudit.missing);
+const storyCoveragePercent = Number(strictStoryAudit.coveragePercent);
 await writeFile(output('story-audit.json'), JSON.stringify(storyAuditReport));
 
 const invalidVerifiedStories = records.filter(record => {
@@ -382,7 +361,8 @@ await writeFile(output('build-info.json'), JSON.stringify({
   synopsisRecords: synopsisRecordCount,
   synopsisYears: Object.keys(files).length,
   verifiedStories,
-  missingStories: missingStories.length,
+  reviewStories,
+  missingStories,
   storyCoveragePercent,
   storyStatus: storyAuditReport.status
 }));
@@ -393,7 +373,8 @@ console.log(JSON.stringify({
   synopsisRecords: synopsisRecordCount,
   synopsisYears: Object.keys(files).length,
   verifiedStories,
-  missingStories: missingStories.length,
+  reviewStories,
+  missingStories,
   storyCoveragePercent,
   storyStatus: storyAuditReport.status
 }, null, 2));
