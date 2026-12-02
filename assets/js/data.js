@@ -289,7 +289,6 @@ const SERIES = [
   {"year":2011,"rank":2,"title":"Suits","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"كوميديا، دراما","imdb_id":"tt1632701"},
   {"year":2011,"rank":3,"title":"Hunter X Hunter","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"رسوم متحركة، أكشن، مغامرة","imdb_id":"tt2098220"},
   {"year":2011,"rank":4,"title":"Shameless","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"كوميديا، دراما","imdb_id":"tt1586680"},
-  {"year":2010,"rank":1,"title":"Sherlock","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"جريمة، دراما، غموض","imdb_id":"tt1475582"},
   {"year":2010,"rank":2,"title":"The Walking Dead","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"دراما، رعب، إثارة","imdb_id":"tt1520211"},
   {"year":2012,"rank":1,"title":"The Newsroom","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"دراما","imdb_id":"tt1870479"}
 ];
