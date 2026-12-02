@@ -164,10 +164,6 @@ export function removeWorkFromSources({
   if (remainingRecords.some(record => removed.has(recordUid(record)))) {
     throw new Error('فشل التحقق النهائي من المصدر؛ أوقفنا الحذف قبل كتابة أي ملف.');
   }
-  if (remainingRecords.length < 100) {
-    throw new Error('عدد السجلات بعد الحذف غير منطقي؛ أوقفنا العملية.');
-  }
-
   const posterEntries = withoutKeys(posterManifest?.posters, removed);
   const ratingEntries = withoutKeys(ratingsManifest?.ratings, removed);
   const synopsisEntries = withoutKeys(synopsisCatalog?.records, removed);
@@ -242,6 +238,9 @@ async function main() {
     synopsisCatalog: JSON.parse(synopsisText),
     curatedOverrides: JSON.parse(curatedText)
   });
+  if (result.posterManifest.catalogRecords < 100) {
+    throw new Error('عدد السجلات بعد الحذف غير منطقي؛ أوقفنا العملية قبل كتابة أي ملف.');
+  }
 
   await writeFile(DATA_PATH, result.sourceText, 'utf8');
   await writeFile(POSTERS_PATH, JSON.stringify(result.posterManifest), 'utf8');
