@@ -9,23 +9,23 @@ const audit = JSON.parse(await readFile(auditPath, 'utf8'));
 
 function normalize(value) {
   return String(value || '').normalize('NFKD')
-    .replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[’‘]/g, "'").toLowerCase()
-    .replace(/[\\u064b-\\u065f\\u0670\\u0640]/g, '')
+    .replace(/[\u064b-\u065f\u0670\u0640]/g, '')
     .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
     .replace(/&/g, ' and ')
-    .replace(/[^a-z0-9\\u0600-\\u06ff]+/g, ' ')
-    .replace(/\\s+/g, ' ').trim();
+    .replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ')
+    .replace(/\s+/g, ' ').trim();
 }
 
-const metadataCues = /(?:إيرادات|عائدات|شباك\\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\\s+نقدي|نجاح\\s+تجاري|نجاحًا\\s+تجاريًا|نجاحا\\s+تجاريا|حقق\\s+(?:الفيلم|المسلسل|العمل)\\s+.{0,70}(?:\\d|مليون|مليار|دولار|يورو|جنيه)|حققت\\s+(?:الفيلم|المسلسل|العمل)\\s+.{0,70}(?:\\d|مليون|مليار|دولار|يورو|جنيه))/iu;
-const releaseCues = /(?:عُرض(?:\\s+(?:الفيلم|المسلسل|العمل))?\\s+لأول\\s+مرة|عرض(?:\\s+(?:الفيلم|المسلسل|العمل))?\\s+لأول\\s+مرة|تم\\s+عرض\\s+(?:الفيلم|المسلسل|العمل)|تم\\s+إصدار\\s+(?:الفيلم|المسلسل|العمل)|صدر\\s+(?:الفيلم|المسلسل|العمل)\\s+(?:في|على)|بدأ\\s+عرض\\s+(?:الفيلم|المسلسل|العمل)|تم\\s+إصداره|صدر\\s+على\\s+نتفليكس|أُصدر\\s+(?:الفيلم|المسلسل|العمل)|تم\\s+طرح\\s+(?:الفيلم|المسلسل|العمل))/iu;
-const encyclopediaLead = /^(?:(?:يُعد|يعتبر|يُعتبر|هو|هي)\\s+)?(?:فيلم|مسلسل|عمل\\s+(?:سينمائي|تلفزيوني)|فيلم\\s+سينمائي|مسلسل\\s+تلفزيوني)(?=[\\s،,؛:.؟]|$).{0,220}(?:من\\s+إخراج|أخرجه|أخرجته|كتبه|كتبته|تأليف|بطولة|أنتجته|إنتاج)/iu;
+const metadataCues = /(?:إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|نجاح\s+تجاري|نجاحًا\s+تجاريًا|نجاحا\s+تجاريا|حقق\s+(?:الفيلم|المسلسل|العمل)\s+.{0,70}(?:\d|مليون|مليار|دولار|يورو|جنيه)|حققت\s+(?:الفيلم|المسلسل|العمل)\s+.{0,70}(?:\d|مليون|مليار|دولار|يورو|جنيه))/iu;
+const releaseCues = /(?:عُرض(?:\s+(?:الفيلم|المسلسل|العمل))?\s+لأول\s+مرة|عرض(?:\s+(?:الفيلم|المسلسل|العمل))?\s+لأول\s+مرة|تم\s+عرض\s+(?:الفيلم|المسلسل|العمل)|تم\s+إصدار\s+(?:الفيلم|المسلسل|العمل)|صدر\s+(?:الفيلم|المسلسل|العمل)\s+(?:في|على)|بدأ\s+عرض\s+(?:الفيلم|المسلسل|العمل)|تم\s+إصداره|صدر\s+على\s+نتفليكس|أُصدر\s+(?:الفيلم|المسلسل|العمل)|تم\s+طرح\s+(?:الفيلم|المسلسل|العمل))/iu;
+const encyclopediaLead = /^(?:(?:يُعد|يعتبر|يُعتبر|هو|هي)\s+)?(?:فيلم|مسلسل|عمل\s+(?:سينمائي|تلفزيوني)|فيلم\s+سينمائي|مسلسل\s+تلفزيوني)(?=[\s،,؛:.؟]|$).{0,220}(?:من\s+إخراج|أخرجه|أخرجته|كتبه|كتبته|تأليف|بطولة|أنتجته|إنتاج)/iu;
 const wrongTypeLead = (text, kind) => kind === 'series'
-  ? /^(?:يتبع|تتبع|تدور\\s+أحداث|تدور\\s+القصة|يستعرض|يعرض|يتناول)?\\s*(?:هذا\\s+)?الفيلم(?=[\\s،,؛:.؟]|$)/u.test(text)
-  : /^(?:يتبع|تتبع|تدور\\s+أحداث|تدور\\s+القصة|يستعرض|يعرض|يتناول)?\\s*(?:هذا\\s+)?المسلسل(?=[\\s،,؛:.؟]|$)/u.test(text);
-const spoilerCues = /(?:في\\s+النهاية|في\\s+نهاية\\s+المطاف|في\\s+الحلقة\\s+الأخيرة|في\\s+الموسم\\s+الأخير|يكشف\\s+في\\s+النهاية|تكشف\\s+في\\s+النهاية|يتضح\\s+في\\s+النهاية|يتبين\\s+لاحقًا|يتبين\\s+لاحقا|يُكشف\\s+أن|يتم\\s+الكشف\\s+عن|يموت|يُقتل|تُقتل|ينتهي\\s+الأمر|تنتهي\\s+القصة|القاتل\\s+هو|الخائن\\s+هو)/u;
-const sourceReferenceArtifacts = /(?:\\[\\s*(?:تعديل|عدل|تحرير)(?=\\s*(?:\\||\\]))|\\[\\s*edit(?=\\s*(?:\\||\\]))|<ref\\b|<\\/ref>|Cite error|citation error|\\{\\{\\s*(?:efn|reflist|notelist)\\b|المراجع لن تظهر بدون قالب|retrieved\\s+(?:from\\s+)?(?:the\\s+)?original|archived\\s+from\\s+(?:the\\s+)?original|تم\\s+الاطلاع عليه في|تاريخ الاطلاع)/iu;
+  ? /^(?:يتبع|تتبع|تدور\s+أحداث|تدور\s+القصة|يستعرض|يعرض|يتناول)?\s*(?:هذا\s+)?الفيلم(?=[\s،,؛:.؟]|$)/u.test(text)
+  : /^(?:يتبع|تتبع|تدور\s+أحداث|تدور\s+القصة|يستعرض|يعرض|يتناول)?\s*(?:هذا\s+)?المسلسل(?=[\s،,؛:.؟]|$)/u.test(text);
+const spoilerCues = /(?:في\s+النهاية|في\s+نهاية\s+المطاف|في\s+الحلقة\s+الأخيرة|في\s+الموسم\s+الأخير|يكشف\s+في\s+النهاية|تكشف\s+في\s+النهاية|يتضح\s+في\s+النهاية|يتبين\s+لاحقًا|يتبين\s+لاحقا|يُكشف\s+أن|يتم\s+الكشف\s+عن|يموت|يُقتل|تُقتل|ينتهي\s+الأمر|تنتهي\s+القصة|القاتل\s+هو|الخائن\s+هو)/u;
+const sourceReferenceArtifacts = /(?:\[\s*(?:تعديل|عدل|تحرير)(?=\s*(?:\||\]))|\[\s*edit(?=\s*(?:\||\]))|<ref\b|<\/ref>|Cite error|citation error|\{\{\s*(?:efn|reflist|notelist)\b|المراجع لن تظهر بدون قالب|retrieved\s+(?:from\s+)?(?:the\s+)?original|archived\s+from\s+(?:the\s+)?original|تم\s+الاطلاع عليه في|تاريخ الاطلاع)/iu;
 const narrativeSignals = /(يتابع|تتابع|يتتبع|تتتبع|يتبع|تتبع|يركز|تركز|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يحاول|تحاول|يكتشف|تكتشف|يتورط|تتورط|يُجبر|تُجبر|يجبر|تجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|ينتقم|تنتقم|يتعاون|تتعاون|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|ينقذ|تنقذ|يضطر|تضطر|يقود|تقود|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يتعين عليه|يتعين عليها|تبدأ|يبدأ|تبدأ رحلة|يبدأ رحلة)/u;
 
 function sourceClass(plot) {
@@ -34,7 +34,7 @@ function sourceClass(plot) {
   let host = '';
   try { host = new URL(String(plot?.sourceUrl || '')).hostname.toLowerCase(); } catch {}
   if (/official-source editorial|source-verified editorial/.test(provider)) return 'official-editorial';
-  if (/(?:netflix\\.com|amazon\\.com|primevideo\\.com|hartswoodfilms|drama-republic|sonypictures|movistarplus|portocabo|filmfactoryentertainment|a24films|neonrated|lionsgate|universalpictures|warnerbros|20thcenturystudios|paramount|ufafiction|criterion|afi\\.com|filminstitut|austrianfilms|academie-cinema|festival-cannes)/i.test(host)) return 'official-or-industry';
+  if (/(?:netflix\.com|amazon\.com|primevideo\.com|hartswoodfilms|drama-republic|sonypictures|movistarplus|portocabo|filmfactoryentertainment|a24films|neonrated|lionsgate|universalpictures|warnerbros|20thcenturystudios|paramount|ufafiction|criterion|afi\.com|filminstitut|austrianfilms|academie-cinema|festival-cannes)/i.test(host)) return 'official-or-industry';
   if (/wikipedia/.test(host) || /wikipedia/i.test(source)) return 'encyclopedia';
   if (/(?:imdb|tmdb|tvmaze|themoviedb)/i.test(host) || /^(?:imdb|tmdb|tvmaze)$/i.test(source)) return 'reference-database';
   if (/cinemeta|strem/i.test(host) || /cinemeta/i.test(source)) return 'aggregator';
@@ -43,8 +43,8 @@ function sourceClass(plot) {
 
 function inspect(entry, uid) {
   const plot = entry?.plot || {};
-  const text = String(plot.text || '').replace(/\\s+/g, ' ').trim();
-  const words = text.split(/\\s+/).filter(Boolean).length;
+  const text = String(plot.text || '').replace(/\s+/g, ' ').trim();
+  const words = text.split(/\s+/).filter(Boolean).length;
   const identityMatches = normalize(entry?.title) === normalize(plot.workTitle) &&
     Number(entry?.year) === Number(plot.workYear) &&
     String(entry?.kind || '').toLowerCase() === String(plot.workKind || '').toLowerCase();
@@ -52,26 +52,26 @@ function inspect(entry, uid) {
   if (!text) issues.push('missing-text');
   if (text.length < 120 || words < 18) issues.push('short-premise');
   if (text.length > 950) issues.push('long-premise');
-  if (!/[\\u0600-\\u06ff]/.test(text)) issues.push('not-arabic');
+  if (!/[\u0600-\u06ff]/.test(text)) issues.push('not-arabic');
   if (encyclopediaLead.test(text)) issues.push('encyclopedia-introduction');
   if (metadataCues.test(text)) issues.push('box-office-awards-or-critics-metadata');
   if (releaseCues.test(text)) issues.push('release-and-publication-metadata');
   if (sourceReferenceArtifacts.test(text)) issues.push('source-reference-artifact');
-  if (/(?:…|\\.{3})\\s*$/u.test(text)) issues.push('truncated-ending');
+  if (/(?:…|\.{3})\s*$/u.test(text)) issues.push('truncated-ending');
   if (spoilerCues.test(text)) issues.push('possible-ending-spoiler');
   if (wrongTypeLead(text, String(entry?.kind || ''))) issues.push('wrong-work-type-label');
   if (!identityMatches) issues.push('identity-mismatch');
-  if (typeof plot.sourceUrl !== 'string' || !/^https:\\/\\//i.test(plot.sourceUrl)) issues.push('missing-or-invalid-source');
+  if (typeof plot.sourceUrl !== 'string' || !/^https:\/\//i.test(plot.sourceUrl)) issues.push('missing-or-invalid-source');
   if (plot.verified === true && plot.qualityReviewRequired !== true &&
       (!entry?.title || !Number.isInteger(Number(entry?.year)) || !entry?.kind)) {
     issues.push('incomplete-work-identity');
   }
 
-  const arabicChars = (text.match(/[\\u0600-\\u06ff]/g) || []).length;
+  const arabicChars = (text.match(/[\u0600-\u06ff]/g) || []).length;
   const source = sourceClass(plot);
   let score = 0;
   if (identityMatches) score += 20;
-  if (typeof plot.sourceUrl === 'string' && /^https:\\/\\//i.test(plot.sourceUrl)) score += 15;
+  if (typeof plot.sourceUrl === 'string' && /^https:\/\//i.test(plot.sourceUrl)) score += 15;
   score += source === 'official-editorial' ? 20 :
     source === 'official-or-industry' ? 18 :
     source === 'institutional-or-other' ? 14 :
@@ -84,7 +84,7 @@ function inspect(entry, uid) {
   if (words >= 22 && words <= 145) score += 5;
   if (!metadataCues.test(text) && !releaseCues.test(text)) score += 10;
   if (!sourceReferenceArtifacts.test(text) && !spoilerCues.test(text) &&
-      !/(?:…|\\.{3})\\s*$/u.test(text)) score += 5;
+      !/(?:…|\.{3})\s*$/u.test(text)) score += 5;
 
   return {
     uid,
