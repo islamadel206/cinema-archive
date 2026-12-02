@@ -1740,6 +1740,12 @@ try {
   assert.equal(removedImdbIndexRequestHits, 0,
     'The application must not request the removed public IMDb-derived dataset.');
 
+  // Return from the TMDB confirmation screen before testing the existing
+  // title-provider name + year search. Selecting a result leaves the dialog
+  // in its confirmation phase by design.
+  await page.locator('.add-work-back').click();
+  await page.locator('#add-work-query').waitFor({ state: 'visible', timeout: 3000 });
+
   // Name + year remains available through the normal title discovery provider.
   await page.locator('#add-work-query').fill('CINEMA ADD TEST 2024');
   await page.locator('.add-work-search-row button[type="submit"]').click();
