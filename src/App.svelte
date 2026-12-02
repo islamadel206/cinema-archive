@@ -198,6 +198,10 @@
     'طبيعة','علمي','قانوني','واقعي','خيال','تجسس','سخرية','سياسي','إثارة نفسية',
     'إثارة سياسية','مراهقون','بقاء','نفسي'
   ];
+  const ARCHIVE_GRID_MODES: CatalogMode[] = [
+    'series', 'movie', 'netflix-series', 'netflix-movie',
+    'popularity-series', 'popularity-movie'
+  ];
 
   const initialBoot = readInitialBootSnapshot();
   const bootRecords = initialBoot?.records || [];
@@ -1415,22 +1419,22 @@
   const yearGridRecords = $derived(yearGridBaseActive && activeYearGridBase
     ? activeYearGridBase.ids.map(id => recordMap[id]).filter((record): record is CatalogRecord => !!record)
     : filteredRecords);
-  // Keep the two primary archive grids mounted after their first complete
-  // filter pass. Switching between movies and series then becomes a visibility
-  // toggle instead of destroying and rebuilding hundreds of poster components.
-  const coreModeGridsReady = $derived(
+  // Keep all six archive grids mounted once the worker has prepared their
+  // shared filter context. Section navigation then changes visibility only.
+  const allSectionGridsReady = $derived(
     viewMode === 'grid' && !favoritesOnly && !query.trim() &&
     yearGridBaseFilterSignature === yearGridContextKey(false) &&
-    !!yearGridBasesByMode.series && !!yearGridBasesByMode.movie
+    ARCHIVE_GRID_MODES.every(sectionMode => !!yearGridBasesByMode[sectionMode])
   );
-  const seriesGridRecords = $derived(
-    (yearGridBasesByMode.series?.ids || [])
-      .map(id => recordMap[id]).filter((record): record is CatalogRecord => !!record)
-  );
-  const movieGridRecords = $derived(
-    (yearGridBasesByMode.movie?.ids || [])
-      .map(id => recordMap[id]).filter((record): record is CatalogRecord => !!record)
-  );
+  const sectionGridRecords = $derived.by(() => {
+    const result = {} as Record<CatalogMode, CatalogRecord[]>;
+    for (const sectionMode of ARCHIVE_GRID_MODES) {
+      result[sectionMode] = (yearGridBasesByMode[sectionMode]?.ids || [])
+        .map(id => recordMap[id])
+        .filter((record): record is CatalogRecord => !!record);
+    }
+    return result;
+  });
 
   const isSearching = $derived(query.trim().length > 0);
   const isNetflix = $derived(mode.startsWith('netflix-'));
@@ -2615,37 +2619,15 @@
         <p>جرّب سنة أخرى أو غيّر التصنيفات أو امسح أحد الفلاتر.</p>
         <button type="button" onclick={clearFilters}>مسح الفلاتر</button>
       </div>
-    {:else if coreModeGridsReady}
-      <div class="archive-current-results" data-archive-mode="series" hidden={mode !== 'series'} aria-hidden={mode !== 'series'}>
-        <GridResults
-          records={seriesGridRecords}
-          activeYear={year}
-          retainHiddenYears={true}
-          {favorites}
-          {watched}
-          onFavorite={toggleFavorite}
-          onWatched={toggleWatched}
-          onStory={openStory}
-        />
-      </div>
-      <div class="archive-current-results" data-archive-mode="movie" hidden={mode !== 'movie'} aria-hidden={mode !== 'movie'}>
-        <GridResults
-          records={movieGridRecords}
-          activeYear={year}
-          retainHiddenYears={true}
-          {favorites}
-          {watched}
-          onFavorite={toggleFavorite}
-          onWatched={toggleWatched}
-          onStory={openStory}
-        />
-      </div>
-      {#if mode !== 'series' && mode !== 'movie'}
-        <div class="archive-current-results">
+    {:else if allSectionGridsReady}
+      {#each ARCHIVE_GRID_MODES as sectionMode (sectionMode)}
+        <div class="archive-current-results" data-archive-mode={sectionMode}
+          hidden={mode !== sectionMode} aria-hidden={mode !== sectionMode}>
           <GridResults
-            records={yearGridRecords}
+            records={sectionGridRecords[sectionMode]}
             activeYear={year}
-            retainHiddenYears={yearGridBaseActive}
+            retainHiddenYears={true}
+            sectionActive={mode === sectionMode}
             {favorites}
             {watched}
             onFavorite={toggleFavorite}
@@ -2653,7 +2635,7 @@
             onStory={openStory}
           />
         </div>
-      {/if}
+      {/each}
     {:else if viewMode === 'shelves' && year === 'all' && !isSearching}
       <div class="shelves-list">
         {#each shelfRows as shelf (shelf.year)}
@@ -2671,7 +2653,7 @@
         {/each}
       </div>
     {:else}
-      <div class="archive-current-results">
+      <div class="archive-current-results" data-archive-mode={mode}>
         <GridResults
           records={yearGridRecords}
           activeYear={year}
