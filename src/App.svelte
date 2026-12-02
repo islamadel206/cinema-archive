@@ -61,6 +61,8 @@
   const WORKER_BASE = new URL(workerConfig.baseUrl).origin;
   const ADD_WORK_SITE_KEY = String(workerConfig.turnstileSiteKey || '').trim();
   const DELETE_WORK_MAX_WAIT_MS = 180_000;
+  const ADD_WORK_SUCCESS_NOTICE_MS = 5_500;
+  const ADD_WORK_SUCCESS_MESSAGE_MS = 4_500;
   const FAVORITES_KEY = 'cinema-archive-favorites-v1';
   const WATCHED_KEY = 'cinema-archive-watched-v1';
   const HIDE_WATCHED_KEY = 'cinema-archive-hide-watched-v1';
@@ -94,7 +96,9 @@
         typeof item.title === 'string' && ['movie', 'series'].includes(item.kind) &&
         Number.isInteger(Number(item.year)) &&
         ['processing', 'completed', 'failed'].includes(item.status) &&
-        Number(item.startedAt) >= cutoff
+        Number(item.startedAt) >= cutoff &&
+        (item.status !== 'completed' ||
+          Date.now() - (Number(item.finishedAt) || Number(item.startedAt)) <= ADD_WORK_SUCCESS_NOTICE_MS)
       ).slice(-8).map(item => ({
         requestId: item.requestId,
         operation: item.operation === 'delete' ? 'delete' : 'add',
@@ -306,6 +310,7 @@
   let addWorkSearching = $state(false);
   let addWorkSubmitting = $state(false);
   let addWorkMessage = $state('');
+  let addWorkMessageTimer = 0;
   let addWorkTurnstileToken = $state('');
   let addWorkAdminToken = $state('');
   let addWorkSessionToken = $state(savedAddWorkSession?.token || '');
@@ -360,7 +365,7 @@
       const id = String(meta?.id || '').trim();
       const title = String(meta?.name || meta?.title || '').trim();
       const type = String(meta?.type || kind).toLowerCase();
-      const year = addWorkYear(meta?.releaseInfo || meta?.released || meta?.year);
+      const year = addWorkYear(meta?.released) ?? addWorkYear(meta?.releaseInfo) ?? addWorkYear(meta?.year);
       if (!/^tt\d{5,12}$/.test(id) || !title || !year ||
           year < 1900 || year > 2200 || !acceptedTypes.has(type)) continue;
       const poster = typeof meta?.poster === 'string' ? meta.poster : '';
@@ -784,6 +789,15 @@
     }
   }
 
+  function showTransientAddWorkMessage(message: string, delay = ADD_WORK_SUCCESS_MESSAGE_MS): void {
+    if (addWorkMessageTimer) window.clearTimeout(addWorkMessageTimer);
+    addWorkMessage = message;
+    addWorkMessageTimer = window.setTimeout(() => {
+      if (addWorkMessage === message) addWorkMessage = '';
+      addWorkMessageTimer = 0;
+    }, delay);
+  }
+
   function formatAddWorkElapsed(job: AddWorkBackgroundJob): string {
     const endAt = job.finishedAt || addWorkClock;
     const seconds = Math.max(0, Math.floor((endAt - job.startedAt) / 1000));
@@ -798,8 +812,12 @@
     saveAddWorkBackgroundJobs(addWorkBackgroundJobs.map(job =>
       job.requestId === requestId ? { ...job, ...normalizedUpdates } : job
     ));
-    if ((updates.status === 'completed' || updates.status === 'failed') && activeAddWorkToastId === requestId) {
-      scheduleAddWorkToastDismiss(requestId, updates.status === 'completed' ? 5500 : 10000);
+    if (updates.status === 'completed') {
+      // Every successful job expires, even when a newer job owns the floating toast.
+      scheduleAddWorkToastDismiss(requestId, ADD_WORK_SUCCESS_NOTICE_MS);
+    } else if (updates.status === 'failed' && activeAddWorkToastId === requestId) {
+      // Keep a failed job's inline report available after its compact toast closes.
+      scheduleAddWorkToastDismiss(requestId, 10000);
     }
   }
 
@@ -807,11 +825,18 @@
     if (addWorkToastTimers[requestId]) window.clearTimeout(addWorkToastTimers[requestId]);
     addWorkToastTimers[requestId] = window.setTimeout(() => {
       delete addWorkToastTimers[requestId];
+      const job = addWorkBackgroundJobs.find(item => item.requestId === requestId);
+      if (job?.status === 'completed') {
+        // Remove a successful job from both the floating toast and the
+        // persistent inline cards. Failed jobs remain available for review.
+        dismissAddWorkBackgroundJob(requestId);
+        return;
+      }
       if (activeAddWorkToastId === requestId) {
         activeAddWorkToastId = '';
         expandedAddWorkToastId = '';
-        tryPublishedCatalogRefresh();
       }
+      tryPublishedCatalogRefresh();
     }, delay);
   }
 
@@ -993,7 +1018,7 @@
       addWorkAdminToken = '';
       addWorkSubmitting = false;
       addWorkPhase = 'search';
-      addWorkMessage = 'تم إرسال الطلب بنجاح. بدأ التجهيز في الخلفية، ويمكنك مواصلة البحث وإضافة أعمال أخرى.';
+      showTransientAddWorkMessage('تم إرسال الطلب بنجاح. بدأ التجهيز في الخلفية، ويمكنك مواصلة البحث وإضافة أعمال أخرى.');
       const backgroundJob: AddWorkBackgroundJob = {
         requestId,
         title: selected.title,
@@ -1526,6 +1551,17 @@
         if (job.operation === 'delete') void pollDeleteWorkStatus(job.requestId);
         else void pollAddWorkStatus(job.requestId);
         if (!activeAddWorkToastId) activeAddWorkToastId = job.requestId;
+      } else if (job.status === 'completed') {
+        const finishedAt = job.finishedAt || job.startedAt;
+        const remaining = ADD_WORK_SUCCESS_NOTICE_MS - (Date.now() - finishedAt);
+        if (remaining <= 0) {
+          dismissAddWorkBackgroundJob(job.requestId);
+        } else {
+          addWorkToastTimers[job.requestId] = window.setTimeout(() => {
+            delete addWorkToastTimers[job.requestId];
+            dismissAddWorkBackgroundJob(job.requestId);
+          }, remaining);
+        }
       }
     }
 
@@ -1788,6 +1824,8 @@
       window.clearTimeout(clearWatchedTimer);
       Object.values(addWorkBackgroundPollTimers).forEach(timer => window.clearTimeout(timer));
       Object.values(addWorkToastTimers).forEach(timer => window.clearTimeout(timer));
+      if (addWorkMessageTimer) window.clearTimeout(addWorkMessageTimer);
+      addWorkMessageTimer = 0;
       addWorkBackgroundPollTimers = {};
       addWorkToastTimers = {};
       publishedCatalogChannel?.close();

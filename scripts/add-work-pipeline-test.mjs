@@ -6,21 +6,32 @@ const workflow = await readFile(new URL('../.github/workflows/add-work.yml', imp
 const publisher = await readFile(new URL('./publish-pages.sh', import.meta.url), 'utf8');
 const ratingsBuilder = await readFile(new URL('./build-ratings.mjs', import.meta.url), 'utf8');
 const ratingsWorkflow = await readFile(new URL('../.github/workflows/ratings.yml', import.meta.url), 'utf8');
-const helper = source.indexOf('const markAlreadyPresent = async duplicate => {');
-const idLookup = source.indexOf("const imdbDuplicate = allRecords.find(record => String(record.imdb_id || '') === imdbId);");
+const helper = source.indexOf('function findTargetDuplicate(');
+const idLookup = source.indexOf('const imdbDuplicate = findTargetDuplicate(targetRecords, { imdbId });');
 const networkLookup = source.indexOf("const payload = await fetchJson('https://v3-cinemeta.strem.io/meta/' + kind + '/' + imdbId + '.json');");
-const titleLookup = source.indexOf('const duplicate = allRecords.find(record =>');
+const titleLookup = source.indexOf('const duplicate = findTargetDuplicate(targetRecords, { year, imdbId, title: metaTitle });');
 
 assert.ok(helper >= 0 && idLookup > helper,
-  'Existing-work result handling must be defined before the IMDb duplicate lookup.');
+  'The destination-list duplicate helper must exist before the exact IMDb lookup.');
 assert.ok(networkLookup > idLookup,
-  'Exact IMDb duplicates must be detected before calling Cinemeta.');
+  'Exact IMDb duplicates in the destination list must be detected before calling Cinemeta.');
+assert.ok(source.includes("const listName = kind === 'movie' ? 'MOVIES' : 'SERIES';") &&
+  source.includes('const targetRecords = data[listName];'),
+  'The selected movie/series must be inserted into its own main archive list, not a different collection.');
 assert.ok(source.includes('if (imdbDuplicate) return markAlreadyPresent(imdbDuplicate);'),
-  'An exact IMDb duplicate must end as a successful no-op.');
+  'An exact IMDb duplicate in the target list must end as a successful no-op.');
 assert.ok(titleLookup > networkLookup,
-  'Title/year fallback matching must run after external metadata has been verified.');
+  'Target-list title/year fallback matching must run after external metadata has been verified.');
 assert.ok(source.includes('if (duplicate) return markAlreadyPresent(duplicate);'),
-  'The verified title/year fallback must also end as a successful no-op.');
+  'A matching title/year already in the target list must end as a successful no-op.');
+assert.ok(source.includes('findTargetDuplicate(data.SERIES, {') &&
+  source.includes("'Justified'") &&
+  source.includes('popularity-only Justified record must not block'),
+  'A work present only in Popularity must still be addable to the main archive.');
+assert.ok(source.includes('function releaseYear(meta)') &&
+  source.includes('const metaYear = releaseYear(meta);') &&
+  source.includes('The original release date must determine the archive year automatically.'),
+  'The original premiere year must be derived consistently and covered by a regression fixture.');
 assert.ok(source.includes('already_present: true'),
   'Existing-work no-op results must be distinguishable by the status API.');
 assert.ok(ratingsBuilder.includes('const maxAttempts = onlyUid ? 1 : 3;') &&
@@ -80,6 +91,13 @@ assert.ok(workerSmoke.includes('workflow_run:') &&
 
 const workerSource = await readFile(new URL('../cinema-proxy-worker.js', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../src/App.svelte', import.meta.url), 'utf8');
+assert.ok(appSource.includes("if (updates.status === 'completed')") &&
+  appSource.includes('scheduleAddWorkToastDismiss(requestId, ADD_WORK_SUCCESS_NOTICE_MS)') &&
+  appSource.includes("else if (updates.status === 'failed' && activeAddWorkToastId === requestId)") &&
+  appSource.includes('showTransientAddWorkMessage') &&
+  appSource.includes('ADD_WORK_SUCCESS_MESSAGE_MS') &&
+  appSource.includes('dismissAddWorkBackgroundJob(requestId)'),
+  'Every successful add/delete job notice and confirmation message must auto-expire, while failed reports remain reviewable.');
 assert.ok(appSource.includes('async function isDeleteWorkAbsentOnPublishedSite') &&
   appSource.includes('data/build-info.json') &&
   appSource.includes('generatedAt < job.startedAt - 15000') &&
