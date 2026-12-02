@@ -514,11 +514,11 @@ async function addWorkStatus(request, env, headers) {
   const status = String(run.status || "queued");
   const conclusion = run.conclusion || null;
   const failureReport = [];
+  let alreadyPresent = false;
 
-  // GitHub's run summary does not include the failed step names. On a failed
-  // run, fetch its jobs once and return only the non-sensitive job/step labels
-  // so the archive can explain where processing stopped without exposing logs.
-  if (status === "completed" && conclusion !== "success" && Number.isSafeInteger(Number(run.id))) {
+  // Inspect the completed job once: a named no-op step distinguishes an
+  // existing catalog entry from a newly added work without exposing logs.
+  if (status === "completed" && Number.isSafeInteger(Number(run.id))) {
     const jobsUrl = "https://api.github.com/repos/islamadel206/cinema-archive/actions/runs/" +
       Number(run.id) + "/jobs?per_page=100";
     const jobsResponse = await fetch(jobsUrl, {
@@ -537,6 +537,10 @@ async function addWorkStatus(request, env, headers) {
       for (const job of jobs) {
         const jobName = String(job?.name || "خطوة غير محددة").slice(0, 120);
         const steps = Array.isArray(job?.steps) ? job.steps : [];
+        if (steps.some(step =>
+          String(step?.name || "") === "Confirm the work is already present (no duplicate)" &&
+          String(step?.conclusion || "").toLowerCase() === "success"
+        )) alreadyPresent = true;
         const failedSteps = steps.filter(step => String(step?.conclusion || "").toLowerCase() === "failure");
         if (failedSteps.length) {
           for (const step of failedSteps.slice(0, 8)) {
@@ -564,6 +568,7 @@ async function addWorkStatus(request, env, headers) {
     status,
     conclusion,
     run_url: run.html_url || null,
+    already_present: alreadyPresent,
     failure_report: failureReport
   }, 200, headers);
 }
