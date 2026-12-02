@@ -4885,6 +4885,30 @@ if (process.argv.includes("--check")) {
     )) {
       throw new Error("Invalid source-linked curated story override: " + key);
     }
+    if (patch.plot) {
+      const targetRecord = uniqueRecords.find(record => recordUid(record) === key);
+      const curatedText = sanitizeArabicPlotText(patch.plot.text, 950);
+      const issues = storyQualityReviewIssues({ text: curatedText }, targetRecord);
+      if (curatedText.length < 120 || issues.length || !isNarrativeArabicPlot(curatedText)) {
+        throw new Error("Curated story failed narrative/quality validation for " + key +
+          ": " + JSON.stringify(issues));
+      }
+    }
+  }
+  const officialSourceFixture = getCuratedOfficialStory({
+    title: "The Bodyguard", year: 2018, kind: "series"
+  });
+  if (!officialSourceFixture || officialSourceFixture.source !== "World Productions" ||
+      !officialSourceFixture.sourceUrl.startsWith("https://") ||
+      getCuratedOfficialStory({ title: "The Bodyguard", year: 2017, kind: "series" }) ||
+      getCuratedOfficialStory({ title: "The Bodyguard", year: 2018, kind: "movie" })) {
+    throw new Error("Official-source story matching must enforce exact title, year, and work type.");
+  }
+  const sherlockOfficialPatch = curatedFixture.records["ca-archive-series-2010-sherlock"];
+  if (!sherlockOfficialPatch?.plot ||
+      sherlockOfficialPatch.plot.source !== "Hartswood Films" ||
+      !sherlockOfficialPatch.plot.sourceUrl.includes("hartswoodfilms.co.uk/productions/sherlock-series-1")) {
+    throw new Error("Sherlock must retain its Hartswood Films source-verified story override.");
   }
   const peakyArchivePatch = curatedFixture.records["ca-archive-series-2013-peaky-blinders"];
   const peakyNetflixPatch = curatedFixture.records["ca-netflix-series-2013-peaky-blinders"];
