@@ -704,8 +704,8 @@ const CURATED_OFFICIAL_STORIES = [
     kind: "series",
     imdbId: "tt8337662",
     source: "Movistar Plus",
-    sourceUrl: "https://www.movistarplus.es/comunicacion/email/hierro-con-candela-pena-y-dario-grandinetti-carteles-oficiales-y-teasers/",
-    text: "تصل القاضية كانديلا إلى جزيرة إل هييرو النائية لتولي منصب جديد لا تشعر فيه بالانسجام مع مجتمع صغير يعرف أفراده بعضهم جيدًا. وفي يوم وصولها، يُعثر على شاب يُدعى فران مقتولًا، وكان يستعد للزواج من ابنة دياز، رجل أعمال محلي غامض يصبح المشتبه به الأول. وبينما يتتبع كل منهما خيوط القضية بطريقته، يجد دياز والقاضية نفسيهما مضطرين إلى البحث عن الحقيقة من جانبين متعارضين."
+    sourceUrl: "https://www.movistarplus.es/series/hierro/ficha?id=1528925&tipo=E",
+    text: "في جزيرة إل هييرو، أبعد جزر أرخبيل الكناري، تقع جريمة قتل تتولى التحقيق فيها القاضية كانديلا فور وصولها إلى منصب جديد في مجتمع صغير يصعب فيه الاحتفاظ بالأسرار. تبدو الجزيرة مكانًا يعرف فيه الجميع بعضهم، ولذلك يعتقد السكان أن القاتل لا بد أن يكون واحدًا منهم. ويبرز دياز، رجل الأعمال المحلي المثير للريبة، بوصفه المشتبه به المثالي، لكن القضية أعقد مما تبدو. وبينما تسعى كانديلا إلى أداء واجبها وإثبات دياز براءته، يصبح الاثنان مصممين على الوصول إلى القاتل."
   },
   {
     titles: ["Dhindora"],
@@ -713,8 +713,8 @@ const CURATED_OFFICIAL_STORIES = [
     kind: "series",
     imdbId: "tt14650074",
     source: "BB Ki Vines",
-    sourceUrl: "https://www.youtube.com/watch?v=IUsiTOUo3HE",
-    text: "تسير حياة بوفان وعائلته في إطار يومي بسيط، إلى أن يفوز بابلـو بتذكرة يانصيب فتقلب المكاسب المفاجئة روتين الأسرة رأسًا على عقب. وبين فرحة الفوز وما يتبعها من مواقف غير متوقعة، يجد أفراد العائلة أنفسهم داخل سلسلة من المفارقات التي تكشف أحلامهم ومخاوفهم وطريقة تعاملهم مع المال والروابط الأسرية. تتحول حياة المنزل إلى كوميديا من سوء الفهم والمواقف المتلاحقة."
+    sourceUrl: "https://www.youtube.com/watch?v=Y_2y4y0kQig",
+    text: "تعيش عائلة بابلـو وبوفان حياة يومية عادية، وتبدو الأمور متجهة إلى مسار مألوف حتى يفوز بابلـو بتذكرة يانصيب قبل حدث يقلب حياة الأسرة. تتحول الفرصة المفاجئة إلى بداية سلسلة من المواقف الكوميدية التي تربك أفراد العائلة وتضعهم أمام نتائج لم يتوقعوها. ومن خلال شخصيات يؤديها بوفان بام، يتابع المسلسل أثر المكسب المفاجئ على أسرة من الطبقة المتوسطة وما يجرّه من فوضى ومفارقات."
   },
   {
     titles: ["The Chestnut Man"],
@@ -722,7 +722,7 @@ const CURATED_OFFICIAL_STORIES = [
     kind: "series",
     imdbId: "tt10834220",
     source: "Netflix",
-    sourceUrl: "https://about.netflix.com/en/news/the-chestnut-man",
+    sourceUrl: "https://about.netflix.com/en/news/the-chestnut-man-from-the-creator-of-the-killing-is-coming-to-netflix-on",
     text: "في ضاحية هادئة من كوبنهاغن، تعثر الشرطة صباح يوم عاصف على امرأة شابة مقتولة في ملعب أطفال وقد فقدت إحدى يديها، وبجوارها تمثال صغير مصنوع من حبات الكستناء. تتولى المحققة نايا تولين القضية بمساعدة شريكها الجديد مارك هيس، ثم يقودهما الدليل الغريب إلى خيط يرتبط باختفاء ابنة سياسية قبل عام. ومع تتابع الجرائم، يحاول المحققان فهم الصلة بين الضحايا والرسائل التي يتركها القاتل."
   },
   {
@@ -760,6 +760,17 @@ const CURATED_OFFICIAL_STORIES = [
     source: "Netflix Media Center",
     sourceUrl: "https://media.netflix.com/en/only-on-netflix/81731510",
     text: "في ربيع عام 1959، تعزل عاصفة ثلاثة عشر شخصًا على جزيرة صغيرة قرب مايوركا، حيث ينزلون في فندق محدود النزلاء والموظفين. سرعان ما تُعثر على السائحة الإنجليزية إليسا ماندر ميتة، وما يبدو في البداية حادثًا غامضًا يتخذ ملامح جريمة قتل. يجد الممثل المتقاعد باسيل، الذي اشتهر سابقًا بتجسيد شخصية محقق شهير، نفسه أمام مهمة كشف ما حدث، بينما يتحول كل من في الفندق إلى مشتبه به محتمل."
+  }
+
+  ,
+  {
+    titles: ["Last Week Tonight with John Oliver"],
+    year: 2014,
+    kind: "series",
+    imdbId: "tt3530232",
+    source: "HBO Max",
+    sourceUrl: "https://www.hbomax.com/show/f7ebcd02-6641-4ec5-a392-07e58196808f",
+    text: "يتابع البرنامج أسبوعيًا أبرز الأخبار والأحداث الجارية في الولايات المتحدة والعالم، ويقدمها من خلال رؤية ساخرة تعتمد البحث الدقيق. ويختار جون أوليفر قضية سياسية أو اجتماعية أو ثقافية، فيشرح خلفياتها والشخصيات والمؤسسات المرتبطة بها، مع إلقاء الضوء على موضوعات أقل حضورًا في التغطية الإعلامية. يمزج البرنامج بين التحقيق الصحفي والكوميديا ليكشف الجوانب التي قد تغيب عن التناول الإخباري المعتاد."
   }
 ];
 
@@ -4895,10 +4906,10 @@ if (process.argv.includes("--check")) {
     wrongImdbAccepted: !!getCuratedOfficialStory({ title: "Monster: The Jeffrey Dahmer Story", year: 2022, kind: "series" }, "tt9999999"),
     wrongMicmacsImdbAccepted: !!getCuratedOfficialStory({ title: "Micmacs", year: 2009, kind: "movie" }, "tt0000001")
   };
-  if (curatedStoryFixtures.length !== 75 || curatedStoryFailures.length ||
+  if (curatedStoryFixtures.length !== 76 || curatedStoryFailures.length ||
       Object.values(mismatchChecks).some(Boolean)) {
     throw new Error("Curated official synopsis fallbacks failed: " +
-      JSON.stringify({ expected: 75, actual: curatedStoryFixtures.length, curatedStoryFailures, mismatchChecks }));
+      JSON.stringify({ expected: 76, actual: curatedStoryFixtures.length, curatedStoryFailures, mismatchChecks }));
   }
   const peopleMergeFixture = mergePeople(
     ["Joaquin Phoenix", "Scarlett Johansson"],
@@ -5077,19 +5088,27 @@ if (process.argv.includes("--check")) {
       AR_RELEASE_METADATA_CUES.test("رواية صدرت في عام 2014 للكاتبة كارولين كيبنيس.")) {
     throw new Error("Story review must detect earnings and release metadata while retaining complete narrative sentences.");
   }
-  const officialStoryFixtures = CURATED_OFFICIAL_STORIES.slice(-14).map(item => {
+  const officialStoryFixtures = CURATED_OFFICIAL_STORIES.slice(-15).map(item => {
     const record = uniqueRecords.find(candidate =>
       Number(candidate.year) === item.year && candidate.kind === item.kind &&
       item.titles.some(title => normalize(title) === normalize(candidate.title)));
     const curated = record ? getCuratedOfficialStory(record, item.imdbId) : null;
     return { item, record, curated };
   });
-  if (officialStoryFixtures.length !== 14 ||
+  if (officialStoryFixtures.length !== 15 ||
       officialStoryFixtures.some(({ item, record, curated }) =>
         !record || !curated || curated.text.length < 120 || curated.text.length > 950 ||
         !String(curated.sourceUrl).startsWith("https://") || !isNarrativeArabicPlot(curated.text))) {
     throw new Error("New official-source editorial stories must match a catalog work and pass the Arabic narrative gate: " +
       JSON.stringify(officialStoryFixtures.filter(item => !item.curated).map(item => item.item.titles[0])));
+  }
+  const lastWeekTonightFixture = officialStoryFixtures.find(({ item }) =>
+    item.titles.includes("Last Week Tonight with John Oliver"));
+  if (!lastWeekTonightFixture?.record ||
+      lastWeekTonightFixture.item.imdbId !== "tt3530232" ||
+      lastWeekTonightFixture.curated?.source !== "HBO Max" ||
+      lastWeekTonightFixture.curated?.sourceUrl !== "https://www.hbomax.com/show/f7ebcd02-6641-4ec5-a392-07e58196808f") {
+    throw new Error("Last Week Tonight must resolve to the official HBO Max synopsis using its exact IMDb identity.");
   }
   const byteFixture = splitTranslationChunksByBytes("Vikings explores family conflict and power struggles across distant lands.", 40);
   if (!byteFixture.length || byteFixture.some(chunk => Buffer.byteLength(chunk, "utf8") > 40)) {

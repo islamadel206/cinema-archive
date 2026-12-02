@@ -147,6 +147,8 @@ The synopsis builder applies identity, narrative, spoiler, and source checks to 
 
 High-confidence defects include title/year/type mismatch, missing or invalid source URLs, encyclopedia-style lead paragraphs, short or truncated premises, box-office/award/reception text, release-date announcements, Wiki reference artifacts, wrong movie/series labels, and obvious ending spoilers. A refresh rechecks affected checkpoint records; curated official/industry-source synopses replace weaker translations or aggregator text only when title, year, type, and optional IMDb identity match. The catalog workflow runs the audit after refresh and blocks publication when a story still marked verified has a high-confidence defect.
 
+The full-catalog audit is also available locally: run `npm run audit:synopsis` for the report, or `npm run audit:synopsis:strict` to fail on high-confidence defects still marked verified.
+
 ## 8B. First-frame detail dialog
 
 The detail dialog is mounted synchronously on click. Its first frame is not gated by synopsis loading, main poster resolution, related-title ranking, or related poster resolution. The selected work's synopsis request starts immediately; recommendations and their poster work are scheduled for idle time after the dialog appears. The full-screen modal backdrop intentionally uses a translucent color without a viewport-wide blur. Browser smoke coverage measures click-to-visible time and guards the first-frame budget.
