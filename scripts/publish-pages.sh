@@ -24,7 +24,13 @@ publish() {
   fi
 
   for attempt in $(seq 1 "$attempts"); do
-    git fetch --quiet origin main
+    if [[ "$source_catalog_update" == "true" ]]; then
+      # Checkout is intentionally shallow; fetch enough main history to rebase
+      # safely when a different deployment or maintenance commit lands meanwhile.
+      git fetch --quiet --no-tags --depth=50 origin +refs/heads/main:refs/remotes/origin/main
+    else
+      git fetch --quiet origin main
+    fi
     if [[ "$source_catalog_update" == "true" ]]; then
       # Keep the one-work source edits while synchronizing against any newer main.
       # If a conflicting concurrent update exists, fail closed without pushing.
@@ -33,8 +39,8 @@ publish() {
         git stash push --include-untracked --quiet -m "cinema-archive-atomic-add-work"
         stashed_changes=true
       fi
-      if ! git merge-base --is-ancestor HEAD FETCH_HEAD; then
-        git rebase FETCH_HEAD
+      if ! git merge-base --is-ancestor HEAD origin/main; then
+        git rebase origin/main
       fi
       if [[ "$stashed_changes" == "true" ]]; then
         git stash pop --index --quiet
