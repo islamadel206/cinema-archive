@@ -3588,8 +3588,15 @@ async function buildRecord(record, previous) {
     (weakCreditDetails && (creditReviewAge < 0 || creditReviewAge >= 30 * 864e5));
   const previousIdentityBoundStory = sameWork && isIdentityBoundStory(previous, record);
   const missingPlot = !isVerifiedStory(previous, record);
-  const forceMissingRefresh = process.argv.includes("--refresh-missing-details") &&
-    (missingCoreDetails || missingPlot || creditReviewDue);
+  const preferredOfficialStory = getCuratedOfficialStory(record, savedImdbId(record, previous));
+  const previousHasCurrentOfficialStory = !!preferredOfficialStory &&
+    previous?.plot?.quality === "curated-editorial-verified" &&
+    previous?.plot?.sourceUrl === preferredOfficialStory.sourceUrl &&
+    normalize(previous?.plot?.text) === normalize(preferredOfficialStory.text);
+  const forceOfficialStoryRefresh = process.argv.includes("--refresh-official-stories") &&
+    !!preferredOfficialStory && !previousHasCurrentOfficialStory;
+  const forceMissingRefresh = (process.argv.includes("--refresh-missing-details") &&
+    (missingCoreDetails || missingPlot || creditReviewDue)) || forceOfficialStoryRefresh;
   const hasSavedImdbId = !!savedImdbId(record, previous);
   const metadataNeedsRefresh = missingCoreDetails && hasSavedImdbId &&
     previous?.details?.wikidata?.schemaVersion !== WIKIDATA_DETAILS_VERSION;
@@ -3623,16 +3630,37 @@ async function buildRecord(record, previous) {
   const finalImdbId = String(resolvedImdbId || tmdb?.imdbId || "");
   const wikidata = preloadedWikidata ||
     (finalImdbId ? wikidataDetailsByImdb.get(finalImdbId) || null : null);
-  let plot = null;
+  const curatedOfficialStory = preferredOfficialStory;
+  let plot = curatedOfficialStory ? {
+    text: curatedOfficialStory.text,
+    sourceUrl: curatedOfficialStory.sourceUrl,
+    source: curatedOfficialStory.source,
+    translationProvider: "Official-source editorial",
+    translationChars: 0,
+    t: now,
+    spoilerFree: true,
+    quality: "curated-editorial-verified",
+    verified: true,
+    workTitle: normalize(record.title),
+    workYear: Number(record.year),
+    workKind: record.kind,
+    workId: finalImdbId || identity?.id || ""
+  } : null;
   const selection = choosePlot(record, identity, tvmaze, tmdb, imdb);
   const inspectedSources = [...selection.inspected];
-  let candidate = selection.candidate;
+  let candidate = curatedOfficialStory
+    ? { source: curatedOfficialStory.source, url: curatedOfficialStory.sourceUrl, english: "" }
+    : selection.candidate;
+  if (curatedOfficialStory) inspectedSources.push({
+    source: curatedOfficialStory.source,
+    outcome: "preferred-identity-matched-official-source"
+  });
   const englishCandidates = Array.isArray(selection.candidates)
     ? selection.candidates.slice()
-    : (candidate ? [candidate] : []);
+    : (selection.candidate ? [selection.candidate] : []);
   const wikipediaLink = wikidataWikipediaPagesByUid.get(recordUid(record)) || null;
   let wikipediaLeadChecked = false;
-  if (!englishCandidates.length) {
+  if (!plot && !englishCandidates.length) {
     const wikipediaCandidate = await getWikidataWikipediaCandidate(record);
     wikipediaLeadChecked = true;
     inspectedSources.push({
@@ -3690,6 +3718,7 @@ async function buildRecord(record, previous) {
   // that passes the English gate. One short or awkward translation must not hide
   // a stronger alternate synopsis from another verified provider.
   for (const sourceCandidate of englishCandidates) {
+    if (plot) break;
     if (await translateEnglishCandidate(sourceCandidate)) {
       candidate = sourceCandidate;
       break;
@@ -3762,34 +3791,10 @@ async function buildRecord(record, previous) {
     }
   }
 
-  let curatedOfficialStory = null;
-  if (!plot) {
-    curatedOfficialStory = getCuratedOfficialStory(record, finalImdbId);
-    if (curatedOfficialStory) {
-      plot = {
-        text: curatedOfficialStory.text,
-        sourceUrl: curatedOfficialStory.sourceUrl,
-        source: curatedOfficialStory.source,
-        translationProvider: "Official-source editorial",
-        translationChars: 0,
-        t: now,
-        spoilerFree: true,
-        quality: "identity-verified-editorial",
-        verified: true,
-        workTitle: normalize(record.title),
-        workYear: Number(record.year),
-        workKind: record.kind,
-        workId: finalImdbId || identity?.id || ""
-      };
-      translationProvider = "Official-source editorial";
-      inspectedSources.push({
-        source: curatedOfficialStory.source,
-        outcome: "identity-matched-official-source-editorial-summary"
-      });
-    }
-  }
+  if (curatedOfficialStory) translationProvider = "Official-source editorial";
 
-  const preservingVerifiedPreviousStory = sameWork && isVerifiedStory(previous, record);
+  const preservingVerifiedPreviousStory = sameWork && isVerifiedStory(previous, record) &&
+    (!curatedOfficialStory || previousHasCurrentOfficialStory);
   if (plot?.verified === true && !preservingVerifiedPreviousStory) {
     // Newly acquired and translated text receives the same length, language,
     // heading and spoiler-cue checks as a legacy story before it is published.
