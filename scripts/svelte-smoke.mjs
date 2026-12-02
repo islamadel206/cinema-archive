@@ -630,40 +630,6 @@ try {
     }
     return route.abort();
   });
-  await page.route(url => new URL(url).pathname.endsWith('/data/year-search-index.json'), route => {
-    return route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        version: 1,
-        source: 'IMDb non-commercial datasets',
-        generatedAt: '2026-12-02T00:00:00.000Z',
-        resultsPerYear: 100,
-        minimumVoteCount: 1000,
-        totalYears: 1,
-        totalTitles: 3,
-        byYear: {
-          '2014': [
-            {
-              id: 'tt2000001', title: 'YEAR TOP SCORE', year: 2014, kind: 'series',
-              poster: 'https://images.metahub.space/poster/small/tt2000001/img',
-              genres: ['Crime'], rating: 9.3, votes: 210000
-            },
-            {
-              id: 'tt2000002', title: 'YEAR TIE MORE VOTES', year: 2014, kind: 'movie',
-              poster: 'https://images.metahub.space/poster/small/tt2000002/img',
-              genres: ['Adventure'], rating: 9.0, votes: 800000
-            },
-            {
-              id: 'tt2000003', title: 'YEAR TIE FEWER VOTES', year: 2014, kind: 'movie',
-              poster: 'https://images.metahub.space/poster/small/tt2000003/img',
-              genres: ['Drama'], rating: 9.0, votes: 120000
-            }
-          ]
-        }
-      })
-    });
-  });
   await page.route(url => {
     const target = new URL(url);
     return target.hostname.endsWith('.workers.dev') && target.pathname === '/' &&
@@ -1699,21 +1665,27 @@ try {
     'The confirmation screen must require the owner-only admin credential.');
   assert.equal(await page.locator('.add-work-submit').isDisabled(), true,
     'The submission button must remain disabled until Turnstile and server configuration are active.');
-  // Verify year-only search and secondary sorting by vote count for equal ratings.
+  // A year-only query stays unavailable until a data provider authorizes public database use.
+  // Name + year remains supported through the existing title-search source.
   await page.locator('.add-work-back').click();
   await page.locator('#add-work-query').fill('2014');
   await page.locator('.add-work-search-row button[type="submit"]').click();
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('.add-work-message')].some(element => {
+      const style = getComputedStyle(element);
+      return style.display !== 'none' && style.visibility !== 'hidden' &&
+        element.textContent.includes('البحث بالسنة وحدها متوقف مؤقتًا');
+    }), null, { timeout: 5000 });
+  const visibleYearMessages = await page.locator('.add-work-message:visible').allTextContents();
+  assert.ok(visibleYearMessages.some(message => message.includes('البحث بالسنة وحدها متوقف مؤقتًا')),
+    'The year-only input must show the licensed-source notice: ' + JSON.stringify(visibleYearMessages));
+  assert.equal(await page.locator('.add-work-result').count(), 0);
+  await page.locator('#add-work-query').fill('CINEMA ADD TEST 2024');
+  await page.locator('.add-work-search-row button[type="submit"]').click();
   await page.locator('.add-work-result').first().waitFor({ state: 'visible', timeout: 5000 });
-  assert.equal(await page.locator('.add-work-result').count(), 3,
-    'A year-only search must return both movie and series candidates for that exact year.');
-  const yearResultTitles = await page.locator('.add-work-result-copy > b').allTextContents();
-  assert.deepEqual(yearResultTitles, [
-    'YEAR TOP SCORE',
-    'YEAR TIE MORE VOTES',
-    'YEAR TIE FEWER VOTES'
-  ], 'Year results must sort by IMDb rating descending, then vote count descending.');
-  assert.ok((await page.locator('.add-work-result-rating').first().textContent()).includes('9.3'));
-  assert.match(await page.locator('.add-work-result-stats small').nth(1).textContent(), /800K/);
+  assert.equal(await page.locator('.add-work-result').count(), 1,
+    'Title search with a year filter must remain available.');
+  assert.ok((await page.locator('.add-work-result-copy').first().textContent()).includes('2024'));
   await page.locator('.add-work-close').click();
   await page.locator('dialog.add-work-dialog[open]').waitFor({ state: 'hidden', timeout: 3000 });
 
