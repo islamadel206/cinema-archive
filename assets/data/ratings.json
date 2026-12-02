@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-02T21:09:31.785Z",
+ "generatedAt": "2026-12-02T21:10:33.073Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1081,6 +1081,11 @@
    "id": "tt27165187",
    "rating": 6.1,
    "votes": 117494
+  },
+  "ca-archive-series-2026-wonder-man": {
+   "id": "tt21066182",
+   "rating": 7.4,
+   "votes": 42447
   }
  }
 }

@@ -296,7 +296,8 @@ const SERIES = [
   {"year":2026,"rank":6,"title":"Below","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"دراما، رعب، غموض","imdb_id":"tt35934755"},
   {"year":2026,"rank":7,"title":"I Will Find You","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"جريمة، دراما، غموض","imdb_id":"tt34771210"},
   {"year":2026,"rank":8,"title":"Crystal Lake","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"دراما، رعب، إثارة","imdb_id":"tt23148340"},
-  {"year":2026,"rank":9,"title":"Carrie","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"دراما، رعب","imdb_id":"tt11540908"}
+  {"year":2026,"rank":9,"title":"Carrie","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"دراما، رعب","imdb_id":"tt11540908"},
+  {"year":2026,"rank":10,"title":"Wonder Man","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"أكشن، مغامرة، كوميديا","imdb_id":"tt21066182"}
 ];
 
 /* ================= الأفلام ================= */
