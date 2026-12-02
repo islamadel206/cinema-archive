@@ -100,9 +100,9 @@
         runUrl: typeof item.runUrl === 'string' &&
           /^https:\/\/github\.com\/islamadel206\/cinema-archive\/actions\/runs\/\d+$/.test(item.runUrl)
           ? item.runUrl : '',
-        failureReport: Array.isArray(item.failureReport) ? item.failureReport.slice(0, 12)
-          .filter((step): step is Record<string, unknown> => !!step && typeof step === 'object')
-          .map(step => ({
+        failureReport: Array.isArray(item.failureReport) ? (item.failureReport as unknown[]).slice(0, 12)
+          .filter((step: unknown): step is Record<string, unknown> => !!step && typeof step === 'object')
+          .map((step: Record<string, unknown>) => ({
             job: String(step.job || '').slice(0, 120),
             step: String(step.step || '').slice(0, 160),
             conclusion: String(step.conclusion || '').slice(0, 40)
@@ -654,8 +654,7 @@
 
   async function openAddWork(): Promise<void> {
     if (!addWorkDialog) return;
-    const hasPendingBackgroundJob = addWorkBackgroundJobs.some(job => job.status === 'processing');
-    if (!hasPendingBackgroundJob) resetAddWorkForm();
+    if (addWorkPhase !== 'search') resetAddWorkForm();
     if (!addWorkDialog.open) addWorkDialog.showModal();
     await tick();
     document.getElementById('add-work-query')?.focus();
@@ -1365,7 +1364,8 @@
       window.clearTimeout(searchTimer);
       finishYearScroll();
       window.clearTimeout(clearWatchedTimer);
-      if (addWorkPollTimer) window.clearTimeout(addWorkPollTimer);
+      Object.values(addWorkBackgroundPollTimers).forEach(timer => window.clearTimeout(timer));
+      addWorkBackgroundPollTimers = {};
       addWorkSearchController?.abort();
     };
   });
