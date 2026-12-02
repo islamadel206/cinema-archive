@@ -203,16 +203,23 @@ await withFetch(async url => {
 
 const statusUrl = 'https://cinema-archive.test/add-work/status?id=' + requestId;
 await withFetch(async (url, init) => {
-  assert.ok(url.includes('/actions/workflows/add-work.yml/runs'));
   assert.equal(init.headers.Authorization, 'Bearer github-test-token');
+  if (url.endsWith('/actions/workflows/add-work.yml/runs?per_page=50&event=workflow_dispatch')) {
+    return Response.json({
+      workflow_runs: [{
+        id: 123456,
+        display_title: 'CINEMA ADD ' + requestId + ' - The Test Work',
+        status: 'completed',
+        conclusion: 'success',
+        html_url: 'https://github.com/islamadel206/cinema-archive/actions/runs/123456'
+      }]
+    });
+  }
+  assert.ok(url.endsWith('/actions/runs/123456/jobs?per_page=100'));
   return Response.json({
-    workflow_runs: [{
-      id: 123456,
-      display_title: 'CINEMA ADD ' + requestId + ' - The Test Work',
-      status: 'completed',
-      conclusion: 'success',
-      html_url: 'https://github.com/islamadel206/cinema-archive/actions/runs/123456'
-    }]
+    jobs: [{ name: 'add-work', conclusion: 'success', steps: [
+      { name: 'Validate and add the selected work to the authoritative source', conclusion: 'success' }
+    ] }]
   });
 }, async () => {
   const response = await worker.fetch(request(statusUrl, null, origin, 'GET'), {
@@ -224,6 +231,45 @@ await withFetch(async (url, init) => {
   assert.equal(result.status, 'completed');
   assert.equal(result.conclusion, 'success');
   assert.equal(result.run_url, 'https://github.com/islamadel206/cinema-archive/actions/runs/123456');
+  assert.equal(result.already_present, false);
+  assert.deepEqual(result.failure_report, []);
+});
+
+const duplicateRequestId = 'cinema-add-work-duplicate-2026-12-02';
+await withFetch(async (url, init) => {
+  assert.equal(init.headers.Authorization, 'Bearer github-test-token');
+  if (url.endsWith('/actions/workflows/add-work.yml/runs?per_page=50&event=workflow_dispatch')) {
+    return Response.json({
+      workflow_runs: [{
+        id: 123458,
+        display_title: 'CINEMA ADD ' + duplicateRequestId + ' - Existing Test Work',
+        status: 'completed',
+        conclusion: 'success',
+        html_url: 'https://github.com/islamadel206/cinema-archive/actions/runs/123458'
+      }]
+    });
+  }
+  assert.ok(url.endsWith('/actions/runs/123458/jobs?per_page=100'));
+  return Response.json({
+    jobs: [{ name: 'add-work', conclusion: 'success', steps: [
+      { name: 'Validate and add the selected work to the authoritative source', conclusion: 'success' },
+      { name: 'Confirm the work is already present (no duplicate)', conclusion: 'success' },
+      { name: 'Resolve and preserve the new work poster', conclusion: 'skipped' }
+    ] }]
+  });
+}, async () => {
+  const response = await worker.fetch(request(
+    'https://cinema-archive.test/add-work/status?id=' + duplicateRequestId,
+    null,
+    origin,
+    'GET'
+  ), { GITHUB_TOKEN: 'github-test-token' });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.status, 'completed');
+  assert.equal(result.conclusion, 'success');
+  assert.equal(result.already_present, true,
+    'A no-op duplicate request must be reported as already present, not as a failed addition.');
   assert.deepEqual(result.failure_report, []);
 });
 
