@@ -94,6 +94,7 @@ jobs:
           node --check scripts/audit-synopsis-quality.mjs
           node scripts/build-synopsis-catalog.mjs --check
           node scripts/audit-synopsis-quality.mjs
+          node scripts/audit-synopsis-quality.mjs --strict-verified
           if [ -n "$TARGET_UID" ]; then
             node scripts/build-synopsis-catalog.mjs --check "--only-uid=$TARGET_UID"
           else
