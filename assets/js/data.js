@@ -291,7 +291,8 @@ const SERIES = [
   {"year":2011,"rank":4,"title":"Shameless","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"كوميديا، دراما","imdb_id":"tt1586680"},
   {"year":2010,"rank":2,"title":"The Walking Dead","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"دراما، رعب، إثارة","imdb_id":"tt1520211"},
   {"year":2012,"rank":1,"title":"The Newsroom","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"دراما","imdb_id":"tt1870479"},
-  {"year":2010,"rank":3,"title":"Sherlock","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"جريمة، دراما، غموض","imdb_id":"tt1475582"}
+  {"year":2010,"rank":3,"title":"Sherlock","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"جريمة، دراما، غموض","imdb_id":"tt1475582"},
+  {"year":2026,"rank":5,"title":"Spider-Noir","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"أكشن، مغامرة، جريمة","imdb_id":"tt30460310"}
 ];
 
 /* ================= الأفلام ================= */
