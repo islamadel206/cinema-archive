@@ -53,7 +53,7 @@ publish() {
       fast_sw=true
       while IFS= read -r changed_path; do
         case "$changed_path" in
-          sw.js|public/sw.js) ;;
+          sw.js|public/sw.js|scripts/worker-security-test.mjs|scripts/svelte-smoke.mjs|scripts/publish-pages.sh) ;;
           *) fast_sw=false; break ;;
         esac
       done < <(git diff-tree --no-commit-id --name-only -r HEAD)
@@ -119,6 +119,8 @@ NODE
       npm run test:worker
       node --check sw.js
       node --check public/sw.js
+      node --check scripts/worker-security-test.mjs
+      node --check scripts/svelte-smoke.mjs
       node - <<'NODE'
 const fs = require('node:fs');
 const root = fs.readFileSync('sw.js', 'utf8');

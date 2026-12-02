@@ -695,22 +695,35 @@ self.addEventListener('fetch', event => {
       } catch {
         return { response: await fetch(request, { cache: 'no-cache' }), maintenance: Promise.resolve() };
       }
-      const cached = await cache.match(request).catch(() => null);
+      const forceRefresh = url.searchParams.has('ca-refresh');
+      const canonicalUrl = new URL(request.url);
+      if (forceRefresh) canonicalUrl.searchParams.delete('ca-refresh');
+      const cacheKey = forceRefresh ? canonicalUrl.href : request;
+      const cached = await cache.match(cacheKey).catch(() => null);
 
-      // Most refreshes happen while the same build is still open. Reuse its
-      // cached HTML immediately and avoid a needless validation request.
-      if (cached && isFreshCachedDocument(cached)) {
+      // Most refreshes happen while the same build is open. Reuse cached HTML
+      // immediately, except for an explicit post-publication refresh request.
+      if (cached && !forceRefresh && isFreshCachedDocument(cached)) {
         return { response: cached, maintenance: Promise.resolve() };
       }
 
-      const update = fetch(request, { cache: 'no-cache' }).then(async response => {
+      // A forced refresh fetches the canonical page URL and stores it under that
+      // same key. Random refresh tokens therefore never accumulate in Cache Storage.
+      const update = fetch(forceRefresh ? canonicalUrl.href : request, { cache: 'no-cache' }).then(async response => {
         if (response.ok) {
-          try { await cache.put(request, stampCachedDocument(response.clone())); } catch {
+          try { await cache.put(cacheKey, stampCachedDocument(response.clone())); } catch {
             // Keep the fetched HTML usable even if the cache is full.
           }
         }
         return response;
       }).catch(() => null);
+
+      if (forceRefresh) {
+        const fresh = await update;
+        if (fresh?.ok) return { response: fresh, maintenance: Promise.resolve() };
+        if (cached) return { response: cached, maintenance: Promise.resolve() };
+        throw new Error('The refreshed archive document is unavailable and no cached copy exists.');
+      }
 
       if (!cached) {
         const response = await update;

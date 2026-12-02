@@ -1,5 +1,23 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import worker from '../cinema-proxy-worker.js';
+
+const rootServiceWorker = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
+const publicServiceWorker = (await readFile(new URL('../public/sw.js', import.meta.url), 'utf8')).replace(
+  "const IMAGE_WORKER_ORIGIN = '__CINEMA_WORKER_ORIGIN__';",
+  'const IMAGE_WORKER_ORIGIN = "https://cinema-archive.islamnew2040.workers.dev";'
+);
+assert.equal(rootServiceWorker, publicServiceWorker,
+  'The root and public Service Worker sources must stay behaviorally identical.');
+assert.ok(
+  rootServiceWorker.includes("const forceRefresh = url.searchParams.has('ca-refresh');") &&
+  rootServiceWorker.includes("if (forceRefresh) canonicalUrl.searchParams.delete('ca-refresh');") &&
+  rootServiceWorker.includes("const cacheKey = forceRefresh ? canonicalUrl.href : request;") &&
+  rootServiceWorker.includes("fetch(forceRefresh ? canonicalUrl.href : request, { cache: 'no-cache' })") &&
+  rootServiceWorker.includes("await cache.put(cacheKey, stampCachedDocument(response.clone()))") &&
+  rootServiceWorker.includes("if (cached && !forceRefresh && isFreshCachedDocument(cached))"),
+  'A forced post-publication refresh must bypass fresh HTML, fetch the canonical URL, and replace its normal cache key.'
+);
 
 const endpoint = 'https://cinema-archive.test/image';
 const allowedSource = 'https://m.media-amazon.com/images/I/test-poster.jpg';

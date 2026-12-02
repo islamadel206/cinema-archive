@@ -147,8 +147,10 @@ assert.ok(workerSource.includes('const parallel = 2;'),
 assert.ok(workerSource.includes('DOCUMENT_REVALIDATE_AFTER_MS = 10 * 1000') &&
   workerSource.includes('isFreshCachedDocument(cached)') &&
   workerSource.includes('stampCachedDocument(response.clone())') &&
-  workerSource.includes('maintenance: fresh ? Promise.resolve() : update.then'),
-  'The production Service Worker must reuse cached HTML briefly and revalidate promptly while retaining stale fallback.');
+  workerSource.includes('maintenance: fresh ? Promise.resolve() : update.then') &&
+  workerSource.includes("const forceRefresh = url.searchParams.has('ca-refresh');") &&
+  workerSource.includes('const cacheKey = forceRefresh ? canonicalUrl.href : request;'),
+  'The production Service Worker must reuse cached HTML briefly, support a canonical forced refresh, and retain stale fallback.');
 assert.ok(workerSource.includes('const previous = await cache.match(request, { ignoreSearch: true }).catch(() => null);'),
   'A new data content hash must reuse the previous cached JSON while refreshing in the background.');
 assert.ok(workerSource.includes('cache.match(request, { ignoreSearch: true })') &&
@@ -1531,6 +1533,33 @@ try {
     await cachePage.waitForFunction(() => document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
     assert.equal(cacheTestDocumentHits, 2,
       'A recently cached HTML document must be reused without another navigation network request.');
+
+    // A post-publication forced refresh must bypass the fresh shell cache but
+    // normalize the cache key so unique tokens never accumulate as HTML entries.
+    const canonicalDocumentUrl = origin + '__cache_test__/index.html';
+    const forcedDocumentUrl = canonicalDocumentUrl + '?ca-refresh=forced-cache-test';
+    await cachePage.goto(forcedDocumentUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
+    await cachePage.waitForFunction(() =>
+      document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
+    const forcedDocumentCache = await cachePage.evaluate(async ({ canonical, forced }) => {
+      const cache = await caches.open('cinema-archive-shell-v5');
+      return {
+        canonicalCached: !!(await cache.match(canonical)),
+        tokenVariantCached: !!(await cache.match(forced)),
+        cacheEntries: (await cache.keys()).filter(key => key.url.includes('__cache_test__/index.html')).map(key => key.url)
+      };
+    }, { canonical: canonicalDocumentUrl, forced: forcedDocumentUrl });
+    assert.ok(cacheTestDocumentHits === 3 && forcedDocumentCache.canonicalCached &&
+      !forcedDocumentCache.tokenVariantCached &&
+      forcedDocumentCache.cacheEntries.length === 1,
+      'A forced document refresh must fetch once and replace only the canonical cache entry: ' +
+      JSON.stringify({ networkHits: cacheTestDocumentHits, forcedDocumentCache }));
+
+    await cachePage.goto(canonicalDocumentUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
+    await cachePage.waitForFunction(() =>
+      document.querySelector('#status')?.dataset.cacheStatus === 'ready', null, { timeout: 15000 });
+    assert.equal(cacheTestDocumentHits, 3,
+      'The canonical cached document must remain reusable after a forced refresh.');
     assert.equal(cacheTestFixtureHits, 1,
       'The second visit must be served from the poster cache without another image network request.');
     assert.equal(cacheTestBatchPosterHits, 1,
