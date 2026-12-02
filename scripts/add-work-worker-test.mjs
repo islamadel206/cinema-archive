@@ -138,16 +138,11 @@ const success = await withFetch(async (url, init) => {
   assert.equal(calls.length, 2, 'The endpoint should verify Turnstile and dispatch exactly one workflow.');
 });
 
-const sessionInput = { ...input, session_token: issuedSessionToken };
+const sessionInput = { ...input, turnstile_token: '', session_token: issuedSessionToken };
 delete sessionInput.admin_token;
 await withFetch(async (url, init) => {
-  if (url.includes('siteverify')) {
-    return Response.json({
-      success: true,
-      hostname: 'islamadel206.github.io',
-      action: 'add_work'
-    });
-  }
+  assert.ok(!url.includes('siteverify'),
+    'A valid signed owner session must not trigger another Cloudflare human-verification request.');
   assert.ok(url.endsWith('/actions/workflows/add-work.yml/dispatches'));
   const payload = JSON.parse(init.body);
   assert.equal(payload.inputs.request_id, requestId);
@@ -158,11 +153,11 @@ await withFetch(async (url, init) => {
     TURNSTILE_SECRET: 'turnstile-test-secret',
     ADD_WORK_ADMIN_TOKEN: 'this-is-a-long-admin-secret-for-tests-only'
   });
-  assert.equal(response.status, 202, 'A valid scoped session must authorize later additions without the admin token.');
+  assert.equal(response.status, 202, 'A valid scoped session must authorize later additions without the admin token or a new Turnstile token.');
   const result = await response.json();
   assert.equal(result.accepted, true);
   assert.equal(result.session_token, issuedSessionToken, 'An existing session should be reused rather than replaced.');
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 1, 'A repeat submission should go straight to the authorized workflow dispatch.');
 });
 
 const [sessionPayload, sessionSignature] = issuedSessionToken.split('.');
@@ -171,13 +166,8 @@ const tamperedSessionInput = {
   session_token: sessionPayload + '.' +
     (sessionSignature.startsWith('A') ? 'B' : 'A') + sessionSignature.slice(1)
 };
-await withFetch(async url => {
-  assert.ok(url.includes('siteverify'));
-  return Response.json({
-    success: true,
-    hostname: 'islamadel206.github.io',
-    action: 'add_work'
-  });
+await withFetch(async () => {
+  throw new Error('An invalid signed session must be rejected before any upstream request.');
 }, async calls => {
   const response = await worker.fetch(request(endpoint, tamperedSessionInput), {
     GITHUB_TOKEN: 'github-test-token',
@@ -187,7 +177,7 @@ await withFetch(async url => {
   assert.equal(response.status, 403, 'A modified browser session must be rejected.');
   const result = await response.json();
   assert.equal(result.error, 'admin_session_invalid');
-  assert.equal(calls.length, 1, 'Invalid sessions must never reach GitHub dispatch.');
+  assert.equal(calls.length, 0, 'An invalid session must not reach Turnstile or GitHub dispatch.');
 });
 
 // Keep compatibility with older GitHub responses that return 204 No Content.
@@ -217,6 +207,7 @@ await withFetch(async (url, init) => {
   assert.equal(init.headers.Authorization, 'Bearer github-test-token');
   return Response.json({
     workflow_runs: [{
+      id: 123456,
       display_title: 'CINEMA ADD ' + requestId + ' - The Test Work',
       status: 'completed',
       conclusion: 'success',
@@ -233,9 +224,52 @@ await withFetch(async (url, init) => {
   assert.equal(result.status, 'completed');
   assert.equal(result.conclusion, 'success');
   assert.equal(result.run_url, 'https://github.com/islamadel206/cinema-archive/actions/runs/123456');
+  assert.deepEqual(result.failure_report, []);
 });
 
-console.log('Secure add-work API, Turnstile enforcement, GitHub dispatch, and status tests passed.');
+const failedRequestId = 'cinema-add-work-failure-2026-12-02';
+await withFetch(async (url, init) => {
+  assert.equal(init.headers.Authorization, 'Bearer github-test-token');
+  if (url.endsWith('/actions/workflows/add-work.yml/runs?per_page=50&event=workflow_dispatch')) {
+    return Response.json({
+      workflow_runs: [{
+        id: 123457,
+        display_title: 'CINEMA ADD ' + failedRequestId + ' - Failed Test Work',
+        status: 'completed',
+        conclusion: 'failure',
+        html_url: 'https://github.com/islamadel206/cinema-archive/actions/runs/123457'
+      }]
+    });
+  }
+  assert.ok(url.endsWith('/actions/runs/123457/jobs?per_page=100'));
+  return Response.json({
+    jobs: [{
+      name: 'add-work',
+      conclusion: 'failure',
+      steps: [
+        { name: 'Check out latest main', conclusion: 'success' },
+        { name: 'Resolve and preserve the new work poster', conclusion: 'success' },
+        { name: 'Enrich only the newly added work', conclusion: 'failure' }
+      ]
+    }]
+  });
+}, async calls => {
+  const response = await worker.fetch(request(
+    'https://cinema-archive.test/add-work/status?id=' + failedRequestId,
+    null,
+    origin,
+    'GET'
+  ), { GITHUB_TOKEN: 'github-test-token' });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.conclusion, 'failure');
+  assert.equal(result.failure_report.length, 1);
+  assert.equal(result.failure_report[0].job, 'add-work');
+  assert.equal(result.failure_report[0].step, 'Enrich only the newly added work');
+  assert.equal(calls.length, 2, 'A failed workflow should fetch the run summary and its failed-step report.');
+});
+
+console.log('Secure add-work API, one-time Turnstile activation, signed-session reuse, and failure-report tests passed.');
 
 
 // IMDb year discovery is proxied only through the exact bounded endpoint.
