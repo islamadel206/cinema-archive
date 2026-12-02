@@ -235,8 +235,24 @@ async function main() {
       normalize(record.title) === normalize(metaTitle))
   );
   if (duplicate) {
-    throw new Error('العمل موجود بالفعل في المكتبة: ' + duplicate.title +
-      ' (' + duplicate.year + '). لم نضف نسخة مكررة.');
+    const existingUid = String(duplicate.uid || uidFor(duplicate));
+    await writeOutputs({
+      uid: existingUid,
+      title: duplicate.title,
+      year: duplicate.year,
+      kind: duplicate.kind,
+      imdb_id: duplicate.imdb_id || imdbId,
+      already_present: true
+    });
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      await appendFile(process.env.GITHUB_STEP_SUMMARY,
+        '## العمل موجود بالفعل في المكتبة\n\n' +
+        '- **العنوان:** ' + String(duplicate.title || metaTitle) + '\n' +
+        '- **السنة:** ' + Number(duplicate.year || year) + '\n' +
+        '- **النتيجة:** لم تتم إضافة نسخة مكررة، ولا يلزم أي إجراء إضافي.\n');
+    }
+    console.log('[ADD WORK] Already present: ' + existingUid + '. No duplicate was created.');
+    return;
   }
 
   const listName = kind === 'movie' ? 'MOVIES' : 'SERIES';
@@ -279,7 +295,7 @@ async function main() {
   if (process.env.GITHUB_STEP_SUMMARY) {
     await appendFile(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
   }
-  await writeOutputs({ uid, title: metaTitle, year, kind, imdb_id: imdbId });
+  await writeOutputs({ uid, title: metaTitle, year, kind, imdb_id: imdbId, already_present: false });
   console.log('Added ' + uid + ' (' + metaTitle + ', ' + year + ', ' + kind + ').');
 }
 
