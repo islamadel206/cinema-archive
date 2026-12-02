@@ -24,6 +24,11 @@ on:
         required: false
         type: number
         default: 0
+      only_uid:
+        description: Optional catalog UID to refresh one synopsis without running the full catalog backfill
+        required: false
+        type: string
+        default: ""
   schedule:
     - cron: "35 3 * * 1"
 
@@ -54,12 +59,42 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24
+      - name: Resolve targeted synopsis UID
+        id: synopsis-target
+        env:
+          INPUT_ONLY_UID: ${{ inputs.only_uid || '' }}
+          EVENT_NAME: ${{ github.event_name }}
+          COMMIT_SUBJECT: ${{ github.event.head_commit.message || '' }}
+        shell: bash
+        run: |
+          uid="$INPUT_ONLY_UID"
+          if [[ -z "$uid" && "$EVENT_NAME" == "push" ]]; then
+            if [[ "$COMMIT_SUBJECT" =~ \\[story-only:([[:alnum:]-]+)\\] ]]; then
+              uid="${BASH_REMATCH[1]}"
+            fi
+          fi
+          if [[ -n "$uid" && ! "$uid" =~ ^ca-[[:alnum:]-]{3,180}$ ]]; then
+            echo "::error::Invalid targeted synopsis UID."
+            exit 1
+          fi
+          echo "only_uid=$uid" >> "$GITHUB_OUTPUT"
+          if [[ -n "$uid" ]]; then
+            echo "Targeted synopsis refresh: $uid"
+          else
+            echo "Full synopsis backfill selected."
+          fi
       - name: Validate source and catalog parser
+        env:
+          TARGET_UID: ${{ steps.synopsis-target.outputs.only_uid }}
         run: |
           node --check assets/js/data.js
           node --check scripts/build-synopsis-catalog.mjs
           node scripts/build-synopsis-catalog.mjs --check
-          node scripts/build-synopsis-catalog.mjs --check --only-uid=ca-archive-series-2013-peaky-blinders
+          if [ -n "$TARGET_UID" ]; then
+            node scripts/build-synopsis-catalog.mjs --check "--only-uid=$TARGET_UID"
+          else
+            node scripts/build-synopsis-catalog.mjs --check --only-uid=ca-archive-series-2013-peaky-blinders
+          fi
       - name: Validate Wikidata v2 details endpoint
         if: github.event_name == 'pull_request'
         run: node scripts/build-synopsis-catalog.mjs --check-wikidata-details
@@ -70,22 +105,29 @@ jobs:
         if: github.event_name != 'push' && github.event_name != 'pull_request'
         continue-on-error: true
         run: node scripts/build-synopsis-catalog.mjs --check-wikidata
-      - name: Generate complete synopsis catalog
+      - name: Generate synopsis catalog
         if: github.event_name != 'pull_request'
         env:
           AWARDDB_API_KEY: ${{ secrets.AWARDDB_API_KEY }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
           SYNOPSIS_BATCH_SIZE: "50"
+          SYNOPSIS_ONLY_UID: ${{ steps.synopsis-target.outputs.only_uid }}
         run: |
           if [ -z "$TMDB_API_KEY" ]; then echo "::warning::TMDB_API_KEY is not configured; the pipeline will use verified IMDb, Cinemeta, TVmaze and Wikidata/Wikipedia fallbacks."; fi
-          echo "Running missing-details backfill with per-story outcome auditing; existing verified stories are preserved."
-          node scripts/build-synopsis-catalog.mjs --refresh-missing-details
+          if [ -n "$SYNOPSIS_ONLY_UID" ]; then
+            echo "Running targeted synopsis refresh for $SYNOPSIS_ONLY_UID; all other catalog entries will be preserved unchanged."
+            node scripts/build-synopsis-catalog.mjs "--only-uid=$SYNOPSIS_ONLY_UID"
+          else
+            echo "Running missing-details backfill with per-story outcome auditing; existing verified stories are preserved."
+            node scripts/build-synopsis-catalog.mjs --refresh-missing-details
+          fi
       - name: Commit catalog when changed
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           SYNOPSIS_RETRY_ATTEMPT: ${{ inputs.retry_attempt || 0 }}
+          SYNOPSIS_ONLY_UID: ${{ steps.synopsis-target.outputs.only_uid }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -108,7 +150,11 @@ jobs:
             local next_attempt=$((retry_attempt + 1))
             echo "::warning title=Newer catalog changes detected::Discarding this stale generated snapshot and starting a fresh refresh from the latest main (retry $next_attempt/2)."
             printf '%s\n' "$conflicted_paths"
-            gh workflow run synopsis-catalog.yml --ref main -f retry_attempt="$next_attempt"
+            if [ -n "$SYNOPSIS_ONLY_UID" ]; then
+              gh workflow run synopsis-catalog.yml --ref main -f retry_attempt="$next_attempt" -f only_uid="$SYNOPSIS_ONLY_UID"
+            else
+              gh workflow run synopsis-catalog.yml --ref main -f retry_attempt="$next_attempt"
+            fi
             exit 0
           }
 
