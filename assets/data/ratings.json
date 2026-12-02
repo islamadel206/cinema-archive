@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-02T14:07:06.665Z",
+ "generatedAt": "2026-12-02T16:02:29.175Z",
  "ratings": {
   "ca-popularity-movie-1981-das-boot-community": {
    "id": "tt0082096",
@@ -1031,11 +1031,6 @@
    "id": "tt1375666",
    "rating": 8.8,
    "votes": 2894397
-  },
-  "ca-archive-series-2010-sherlock": {
-   "id": "tt1475582",
-   "rating": 9,
-   "votes": 1106500
   }
  }
 }
