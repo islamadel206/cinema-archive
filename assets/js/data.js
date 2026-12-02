@@ -286,7 +286,8 @@ const SERIES = [
   {"year":2025,"title":"Paradise","premiere_date":"26/01/2025","imdb_rating":7.9,"imdb_votes":"92K","imdb_id":"tt27444205","genres":"دراما، غموض، خيال علمي، إثارة","kind":"series","rank":9051,"data_checked_on":"12/11/2026","rating_source":"IMDb","source_url":"https://www.imdb.com/title/tt27444205/","vote_status":"meets_85k"},
   {"year":2025,"title":"The Beast in Me","premiere_date":"13/11/2025","imdb_rating":7.4,"imdb_votes":"85K","imdb_id":"tt31974367","genres":"جريمة، دراما، غموض، إثارة","kind":"series","rank":9052,"data_checked_on":"12/11/2026","rating_source":"IMDb","source_url":"https://www.imdb.com/title/tt31974367/","vote_status":"meets_85k"},
   {"year":2011,"rank":1,"title":"Game of Thrones","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"دراما، فانتازيا","imdb_id":"tt0944947"},
-  {"year":2010,"rank":1,"title":"The Walking Dead","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"دراما، رعب، إثارة","imdb_id":"tt1520211"}
+  {"year":2010,"rank":1,"title":"The Walking Dead","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"دراما، رعب، إثارة","imdb_id":"tt1520211"},
+  {"year":2011,"rank":2,"title":"Suits","imdb_rating":null,"imdb_votes":"—","kind":"series","genres":"كوميديا، دراما","imdb_id":"tt1632701"}
 ];
 
 /* ================= الأفلام ================= */

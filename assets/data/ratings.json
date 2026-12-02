@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-01T22:01:04.528Z",
+ "generatedAt": "2026-12-02T10:34:01.305Z",
  "ratings": {
   "ca-popularity-movie-1981-das-boot-community": {
    "id": "tt0082096",
@@ -1011,6 +1011,11 @@
    "id": "tt1520211",
    "rating": 8.1,
    "votes": 1223587
+  },
+  "ca-archive-series-2011-suits": {
+   "id": "tt1632701",
+   "rating": 8.4,
+   "votes": 553722
   }
  }
 }
