@@ -11,9 +11,9 @@ const TRIM_TARGET = 1850;
 const APP_ASSET_LIMIT = 64;
 const APP_ASSET_TRIM_TARGET = 48;
 const META_TOUCH_INTERVAL = 6 * 60 * 60 * 1000;
-// Reuse a cached HTML shell for five minutes before checking for a newer deployment.
+// Keep instant cached fallback, but check for a newer deployed shell after a short interval.
 const DOCUMENT_CACHE_TIME_HEADER = 'X-Cinema-Archive-Cache-Time';
-const DOCUMENT_REVALIDATE_AFTER_MS = 5 * 60 * 1000;
+const DOCUMENT_REVALIDATE_AFTER_MS = 10 * 1000;
 const SCOPE_PATH = new URL(self.registration.scope).pathname;
 const metaTouchTimes = new Map();
 

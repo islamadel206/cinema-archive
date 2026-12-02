@@ -120,6 +120,54 @@
   const DEBUG = new URLSearchParams(location.search).has('debug');
   const TEST_EXPORT = DEBUG && new URLSearchParams(location.search).has('testExport');
 
+  let publishedCatalogRefreshPending = false;
+  let publishedCatalogRefreshObserver: MutationObserver | null = null;
+
+  function navigateToFreshArchiveShell(): void {
+    const url = new URL(window.location.href);
+    url.searchParams.set('ca-refresh', Date.now().toString(36) + '-' + crypto.randomUUID());
+    window.location.replace(url.href);
+  }
+
+  function clearPublishedCatalogRefreshQueue(): void {
+    publishedCatalogRefreshPending = false;
+    publishedCatalogRefreshObserver?.disconnect();
+    publishedCatalogRefreshObserver = null;
+    document.removeEventListener('focusout', onPublishedCatalogRefreshFocusOut);
+    document.removeEventListener('visibilitychange', tryPublishedCatalogRefresh);
+  }
+
+  function tryPublishedCatalogRefresh(): void {
+    if (!publishedCatalogRefreshPending || document.visibilityState !== 'visible') return;
+    const active = document.activeElement;
+    const editing = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement ||
+      active instanceof HTMLSelectElement || (active instanceof HTMLElement && active.isContentEditable);
+    if (editing || document.querySelector('dialog[open]')) return;
+    clearPublishedCatalogRefreshQueue();
+    navigateToFreshArchiveShell();
+  }
+
+  function onPublishedCatalogRefreshFocusOut(): void {
+    window.setTimeout(tryPublishedCatalogRefresh, 0);
+  }
+
+  function queuePublishedCatalogRefresh(): void {
+    if (publishedCatalogRefreshPending) return;
+    publishedCatalogRefreshPending = true;
+    document.addEventListener('focusout', onPublishedCatalogRefreshFocusOut);
+    document.addEventListener('visibilitychange', tryPublishedCatalogRefresh);
+    publishedCatalogRefreshObserver = new MutationObserver(() => tryPublishedCatalogRefresh());
+    if (document.documentElement) {
+      publishedCatalogRefreshObserver.observe(document.documentElement, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['open']
+      });
+    }
+    window.setTimeout(tryPublishedCatalogRefresh, 0);
+  }
+
 
   const GENRES = [
     'أكشن','مغامرة','دراما','كوميديا','كوميديا سوداء','جريمة','إثارة','رعب','رعب نفسي',
@@ -937,10 +985,11 @@
           message: succeeded
             ? (result?.already_present === true
                 ? 'العمل موجود بالفعل في المكتبة؛ لم نضف نسخة مكررة، ولا يلزم إعادة التجهيز.'
-                : 'اكتملت إضافة العمل واجتازت الفحوصات والنشر بنجاح. حدّث الموقع لرؤية النسخة الجديدة.')
+                : 'تم التحقق من ظهور العمل والبوستر على الموقع مباشرة. سيتم تحديث المكتبة تلقائيًا عند إغلاق نافذة الإضافة.')
             : 'لم تكتمل الإضافة؛ لم يتم اعتبار العمل منشورًا. ' +
               (failedStepNames.length ? 'الخطوة التي فشلت: ' + failedStepNames.join('، ') : 'افتح تقرير التنفيذ لمعرفة السبب.')
         });
+        if (succeeded && result?.already_present !== true) queuePublishedCatalogRefresh();
       } else {
         updateAddWorkBackgroundJob(requestId, {
           runUrl,
@@ -964,7 +1013,7 @@
       addWorkBackgroundPollTimers[requestId] = window.setTimeout(() => {
         delete addWorkBackgroundPollTimers[requestId];
         void pollAddWorkStatus(requestId);
-      }, 10000);
+      }, 5000);
     }
   }
   function addWorkKindLabel(kind: 'movie' | 'series'): string {
@@ -1117,6 +1166,11 @@
       onlyWatched = false;
     }
     if (hideWatched && onlyWatched) onlyWatched = false;
+    const navigationUrl = new URL(window.location.href);
+    if (navigationUrl.searchParams.has('ca-refresh')) {
+      navigationUrl.searchParams.delete('ca-refresh');
+      history.replaceState(null, '', navigationUrl.pathname + navigationUrl.search + navigationUrl.hash);
+    }
     restoreRoute();
     for (const job of addWorkBackgroundJobs) {
       if (job.status === 'processing') void pollAddWorkStatus(job.requestId);
@@ -1141,13 +1195,15 @@
       navigator.serviceWorker.addEventListener('message', event => {
         const message = event.data as { type?: unknown; version?: unknown } | null;
         if (message?.type !== 'CINEMA_CATALOG_UPDATED' || message.version !== CATALOG_VERSION) return;
-        const active = document.activeElement;
-        const editing = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement ||
-          active instanceof HTMLSelectElement || (active instanceof HTMLElement && active.isContentEditable);
-        if (editing || document.querySelector('dialog[open]')) return;
-        window.location.reload();
+        queuePublishedCatalogRefresh();
       });
-      navigator.serviceWorker.addEventListener('controllerchange', () => pinCurrentAppAssets());
+      const initialController = navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        pinCurrentAppAssets();
+        if (initialController && navigator.serviceWorker.controller !== initialController) {
+          queuePublishedCatalogRefresh();
+        }
+      });
       void navigator.serviceWorker.register(`${BASE}sw.js`, {
         scope: BASE,
         updateViaCache: 'none'
@@ -1379,6 +1435,7 @@
       window.clearTimeout(clearWatchedTimer);
       Object.values(addWorkBackgroundPollTimers).forEach(timer => window.clearTimeout(timer));
       addWorkBackgroundPollTimers = {};
+      clearPublishedCatalogRefreshQueue();
       addWorkSearchController?.abort();
     };
   });

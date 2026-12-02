@@ -40,6 +40,8 @@ on:
       - "scripts/add-work.mjs"
       - "scripts/add-work-worker-test.mjs"
       - "scripts/add-work-pipeline-test.mjs"
+      - "scripts/verify-live-pages.mjs"
+      - "scripts/verify-live-pages-test.mjs"
       - "scripts/worker-security-test.mjs"
       - ".github/workflows/add-work.yml"
       - ".github/workflows/performance-ci.yml"
@@ -118,3 +120,4 @@ jobs:
           git diff --check
           node --check scripts/add-work.mjs
           node --check scripts/add-work-pipeline-test.mjs
+          node scripts/verify-live-pages-test.mjs

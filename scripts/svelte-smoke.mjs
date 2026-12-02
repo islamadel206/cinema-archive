@@ -144,11 +144,11 @@ assert.ok(synopsisSource.includes("['slow-2g', '2g', '3g']") &&
   'Synopsis archive prefetch must pause on constrained networks and resume when conditions improve.');
 assert.ok(workerSource.includes('const parallel = 2;'),
   'Poster archive warmup must use the shared low-priority concurrency budget.');
-assert.ok(workerSource.includes('DOCUMENT_REVALIDATE_AFTER_MS = 5 * 60 * 1000') &&
+assert.ok(workerSource.includes('DOCUMENT_REVALIDATE_AFTER_MS = 10 * 1000') &&
   workerSource.includes('isFreshCachedDocument(cached)') &&
   workerSource.includes('stampCachedDocument(response.clone())') &&
   workerSource.includes('maintenance: fresh ? Promise.resolve() : update.then'),
-  'The production Service Worker must reuse recent HTML and revalidate only a stale cached document.');
+  'The production Service Worker must reuse cached HTML briefly and revalidate promptly while retaining stale fallback.');
 assert.ok(workerSource.includes('const previous = await cache.match(request, { ignoreSearch: true }).catch(() => null);'),
   'A new data content hash must reuse the previous cached JSON while refreshing in the background.');
 assert.ok(workerSource.includes('cache.match(request, { ignoreSearch: true })') &&
