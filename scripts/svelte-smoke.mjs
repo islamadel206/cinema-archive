@@ -1284,7 +1284,7 @@ try {
     "  const isVersionedCatalog = requestUrl.pathname.endsWith('/data/catalog.json') &&",
     "    requestUrl.searchParams.has('v');",
     "  let cache;"
-  ].join("\\n");";
+  ].join("\n");
   const catalogQuotaReplacement = [
     "async function dataResponse(request) {",
     "  const forceQuotaTest = new URL(request.url).searchParams.get('v') === 'sw-cache-quota-test';",
