@@ -80,7 +80,7 @@ for (const [year, rows] of Object.entries(index.byYear)) {
         !['movie', 'series'].includes(item.kind) ||
         Number(item.year) !== Number(year) ||
         !Number.isFinite(item.rating) || item.rating <= 0 || item.rating > 10 ||
-        !Number.isSafeInteger(item.votes) || item.votes < 1) {
+        !Number.isSafeInteger(item.votes) || item.votes < (index.minimumVoteCount || 1)) {
       throw new Error('Invalid year-search record in ' + year + ': ' + JSON.stringify(item));
     }
     if (i > 0) {
