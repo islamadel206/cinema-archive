@@ -1228,11 +1228,22 @@ try {
   // Regression guard: in grid view the story action must synchronously mount
   // the story dialog and show the selected work title.
   const lazyStoryAction = page.locator('.results-grid .poster-card:not([hidden]) .story-action').first();
+  const firstDetailClickAt = Date.now();
   await lazyStoryAction.click();
   const lazyStoryDialog = page.locator('dialog.synopsis-dialog[open]');
   await lazyStoryDialog.waitFor({ state: 'visible', timeout: 7000 });
+  const firstDetailOpenMs = Date.now() - firstDetailClickAt;
   assert.ok((await lazyStoryDialog.locator('h2').innerText()).trim().length > 0,
     'The grid story action must load and render the selected work title.');
+  assert.ok(firstDetailOpenMs < 650,
+    'The detail dialog should become visible within 650 ms of the click: ' + firstDetailOpenMs + ' ms.');
+  const browserDetailTiming = await lazyStoryDialog.evaluate(() =>
+    performance.getEntriesByName('cinema-detail-dialog-open').at(-1)?.duration ?? null
+  );
+  console.log('Fast first-frame detail dialog passed: ' + JSON.stringify({
+    clickToVisibleMs: firstDetailOpenMs,
+    measuredDialogMountMs: browserDetailTiming
+  }));
   await lazyStoryDialog.locator('.modal-close').click();
   await page.locator('dialog.synopsis-dialog[open]').waitFor({ state: 'detached', timeout: 5000 });
   console.log('Synchronous grid story dialog passed.');
