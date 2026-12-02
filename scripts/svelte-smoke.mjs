@@ -208,8 +208,13 @@ const normalizeSearchAudit = value => normalizeWorkTitle(String(value || '')
   .replace(/&quot;?|&#0*34;?|&#x0*22;?/gi, '"')
   .replace(/&nbsp;?/gi, ' ')
   .replace(/&amp;?/gi, '&'));
-assert.equal(normalizeSearchAudit("Vincent D&apos;Amelio"), normalizeSearchAudit("Vincent D'Amelio"),
-  'Person search must decode HTML-encoded apostrophes before building reverse-index keys.');
+const expectedDamelio = normalizeSearchAudit("Vincent D'Amelio");
+for (const encoded of ["Vincent D&apos;Amelio", "Vincent D&#39;Amelio", "Vincent D&#x27;Amelio"]) {
+  assert.equal(normalizeSearchAudit(encoded), expectedDamelio,
+    'Person search must normalize equivalent HTML apostrophe encodings: ' + encoded);
+}
+assert.equal(normalizeSearchAudit("A&amp;B"), normalizeSearchAudit("A&B"),
+  'Person search must normalize HTML ampersand entities before indexing names.');
 
 const searchableCreditLabels = new Set([
   'المخرجون', 'أبرز الممثلين', 'مدير التصوير', 'كتاب السيناريو'
