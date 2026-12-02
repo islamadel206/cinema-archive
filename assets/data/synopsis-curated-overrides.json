@@ -921,18 +921,30 @@
     },
     "ca-archive-series-2017-money-heist": {
       "sources": [
-        "IMDb Full Cast & Crew — Money Heist (tt6468322)"
+        "IMDb Full Cast & Crew — Money Heist (tt6468322)",
+        "Netflix — Money Heist official title synopsis"
       ],
       "fields": {
         "المخرجون": "Jesús Colmenar، Alex Rodrigo، Koldo Serra، Alejandro Bazzano، Javier Quintas، Miguel Ángel Vivas، Albert Pintó"
+      },
+      "plot": {
+        "source": "Netflix",
+        "sourceUrl": "https://www.netflix.com/title/80192098",
+        "text": "يستقطب أستاذ غامض مجموعة من اللصوص لتنفيذ خطة دقيقة لاقتحام دار سك العملة الملكية الإسبانية واحتجاز رهائن داخلها، بينما يتولى توجيه العملية من خارج المبنى ومتابعة تحركات الشرطة. ومع تصاعد المواجهة، يحاول أفراد المجموعة الحفاظ على تماسك الخطة وإخفاء هوياتهم، في وقت تتشابك فيه العلاقات والضغوط داخل دار السك وخارجها."
       }
     },
     "ca-netflix-series-2017-money-heist": {
       "sources": [
-        "IMDb Full Cast & Crew — Money Heist (tt6468322)"
+        "IMDb Full Cast & Crew — Money Heist (tt6468322)",
+        "Netflix — Money Heist official title synopsis"
       ],
       "fields": {
         "المخرجون": "Jesús Colmenar، Alex Rodrigo، Koldo Serra، Alejandro Bazzano، Javier Quintas، Miguel Ángel Vivas، Albert Pintó"
+      },
+      "plot": {
+        "source": "Netflix",
+        "sourceUrl": "https://www.netflix.com/title/80192098",
+        "text": "يستقطب أستاذ غامض مجموعة من اللصوص لتنفيذ خطة دقيقة لاقتحام دار سك العملة الملكية الإسبانية واحتجاز رهائن داخلها، بينما يتولى توجيه العملية من خارج المبنى ومتابعة تحركات الشرطة. ومع تصاعد المواجهة، يحاول أفراد المجموعة الحفاظ على تماسك الخطة وإخفاء هوياتهم، في وقت تتشابك فيه العلاقات والضغوط داخل دار السك وخارجها."
       }
     },
     "ca-archive-series-2015-ash-vs-evil-dead": {
@@ -989,6 +1001,102 @@
       ],
       "fields": {
         "المخرجون": "Lee Eung-bok، Park So-hyun، Jang Young-woo"
+      }
+    },
+    "ca-archive-series-2019-chernobyl": {
+      "sources": [
+        "HBO Max — Chernobyl director credits",
+        "SISTER — Chernobyl production credits"
+      ],
+      "fields": {
+        "المخرجون": "Johan Renck"
+      }
+    },
+    "ca-archive-series-2017-dark": {
+      "sources": [
+        "RISE Visual Effects — Dark Season 1 director and DOP credits",
+        "Netflix — Dark production announcement"
+      ],
+      "fields": {
+        "المخرجون": "Baran bo Odar"
+      }
+    },
+    "ca-netflix-series-2017-dark": {
+      "sources": [
+        "RISE Visual Effects — Dark Season 1 director and DOP credits",
+        "Netflix — Dark production announcement"
+      ],
+      "fields": {
+        "المخرجون": "Baran bo Odar"
+      }
+    },
+    "ca-archive-movie-2013-prisoners": {
+      "sources": [
+        "American Film Institute — Prisoners official synopsis and full credits"
+      ],
+      "fields": {
+        "المخرجون": "Denis Villeneuve"
+      },
+      "plot": {
+        "source": "American Film Institute",
+        "sourceUrl": "https://watch.afi.com/movie/prisoners",
+        "text": "تختفي ابنتا عائلتين في ظروف غامضة، فيبدأ المحقق لوكي التحقيق ويقود البحث إلى مشتبه به يضطر إلى إطلاق سراحه لغياب الأدلة الكافية. ومع مرور الوقت وتراجع فرص العثور على الطفلتين، يفقد كيلر دوفر ثقته في سير التحقيق ويتخذ خطواته الخاصة للعثور عليهما، بينما تتداخل مخاوف العائلتين مع مسار البحث عن الحقيقة."
+      }
+    },
+    "ca-archive-movie-2003-oldboy": {
+      "sources": [
+        "Korean Film Council — Old Boy official film database synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Korean Film Council",
+        "sourceUrl": "https://www.koreanfilm.or.kr/eng/films/index/filmsMore.jsp?movieCd=20030350&strMenuId=010601&title=Old+Boy+%282003%29",
+        "text": "يعيش أوه داي-سو حياة عادية قبل أن يُختطف فجأة ويُحتجز في غرفة مغلقة لخمسة عشر عامًا من دون أن يعرف سبب سجنه أو هوية من يقف وراءه. وخلال عزلته يتابع العالم عبر التلفاز، ثم يُطلق سراحه بصورة مفاجئة، فيبدأ رحلة للعثور على خاطفيه وكشف الدافع وراء ما حدث، ومحاولة استعادة حياته وفهم اللغز الذي أحاط باختفائه."
+      }
+    },
+    "ca-archive-series-2013-ray-donovan": {
+      "sources": [
+        "Paramount Global Content — Ray Donovan official series synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Paramount Global Content",
+        "sourceUrl": "https://paramountglobalcontent.com/title/ray-donovan",
+        "text": "تدور أحداث المسلسل في لوس أنجلوس حول راي دونوفان، الرجل الذي تستعين به نخب هوليوود والمشاهير والرياضيون وأصحاب النفوذ لحل مشكلاتهم وإبعاد الأزمات عنهم. ينجح راي في إدارة أزمات الآخرين، لكن حياته الخاصة وعلاقته بأسرته تزداد تعقيدًا، خصوصًا بعد خروج والده ميكي من السجن وعودته إلى محيط العائلة."
+      }
+    },
+    "ca-archive-movie-2020-greenland": {
+      "sources": [
+        "American Film Institute — Greenland official synopsis",
+        "Apple TV — Greenland official synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "American Film Institute",
+        "sourceUrl": "https://watch.afi.com/movie/greenland-1",
+        "text": "يواجه جون جاريتي وزوجته أليسون وابنهما ناثان خطر كارثة عالمية مع اقتراب مذنب ضخم من الأرض. ومع تزايد الدمار والاضطرابات في المدن، تنطلق الأسرة في رحلة محفوفة بالمخاطر للوصول إلى ملاذ آمن، وتضطر إلى مواجهة الخوف والفوضى وما تكشفه الظروف القاسية من تصرفات البشر."
+      }
+    },
+    "ca-archive-series-2022-wednesday": {
+      "sources": [
+        "Netflix — Wednesday official title synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Netflix",
+        "sourceUrl": "https://www.netflix.com/title/81231974",
+        "text": "يتابع المسلسل وينزداي آدامز بعد انتقالها إلى أكاديمية نيفرمور، حيث تحاول التأقلم مع زملاء يمتلكون قدرات غير مألوفة وتطوير قدراتها النفسية الخاصة. وبينما تنخرط في لغز غامض يرتبط بالمدرسة وماضي عائلتها، تسعى إلى كشف الحقيقة بطريقتها الحادة والمستقلة."
+      }
+    },
+    "ca-netflix-series-2022-wednesday": {
+      "sources": [
+        "Netflix — Wednesday official title synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Netflix",
+        "sourceUrl": "https://www.netflix.com/title/81231974",
+        "text": "يتابع المسلسل وينزداي آدامز بعد انتقالها إلى أكاديمية نيفرمور، حيث تحاول التأقلم مع زملاء يمتلكون قدرات غير مألوفة وتطوير قدراتها النفسية الخاصة. وبينما تنخرط في لغز غامض يرتبط بالمدرسة وماضي عائلتها، تسعى إلى كشف الحقيقة بطريقتها الحادة والمستقلة."
       }
     }
   }

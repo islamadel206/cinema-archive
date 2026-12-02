@@ -8,8 +8,8 @@ const META_CACHE = 'cinema-poster-meta-v3';
 const SYNOPSIS_CACHE = 'cinema-archive-synopsis-v1';
 const POSTER_LIMIT = 2000;
 const TRIM_TARGET = 1850;
-const APP_ASSET_LIMIT = 64;
-const APP_ASSET_TRIM_TARGET = 48;
+const APP_ASSET_LIMIT = 128;
+const APP_ASSET_TRIM_TARGET = 96;
 const META_TOUCH_INTERVAL = 6 * 60 * 60 * 1000;
 // Keep instant cached fallback, but check for a newer deployed shell after a short interval.
 const DOCUMENT_CACHE_TIME_HEADER = 'X-Cinema-Archive-Cache-Time';
@@ -429,11 +429,21 @@ async function migrateLegacyAppCaches() {
       let url;
       try { url = new URL(request.url); } catch { continue; }
       if (url.origin !== self.location.origin || !url.pathname.startsWith(SCOPE_PATH)) continue;
-      if (url.pathname.startsWith(SCOPE_PATH + 'assets/')) continue;
-
       if (await current.match(request)) continue;
       const response = await legacy.match(request);
       if (!response) continue;
+      if (url.pathname.startsWith(SCOPE_PATH + 'assets/')) {
+        try {
+          await current.put(request, response.clone());
+          await touchAppAsset(current, request.url);
+        } catch {
+          // Retain the old cache if quota prevents preserving a bundle still
+          // referenced by a previously cached HTML shell.
+          safeToDelete = false;
+          break;
+        }
+        continue;
+      }
       try {
         await current.put(request, response.clone());
       } catch {

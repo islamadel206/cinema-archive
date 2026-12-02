@@ -34,12 +34,20 @@ function normalizeWorkTitle(value) {
     .replace(/\s+/g, ' ').trim();
 }
 const publishedCatalog = JSON.parse(await readFile(resolve(root, 'data/catalog.json'), 'utf8'));
+const publishedPeopleIndex = JSON.parse(await readFile(resolve(root, 'data/people-index.json'), 'utf8'));
 const publishedSynopsisIndex = JSON.parse(await readFile(resolve(root, 'data/synopsis-index.json'), 'utf8'));
 const publishedBuildInfo = JSON.parse(await readFile(resolve(root, 'data/build-info.json'), 'utf8'));
 assert.ok(Array.isArray(publishedCatalog.records) && publishedCatalog.records.length >= 1200,
   'The published catalog must contain the full archive.');
 assert.match(publishedBuildInfo.catalogVersion || '', /^[a-f0-9]{20}$/,
   'The build must publish a stable catalog content hash.');
+assert.match(publishedBuildInfo.peopleIndexVersion || '', /^[a-f0-9]{20}$/,
+  'The build must publish a separate person-search index content hash.');
+assert.equal(publishedPeopleIndex.schemaVersion, 1, 'Person-search index schema must be supported.');
+assert.ok(publishedPeopleIndex.people && typeof publishedPeopleIndex.people === 'object',
+  'The separately published person-search index must contain its reverse map.');
+assert.ok(publishedCatalog.records.every(record => !Object.prototype.hasOwnProperty.call(record, 'peopleSearchNames')),
+  'The first-load catalog must not contain the heavy person-credit index.');
 assert.match(publishedBuildInfo.synopsisVersion || '', /^[a-f0-9]{20}$/,
   'The build must publish a separate synopsis index content hash.');
 assert.equal(publishedBuildInfo.dataVersion, publishedBuildInfo.catalogVersion,
@@ -94,6 +102,7 @@ const builtScripts = await Promise.all((await readdir(resolve(root, 'assets')))
   .filter(name => name.endsWith('.js'))
   .map(name => readFile(resolve(root, 'assets', name), 'utf8')));
 assert.ok(builtScripts.some(source => source.includes(publishedBuildInfo.catalogVersion)) &&
+  builtScripts.some(source => source.includes(publishedBuildInfo.peopleIndexVersion)) &&
   builtScripts.some(source => source.includes(publishedBuildInfo.synopsisVersion)),
   'Catalog and synopsis requests must use independent content hashes, not the current Git commit SHA.');
 for (const [year, hash] of Object.entries(publishedBuildInfo.synopsisVersions)) {
@@ -125,8 +134,9 @@ assert.ok(workerSource.includes("const SYNOPSIS_CACHE = 'cinema-archive-synopsis
   workerSource.includes('async function synopsisResponse(request)') &&
   workerSource.includes("caches.open(SYNOPSIS_CACHE)"),
   'Synopsis year shards must use their own persistent Cache Storage bucket.');
-assert.ok(workerSource.includes('const APP_ASSET_LIMIT = 64;') &&
-  workerSource.includes('const APP_ASSET_TRIM_TARGET = 48;') &&
+assert.ok(workerSource.includes('const APP_ASSET_LIMIT = 128;') &&
+  workerSource.includes('const APP_ASSET_TRIM_TARGET = 96;') &&
+  workerSource.includes('await touchAppAsset(current, request.url);') &&
   workerSource.includes('async function trimAppAssetCache(cache)') &&
   workerSource.includes('async function migrateLegacyAppCaches()') &&
   workerSource.includes('const existing = await cache.match(url);') &&
@@ -193,7 +203,13 @@ console.log('Complete synopsis coverage passed: ' + recordsWithDetailFields + '/
   publishedCatalog.records.length + ' records; stories ' + recordsWithStories +
   '; award ledgers ' + recordsWithAwards + '; year files ' + synopsisShards.size + '.');
 
-const normalizeSearchAudit = normalizeWorkTitle;
+const normalizeSearchAudit = value => normalizeWorkTitle(String(value || '')
+  .replace(/&apos;?|&#0*39;?|&#x0*27;?/gi, "'")
+  .replace(/&quot;?|&#0*34;?|&#x0*22;?/gi, '"')
+  .replace(/&nbsp;?/gi, ' ')
+  .replace(/&amp;?/gi, '&'));
+assert.equal(normalizeSearchAudit("Vincent D&apos;Amelio"), normalizeSearchAudit("Vincent D'Amelio"),
+  'Person search must decode HTML-encoded apostrophes before building reverse-index keys.');
 
 const searchableCreditLabels = new Set([
   'المخرجون', 'أبرز الممثلين', 'مدير التصوير', 'كتاب السيناريو'
@@ -201,14 +217,14 @@ const searchableCreditLabels = new Set([
 const primaryClickablePeopleLabels = new Set(['المخرجون', 'أبرز الممثلين']);
 for (const record of publishedCatalog.records) {
   const entry = synopsisShards.get(String(record.year))?.records?.[record.uid];
-  const indexedNames = new Set((record.peopleSearchNames || []).map(normalizeSearchAudit));
+  const indexedNames = publishedPeopleIndex.people || {};
   for (const field of entry?.details?.fields || []) {
     if (!searchableCreditLabels.has(String(field?.label || '').trim())) continue;
     for (const rawName of String(field.value || '').split(/[،,;|]/)) {
       const name = rawName.replace(/\s+/g, ' ').trim();
       if (name.length < 2 || /^(غير متاح|جارٍ|غير محدد|لا ينطبق)/i.test(name)) continue;
-      assert.ok(indexedNames.has(normalizeSearchAudit(name)),
-        `Searchable ${field.label} credit is missing from peopleSearchNames for ${record.uid}: ${name}`);
+      assert.ok(indexedNames[normalizeSearchAudit(name)]?.ids?.includes(record.uid),
+        `Searchable ${field.label} credit is missing from the lazy people index for ${record.uid}: ${name}`);
     }
   }
 }
@@ -230,10 +246,9 @@ for (const record of publishedCatalog.records) {
 }
 const personSearchFixture = [...creditedPeople.values()]
   .map(person => {
-    const matching = publishedCatalog.records.filter(record =>
-      Array.isArray(record.peopleSearchNames) &&
-      record.peopleSearchNames.some(name => normalizeSearchAudit(name) === normalizeSearchAudit(person.name))
-    );
+    const matching = (publishedPeopleIndex.people?.[normalizeSearchAudit(person.name)]?.ids || [])
+      .map(uid => publishedCatalog.records.find(record => record.uid === uid))
+      .filter(Boolean);
     const works = new Map();
     for (const record of matching) {
       const identity = record.workIdentity || `${record.kind}|${normalizeSearchAudit(record.title)}|${record.year}`;
@@ -273,12 +288,9 @@ function buildCrewSearchFixture(label) {
   }
 
   return [...candidates.values()].map(person => {
-    const matching = publishedCatalog.records.filter(record =>
-      Array.isArray(record.peopleSearchNames) &&
-      record.peopleSearchNames.some(name =>
-        normalizeSearchAudit(name) === normalizeSearchAudit(person.name)
-      )
-    );
+    const matching = (publishedPeopleIndex.people?.[normalizeSearchAudit(person.name)]?.ids || [])
+      .map(uid => publishedCatalog.records.find(record => record.uid === uid))
+      .filter(Boolean);
     const works = new Map();
     for (const record of matching) {
       const identity = record.workIdentity ||
@@ -1694,7 +1706,7 @@ try {
         await new Promise(resolve => setTimeout(resolve, 50));
       }
       const pinnedCurrentAsset = !!(await cache.match(currentUrl));
-      for (let index = 0; index < 90; index++) {
+      for (let index = 0; index < 170; index++) {
         const oldUrl = origin + 'assets/__old-build-fixture-' + index + '.js';
         await cache.put(oldUrl, new Response('old build asset ' + index, {
           headers: { 'content-type': 'text/javascript' }
@@ -1708,7 +1720,7 @@ try {
         assetKeys = (await cache.keys()).filter(request =>
           new URL(request.url).pathname.includes('/assets/')
         );
-        if (assetKeys.length <= 64) break;
+        if (assetKeys.length <= 128) break;
         await new Promise(resolve => setTimeout(resolve, 50));
       }
       return {
@@ -1718,8 +1730,8 @@ try {
         oldFixtureCount: assetKeys.filter(request => request.url.includes('__old-build-fixture-')).length
       };
     }, { origin, mainScriptPath });
-    assert.ok(assetTrimState.assetCount <= 64 && assetTrimState.currentAssetCached &&
-      assetTrimState.pinnedCurrentAsset && assetTrimState.oldFixtureCount < 90,
+    assert.ok(assetTrimState.assetCount <= 128 && assetTrimState.currentAssetCached &&
+      assetTrimState.pinnedCurrentAsset && assetTrimState.oldFixtureCount < 170,
       'Old hashed app assets must be trimmed while the current entry bundle remains pinned for stale HTML: ' +
       JSON.stringify(assetTrimState));
     console.log('App asset cache limit passed: ' + JSON.stringify(assetTrimState));
