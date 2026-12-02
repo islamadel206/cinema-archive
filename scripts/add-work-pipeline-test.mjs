@@ -46,4 +46,16 @@ assert.ok(deleteWorkflow.includes('PUBLISH_CATALOG_OPERATION: "delete"') &&
   deleteWorkflow.includes('verify-live-pages-delete.mjs'),
   'The delete workflow must use the atomic publisher and verify the exact Pages deployment before success.');
 
-console.log('Add-work duplicate short-circuit, atomic add/delete publishing, and exact Pages completion contracts passed.');
+const workerDeploy = await readFile(new URL('../.github/workflows/deploy-worker.yml', import.meta.url), 'utf8');
+const workerSmoke = await readFile(new URL('../.github/workflows/worker-live-smoke.yml', import.meta.url), 'utf8');
+assert.ok(workerDeploy.includes('cloudflare/wrangler-action@v4') &&
+  workerDeploy.includes('CLOUDFLARE_API_TOKEN') &&
+  workerDeploy.includes('CLOUDFLARE_ACCOUNT_ID') &&
+  workerDeploy.includes('command: deploy --keep-vars'),
+  'The Worker must deploy with the official Wrangler action while preserving dashboard variables.');
+assert.ok(workerSmoke.includes('workflow_run:') &&
+  workerSmoke.includes('workflows: ["Deploy Cloudflare Worker"]') &&
+  workerSmoke.includes("github.event.workflow_run.conclusion == 'success'"),
+  'Live Worker smoke checks must run after a successful Cloudflare deployment, not concurrently with it.');
+
+console.log('Add-work duplicate short-circuit, atomic add/delete publishing, exact Pages completion, and Cloudflare deploy contracts passed.');

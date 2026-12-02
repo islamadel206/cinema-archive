@@ -1,15 +1,10 @@
 name: Cloudflare image Worker verification
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Deploy Cloudflare Worker"]
+    types: [completed]
     branches: [main]
-    paths:
-      - "cinema-proxy-worker.js"
-      - "src/lib/posters.ts"
-      - "scripts/finalize-build.mjs"
-      - "scripts/worker-live-smoke.mjs"
-      - "assets/data/worker-config.json"
-      - ".github/workflows/worker-live-smoke.yml"
   schedule:
     - cron: "40 5 * * 1"
   workflow_dispatch:
@@ -23,11 +18,14 @@ concurrency:
 
 jobs:
   verify-live-worker:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Check out repository
+      - name: Check out the Worker source that was deployed
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
