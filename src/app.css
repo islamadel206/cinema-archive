@@ -4738,42 +4738,46 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
 }
 .add-work-background-floating {
   position: fixed;
-  z-index: 30;
-  inset-inline-start: 16px;
-  bottom: 16px;
-  display: grid;
-  gap: 8px;
-  width: min(390px, calc(100vw - 32px));
-  max-height: min(42vh, 360px);
-  overflow: auto;
+  z-index: 80;
+  inset-inline-start: 14px;
+  bottom: 14px;
+  width: min(318px, calc(100vw - 28px));
   pointer-events: none;
 }
 .add-work-background-row {
-  display: grid;
-  grid-template-columns: 26px minmax(0,1fr) auto;
-  align-items: start;
-  gap: 9px;
   min-width: 0;
-  padding: 10px 11px;
-  border: 1px solid rgba(179, 151, 104, .28);
-  border-radius: 10px;
-  background: rgba(18, 23, 31, .97);
-  box-shadow: 0 10px 32px rgba(0,0,0,.32);
+  overflow: hidden;
+  border: 1px solid rgba(179, 151, 104, .24);
+  border-radius: 11px;
+  background: rgba(17, 22, 30, .97);
+  box-shadow: 0 9px 28px rgba(0,0,0,.28);
   color: #e7eaf0;
   pointer-events: auto;
+  backdrop-filter: blur(12px);
 }
-.add-work-background-row.success { border-color: rgba(104, 166, 126, .4); }
-.add-work-background-row.failed { border-color: rgba(190, 91, 100, .5); }
+.add-work-background-row.success { border-color: rgba(104, 166, 126, .38); }
+.add-work-background-row.failed { border-color: rgba(190, 91, 100, .48); }
+.add-work-toast-trigger {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 24px minmax(0,1fr) 15px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: transparent;
+  text-align: start;
+}
 .add-work-background-icon {
   display: grid;
   place-items: center;
-  width: 25px;
-  height: 25px;
+  width: 24px;
+  height: 24px;
   border: 1px solid rgba(190, 151, 91, .38);
   border-radius: 50%;
   background: rgba(135, 102, 54, .15);
   color: #e5c58d;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 900;
 }
 .add-work-background-row.success .add-work-background-icon {
@@ -4786,62 +4790,36 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
   background: rgba(132, 49, 59, .2);
   color: #ffc3c7;
 }
-.add-work-background-copy {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-.add-work-background-copy > b {
-  color: #f0dfbf;
-  font-size: 10px;
-  font-weight: 850;
-}
-.add-work-background-row.success .add-work-background-copy > b { color: #b9e2c7; }
-.add-work-background-row.failed .add-work-background-copy > b { color: #ffc3c7; }
-.add-work-background-copy > span {
-  color: #d0d6df;
-  font-size: 10px;
-  font-weight: 750;
-}
-.add-work-background-copy > small {
-  color: #9aa5b3;
+.add-work-toast-title { display: grid; gap: 2px; min-width: 0; }
+.add-work-toast-title b { color: #f0dfbf; font-size: 10px; font-weight: 850; }
+.add-work-background-row.success .add-work-toast-title b { color: #b9e2c7; }
+.add-work-background-row.failed .add-work-toast-title b { color: #ffc3c7; }
+.add-work-toast-title small {
+  overflow: hidden;
+  color: #cbd2dc;
   font-size: 9px;
-  line-height: 1.65;
-  overflow-wrap: anywhere;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.add-work-background-copy ul {
+.add-work-toast-chevron { color: #aeb7c3; font-size: 15px; text-align: center; }
+.add-work-toast-details {
   display: grid;
-  gap: 3px;
-  margin: 2px 0;
-  padding-inline-start: 15px;
-  color: #f0b6b9;
+  gap: 6px;
+  padding: 0 11px 10px 42px;
+  color: #aeb8c5;
   font-size: 9px;
   line-height: 1.6;
 }
-.add-work-background-copy ul b { color: #e9c9a0; }
-.add-work-background-copy a {
-  width: fit-content;
-  color: #d7b77f;
-  font-size: 9px;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+.add-work-toast-details p { margin: 0; }
+.add-work-toast-details ul { display: grid; gap: 3px; margin: 0; padding-inline-start: 15px; color: #f0b6b9; }
+.add-work-toast-details ul b { color: #e9c9a0; }
+.add-work-toast-details a { width: fit-content; color: #d7b77f; text-decoration: underline; }
+.add-work-toast-dismiss {
+  width: fit-content; min-height: 23px; padding: 2px 8px;
+  border: 1px solid #394453; border-radius: 6px; background: #202733; color: #c5ceda; font-size: 9px;
 }
-.add-work-background-dismiss {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1px solid #3b4655;
-  border-radius: 6px;
-  background: #202733;
-  color: #aeb8c5;
-  font-size: 15px;
-  line-height: 1;
-}
-.add-work-background-dismiss:hover {
-  border-color: #a36f76;
-  color: #ffd2d4;
-}
+.add-work-toast-dismiss:hover { border-color: #a36f76; color: #ffd2d4; }
 @media (max-width: 600px) {
   .add-work-background-floating {
     inset-inline-start: 9px;
@@ -4938,3 +4916,25 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
   font: inherit;
   font-size: 9px;
 }
+
+
+/* Owner-only delete action inside the work story panel. */
+.detail-delete-work { display: flex; justify-content: flex-start; margin-top: 14px; padding-top: 11px; border-top: 1px solid rgba(190, 83, 95, .17); }
+.detail-delete-trigger {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 4px 10px;
+  border: 1px solid rgba(184, 75, 88, .3); border-radius: 8px;
+  background: rgba(112, 35, 49, .13); color: #d99ca4; font-size: 10px; font-weight: 750;
+}
+.detail-delete-trigger:hover { border-color: rgba(210, 91, 105, .58); background: rgba(135, 41, 57, .22); color: #ffd0d4; }
+.detail-delete-trigger span { font-size: 15px; line-height: 1; }
+.detail-delete-confirm {
+  display: grid; gap: 7px; width: 100%; padding: 10px 11px;
+  border: 1px solid rgba(190, 83, 95, .35); border-radius: 9px; background: rgba(82, 29, 40, .2);
+}
+.detail-delete-confirm > b { color: #f1b2b9; font-size: 11px; }
+.detail-delete-confirm p { margin: 0; color: #d2b7ba; font-size: 10px; line-height: 1.7; }
+.detail-delete-confirm > div { display: flex; flex-wrap: wrap; gap: 7px; }
+.detail-delete-confirm-action, .detail-delete-cancel { min-height: 27px; padding: 4px 10px; border-radius: 7px; font-size: 9px; font-weight: 800; }
+.detail-delete-confirm-action { border: 1px solid #8f3c4a; background: #722b3a; color: #ffe1e4; }
+.detail-delete-cancel { border: 1px solid #3a414c; background: #202630; color: #c2c8d2; }
+.detail-delete-confirm > small { color: #ffc3c7; font-size: 9px; line-height: 1.6; }

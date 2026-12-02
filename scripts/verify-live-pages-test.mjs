@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { verifyLivePages, DEFAULT_SITE_URL } from './verify-live-pages.mjs';
+import { verifyLivePages, waitForPagesDeployment, DEFAULT_SITE_URL } from './verify-live-pages.mjs';
 
 const expectedBuildInfo = {
   catalogVersion: 'a'.repeat(20),
@@ -23,6 +23,33 @@ const jsonResponse = value => new Response(JSON.stringify(value), {
   status: 200,
   headers: { 'content-type': 'application/json' }
 });
+const commitSha = 'c'.repeat(40);
+
+let pagesRequests = 0;
+const pages = await waitForPagesDeployment({
+  publishCommitSha: commitSha,
+  githubToken: 'github-test-token-with-sufficient-length',
+  maxAttempts: 3,
+  pollIntervalMs: 0,
+  sleep: async () => {},
+  fetchImpl: async url => {
+    assert.ok(String(url).includes('head_sha=' + commitSha));
+    pagesRequests++;
+    return jsonResponse({
+      workflow_runs: pagesRequests === 1 ? [{
+        id: 100, name: 'pages build and deployment', head_sha: commitSha, status: 'in_progress'
+      }] : [{
+        id: 100, name: 'pages build and deployment', head_sha: commitSha,
+        status: 'completed', conclusion: 'success',
+        html_url: 'https://github.com/islamadel206/cinema-archive/actions/runs/100'
+      }]
+    });
+  }
+});
+assert.equal(pages.completed, true);
+assert.equal(pages.superseded, false);
+assert.equal(pages.attempts, 2);
+assert.equal(pagesRequests, 2);
 
 let infoRequests = 0;
 const observedUrls = [];
@@ -47,11 +74,27 @@ const result = await verifyLivePages({
 });
 assert.equal(result.verified, true);
 assert.equal(result.uid, expectedRecord.uid);
-assert.equal(result.attempts, 2, 'The verifier must wait for a stale Pages build-info to catch up.');
+assert.equal(result.attempts, 2);
 assert.equal(observedUrls.length, 3);
-assert.ok(observedUrls.every(value => new URL(value).searchParams.has('ca_verify')),
-  'Every live Pages request must use a cache-busting query parameter.');
+assert.ok(observedUrls.every(value => new URL(value).searchParams.has('ca_verify')));
 assert.equal(new URL(DEFAULT_SITE_URL).hostname, 'islamadel206.github.io');
+
+await assert.rejects(() => waitForPagesDeployment({
+  publishCommitSha: commitSha,
+  githubToken: 'github-test-token-with-sufficient-length',
+  maxAttempts: 1,
+  fetchImpl: async () => jsonResponse({ workflow_runs: [{
+    id: 101, name: 'pages build and deployment', head_sha: commitSha,
+    status: 'completed', conclusion: 'failure'
+  }] })
+}), /GitHub Pages deployment failed/);
+
+await assert.rejects(() => waitForPagesDeployment({
+  publishCommitSha: 'bad-sha',
+  githubToken: 'github-test-token-with-sufficient-length',
+  maxAttempts: 1,
+  fetchImpl: async () => { throw new Error('Must not fetch an invalid SHA.'); }
+}), /PUBLISH_COMMIT_SHA/);
 
 await assert.rejects(() => verifyLivePages({
   expectedBuildInfo,
@@ -84,4 +127,4 @@ await assert.rejects(() => verifyLivePages({
   fetchImpl: async () => { throw new Error('This must never execute.'); }
 }), /restricted to the official/);
 
-console.log('Live GitHub Pages publication verifier tests passed: version gating, record/poster validation, cache busting, and origin restriction.');
+console.log('Live Pages verifier tests passed: Pages deployment completion precedes exact-version catalog checks.');

@@ -40,8 +40,17 @@ on:
       - "scripts/add-work.mjs"
       - "scripts/add-work-worker-test.mjs"
       - "scripts/add-work-pipeline-test.mjs"
+      - "scripts/remove-work.mjs"
+      - "scripts/remove-work-test.mjs"
+      - "scripts/verify-live-pages-delete.mjs"
+      - "scripts/verify-live-pages-delete-test.mjs"
       - "scripts/publish-pages.sh"
       - "scripts/verify-live-pages.mjs"
+      - "scripts/build-synopsis-catalog.mjs"
+      - "cinema-proxy-worker.js"
+      - "scripts/worker-live-smoke.mjs"
+      - ".github/workflows/delete-work.yml"
+      - ".github/workflows/worker-live-smoke.yml"
       - "scripts/verify-live-pages-test.mjs"
       - "scripts/worker-security-test.mjs"
       - ".github/workflows/add-work.yml"
@@ -121,6 +130,12 @@ jobs:
           git diff --check
           node --check scripts/add-work.mjs
           node --check scripts/add-work-pipeline-test.mjs
+          node --check scripts/remove-work.mjs
+          node --check scripts/verify-live-pages-delete.mjs
+          node --check scripts/worker-live-smoke.mjs
+          node --check cinema-proxy-worker.js
           bash -n scripts/publish-pages.sh
           node scripts/add-work-pipeline-test.mjs
+          node scripts/remove-work-test.mjs
           node scripts/verify-live-pages-test.mjs
+          node scripts/verify-live-pages-delete-test.mjs

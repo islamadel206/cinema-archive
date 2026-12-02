@@ -1,0 +1,97 @@
+name: Delete a work from CINÉMA ARCHIVE
+run-name: "CINEMA DELETE ${{ inputs.request_id }} - ${{ inputs.uid }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      uid:
+        description: Stable catalog UID selected in the story dialog
+        required: true
+        type: string
+      request_id:
+        description: Unique client deletion request identifier
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: cinema-add-work-main
+  cancel-in-progress: false
+
+jobs:
+  delete-work:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out latest main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Set up Node.js with dependency caching
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Validate and remove selected work from all source sections
+        id: remove
+        env:
+          DELETE_WORK_UID: ${{ inputs.uid }}
+        run: node scripts/remove-work.mjs
+
+      - name: Install pinned dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Prune deleted work from the synopsis and story audit
+        run: node scripts/build-synopsis-catalog.mjs --prune-stale
+
+      - name: Run deletion, security, catalog, and metadata checks
+        env:
+          REMOVED_UIDS: ${{ steps.remove.outputs.removed_uids }}
+        run: |
+          npm run test:worker
+          node scripts/add-work.mjs --check
+          node scripts/build-poster-manifest.mjs --check
+          node scripts/build-ratings.mjs --check
+          node - "$REMOVED_UIDS" <<'NODE'
+          const fs = require('node:fs');
+          const uids = String(process.argv[2] || '').split(',').filter(Boolean);
+          if (!uids.length) throw new Error('No work UIDs were selected for removal.');
+          for (const [path, key] of [
+            ['assets/data/posters.json', 'posters'],
+            ['assets/data/ratings.json', 'ratings'],
+            ['assets/data/synopsis-catalog.json', 'records'],
+            ['assets/data/synopsis-curated-overrides.json', 'records']
+          ]) {
+            const map = JSON.parse(fs.readFileSync(path, 'utf8'))[key] || {};
+            const remaining = uids.filter(uid => Object.prototype.hasOwnProperty.call(map, uid));
+            if (remaining.length) throw new Error(path + ' still contains removed UIDs: ' + remaining.join(', '));
+          }
+          NODE
+          git diff --check
+
+      - name: Build and publish one atomic deletion
+        id: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SKIP_NPM_INSTALL: "true"
+          PUBLISH_SOURCE_CHANGES: "true"
+          PUBLISH_CATALOG_UID: ${{ steps.remove.outputs.uid }}
+          PUBLISH_CATALOG_OPERATION: "delete"
+          PUBLISH_REMOVED_UIDS: ${{ steps.remove.outputs.removed_uids }}
+        run: bash scripts/publish-pages.sh
+
+      - name: Verify Pages deployment and deleted work absence
+        timeout-minutes: 4
+        env:
+          DELETE_WORK_UIDS: ${{ steps.remove.outputs.removed_uids }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          PUBLISH_COMMIT_SHA: ${{ steps.publish.outputs.publish_commit_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/verify-live-pages-delete.mjs

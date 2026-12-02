@@ -105,12 +105,14 @@ jobs:
       # Pages output together. This prevents a redundant Pages deployment for an
       # intermediate catalog-only commit.
       - name: Build and publish one atomic catalog update
+        id: publish
         if: steps.add.outputs.already_present != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           SKIP_NPM_INSTALL: "true"
           PUBLISH_SOURCE_CHANGES: "true"
           PUBLISH_CATALOG_UID: ${{ steps.add.outputs.uid }}
+          PUBLISH_CATALOG_OPERATION: "add"
         run: bash scripts/publish-pages.sh
 
       - name: Verify the new catalog is live on GitHub Pages
@@ -119,6 +121,8 @@ jobs:
         env:
           ADD_WORK_UID: ${{ steps.add.outputs.uid }}
           GITHUB_RUN_ID: ${{ github.run_id }}
+          PUBLISH_COMMIT_SHA: ${{ steps.publish.outputs.publish_commit_sha }}
+          GH_TOKEN: ${{ github.token }}
         run: node scripts/verify-live-pages.mjs
 
       - name: Remove completed synopsis checkpoint branch

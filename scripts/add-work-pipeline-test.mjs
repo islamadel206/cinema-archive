@@ -27,11 +27,23 @@ assert.ok(workflow.includes('PUBLISH_SOURCE_CHANGES: "true"') &&
   'The add-work workflow must publish one atomic source-plus-build commit, not push source files separately.');
 assert.ok(publisher.includes('local source_catalog_update="${PUBLISH_SOURCE_CHANGES:-false}"') &&
   publisher.includes('local source_catalog_uid="${PUBLISH_CATALOG_UID:-}"') &&
+  publisher.includes('local source_catalog_operation="${PUBLISH_CATALOG_OPERATION:-add}"') &&
+  publisher.includes('local source_catalog_removed_uids="${PUBLISH_REMOVED_UIDS:-}"') &&
   publisher.includes('git fetch --quiet --no-tags --depth=50 origin +refs/heads/main:refs/remotes/origin/main') &&
   publisher.includes('git stash push --include-untracked --quiet') &&
+  publisher.includes('git rev-parse origin/main') &&
   publisher.includes('git rebase origin/main') &&
   publisher.includes('feat: add verified work to archive [catalog-only:${catalog_uid}]') &&
+  publisher.includes('chore: remove work from archive [catalog-only:${catalog_uid}]') &&
+  publisher.includes('publish_commit_sha=') &&
   publisher.includes('Atomic catalog publish was rejected because main changed during the build'),
   'The publisher must sync safely, preserve the new source data, use the catalog-only marker, and fail closed on a race.');
 
-console.log('Add-work duplicate short-circuit and atomic source/build publish contracts passed.');
+const deleteWorkflow = await readFile(new URL('../.github/workflows/delete-work.yml', import.meta.url), 'utf8');
+assert.ok(deleteWorkflow.includes('PUBLISH_CATALOG_OPERATION: "delete"') &&
+  deleteWorkflow.includes('PUBLISH_REMOVED_UIDS: ${{ steps.remove.outputs.removed_uids }}') &&
+  deleteWorkflow.includes('PUBLISH_COMMIT_SHA: ${{ steps.publish.outputs.publish_commit_sha }}') &&
+  deleteWorkflow.includes('verify-live-pages-delete.mjs'),
+  'The delete workflow must use the atomic publisher and verify the exact Pages deployment before success.');
+
+console.log('Add-work duplicate short-circuit, atomic add/delete publishing, and exact Pages completion contracts passed.');

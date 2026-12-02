@@ -29,6 +29,36 @@ async function verifyAddWorkRoute() {
   console.log('Live add-work route security check passed: untrusted origins are rejected before credentials are checked.');
 }
 
+async function verifyDeleteWorkRoute() {
+  const url = new URL('/delete-work', WORKER_BASE);
+  let lastResult = null;
+  for (let attempt = 1; attempt <= 18; attempt++) {
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          Origin: 'https://untrusted.example',
+          'Content-Type': 'application/json'
+        },
+        body: '{}',
+        signal: AbortSignal.timeout(10000)
+      });
+      const body = await response.json().catch(() => null);
+      lastResult = { status: response.status, body };
+      if (response.status === 403 && body?.error === 'forbidden_origin') {
+        console.log('Live delete-work route origin check passed on attempt ' + attempt + '.');
+        return;
+      }
+    } catch (error) {
+      lastResult = { error: error instanceof Error ? error.message : String(error) };
+    }
+    // Cloudflare Workers Builds may still be rolling out the just-pushed source.
+    if (attempt < 18) await new Promise(resolve => setTimeout(resolve, 5000));
+  }
+  throw new Error('The live Worker delete route did not become available or reject an untrusted origin: ' +
+    JSON.stringify(lastResult));
+}
+
 async function verifyTmdbYearRoute() {
   const url = new URL('/tmdb/year', WORKER_BASE);
   url.searchParams.set('year', '2014');
@@ -54,6 +84,7 @@ async function verifyTmdbYearRoute() {
 
 async function verifyWorker() {
   await verifyAddWorkRoute();
+  await verifyDeleteWorkRoute();
   await verifyTmdbYearRoute();
   const url = new URL('/image', WORKER_BASE);
   url.searchParams.set('url', SOURCE);

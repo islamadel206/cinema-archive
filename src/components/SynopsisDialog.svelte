@@ -13,12 +13,20 @@
     onClose: () => void;
     onSelectRecord: (record: CatalogRecord) => void;
     onSearchPerson: (name: string) => void;
+    canManageCatalog?: boolean;
+    onDeleteRecord: (record: CatalogRecord) => Promise<boolean>;
   }
 
   type DetailField = { label: string; value: string };
 
-  let { record, records, onClose, onSelectRecord, onSearchPerson }: Props = $props();
+  let {
+    record, records, onClose, onSelectRecord, onSearchPerson,
+    canManageCatalog = false, onDeleteRecord
+  }: Props = $props();
   let dialog: HTMLDialogElement;
+  let deleteConfirmOpen = $state(false);
+  let deleteBusy = $state(false);
+  let deleteError = $state('');
   let entry = $state<SynopsisEntry | null>(null);
   let loading = $state(true);
   let error = $state('');
@@ -362,6 +370,21 @@
   function closeOnBackdrop(event: MouseEvent): void {
     if (event.target === dialog) close();
   }
+
+  async function confirmDeleteRecord(): Promise<void> {
+    if (!canManageCatalog || deleteBusy) return;
+    deleteBusy = true;
+    deleteError = '';
+    try {
+      const accepted = await onDeleteRecord(record);
+      if (accepted) close();
+      else deleteError = 'لم يتم قبول طلب الحذف. حاول مرة أخرى.';
+    } catch (error) {
+      deleteError = error instanceof Error ? error.message : 'تعذر إرسال طلب الحذف.';
+    } finally {
+      deleteBusy = false;
+    }
+  }
 </script>
 
 
@@ -573,6 +596,31 @@
           {#if error}
             <button class="detail-retry-action" type="button" onclick={() => void loadSynopsisDetails()}>
               إعادة المحاولة
+            </button>
+          {/if}
+        </div>
+      {/if}
+      {#if canManageCatalog}
+        <div class="detail-delete-work">
+          {#if deleteConfirmOpen}
+            <div class="detail-delete-confirm" role="alert">
+              <b>تأكيد حذف العمل</b>
+              <p>سيتم حذف {record.title} من الأرشيف والكتالوج، بما في ذلك أي ظهور مطابق له في الأقسام الأخرى. لا يمكن التراجع عن العملية من الموقع.</p>
+              <div>
+                <button class="detail-delete-confirm-action" type="button" disabled={deleteBusy}
+                  onclick={confirmDeleteRecord}>
+                  {deleteBusy ? 'جارٍ إرسال طلب الحذف…' : 'تأكيد الحذف'}
+                </button>
+                <button class="detail-delete-cancel" type="button" disabled={deleteBusy}
+                  onclick={() => { deleteConfirmOpen = false; deleteError = ''; }}>إلغاء</button>
+              </div>
+              {#if deleteError}<small>{deleteError}</small>{/if}
+            </div>
+          {:else}
+            <button class="detail-delete-trigger" type="button"
+              onclick={() => { deleteConfirmOpen = true; deleteError = ''; }}>
+              <span aria-hidden="true">⌫</span>
+              حذف العمل من الموقع والكتالوج
             </button>
           {/if}
         </div>

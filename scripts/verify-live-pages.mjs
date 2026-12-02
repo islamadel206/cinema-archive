@@ -36,6 +36,88 @@ async function readJson(fetchImpl, url) {
   return response.json();
 }
 
+export async function waitForPagesDeployment({
+  publishCommitSha,
+  githubToken = process.env.GH_TOKEN || '',
+  fetchImpl = fetch,
+  maxAttempts = 60,
+  pollIntervalMs = 1500,
+  sleep = ms => new Promise(resolveSleep => setTimeout(resolveSleep, ms)),
+  onAttempt = () => {}
+}) {
+  const sha = String(publishCommitSha || '').trim();
+  const token = String(githubToken || '').trim();
+  if (!/^[a-f0-9]{40}$/i.test(sha)) {
+    throw new Error('PUBLISH_COMMIT_SHA must identify the exact commit built for GitHub Pages.');
+  }
+  if (token.length < 20) throw new Error('GH_TOKEN is required to confirm the GitHub Pages deployment run.');
+
+  let lastProblem = 'The GitHub Pages deployment run has not been created yet.';
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const url = 'https://api.github.com/repos/islamadel206/cinema-archive/actions/runs?head_sha=' +
+        encodeURIComponent(sha) + '&per_page=100&ca_verify=' + attempt + '-' + Date.now().toString(36);
+      const response = await fetchImpl(url, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: 'Bearer ' + token,
+          'X-GitHub-Api-Version': '2022-11-28',
+          'Cache-Control': 'no-cache, no-store, max-age=0'
+        },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+      });
+      if (!response?.ok) throw new Error('GitHub Actions API HTTP ' + (response?.status || 'network error'));
+      const body = await response.json();
+      const runs = Array.isArray(body?.workflow_runs) ? body.workflow_runs : [];
+      const pagesRun = runs.find(run =>
+        String(run?.name || '').toLowerCase() === 'pages build and deployment' &&
+        String(run?.head_sha || '').toLowerCase() === sha.toLowerCase()
+      );
+
+      if (!pagesRun) {
+        lastProblem = 'Waiting for GitHub Pages to create a deployment for the published commit.';
+      } else if (pagesRun.status === 'completed' && pagesRun.conclusion === 'success') {
+        const result = {
+          completed: true,
+          superseded: false,
+          runId: pagesRun.id,
+          commitSha: sha,
+          url: pagesRun.html_url || null,
+          attempts: attempt
+        };
+        console.log(JSON.stringify({ pagesDeployment: result }));
+        return result;
+      } else if (pagesRun.status === 'completed' && pagesRun.conclusion === 'cancelled') {
+        // A newer push may supersede a Pages run; live build-info must still
+        // match the expected build and catalog contents before the job passes.
+        const result = {
+          completed: true,
+          superseded: true,
+          runId: pagesRun.id,
+          commitSha: sha,
+          url: pagesRun.html_url || null,
+          attempts: attempt
+        };
+        console.log(JSON.stringify({ pagesDeployment: result }));
+        return result;
+      } else if (pagesRun.status === 'completed') {
+        throw new Error('GitHub Pages deployment failed for the published commit: ' +
+          String(pagesRun.conclusion || 'unknown') + '.');
+      } else {
+        lastProblem = 'GitHub Pages deployment is ' + String(pagesRun.status || 'queued') + '.';
+      }
+    } catch (error) {
+      if (error instanceof Error && /GitHub Pages deployment failed/.test(error.message)) throw error;
+      lastProblem = error instanceof Error ? error.message : 'A temporary GitHub Actions status request failed.';
+    }
+    onAttempt({ attempt, maxAttempts, lastProblem });
+    if (attempt < maxAttempts) await sleep(pollIntervalMs);
+  }
+  throw new Error('GitHub Pages did not finish deploying the published commit. ' + lastProblem);
+}
+
 export async function verifyLivePages({
   expectedBuildInfo,
   expectedRecord,
@@ -148,8 +230,18 @@ async function main() {
   const expectedRecord = expectedCatalog.records?.find(item => item?.uid === uid);
   if (!expectedRecord) throw new Error('The requested UID is missing from the locally built production catalog.');
 
+  const publishCommitSha = String(process.env.PUBLISH_COMMIT_SHA || '').trim();
+  console.log('Waiting for the GitHub Pages build-and-deployment run for ' + publishCommitSha + '.');
+  const deployment = await waitForPagesDeployment({
+    publishCommitSha,
+    githubToken: process.env.GH_TOKEN || '',
+    maxAttempts: 60
+  });
+  if (deployment.superseded) {
+    console.log('The exact Pages run was superseded; exact build-info and added-work checks remain mandatory.');
+  }
   console.log('Waiting for the official Pages URL to serve the exact catalog version and verified work record.');
-  await verifyLivePages({ expectedBuildInfo, expectedRecord });
+  await verifyLivePages({ expectedBuildInfo, expectedRecord, maxAttempts: 60 });
 }
 
 if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file:').href) {

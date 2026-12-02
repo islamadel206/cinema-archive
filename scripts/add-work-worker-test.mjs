@@ -315,7 +315,100 @@ await withFetch(async (url, init) => {
   assert.equal(calls.length, 2, 'A failed workflow should fetch the run summary and its failed-step report.');
 });
 
-console.log('Secure add-work API, one-time Turnstile activation, signed-session reuse, and failure-report tests passed.');
+const deleteRequestId = 'cinema-delete-work-test-2026-12-02';
+const deleteInput = {
+  uid: 'ca-archive-series-2011-shameless',
+  request_id: deleteRequestId,
+  session_token: issuedSessionToken
+};
+const deleteUntrustedOrigin = await worker.fetch(request(
+  'https://cinema-archive.test/delete-work', deleteInput, 'https://evil.example'
+), {
+  GITHUB_TOKEN: 'github-test-token',
+  ADD_WORK_ADMIN_TOKEN: 'this-is-a-long-admin-secret-for-tests-only'
+});
+assert.equal(deleteUntrustedOrigin.status, 403,
+  'The delete endpoint must reject untrusted origins before dispatching a privileged workflow.');
+
+const deleteBadUid = await worker.fetch(request(
+  'https://cinema-archive.test/delete-work', { ...deleteInput, uid: '../../data/catalog.json' }
+), {
+  GITHUB_TOKEN: 'github-test-token',
+  ADD_WORK_ADMIN_TOKEN: 'this-is-a-long-admin-secret-for-tests-only'
+});
+assert.equal(deleteBadUid.status, 400, 'Malformed catalog UIDs must be rejected before GitHub dispatch.');
+
+await withFetch(async (url, init) => {
+  assert.ok(!url.includes('siteverify'), 'A signed owner session must authorize deletion without repeating Turnstile.');
+  assert.ok(url.endsWith('/actions/workflows/delete-work.yml/dispatches'));
+  assert.equal(init.method, 'POST');
+  assert.equal(init.headers.Authorization, 'Bearer github-test-token');
+  const payload = JSON.parse(init.body);
+  assert.equal(payload.ref, 'main');
+  assert.equal(payload.inputs.uid, deleteInput.uid);
+  assert.equal(payload.inputs.request_id, deleteRequestId);
+  return new Response(null, { status: 204 });
+}, async calls => {
+  const response = await worker.fetch(request('https://cinema-archive.test/delete-work', deleteInput), {
+    GITHUB_TOKEN: 'github-test-token',
+    ADD_WORK_ADMIN_TOKEN: 'this-is-a-long-admin-secret-for-tests-only'
+  });
+  assert.equal(response.status, 202, 'An owner-session deletion request must be accepted.');
+  const result = await response.json();
+  assert.equal(result.accepted, true);
+  assert.equal(result.uid, deleteInput.uid);
+  assert.equal(result.request_id, deleteRequestId);
+  assert.equal(calls.length, 1);
+});
+
+await withFetch(async url => {
+  if (url.endsWith('/actions/workflows/delete-work.yml/runs?per_page=50&event=workflow_dispatch')) {
+    return Response.json({ workflow_runs: [{
+      id: 223456,
+      display_title: 'CINEMA DELETE ' + deleteRequestId + ' - Shameless',
+      status: 'completed',
+      conclusion: 'success',
+      html_url: 'https://github.com/islamadel206/cinema-archive/actions/runs/223456'
+    }] });
+  }
+  assert.ok(url.endsWith('/actions/runs/223456/jobs?per_page=100'));
+  return Response.json({ jobs: [{ name: 'delete-work', conclusion: 'success', steps: [
+    { name: 'Remove selected work from authoritative source and all detail manifests', conclusion: 'success' },
+    { name: 'Verify the deleted work is absent from GitHub Pages', conclusion: 'success' }
+  ] }] });
+}, async calls => {
+  const response = await worker.fetch(request(
+    'https://cinema-archive.test/delete-work/status?id=' + deleteRequestId,
+    null, origin, 'GET'
+  ), { GITHUB_TOKEN: 'github-test-token' });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.status, 'completed');
+  assert.equal(result.conclusion, 'success');
+  assert.equal(result.run_url, 'https://github.com/islamadel206/cinema-archive/actions/runs/223456');
+  assert.deepEqual(result.failure_report, []);
+  assert.equal(calls.length, 2);
+});
+
+const tamperedDeleteInput = {
+  ...deleteInput,
+  session_token: sessionPayload + '.' +
+    (sessionSignature.startsWith('A') ? 'B' : 'A') + sessionSignature.slice(1)
+};
+await withFetch(async () => {
+  throw new Error('An invalid owner session must never reach the delete workflow.');
+}, async calls => {
+  const response = await worker.fetch(request('https://cinema-archive.test/delete-work', tamperedDeleteInput), {
+    GITHUB_TOKEN: 'github-test-token',
+    ADD_WORK_ADMIN_TOKEN: 'this-is-a-long-admin-secret-for-tests-only'
+  });
+  assert.equal(response.status, 403);
+  const body = await response.json();
+  assert.equal(body.error, 'admin_session_invalid');
+  assert.equal(calls.length, 0);
+});
+
+console.log('Secure add-work and delete-work API tests passed: origin checks, signed owner-session authorization, dispatch, and failure reporting.');
 
 
 // IMDb year discovery is proxied only through the exact bounded endpoint.

@@ -44,6 +44,7 @@
   type AddWorkFailureStep = { job: string; step: string; conclusion?: string };
   type AddWorkBackgroundJob = {
     requestId: string;
+    operation?: 'add' | 'delete';
     title: string;
     kind: 'movie' | 'series';
     year: number;
@@ -92,6 +93,7 @@
         Number(item.startedAt) >= cutoff
       ).slice(-8).map(item => ({
         requestId: item.requestId,
+        operation: item.operation === 'delete' ? 'delete' : 'add',
         title: item.title.slice(0, 140),
         kind: item.kind as 'movie' | 'series',
         year: Number(item.year),
@@ -122,6 +124,7 @@
 
   let publishedCatalogRefreshPending = false;
   let publishedCatalogRefreshObserver: MutationObserver | null = null;
+  let publishedCatalogChannel: BroadcastChannel | null = null;
 
   function navigateToFreshArchiveShell(): void {
     const url = new URL(window.location.href);
@@ -139,6 +142,9 @@
 
   function tryPublishedCatalogRefresh(): void {
     if (!publishedCatalogRefreshPending || document.visibilityState !== 'visible') return;
+    if (activeAddWorkToastId && addWorkBackgroundJobs.some(job =>
+      job.requestId === activeAddWorkToastId && job.status === 'completed'
+    )) return;
     const active = document.activeElement;
     const editing = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement ||
       active instanceof HTMLSelectElement || (active instanceof HTMLElement && active.isContentEditable);
@@ -151,7 +157,10 @@
     window.setTimeout(tryPublishedCatalogRefresh, 0);
   }
 
-  function queuePublishedCatalogRefresh(): void {
+  function queuePublishedCatalogRefresh(broadcast = true): void {
+    if (broadcast) {
+      try { publishedCatalogChannel?.postMessage({ type: 'CINEMA_ARCHIVE_CATALOG_PUBLISHED' }); } catch {}
+    }
     if (publishedCatalogRefreshPending) return;
     publishedCatalogRefreshPending = true;
     document.addEventListener('focusout', onPublishedCatalogRefreshFocusOut);
@@ -255,8 +264,16 @@
   let addWorkDialog: HTMLDialogElement | null = null;
   let creditsDialog: HTMLDialogElement | null = null;
   let addWorkBackgroundJobs = $state<AddWorkBackgroundJob[]>(savedAddWorkJobs);
+  let activeAddWorkToastId = $state(
+    [...savedAddWorkJobs].reverse().find(job => job.status === 'processing')?.requestId || ''
+  );
+  let expandedAddWorkToastId = $state('');
   let addWorkBackgroundPollTimers: Record<string, number> = {};
+  let addWorkToastTimers: Record<string, number> = {};
   const addWorkBackgroundPollInFlight = new Set<string>();
+  let activeAddWorkToast = $derived(
+    addWorkBackgroundJobs.find(job => job.requestId === activeAddWorkToastId) || null
+  );
   let addWorkQuery = $state('');
   let addWorkResults = $state<AddWorkCandidate[]>([]);
   let addWorkKindFilter = $state<'all' | 'movie' | 'series'>('all');
@@ -759,6 +776,38 @@
     saveAddWorkBackgroundJobs(addWorkBackgroundJobs.map(job =>
       job.requestId === requestId ? { ...job, ...updates } : job
     ));
+    if (updates.status === 'completed' && activeAddWorkToastId === requestId) {
+      scheduleAddWorkToastDismiss(requestId, 4500);
+    }
+  }
+
+  function scheduleAddWorkToastDismiss(requestId: string, delay = 4500): void {
+    if (addWorkToastTimers[requestId]) window.clearTimeout(addWorkToastTimers[requestId]);
+    addWorkToastTimers[requestId] = window.setTimeout(() => {
+      delete addWorkToastTimers[requestId];
+      if (activeAddWorkToastId === requestId) {
+        activeAddWorkToastId = '';
+        expandedAddWorkToastId = '';
+        tryPublishedCatalogRefresh();
+      }
+    }, delay);
+  }
+
+  function toggleAddWorkToast(requestId: string): void {
+    const job = addWorkBackgroundJobs.find(item => item.requestId === requestId);
+    if (!job) return;
+    expandedAddWorkToastId = expandedAddWorkToastId === requestId ? '' : requestId;
+    if (job.status === 'completed') scheduleAddWorkToastDismiss(requestId, 6500);
+  }
+
+  function dismissAddWorkToast(requestId: string): void {
+    if (addWorkToastTimers[requestId]) {
+      window.clearTimeout(addWorkToastTimers[requestId]);
+      delete addWorkToastTimers[requestId];
+    }
+    if (activeAddWorkToastId === requestId) activeAddWorkToastId = '';
+    if (expandedAddWorkToastId === requestId) expandedAddWorkToastId = '';
+    tryPublishedCatalogRefresh();
   }
 
   function dismissAddWorkBackgroundJob(requestId: string): void {
@@ -768,6 +817,7 @@
       window.clearTimeout(addWorkBackgroundPollTimers[requestId]);
       delete addWorkBackgroundPollTimers[requestId];
     }
+    dismissAddWorkToast(requestId);
     saveAddWorkBackgroundJobs(addWorkBackgroundJobs.filter(item => item.requestId !== requestId));
   }
 
@@ -932,6 +982,8 @@
         startedAt: Date.now()
       };
       saveAddWorkBackgroundJobs([...addWorkBackgroundJobs, backgroundJob]);
+      activeAddWorkToastId = requestId;
+      expandedAddWorkToastId = '';
       void pollAddWorkStatus(requestId);
     } catch (error) {
       addWorkPhase = 'confirm';
@@ -985,7 +1037,7 @@
           message: succeeded
             ? (result?.already_present === true
                 ? 'العمل موجود بالفعل في المكتبة؛ لم نضف نسخة مكررة، ولا يلزم إعادة التجهيز.'
-                : 'تم التحقق من ظهور العمل والبوستر على الموقع مباشرة. سيتم تحديث المكتبة تلقائيًا عند إغلاق نافذة الإضافة.')
+                : 'اكتمل النشر وتم التأكد من ظهور العمل والبوستر على الموقع.')
             : 'لم تكتمل الإضافة؛ لم يتم اعتبار العمل منشورًا. ' +
               (failedStepNames.length ? 'الخطوة التي فشلت: ' + failedStepNames.join('، ') : 'افتح تقرير التنفيذ لمعرفة السبب.')
         });
@@ -1016,6 +1068,102 @@
       }, 5000);
     }
   }
+  async function requestDeleteWork(record: CatalogRecord): Promise<boolean> {
+    if (!addWorkSessionToken || addWorkSessionExpiresAt <= Math.floor(Date.now() / 1000)) {
+      throw new Error('يجب تفعيل جلسة المالك على هذا الجهاز قبل حذف الأعمال.');
+    }
+    const requestId = 'cinema-delete-' + crypto.randomUUID().replace(/-/g, '');
+    const response = await fetch(new URL('/delete-work', WORKER_BASE), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ uid: record.uid, request_id: requestId, session_token: addWorkSessionToken }),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(15000)
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (String(payload?.error || '') === 'admin_session_invalid') {
+      forgetAddWorkSession();
+      throw new Error('انتهت جلسة المالك. أعد تفعيل الجهاز من نافذة إضافة عمل ثم حاول الحذف مرة أخرى.');
+    }
+    if (!response.ok || payload?.accepted !== true) {
+      const messages: Record<string, string> = {
+        delete_work_not_configured: 'خدمة الحذف غير مهيأة على الخادم.',
+        admin_access_not_configured: 'صلاحية المالك غير مهيأة على الخادم.',
+        github_dispatch_failed: 'تعذر إرسال طلب الحذف إلى GitHub.',
+        github_unavailable: 'خدمة GitHub غير متاحة مؤقتًا.',
+        admin_session_invalid: 'انتهت جلسة المالك. أعد تفعيل الجهاز.'
+      };
+      throw new Error(messages[String(payload?.error || '')] || String(payload?.error || 'تعذر إرسال طلب الحذف.'));
+    }
+    const job: AddWorkBackgroundJob = {
+      requestId, operation: 'delete', title: record.title, kind: record.kind,
+      year: Number(record.year), status: 'processing',
+      message: 'تم قبول الحذف؛ يجري التحقق من سجل العمل ثم حذفه وإعادة نشر الموقع.',
+      runUrl: '', failureReport: [], startedAt: Date.now()
+    };
+    saveAddWorkBackgroundJobs([...addWorkBackgroundJobs, job]);
+    activeAddWorkToastId = requestId;
+    expandedAddWorkToastId = '';
+    void pollDeleteWorkStatus(requestId);
+    return true;
+  }
+
+  async function pollDeleteWorkStatus(requestId: string): Promise<void> {
+    const current = addWorkBackgroundJobs.find(job => job.requestId === requestId);
+    if (!current || current.status !== 'processing' || addWorkBackgroundPollInFlight.has(requestId)) return;
+    addWorkBackgroundPollInFlight.add(requestId);
+    try {
+      const url = new URL('/delete-work/status', WORKER_BASE);
+      url.searchParams.set('id', requestId);
+      const response = await fetch(url, {
+        headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12000), cache: 'no-store'
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const result = await response.json();
+      const candidateUrl = typeof result?.run_url === 'string' ? result.run_url : '';
+      const runUrl = /^https:\/\/github\.com\/islamadel206\/cinema-archive\/actions\/runs\/\d+$/.test(candidateUrl)
+        ? candidateUrl : current.runUrl;
+      if (result?.status === 'completed') {
+        const failureReport: AddWorkFailureStep[] = Array.isArray(result?.failure_report)
+          ? result.failure_report.slice(0, 12).map((step: { job?: unknown; step?: unknown; conclusion?: unknown }) => ({
+              job: String(step.job || 'مهمة الحذف'),
+              step: String(step.step || 'خطوة غير محددة'),
+              conclusion: typeof step.conclusion === 'string' ? step.conclusion : undefined
+            }))
+          : [];
+        const succeeded = result?.conclusion === 'success';
+        updateAddWorkBackgroundJob(requestId, {
+          status: succeeded ? 'completed' : 'failed',
+          runUrl, failureReport,
+          message: succeeded
+            ? 'تم حذف العمل من المصدر والكتالوج، والتأكد من اختفائه من الموقع بعد النشر.'
+            : 'لم يكتمل الحذف؛ لم نعتبر العمل محذوفًا من الموقع. ' +
+              (failureReport.map(step => step.step).filter(Boolean).join('، ') || 'افتح تقرير التنفيذ لمعرفة السبب.')
+        });
+        if (succeeded) queuePublishedCatalogRefresh();
+      } else {
+        updateAddWorkBackgroundJob(requestId, {
+          runUrl, message: 'الحذف قيد التحقق وإعادة بناء الموقع والنشر في الخلفية.'
+        });
+      }
+    } catch (error) {
+      updateAddWorkBackgroundJob(requestId, {
+        message: 'طلب الحذف ما زال قيد التنفيذ، لكن تعذر تحديث حالته الآن (' +
+          (error instanceof Error ? error.message : 'خطأ اتصال') + '). سنحاول مرة أخرى.'
+      });
+    } finally {
+      addWorkBackgroundPollInFlight.delete(requestId);
+    }
+    const latest = addWorkBackgroundJobs.find(job => job.requestId === requestId);
+    if (latest?.status === 'processing') {
+      if (addWorkBackgroundPollTimers[requestId]) window.clearTimeout(addWorkBackgroundPollTimers[requestId]);
+      addWorkBackgroundPollTimers[requestId] = window.setTimeout(() => {
+        delete addWorkBackgroundPollTimers[requestId];
+        void pollDeleteWorkStatus(requestId);
+      }, 5000);
+    }
+  }
+
   function addWorkKindLabel(kind: 'movie' | 'series'): string {
     return kind === 'movie' ? 'فيلم' : 'مسلسل';
   }
@@ -1171,9 +1319,25 @@
       navigationUrl.searchParams.delete('ca-refresh');
       history.replaceState(null, '', navigationUrl.pathname + navigationUrl.search + navigationUrl.hash);
     }
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        publishedCatalogChannel = new BroadcastChannel('cinema-archive-catalog-published-v1');
+        publishedCatalogChannel.onmessage = event => {
+          if (event.data?.type === 'CINEMA_ARCHIVE_CATALOG_PUBLISHED') {
+            queuePublishedCatalogRefresh(false);
+          }
+        };
+      } catch {
+        publishedCatalogChannel = null;
+      }
+    }
     restoreRoute();
     for (const job of addWorkBackgroundJobs) {
-      if (job.status === 'processing') void pollAddWorkStatus(job.requestId);
+      if (job.status === 'processing') {
+        if (job.operation === 'delete') void pollDeleteWorkStatus(job.requestId);
+        else void pollAddWorkStatus(job.requestId);
+        if (!activeAddWorkToastId) activeAddWorkToastId = job.requestId;
+      }
     }
 
     // Register the worker before the catalog request so returning visits are
@@ -1192,20 +1356,9 @@
         // the ready promise can resolve to the previous worker before an update activates.
         active.postMessage({ type: 'CACHE_APP_ASSETS', urls });
       };
-      navigator.serviceWorker.addEventListener('message', event => {
-        const message = event.data as { type?: unknown; version?: unknown } | null;
-        if (message?.type !== 'CINEMA_CATALOG_UPDATED' ||
-            typeof message.version !== 'string' || !/^[a-f0-9]{20}$/.test(message.version) ||
-            message.version === CATALOG_VERSION) return;
-        queuePublishedCatalogRefresh();
-      });
-      const initialController = navigator.serviceWorker.controller;
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        pinCurrentAppAssets();
-        if (initialController && navigator.serviceWorker.controller !== initialController) {
-          queuePublishedCatalogRefresh();
-        }
-      });
+      // A new worker may activate before GitHub Pages deploys the matching build.
+      // Pin its assets, but reload only after the workflow confirms Pages is live.
+      navigator.serviceWorker.addEventListener('controllerchange', () => pinCurrentAppAssets());
       void navigator.serviceWorker.register(`${BASE}sw.js`, {
         scope: BASE,
         updateViaCache: 'none'
@@ -1436,7 +1589,11 @@
       finishYearScroll();
       window.clearTimeout(clearWatchedTimer);
       Object.values(addWorkBackgroundPollTimers).forEach(timer => window.clearTimeout(timer));
+      Object.values(addWorkToastTimers).forEach(timer => window.clearTimeout(timer));
       addWorkBackgroundPollTimers = {};
+      addWorkToastTimers = {};
+      publishedCatalogChannel?.close();
+      publishedCatalogChannel = null;
       clearPublishedCatalogRefreshQueue();
       addWorkSearchController?.abort();
     };
@@ -2437,33 +2594,50 @@
   </div>
 </dialog>
 
-{#if addWorkBackgroundJobs.length}
-  <aside class="add-work-background-floating" aria-label="حالة تجهيز الأعمال" aria-live="polite">
-    {#each [...addWorkBackgroundJobs].reverse().slice(0, 3) as job (job.requestId)}
-      <article class="add-work-background-row" class:success={job.status === 'completed'} class:failed={job.status === 'failed'}>
+{#if activeAddWorkToast}
+  <aside class="add-work-background-floating" aria-label="حالة تحديث المكتبة" aria-live="polite">
+    <article class="add-work-background-row"
+      class:success={activeAddWorkToast.status === 'completed'}
+      class:failed={activeAddWorkToast.status === 'failed'}>
+      <button class="add-work-toast-trigger" type="button"
+        aria-expanded={expandedAddWorkToastId === activeAddWorkToast.requestId}
+        onclick={() => toggleAddWorkToast(activeAddWorkToast.requestId)}>
         <span class="add-work-background-icon" aria-hidden="true">
-          {#if job.status === 'processing'}<span class="add-work-spinner small"></span>
-          {:else if job.status === 'completed'}✓{:else}!{/if}
+          {#if activeAddWorkToast.status === 'processing'}<span class="add-work-spinner small"></span>
+          {:else if activeAddWorkToast.status === 'completed'}✓{:else}!{/if}
         </span>
-        <div class="add-work-background-copy">
-          <b>{job.status === 'processing' ? 'جاري التجهيز في الخلفية' : job.status === 'completed' ? 'تمت الإضافة بنجاح' : 'تعذر إكمال الإضافة'}</b>
-          <span>{job.title} · {addWorkKindLabel(job.kind)} · {job.year}</span>
-          <small>{job.message}</small>
-          {#if job.failureReport.length}
+        <span class="add-work-toast-title">
+          <b>{activeAddWorkToast.status === 'processing'
+            ? (activeAddWorkToast.operation === 'delete' ? 'جاري حذف العمل' : 'جاري تجهيز العمل')
+            : activeAddWorkToast.status === 'completed'
+              ? (activeAddWorkToast.operation === 'delete' ? 'تم حذف العمل بنجاح' : 'تمت الإضافة بنجاح')
+              : (activeAddWorkToast.operation === 'delete' ? 'تعذر حذف العمل' : 'تعذر إكمال الإضافة')}</b>
+          <small>{activeAddWorkToast.title} · {activeAddWorkToast.year}</small>
+        </span>
+        <span class="add-work-toast-chevron" aria-hidden="true">
+          {expandedAddWorkToastId === activeAddWorkToast.requestId ? '−' : '⌄'}
+        </span>
+      </button>
+      {#if expandedAddWorkToastId === activeAddWorkToast.requestId}
+        <div class="add-work-toast-details">
+          <p>{activeAddWorkToast.message}</p>
+          {#if activeAddWorkToast.failureReport.length}
             <ul>
-              {#each job.failureReport as failure, index}
-                <li><b>{failure.job}</b> — الخطوة: {failure.step}</li>
+              {#each activeAddWorkToast.failureReport as failure, index}
+                <li><b>{failure.job}</b> — {failure.step}</li>
               {/each}
             </ul>
           {/if}
-          {#if job.runUrl}<a href={job.runUrl} target="_blank" rel="noreferrer">فتح تقرير التنفيذ الكامل ↗</a>{/if}
+          {#if activeAddWorkToast.runUrl}
+            <a href={activeAddWorkToast.runUrl} target="_blank" rel="noreferrer">فتح تقرير التنفيذ الكامل ↗</a>
+          {/if}
+          {#if activeAddWorkToast.status !== 'processing'}
+            <button class="add-work-toast-dismiss" type="button"
+              onclick={() => dismissAddWorkToast(activeAddWorkToast.requestId)}>إغلاق</button>
+          {/if}
         </div>
-        {#if job.status !== 'processing'}
-          <button class="add-work-background-dismiss" type="button" aria-label="إخفاء تقرير {job.title}"
-            onclick={() => dismissAddWorkBackgroundJob(job.requestId)}>×</button>
-        {/if}
-      </article>
-    {/each}
+      {/if}
+    </article>
   </aside>
 {/if}
 
@@ -2476,6 +2650,8 @@
       onClose={() => closeSynopsis(dialogRecord)}
       onSelectRecord={(record: CatalogRecord) => activeRecord = record}
       onSearchPerson={searchPerson}
+      canManageCatalog={!!addWorkSessionToken}
+      onDeleteRecord={requestDeleteWork}
     />
   {/key}
 {/if}

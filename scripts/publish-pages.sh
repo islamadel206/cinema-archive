@@ -13,6 +13,8 @@ publish() {
   local fast_add=false
   local source_catalog_update="${PUBLISH_SOURCE_CHANGES:-false}"
   local source_catalog_uid="${PUBLISH_CATALOG_UID:-}"
+  local source_catalog_operation="${PUBLISH_CATALOG_OPERATION:-add}"
+  local source_catalog_removed_uids="${PUBLISH_REMOVED_UIDS:-}"
   local changed_path=""
   git config user.name "github-actions[bot]"
   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -39,7 +41,7 @@ publish() {
         git stash push --include-untracked --quiet -m "cinema-archive-atomic-add-work"
         stashed_changes=true
       fi
-      if ! git merge-base --is-ancestor HEAD origin/main; then
+      if [[ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]]; then
         git rebase origin/main
       fi
       if [[ "$stashed_changes" == "true" ]]; then
@@ -62,7 +64,7 @@ publish() {
       catalog_only=true
       while IFS= read -r changed_path; do
         case "$changed_path" in
-          assets/js/data.js|assets/data/posters.json|assets/data/ratings.json|assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json) ;;
+          assets/js/data.js|assets/data/posters.json|assets/data/ratings.json|assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json|assets/data/synopsis-curated-overrides.json) ;;
           *) catalog_only=false; break ;;
         esac
       done < <(git diff-tree --no-commit-id --name-only -r HEAD)
@@ -72,13 +74,14 @@ publish() {
     if [[ "$source_catalog_update" == "true" ]]; then
       catalog_uid="$source_catalog_uid"
       catalog_only=true
-      if [[ ! "$catalog_uid" =~ ^[[:alnum:]-]{3,180}$ ]]; then
-        echo "::error::PUBLISH_CATALOG_UID is missing or invalid."
+      if [[ ! "$catalog_uid" =~ ^[[:alnum:]-]{3,180}$ ]] ||
+         [[ "$source_catalog_operation" != "add" && "$source_catalog_operation" != "delete" ]]; then
+        echo "::error::PUBLISH_CATALOG_UID or PUBLISH_CATALOG_OPERATION is missing or invalid."
         return 1
       fi
       while IFS= read -r changed_path; do
         case "$changed_path" in
-          assets/js/data.js|assets/data/posters.json|assets/data/ratings.json|assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json) ;;
+          assets/js/data.js|assets/data/posters.json|assets/data/ratings.json|assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json|assets/data/synopsis-curated-overrides.json) ;;
           *) catalog_only=false; break ;;
         esac
       done < <({ git diff --name-only HEAD; git ls-files --others --exclude-standard; } | sort -u)
@@ -150,25 +153,39 @@ publish() {
       node scripts/build-catalog.mjs
       npx vite build
       node scripts/finalize-build.mjs
-      node - "$catalog_uid" <<'NODE'
+      node - "$catalog_uid" "$source_catalog_operation" "$source_catalog_removed_uids" <<'NODE'
 const fs = require('node:fs');
 const uid = process.argv[2];
+const operation = process.argv[3];
+const removedUids = (process.argv[4] || uid).split(',').filter(Boolean);
 const catalog = JSON.parse(fs.readFileSync('dist/data/catalog.json', 'utf8'));
 const synopsis = JSON.parse(fs.readFileSync('assets/data/synopsis-catalog.json', 'utf8'));
 const posters = JSON.parse(fs.readFileSync('assets/data/posters.json', 'utf8'));
-const record = catalog.records.find(item => item.uid === uid);
-const entry = synopsis.records?.[uid];
-if (!record) throw new Error('New work is missing from the production catalog: ' + uid);
-if (!entry) throw new Error('New work is missing from the synopsis catalog: ' + uid);
-const detailFields = Array.isArray(entry.details?.fields) ? entry.details.fields.length : 0;
-console.log(JSON.stringify({
-  catalogOnlySmoke: true,
-  uid,
-  title: record.title,
-  posterPresent: !!posters.posters?.[uid]?.u,
-  detailFields,
-  verifiedStory: entry.plot?.verified === true
-}));
+const ratings = JSON.parse(fs.readFileSync('assets/data/ratings.json', 'utf8'));
+if (operation === 'add') {
+  const record = catalog.records.find(item => item.uid === uid);
+  const entry = synopsis.records?.[uid];
+  if (!record) throw new Error('New work is missing from the production catalog: ' + uid);
+  if (!entry) throw new Error('New work is missing from the synopsis catalog: ' + uid);
+  const detailFields = Array.isArray(entry.details?.fields) ? entry.details.fields.length : 0;
+  if (!posters.posters?.[uid]?.u) throw new Error('New work is missing its poster: ' + uid);
+  console.log(JSON.stringify({
+    catalogOnlySmoke: true, operation, uid, title: record.title,
+    posterPresent: true, detailFields, verifiedStory: entry.plot?.verified === true
+  }));
+} else {
+  const remaining = removedUids.filter(removedUid =>
+    catalog.records.some(item => item.uid === removedUid) ||
+    Object.prototype.hasOwnProperty.call(synopsis.records || {}, removedUid) ||
+    Object.prototype.hasOwnProperty.call(posters.posters || {}, removedUid) ||
+    Object.prototype.hasOwnProperty.call(ratings.ratings || {}, removedUid)
+  );
+  if (remaining.length) throw new Error('Deleted work data remains in production output: ' + remaining.join(', '));
+  console.log(JSON.stringify({
+    catalogOnlySmoke: true, operation, uid,
+    removedUids, removedCount: removedUids.length, catalogRecords: catalog.records.length
+  }));
+}
 NODE
     elif [[ "$fast_ui" == true ]]; then
       # Presentation-only changes retain the Svelte compiler/type gate and a
@@ -245,11 +262,18 @@ NODE
       return 0
     fi
     if [[ "$source_catalog_update" == "true" ]]; then
-      git commit --quiet -m "feat: add verified work to archive [catalog-only:${catalog_uid}]"
+      if [[ "$source_catalog_operation" == "delete" ]]; then
+        git commit --quiet -m "chore: remove work from archive [catalog-only:${catalog_uid}]"
+      else
+        git commit --quiet -m "feat: add verified work to archive [catalog-only:${catalog_uid}]"
+      fi
     else
       git commit --quiet -m "chore: publish built CINÉMA ARCHIVE site"
     fi
     if git push origin HEAD:main; then
+      if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+        printf 'publish_commit_sha=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      fi
       # A single atomic catalog/build push starts exactly one Pages deployment.
       return 0
     fi

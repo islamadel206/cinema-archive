@@ -4934,6 +4934,51 @@ try {
 } catch {}
 const previousRecords = { ...(previous.records || {}) };
 const baselineRecords = { ...previousRecords };
+
+if (process.argv.includes("--prune-stale")) {
+  const currentUids = new Set(uniqueRecords.map(recordUid));
+  const staleUids = Object.keys(previousRecords).filter(uid => !currentUids.has(uid));
+  const retainedRecords = Object.fromEntries(
+    Object.entries(previousRecords).filter(([uid]) => currentUids.has(uid))
+  );
+  const storyReport = buildStoryAuditSummary(
+    uniqueRecords, baselineRecords, retainedRecords, previous.generatedAt || null
+  );
+  const entries = uniqueRecords
+    .filter(record => Object.prototype.hasOwnProperty.call(retainedRecords, recordUid(record)))
+    .map(record => [recordUid(record), retainedRecords[recordUid(record)]]);
+  const storyCount = uniqueRecords.filter(record =>
+    isVerifiedStory(retainedRecords[recordUid(record)], record)
+  ).length;
+  const detailsCount = entries.filter(([, entry]) =>
+    Array.isArray(entry?.details?.fields) && entry.details.fields.length > 0
+  ).length;
+
+  const output = {
+    ...previous,
+    schemaVersion: SCHEMA_VERSION,
+    generatedAt: new Date(now).toISOString(),
+    recordCount: entries.length,
+    storyCount,
+    detailsCount,
+    storyAudit: storyReport,
+    records: retainedRecords
+  };
+  await mkdir(path.dirname(OUT_PATH), { recursive: true });
+  await writeFile(OUT_PATH, JSON.stringify(output));
+  await writeFile(STORY_AUDIT_PATH, JSON.stringify(storyReport));
+  await rm(CHECKPOINT_PATH, { force: true });
+  console.log(JSON.stringify({
+    pruned: staleUids.length,
+    retained: entries.length,
+    verifiedStories: storyCount,
+    detailRows: detailsCount,
+    staleUids
+  }));
+  console.log("Synopsis stale-record prune complete; all existing stories and details for retained UIDs were preserved.");
+  process.exit(0);
+}
+
 const buildInputDigest = createHash("sha256")
   .update(previousCatalogText).update("\0")
   .update(source).update("\0")
