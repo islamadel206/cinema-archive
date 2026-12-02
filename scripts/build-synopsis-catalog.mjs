@@ -4155,7 +4155,10 @@ if (process.argv.includes("--check")) {
     }).includes("truncated-ending"),
     seriesMustNotBeCalledFilm: storyQualityReviewIssues({
       text: "يتبع الفيلم سنوات وينزداي أدامز كطالبة تحاول كشف لغز غامض في مدرستها.",
-    }, { kind: "series" }).includes("wrong-work-type-label")
+    }, { kind: "series" }).includes("wrong-work-type-label"),
+    translationPlaceNameRejected: storyQualityReviewIssues({
+      text: "تدور الأحداث في مكة المترامية الأطراف حول محقق يحاول كشف لغز اختفاء أشخاص في ظروف غامضة."
+    }).includes("translation-place-name-error")
   };
   if (Object.values(knownStoryDefects).some(value => value !== true)) {
     throw new Error("Known story-quality defect fixtures failed: " + JSON.stringify(knownStoryDefects));
