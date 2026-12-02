@@ -739,7 +739,11 @@
 
   async function openAddWork(): Promise<void> {
     if (!addWorkDialog) return;
-    if (addWorkPhase !== 'search') resetAddWorkForm();
+    const selectedYear = typeof year === 'number' ? year : null;
+    resetAddWorkForm();
+    // When the archive is already filtered to one year, reuse that year as
+    // the add-work search query and let the existing year-search flow run.
+    if (selectedYear !== null) handleAddWorkQueryInput(String(selectedYear));
     if (!addWorkDialog.open) addWorkDialog.showModal();
     await tick();
     document.getElementById('add-work-query')?.focus();
