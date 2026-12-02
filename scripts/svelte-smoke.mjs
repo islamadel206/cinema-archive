@@ -699,7 +699,7 @@ try {
             { tmdb_id: 901, imdb_id: 'tt9876543', kind: 'series', title: 'IMDb TOP SERIES', year: 2014,
               poster_path: '/tmdb-top-series.jpg', rating: 8.9, votes: 1234567, rating_source: 'IMDb' },
             { tmdb_id: 902, imdb_id: 'tt7654321', kind: 'movie', title: 'IMDb TOP FILM', year: 2014,
-              poster_path: '/tmdb-top-film.jpg', rating: 8.5, votes: 654321, rating_source: 'IMDb' }
+              poster_path: '/tmdb-top-film.jpg', rating: 8.5, votes: 2345678, rating_source: 'IMDb' }
           ] : [
             { tmdb_id: 903, imdb_id: 'tt3344556', kind: 'movie', title: 'IMDb NEXT FILM', year: 2014,
               poster_path: '/tmdb-next-film.jpg', rating: 8.1, votes: 210000, rating_source: 'IMDb' }
@@ -1702,11 +1702,20 @@ try {
   await page.locator('dialog.add-work-dialog[open] #add-work-query').waitFor({ state: 'visible', timeout: 3000 });
   assert.equal(await page.locator('.add-work-dialog h2').textContent(), 'إضافة عمل جديد',
     'The toolbar add-work button must open the catalog manager dialog.');
+  assert.equal(await page.evaluate(() => (document.activeElement as HTMLElement)?.id), 'add-work-query',
+    'Opening Add Work must focus the search field immediately.');
   await page.locator('#add-work-query').fill('CINEMA ADD TEST');
-  await page.locator('.add-work-search-row button[type="submit"]').click();
   await page.locator('.add-work-result').waitFor({ state: 'visible', timeout: 5000 });
   assert.equal(await page.locator('.add-work-result').count(), 1,
     'The add-work search must merge movie/series discovery and show the matching movie only.');
+  await page.locator('.add-work-filter-button[data-kind="series"]').click();
+  assert.equal(await page.locator('.add-work-result').count(), 0,
+    'The series filter must hide movie-only results.');
+  assert.match(await page.locator('.add-work-empty-filter').textContent(), /لا توجد نتائج/);
+  await page.locator('.add-work-filter-button[data-kind="movie"]').click();
+  assert.equal(await page.locator('.add-work-result').count(), 1,
+    'The movie filter must keep the matching movie visible.');
+  await page.locator('.add-work-filter-button[data-kind="all"]').click();
   await page.locator('.add-work-result').click();
   assert.equal(await page.locator('.add-work-selected h3').textContent(), 'CINEMA ADD TEST',
     'Selecting a search result must bind the exact confirmed title.');
@@ -1722,7 +1731,6 @@ try {
   // TMDB discovers candidates, but only IMDb ratings/vote counts determine the ranked list.
   await page.locator('.add-work-back').click();
   await page.locator('#add-work-query').fill('2014');
-  await page.locator('.add-work-search-row button[type="submit"]').click();
   await page.locator('.add-work-result').first().waitFor({ state: 'visible', timeout: 5000 });
   assert.equal(await page.locator('.add-work-result').count(), 2,
     'The year search must merge movie and series results with verified IMDb ratings.');
@@ -1732,6 +1740,21 @@ try {
   assert.match(await page.locator('.add-work-result-copy .add-work-imdb-id').first().textContent(), /IMDb · tt9876543/);
   assert.match(await page.locator('.add-work-result').first().textContent(), /1\.2M صوت/,
     'The result card must display the IMDb vote count rather than the smaller TMDB vote count.');
+  await page.locator('.add-work-sort-button[data-sort="votes"]').click();
+  assert.equal((await page.locator('.add-work-result-copy > b').first().textContent()).trim(), 'IMDb TOP FILM',
+    'Selecting vote count must reorder results by the largest IMDb vote total, independently of rating.');
+  await page.locator('.add-work-direction').click();
+  assert.equal((await page.locator('.add-work-result-copy > b').first().textContent()).trim(), 'IMDb TOP SERIES',
+    'Ascending vote sorting must put the smaller vote total first.');
+  await page.locator('.add-work-direction').click();
+  await page.locator('.add-work-sort-button[data-sort="rating"]').click();
+  assert.equal((await page.locator('.add-work-result-copy > b').first().textContent()).trim(), 'IMDb TOP SERIES',
+    'Rating sorting must restore the highest-rated work to the top.');
+  await page.locator('.add-work-filter-button[data-kind="movie"]').click();
+  assert.deepEqual((await page.locator('.add-work-result-copy > b').allTextContents()).map(title => title.trim()), ['IMDb TOP FILM']);
+  await page.locator('.add-work-filter-button[data-kind="series"]').click();
+  assert.deepEqual((await page.locator('.add-work-result-copy > b').allTextContents()).map(title => title.trim()), ['IMDb TOP SERIES']);
+  await page.locator('.add-work-filter-button[data-kind="all"]').click();
   await page.locator('.add-work-load-more').click();
   await page.locator('.add-work-result').nth(2).waitFor({ state: 'visible', timeout: 5000 });
   assert.equal(await page.locator('.add-work-result').count(), 3,
@@ -1755,7 +1778,6 @@ try {
 
   // Name + year remains available through the normal title discovery provider.
   await page.locator('#add-work-query').fill('CINEMA ADD TEST 2024');
-  await page.locator('.add-work-search-row button[type="submit"]').click();
   await page.locator('.add-work-result').waitFor({ state: 'visible', timeout: 5000 });
   assert.equal(await page.locator('.add-work-result').count(), 1,
     'Name + year search must still filter the title provider results by the requested year.');
