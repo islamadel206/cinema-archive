@@ -1674,10 +1674,10 @@ try {
     [...document.querySelectorAll('.add-work-message')].some(element => {
       const style = getComputedStyle(element);
       return style.display !== 'none' && style.visibility !== 'hidden' &&
-        element.textContent.includes('بحث السنة وحدها متوقف مؤقتًا');
+        element.textContent.includes('البحث بالسنة وحدها متوقف مؤقتًا');
     }), null, { timeout: 5000 });
   const visibleYearMessages = await page.locator('.add-work-message:visible').allTextContents();
-  assert.ok(visibleYearMessages.some(message => message.includes('بحث السنة وحدها متوقف مؤقتًا')),
+  assert.ok(visibleYearMessages.some(message => message.includes('البحث بالسنة وحدها متوقف مؤقتًا')),
     'The year-only input must show the licensed-source notice: ' + JSON.stringify(visibleYearMessages));
   assert.equal(await page.locator('.add-work-result').count(), 0);
   await page.locator('#add-work-query').fill('CINEMA ADD TEST 2024');
