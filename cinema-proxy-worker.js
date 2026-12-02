@@ -514,12 +514,190 @@ async function addWorkStatus(request, env, headers) {
   }, 200, headers);
 }
 
+
+const TMDB_BASE_URL = "https://api.themoviedb.org/3";
+const TMDB_MIN_VOTE_COUNT = 1000;
+const TMDB_UPSTREAM_TIMEOUT_MS = 12_000;
+
+function tmdbJsonResponse(body, status, headers, maxAge = 0) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      ...headers,
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": status >= 200 && status < 300
+        ? "public, max-age=" + maxAge
+        : "no-store, max-age=0"
+    }
+  });
+}
+
+async function fetchTmdbJson(path, token, signal, cacheTtl) {
+  const url = new URL(TMDB_BASE_URL + path);
+  const response = await fetch(url.toString(), {
+    method: "GET",
+    headers: {
+      "Accept": "application/json",
+      "Authorization": "Bearer " + token
+    },
+    redirect: "manual",
+    signal,
+    cf: { cacheTtl, cacheEverything: true }
+  });
+  if (response.status >= 300 && response.status < 400) {
+    try { await response.body?.cancel(); } catch {}
+    throw new Error("tmdb_redirect_blocked");
+  }
+  if (!response.ok) {
+    try { await response.body?.cancel(); } catch {}
+    throw new Error("tmdb_upstream_" + response.status);
+  }
+  const contentType = response.headers.get("Content-Type") || "";
+  if (!/application\/json/i.test(contentType)) {
+    try { await response.body?.cancel(); } catch {}
+    throw new Error("tmdb_invalid_content_type");
+  }
+  return response.json();
+}
+
+async function tmdbYearDiscovery(request, env, headers) {
+  if (!ORIGINS.includes(request.headers.get("Origin"))) {
+    return tmdbJsonResponse({ error: "forbidden_origin" }, 403, headers);
+  }
+  const token = String(env?.TMDB_READ_ACCESS_TOKEN || "").trim();
+  if (!token) return tmdbJsonResponse({ error: "tmdb_not_configured" }, 503, headers);
+
+  const requestUrl = new URL(request.url);
+  const year = Number(requestUrl.searchParams.get("year"));
+  const page = Number(requestUrl.searchParams.get("page") || 1);
+  if (!Number.isInteger(year) || year < 1900 || year > 2200 ||
+      !Number.isInteger(page) || page < 1 || page > 500 ||
+      [...requestUrl.searchParams.keys()].some(key => !["year", "page"].includes(key))) {
+    return tmdbJsonResponse({ error: "invalid_tmdb_year_query" }, 400, headers);
+  }
+
+  const movieParams = new URLSearchParams({
+    include_adult: "false",
+    include_video: "false",
+    language: "en-US",
+    page: String(page),
+    primary_release_year: String(year),
+    sort_by: "vote_average.desc",
+    "vote_count.gte": String(TMDB_MIN_VOTE_COUNT)
+  });
+  const tvParams = new URLSearchParams({
+    include_adult: "false",
+    language: "en-US",
+    page: String(page),
+    first_air_date_year: String(year),
+    sort_by: "vote_average.desc",
+    "vote_count.gte": String(TMDB_MIN_VOTE_COUNT)
+  });
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), TMDB_UPSTREAM_TIMEOUT_MS);
+  try {
+    const [movies, shows] = await Promise.all([
+      fetchTmdbJson("/discover/movie?" + movieParams.toString(), token, controller.signal, 21_600),
+      fetchTmdbJson("/discover/tv?" + tvParams.toString(), token, controller.signal, 21_600)
+    ]);
+    const mapRows = (rows, kind) => (Array.isArray(rows) ? rows : []).flatMap(item => {
+      const id = Number(item?.id);
+      const title = String(kind === "movie" ? (item?.title || "") : (item?.name || "")).trim();
+      const date = String(kind === "movie" ? (item?.release_date || "") : (item?.first_air_date || ""));
+      const itemYear = Number(date.slice(0, 4));
+      const rating = Number(item?.vote_average);
+      const votes = Number(item?.vote_count);
+      if (!Number.isSafeInteger(id) || id < 1 || !title || itemYear !== year ||
+          !Number.isFinite(rating) || rating <= 0 || rating > 10 ||
+          !Number.isSafeInteger(votes) || votes < TMDB_MIN_VOTE_COUNT) return [];
+      return [{
+        tmdb_id: id,
+        kind: kind === "movie" ? "movie" : "series",
+        title,
+        year: itemYear,
+        poster_path: typeof item?.poster_path === "string" ? item.poster_path : "",
+        rating,
+        votes
+      }];
+    });
+    const results = [...mapRows(movies?.results, "movie"), ...mapRows(shows?.results, "series")]
+      .sort((a, b) => b.rating - a.rating || b.votes - a.votes || a.title.localeCompare(b.title))
+      .slice(0, 40);
+    const totalPages = Math.max(
+      Math.min(500, Number(movies?.total_pages) || 0),
+      Math.min(500, Number(shows?.total_pages) || 0)
+    );
+    return tmdbJsonResponse({
+      source: "TMDB",
+      year,
+      page,
+      min_vote_count: TMDB_MIN_VOTE_COUNT,
+      total_pages: totalPages,
+      total_results: (Number(movies?.total_results) || 0) + (Number(shows?.total_results) || 0),
+      results
+    }, 200, headers, 21_600);
+  } catch (error) {
+    const message = String(error?.message || "");
+    const upstreamStatus = Number(message.match(/tmdb_upstream_(\d+)/)?.[1] || 0);
+    if (upstreamStatus === 401 || upstreamStatus === 403) {
+      return tmdbJsonResponse({ error: "tmdb_auth_failed" }, 503, headers);
+    }
+    if (upstreamStatus === 429) {
+      return tmdbJsonResponse({ error: "tmdb_rate_limited" }, 503, headers);
+    }
+    return tmdbJsonResponse({ error: upstreamStatus ? "tmdb_upstream_error" : "tmdb_unavailable" }, 502, headers);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function tmdbResolveExternalId(request, env, headers) {
+  if (!ORIGINS.includes(request.headers.get("Origin"))) {
+    return tmdbJsonResponse({ error: "forbidden_origin" }, 403, headers);
+  }
+  const token = String(env?.TMDB_READ_ACCESS_TOKEN || "").trim();
+  if (!token) return tmdbJsonResponse({ error: "tmdb_not_configured" }, 503, headers);
+
+  const requestUrl = new URL(request.url);
+  const kind = requestUrl.searchParams.get("kind");
+  const id = Number(requestUrl.searchParams.get("id"));
+  if (!["movie", "series"].includes(kind) || !Number.isSafeInteger(id) || id < 1 ||
+      [...requestUrl.searchParams.keys()].some(key => !["kind", "id"].includes(key))) {
+    return tmdbJsonResponse({ error: "invalid_tmdb_resolve_query" }, 400, headers);
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), TMDB_UPSTREAM_TIMEOUT_MS);
+  try {
+    const type = kind === "movie" ? "movie" : "tv";
+    const payload = await fetchTmdbJson("/" + type + "/" + id + "/external_ids", token, controller.signal, 2_592_000);
+    const imdbId = String(payload?.imdb_id || "").trim();
+    if (!/^tt\d{5,12}$/.test(imdbId)) {
+      return tmdbJsonResponse({ error: "tmdb_imdb_id_missing" }, 404, headers);
+    }
+    return tmdbJsonResponse({ imdb_id: imdbId, tmdb_id: id, kind }, 200, headers, 2_592_000);
+  } catch (error) {
+    const message = String(error?.message || "");
+    const upstreamStatus = Number(message.match(/tmdb_upstream_(\d+)/)?.[1] || 0);
+    if (upstreamStatus === 401 || upstreamStatus === 403) {
+      return tmdbJsonResponse({ error: "tmdb_auth_failed" }, 503, headers);
+    }
+    if (upstreamStatus === 404) return tmdbJsonResponse({ error: "tmdb_title_not_found" }, 404, headers);
+    return tmdbJsonResponse({ error: "tmdb_unavailable" }, 502, headers);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const requestUrl = new URL(request.url);
     const isImage = requestUrl.pathname === "/image";
     const isAddWork = requestUrl.pathname === "/add-work";
     const isAddWorkStatus = requestUrl.pathname === "/add-work/status";
+    const isTmdbYear = requestUrl.pathname === "/tmdb/year";
+    const isTmdbResolve = requestUrl.pathname === "/tmdb/resolve";
     const headers = corsHeaders(request);
 
     if (request.method === "OPTIONS") {
@@ -533,6 +711,15 @@ export default {
     }
     if (isAddWorkStatus && request.method === "GET") {
       return addWorkStatus(request, env, headers);
+    }
+    if (isTmdbYear && request.method === "GET") {
+      return tmdbYearDiscovery(request, env, headers);
+    }
+    if (isTmdbResolve && request.method === "GET") {
+      return tmdbResolveExternalId(request, env, headers);
+    }
+    if ((isTmdbYear || isTmdbResolve) && request.method !== "GET") {
+      return tmdbJsonResponse({ error: "method_not_allowed" }, 405, headers);
     }
     if ((isAddWork || isAddWorkStatus) && request.method !== "GET") {
       return jsonApiResponse({ error: "method_not_allowed" }, 405, headers);
