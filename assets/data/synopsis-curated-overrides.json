@@ -295,10 +295,16 @@
     },
     "ca-netflix-series-2014-bojack-horseman": {
       "sources": [
-        "IMDb Full Cast & Crew"
+        "IMDb Full Cast & Crew",
+        "Netflix — official story synopsis"
       ],
       "fields": {
         "المخرجون": "Amy Winfrey، JC Gonzalez، Aaron Long، Adam Parton، Anne Walker Farrell، Martin Cendreda، Joel Moser، Peter Merryman، Mike Hollingsworth، Matt Mariska، Mike Roberts، Mollie Helms، James Bowman، Matt Garofalo، Otto Murga، Tim Rauch"
+      },
+      "plot": {
+        "source": "Netflix",
+        "sourceUrl": "https://www.netflix.com/title/70300800",
+        "text": "بعد مرور سنوات على نهاية المسلسل الكوميدي الذي منحه الشهرة، يحاول الممثل السابق بوجاك هورسمان استعادة مكانته في هوليوود، لكنه يجد أن الشهرة لم تجعله أكثر قدرة على فهم نفسه أو إصلاح علاقاته. وبين محاولاته للعودة إلى الأضواء وصداقاته مع تود وديان وبرنسيس كارولاين والسيد بينات بتر، يواجه آثار اختياراته القديمة وصعوبة تغيير عاداته."
       }
     },
     "ca-archive-series-2014-outlander": {
@@ -421,21 +427,33 @@
     "ca-archive-series-2017-the-defenders": {
       "sources": [
         "IMDb Full Cast & Crew",
-        "McKinley Memorial Library — Marvel television series season guide"
+        "McKinley Memorial Library — Marvel television series season guide",
+        "Disney+ — official story synopsis"
       ],
       "fields": {
         "المخرجون": "S.J. Clarkson، Phil Abraham، Farren Blackburn، Uta Briesewitz، Félix Enríquez Alcalá، Peter Hoar، Stephen Surjik",
         "عدد المواسم": "1"
+      },
+      "plot": {
+        "source": "Disney+",
+        "sourceUrl": "https://www.disneyplus.com/en-eg/browse/entity-61687bed-4a66-4657-9252-df80ca1d1fbc",
+        "text": "يتقاطع طريق أربعة أبطال من نيويورك، لكل منهم ماضيه ومشكلاته الخاصة، عندما يواجهون تهديدًا واحدًا يهدد المدينة بأكملها. يجمعهم اختلافهم في أساليبهم وخبراتهم، لكنهم يكتشفون أن فرصتهم الوحيدة لوقف الخطر تكمن في التعاون، رغم الشكوك والصراعات التي يحملها كل منهم."
       }
     },
     "ca-netflix-series-2017-the-defenders": {
       "sources": [
         "IMDb Full Cast & Crew",
-        "McKinley Memorial Library — Marvel television series season guide"
+        "McKinley Memorial Library — Marvel television series season guide",
+        "Disney+ — official story synopsis"
       ],
       "fields": {
         "المخرجون": "S.J. Clarkson، Phil Abraham، Farren Blackburn، Uta Briesewitz، Félix Enríquez Alcalá، Peter Hoar، Stephen Surjik",
         "عدد المواسم": "1"
+      },
+      "plot": {
+        "source": "Disney+",
+        "sourceUrl": "https://www.disneyplus.com/en-eg/browse/entity-61687bed-4a66-4657-9252-df80ca1d1fbc",
+        "text": "يتقاطع طريق أربعة أبطال من نيويورك، لكل منهم ماضيه ومشكلاته الخاصة، عندما يواجهون تهديدًا واحدًا يهدد المدينة بأكملها. يجمعهم اختلافهم في أساليبهم وخبراتهم، لكنهم يكتشفون أن فرصتهم الوحيدة لوقف الخطر تكمن في التعاون، رغم الشكوك والصراعات التي يحملها كل منهم."
       }
     },
     "ca-archive-series-2018-you": {
@@ -1397,6 +1415,171 @@
         "source": "HBO / Warner Bros. Discovery Pressroom",
         "sourceUrl": "https://press.wbd.com/us/media-release/hbo-0/last-us/hbo-original-drama-series-last-us-debuts-january-15",
         "text": "بعد أن يقضي وباء فطري على جزء كبير من الحضارة، يعيش الناجون داخل مناطق حجر تخضع لسلطات صارمة، بينما تنتشر الكائنات المصابة خارجها. يُكلَّف جويل، وهو رجل اعتاد النجاة في عالم قاسٍ، بتهريب الفتاة إيلي البالغة أربعة عشر عامًا إلى خارج منطقة الحجر. تبدأ المهمة كعمل محدود، لكنها تتحول إلى رحلة طويلة عبر الولايات المتحدة، يضطر خلالها الاثنان إلى الاعتماد على بعضهما لمواجهة الأخطار."
+      }
+    },
+    "ca-archive-movie-2015-the-visit": {
+      "sources": [
+        "Universal Pictures At Home — official story synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Universal Pictures At Home",
+        "sourceUrl": "https://www.universalpicturesathome.com/movies/the-visit",
+        "text": "تسافر بيكا وتايلر إلى مزرعة نائية في بنسلفانيا لقضاء أسبوع مع جديهما اللذين يلتقيانهما للمرة الأولى. تبدو الزيارة في بدايتها ودية، لكن قواعد البيت الغريبة وتصرفات الزوجين المتقلبة تثير قلق الشقيقين شيئًا فشيئًا. ومع تراكم المواقف المخيفة، يحاولان فهم ما يحدث والعثور على وسيلة للعودة إلى أمهما."
+      }
+    },
+    "ca-archive-movie-2016-captain-fantastic": {
+      "sources": [
+        "Bleecker Street — official story synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Bleecker Street",
+        "sourceUrl": "https://watch.bleeckerstreetmedia.com/products/captain-fantastic",
+        "text": "يعيش بن كاش مع أطفاله الستة بعيدًا عن المدن في غابات شمال غرب المحيط الهادئ، حيث يربيهم على الاعتماد على النفس والقراءة والتفكير النقدي والتدريب البدني. لكن مأساة عائلية تجبرهم على مغادرة حياتهم المنعزلة والدخول إلى المجتمع الذي طالما ابتعدوا عنه، فتختبر الرحلة أفكار بن عن التربية والحرية ومعنى الأسرة."
+      }
+    },
+    "ca-popularity-series-2015-reply-1988-community": {
+      "sources": [
+        "Netflix — official story synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Netflix",
+        "sourceUrl": "https://www.netflix.com/title/80188351",
+        "text": "في حيّ سونغمون-دونغ في سيول عام 1988، تتقاسم خمس عائلات الحياة اليومية بما فيها من أفراح ومشكلات بسيطة وتفاصيل لا تُنسى. وبين المدرسة والصداقات الأولى والخلافات العائلية، يكبر أبناؤهم المراهقون معًا، ويتعلمون معنى الحب والانتماء والتضامن من خلال علاقات تتجاوز حدود الجيران."
+      }
+    },
+    "ca-archive-series-2022-the-bear": {
+      "sources": [
+        "Hulu Press — official story synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Hulu Press",
+        "sourceUrl": "https://press.hulu.com/shows/the-bear/",
+        "text": "يعود كارمي بيرزاتو إلى شيكاغو ليتولى إدارة متجر الساندويتشات العائلي بعد وفاة شقيقه. ومع محاولته تحويل المكان المتواضع إلى مطعم متميز، يعمل مع سيدني وريتشـي وفريق المطبخ على تطوير الطعام وتنظيم العمل. وبين ضغط الديون ومتطلبات الزبائن والخلافات داخل الفريق، يواجه كارمي أثر الفقد ومسؤوليته تجاه إرث العائلة."
+      }
+    },
+    "ca-netflix-movie-2022-the-pale-blue-eye": {
+      "sources": [
+        "Netflix Media Center — official story synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Netflix Media Center",
+        "sourceUrl": "https://media.netflix.com/en/only-on-netflix/81444818",
+        "text": "في أكاديمية ويست بوينت العسكرية عام 1830، يُعثر على طالب مقتول في ظروف غامضة، وتخشى الإدارة أن تضر الجريمة بسمعة المؤسسة. يُستدعى المحقق المتقاعد أوغستوس لاندور لكشف الحقيقة، لكن صمت الطلاب يعرقل عمله، فيستعين بأحدهم، الشاب إدغار آلان بو، للمساعدة في تتبع الخيوط وفهم ما وراء الجريمة."
+      }
+    },
+    "ca-archive-movie-2023-the-creator": {
+      "sources": [
+        "20th Century Studios — official story synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "20th Century Studios",
+        "sourceUrl": "https://www.20thcenturystudios.com/movies/the-creator",
+        "text": "في مستقبل تدور فيه حرب بين البشر والذكاء الاصطناعي، يُستدعى الجندي السابق جوشوا لتعقب مبتكر تقنية متقدمة يعتقد أن لديه سلاحًا قادرًا على إنهاء الصراع. يعبر جوشوا مع فريقه مناطق خاضعة للذكاء الاصطناعي، لكنه يكتشف أن الهدف الذي طُلب منه تدميره يتخذ هيئة طفل آلي، فيتغير معنى المهمة بالنسبة إليه."
+      }
+    },
+    "ca-archive-movie-2019-ad-astra": {
+      "sources": [
+        "20th Century Studios — official story synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "20th Century Studios",
+        "sourceUrl": "https://www.20thcenturystudios.com/movies/ad-astra",
+        "text": "يُكلَّف رائد الفضاء روي ماكبرايد بمهمة خطرة عبر النظام الشمسي بعد حادث غامض يهدد الأرض، ليبحث عن والده المفقود الذي ارتبط اسمه ببعثة فضائية اختفت قبل عقود. ومع انتقاله من محطة إلى أخرى، يحاول كشف حقيقة المهمة القديمة، بينما يواجه المسافة التي صنعها الغياب بينه وبين والده وما تركته في حياته."
+      }
+    },
+    "ca-archive-movie-2020-the-father": {
+      "sources": [
+        "Sony Pictures Classics — official story synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Sony Pictures Classics",
+        "sourceUrl": "https://www.sonyclassics.com/film/thefather",
+        "text": "يعيش أنتوني، البالغ من العمر ثمانين عامًا، بمفرده ويرفض مساعدة مقدمي الرعاية الذين تحاول ابنته آن إدخالهم إلى حياته. لكن تراجع ذاكرته وتغير إدراكه لما يحيط به يجعلان الرعاية ضرورة متزايدة، بينما تحاول آن التوفيق بين مسؤولياتها اليومية وحاجته إليها. ومع تبدل الأحداث من منظوره، يصبح الحفاظ على صلته بماضيه وبالأشخاص الذين يحبهم تحديًا متواصلًا."
+      }
+    },
+    "ca-archive-series-2024-the-gentlemen": {
+      "sources": [
+        "Netflix — official story synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Netflix",
+        "sourceUrl": "https://www.netflix.com/eg-en/title/81437051",
+        "text": "يكتشف إيدي هالستيد بعد وفاة والده أن الميراث العائلي يخفي إمبراطورية ضخمة لتجارة القنب تديرها عائلة إجرامية. وبين رغبته في حماية ممتلكات أسرته وتزايد مطالب الشركاء وأعداء لا يثق بهم، يجد نفسه منجذبًا إلى عالم الجريمة، ويحاول استخدام ما تعلمه من طبقة النبلاء لصنع قواعده الخاصة."
+      }
+    },
+    "ca-netflix-series-2024-the-gentlemen": {
+      "sources": [
+        "Netflix — official story synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Netflix",
+        "sourceUrl": "https://www.netflix.com/eg-en/title/81437051",
+        "text": "يكتشف إيدي هالستيد بعد وفاة والده أن الميراث العائلي يخفي إمبراطورية ضخمة لتجارة القنب تديرها عائلة إجرامية. وبين رغبته في حماية ممتلكات أسرته وتزايد مطالب الشركاء وأعداء لا يثق بهم، يجد نفسه منجذبًا إلى عالم الجريمة، ويحاول استخدام ما تعلمه من طبقة النبلاء لصنع قواعده الخاصة."
+      }
+    },
+    "ca-archive-movie-2025-kpop-demon-hunters": {
+      "sources": [
+        "Netflix Media Center — official story synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Netflix Media Center",
+        "sourceUrl": "https://media.netflix.com/en/only-on-netflix/81498621",
+        "text": "تملأ رومي وميرا وزوي الملاعب بصفتهن نجمات في موسيقى الكيبوب، لكن حياتهن خارج الأضواء تحمل مهمة سرية؛ فهن صائدات شياطين يحمين جمهورهن من تهديد خارق للطبيعة. وعندما تظهر فرقة فتيان منافسة تخفي هويتها الحقيقية، يصبح على الثلاثي مواجهة خصم قادر على استخدام الشهرة والموسيقى للوصول إلى معجبيهن."
+      }
+    },
+    "ca-netflix-movie-2025-kpop-demon-hunters": {
+      "sources": [
+        "Netflix Media Center — official story synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Netflix Media Center",
+        "sourceUrl": "https://media.netflix.com/en/only-on-netflix/81498621",
+        "text": "تملأ رومي وميرا وزوي الملاعب بصفتهن نجمات في موسيقى الكيبوب، لكن حياتهن خارج الأضواء تحمل مهمة سرية؛ فهن صائدات شياطين يحمين جمهورهن من تهديد خارق للطبيعة. وعندما تظهر فرقة فتيان منافسة تخفي هويتها الحقيقية، يصبح على الثلاثي مواجهة خصم قادر على استخدام الشهرة والموسيقى للوصول إلى معجبيهن."
+      }
+    },
+    "ca-archive-movie-2025-mission-impossible-the-final-reckoning": {
+      "sources": [
+        "Paramount Pictures / Paramount Press Express — official story synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Paramount Pictures / Paramount Press Express",
+        "sourceUrl": "https://www.paramountpressexpress.com/paramount-plus/releases/?view=112123-mission-impossible-the-final-reckoning-will-stream-on-paramount-starting-december-4",
+        "text": "يواصل إيثان هانت وفريقه البحث عن كيان ذكاء اصطناعي اخترق شبكات الاستخبارات حول العالم وأصبح تهديدًا يصعب التنبؤ بتحركاته. ومع مطاردة الحكومات لهم وعودة أشباح من ماضيه، يجد هانت نفسه أمام سباق لحماية مستقبل العالم، بينما تتصاعد الضغوط على أعضاء الفريق وتصبح قراراتهم أكثر خطورة."
+      }
+    },
+    "ca-archive-movie-2026-hoppers": {
+      "sources": [
+        "Pixar Animation Studios — official story synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Pixar Animation Studios",
+        "sourceUrl": "https://www.pixar.com/hoppers",
+        "text": "تستغل مابل، المحبة للحيوانات، تقنية جديدة تسمح بنقل وعي الإنسان إلى جسم آلي يشبه حيوانًا حقيقيًا، فتنتقل إلى هيئة قندس لتتواصل مع الكائنات مباشرة. وخلال اكتشافها عالم الحيوان، تصادق القندس جورج وتحاول جمع الحيوانات لمواجهة خطر يهدد موطنها الطبيعي، بعدما يصبح المكان الذي تحبه مهددًا بالتغيير."
+      }
+    },
+    "ca-archive-movie-2026-the-end-of-oak-street": {
+      "sources": [
+        "Warner Bros. Pictures — official story synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Warner Bros. Pictures",
+        "sourceUrl": "https://www.endofoakstreet.com/",
+        "text": "بعد حدث كوني غامض يقتلع شارع أوك من ضواحيه وينقل الحي إلى مكان مجهول، تجد عائلة بلات نفسها في بيئة لا تشبه العالم الذي تعرفه. ومع اختفاء مظاهر الحياة المعتادة وظهور أخطار جديدة، يصبح بقاء أفراد الأسرة مرهونًا بتعاونهم وفهم ما حدث للحي الذي أصبح معزولًا عن محيطه."
       }
     }
   }
