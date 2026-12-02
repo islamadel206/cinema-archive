@@ -115,6 +115,7 @@ jobs:
         run: |
           git diff --check
           bash -n scripts/publish-pages.sh
+          bash scripts/publish-pages-fast-data-test.sh
           node --check scripts/worker-live-smoke.mjs
   focused-backend-tests:
     if: ${{ github.event_name == 'push' }}
