@@ -4937,6 +4937,15 @@ const baselineRecords = { ...previousRecords };
 
 if (process.argv.includes("--prune-stale")) {
   const currentUids = new Set(uniqueRecords.map(recordUid));
+  const missingUids = [...currentUids].filter(uid =>
+    !Object.prototype.hasOwnProperty.call(previousRecords, uid)
+  );
+  if (missingUids.length) {
+    throw new Error(
+      "Refusing to prune synopsis details because current catalog records are missing: " +
+      missingUids.slice(0, 12).join(", ")
+    );
+  }
   const staleUids = Object.keys(previousRecords).filter(uid => !currentUids.has(uid));
   const retainedRecords = Object.fromEntries(
     Object.entries(previousRecords).filter(([uid]) => currentUids.has(uid))

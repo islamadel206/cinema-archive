@@ -61,6 +61,7 @@ assert.ok(workerSmoke.includes('workflow_run:') &&
 const workerSource = await readFile(new URL('../cinema-proxy-worker.js', import.meta.url), 'utf8');
 const appSource = await readFile(new URL('../src/App.svelte', import.meta.url), 'utf8');
 const synopsisDialog = await readFile(new URL('../src/components/SynopsisDialog.svelte', import.meta.url), 'utf8');
+const synopsisBuilder = await readFile(new URL('./build-synopsis-catalog.mjs', import.meta.url), 'utf8');
 assert.ok(workerSource.includes('async function deleteWorkHealth') &&
   workerSource.includes('isDeleteWorkHealth') &&
   workerSource.includes('delete_work_available: ready'),
@@ -70,5 +71,9 @@ assert.ok(appSource.includes("new URL('/delete-work/health', WORKER_BASE)") &&
   appSource.includes('showDeleteServicePending={!!addWorkSessionToken && !deleteWorkServiceAvailable}') &&
   synopsisDialog.includes('showDeleteServicePending'),
   'The story dialog must hide the delete action until the Worker reports ready and explain when it is unavailable.');
+assert.ok(synopsisBuilder.includes('if (process.argv.includes("--prune-stale"))') &&
+  synopsisBuilder.includes('const missingUids = [...currentUids]') &&
+  synopsisBuilder.includes('Refusing to prune synopsis details because current catalog records are missing'),
+  'Synopsis pruning must fail closed if any remaining catalog work lacks its preserved story/details entry.');
 
 console.log('Add-work duplicate short-circuit, atomic add/delete publishing, exact Pages completion, Cloudflare deploy and delete-readiness contracts passed.');
