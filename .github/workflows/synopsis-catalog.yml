@@ -132,7 +132,9 @@ jobs:
               echo "::error::Could not rebase the synopsis refresh after a concurrent main update."
               exit 1
             fi
-            git push origin main
+            if ! git push origin main; then
+              schedule_fresh_retry "main advanced again while publishing the synopsis catalog"
+            fi
           fi
 
           # Pushes made with GITHUB_TOKEN do not start other workflows; start the site build explicitly.
