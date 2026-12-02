@@ -1278,7 +1278,13 @@ try {
   assert.ok(serviceWorkerSource.includes(posterQuotaCatch), 'The poster quota test hook could not locate the cache failure branch.');
   serviceWorkerSource = serviceWorkerSource.replace(posterQuotaCatch, posterQuotaCatchReplacement);
 
-  const catalogQuotaStart = "async function dataResponse(request) {\n  let cache;";
+  const catalogQuotaStart = [
+    "async function dataResponse(request) {",
+    "  const requestUrl = new URL(request.url);",
+    "  const isVersionedCatalog = requestUrl.pathname.endsWith('/data/catalog.json') &&",
+    "    requestUrl.searchParams.has('v');",
+    "  let cache;"
+  ].join("\\n");";
   const catalogQuotaReplacement = [
     "async function dataResponse(request) {",
     "  const forceQuotaTest = new URL(request.url).searchParams.get('v') === 'sw-cache-quota-test';",
