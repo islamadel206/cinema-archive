@@ -2613,16 +2613,13 @@
           </div>
         {/each}
       </div>
-    {:else if !filteredRecords.length}
-      <div class="empty-state">
-        <b>لا توجد نتائج مطابقة</b>
-        <p>جرّب سنة أخرى أو غيّر التصنيفات أو امسح أحد الفلاتر.</p>
-        <button type="button" onclick={clearFilters}>مسح الفلاتر</button>
-      </div>
     {:else if allSectionGridsReady}
       {#each ARCHIVE_GRID_MODES as sectionMode (sectionMode)}
         <div class="archive-current-results" data-archive-mode={sectionMode}
           hidden={mode !== sectionMode} aria-hidden={mode !== sectionMode}>
+          {@const sectionHasResults = sectionGridRecords[sectionMode].some(record =>
+            year === 'all' || record.year === year
+          )}
           <GridResults
             records={sectionGridRecords[sectionMode]}
             activeYear={year}
@@ -2634,8 +2631,21 @@
             onWatched={toggleWatched}
             onStory={openStory}
           />
+          {#if !sectionHasResults}
+            <div class="empty-state">
+              <b>لا توجد نتائج مطابقة</b>
+              <p>جرّب سنة أخرى أو غيّر التصنيفات أو امسح أحد الفلاتر.</p>
+              <button type="button" onclick={clearFilters}>مسح الفلاتر</button>
+            </div>
+          {/if}
         </div>
       {/each}
+    {:else if !filteredRecords.length}
+      <div class="empty-state">
+        <b>لا توجد نتائج مطابقة</b>
+        <p>جرّب سنة أخرى أو غيّر التصنيفات أو امسح أحد الفلاتر.</p>
+        <button type="button" onclick={clearFilters}>مسح الفلاتر</button>
+      </div>
     {:else if viewMode === 'shelves' && year === 'all' && !isSearching}
       <div class="shelves-list">
         {#each shelfRows as shelf (shelf.year)}
