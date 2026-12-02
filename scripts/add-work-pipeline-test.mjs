@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const source = await readFile(new URL('./add-work.mjs', import.meta.url), 'utf8');
+const workflow = await readFile(new URL('../.github/workflows/add-work.yml', import.meta.url), 'utf8');
+const publisher = await readFile(new URL('./publish-pages.sh', import.meta.url), 'utf8');
 const helper = source.indexOf('const markAlreadyPresent = async duplicate => {');
 const idLookup = source.indexOf("const imdbDuplicate = allRecords.find(record => String(record.imdb_id || '') === imdbId);");
 const networkLookup = source.indexOf("const payload = await fetchJson('https://v3-cinemeta.strem.io/meta/' + kind + '/' + imdbId + '.json');");
@@ -19,5 +21,16 @@ assert.ok(source.includes('if (duplicate) return markAlreadyPresent(duplicate);'
   'The verified title/year fallback must also end as a successful no-op.');
 assert.ok(source.includes('already_present: true'),
   'Existing-work no-op results must be distinguishable by the status API.');
+assert.ok(workflow.includes('PUBLISH_SOURCE_CHANGES: "true"') &&
+  workflow.includes('PUBLISH_CATALOG_UID: ${{ steps.add.outputs.uid }}') &&
+  !workflow.includes('name: Commit validated source and generated data'),
+  'The add-work workflow must publish one atomic source-plus-build commit, not push source files separately.');
+assert.ok(publisher.includes('local source_catalog_update="${PUBLISH_SOURCE_CHANGES:-false}"') &&
+  publisher.includes('local source_catalog_uid="${PUBLISH_CATALOG_UID:-}"') &&
+  publisher.includes('git stash push --include-untracked --quiet') &&
+  publisher.includes('git rebase FETCH_HEAD') &&
+  publisher.includes('feat: add verified work to archive [catalog-only:${catalog_uid}]') &&
+  publisher.includes('Atomic catalog publish was rejected because main changed during the build'),
+  'The publisher must sync safely, preserve the new source data, use the catalog-only marker, and fail closed on a race.');
 
-console.log('Add-work duplicate short-circuit ordering and status contract passed.');
+console.log('Add-work duplicate short-circuit and atomic source/build publish contracts passed.');

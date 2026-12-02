@@ -40,6 +40,7 @@ on:
       - "scripts/add-work.mjs"
       - "scripts/add-work-worker-test.mjs"
       - "scripts/add-work-pipeline-test.mjs"
+      - "scripts/publish-pages.sh"
       - "scripts/verify-live-pages.mjs"
       - "scripts/verify-live-pages-test.mjs"
       - "scripts/worker-security-test.mjs"
@@ -120,4 +121,6 @@ jobs:
           git diff --check
           node --check scripts/add-work.mjs
           node --check scripts/add-work-pipeline-test.mjs
+          bash -n scripts/publish-pages.sh
+          node scripts/add-work-pipeline-test.mjs
           node scripts/verify-live-pages-test.mjs

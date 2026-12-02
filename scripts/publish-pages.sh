@@ -10,13 +10,38 @@ publish() {
   local catalog_only=false
   local fast_ui=false
   local fast_sw=false
+  local fast_add=false
+  local source_catalog_update="${PUBLISH_SOURCE_CHANGES:-false}"
+  local source_catalog_uid="${PUBLISH_CATALOG_UID:-}"
   local changed_path=""
   git config user.name "github-actions[bot]"
   git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+  # Atomic add-work publishing uses one commit for both source catalog data and
+  # its compiled Pages output. The workflow has already installed dependencies.
+  if [[ "$source_catalog_update" == "true" ]]; then
+    attempts=1
+  fi
+
   for attempt in $(seq 1 "$attempts"); do
     git fetch --quiet origin main
-    git reset --quiet --hard FETCH_HEAD
+    if [[ "$source_catalog_update" == "true" ]]; then
+      # Keep the one-work source edits while synchronizing against any newer main.
+      # If a conflicting concurrent update exists, fail closed without pushing.
+      local stashed_changes=false
+      if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
+        git stash push --include-untracked --quiet -m "cinema-archive-atomic-add-work"
+        stashed_changes=true
+      fi
+      if ! git merge-base --is-ancestor HEAD FETCH_HEAD; then
+        git rebase FETCH_HEAD
+      fi
+      if [[ "$stashed_changes" == "true" ]]; then
+        git stash pop --index --quiet
+      fi
+    else
+      git reset --quiet --hard FETCH_HEAD
+    fi
 
     # A one-work data commit changes only catalog inputs. Its production build,
     # Svelte checks and data validators still run, but the full multi-minute
@@ -36,6 +61,27 @@ publish() {
         esac
       done < <(git diff-tree --no-commit-id --name-only -r HEAD)
     fi
+    # Atomic source mode validates that this workflow changed only authoritative
+    # one-work catalog inputs before it is allowed to publish a catalog-only commit.
+    if [[ "$source_catalog_update" == "true" ]]; then
+      catalog_uid="$source_catalog_uid"
+      catalog_only=true
+      if [[ ! "$catalog_uid" =~ ^[[:alnum:]-]{3,180}$ ]]; then
+        echo "::error::PUBLISH_CATALOG_UID is missing or invalid."
+        return 1
+      fi
+      while IFS= read -r changed_path; do
+        case "$changed_path" in
+          assets/js/data.js|assets/data/posters.json|assets/data/ratings.json|assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json) ;;
+          *) catalog_only=false; break ;;
+        esac
+      done < <({ git diff --name-only HEAD; git ls-files --others --exclude-standard; } | sort -u)
+      if [[ "$catalog_only" != true ]]; then
+        echo "::error::Atomic add-work mode detected changes outside the approved catalog source files."
+        return 1
+      fi
+    fi
+
     # Explicit fast-path labels are used only after reviewing the change type.
     # A visual-only edit still gets Svelte type checks and a production build.
     if [[ "$catalog_only" != true && "$commit_subject" =~ \[fast-ui\] ]]; then
@@ -44,6 +90,17 @@ publish() {
         case "$changed_path" in
           src/App.svelte|src/app.css|src/components/*) ;;
           *) fast_ui=false; break ;;
+        esac
+      done < <(git diff-tree --no-commit-id --name-only -r HEAD)
+    fi
+    # Pipeline-only maintenance is validated with the add-work, worker-security,
+    # shell-syntax and build gates without the unrelated Chromium regression suite.
+    if [[ "$catalog_only" != true && "$fast_ui" != true && "$fast_sw" != true && "$commit_subject" =~ \[fast-add\] ]]; then
+      fast_add=true
+      while IFS= read -r changed_path; do
+        case "$changed_path" in
+          .github/workflows/add-work.yml|.github/workflows/performance-ci.yml|scripts/add-work-pipeline-test.mjs|scripts/publish-pages.sh) ;;
+          *) fast_add=false; break ;;
         esac
       done < <(git diff-tree --no-commit-id --name-only -r HEAD)
     fi
@@ -64,6 +121,8 @@ publish() {
       echo "::notice title=Fast visual deployment::Visual-only Svelte changes will run type checks and a production build; the full Chromium suite remains on logic changes and pull requests."
     elif [[ "$fast_sw" == true ]]; then
       echo "::notice title=Fast service-worker deployment::Running worker/security tests, syntax checks, and Service Worker parity checks without the unrelated full UI regression suite."
+    elif [[ "$fast_add" == true ]]; then
+      echo "::notice title=Fast add-work pipeline maintenance::Running focused add-work and security tests, shell syntax checks, and a production build."
     fi
 
     # Drop files left by a previous attempt; node_modules is untouched.
@@ -134,6 +193,15 @@ NODE
       node scripts/build-catalog.mjs
       npx vite build
       node scripts/finalize-build.mjs
+    elif [[ "$fast_add" == true ]]; then
+      npm audit --audit-level=high
+      npm run check
+      npm run test:worker
+      bash -n scripts/publish-pages.sh
+      node --check scripts/add-work-pipeline-test.mjs
+      node scripts/build-catalog.mjs
+      npx vite build
+      node scripts/finalize-build.mjs
     else
       # Logic, data-pipeline, dependency and security changes retain the complete
       # audit, test, build and Chromium regression gates.
@@ -170,11 +238,18 @@ NODE
       echo "The built GitHub Pages site is already current."
       return 0
     fi
-    git commit --quiet -m "chore: publish built CINÉMA ARCHIVE site"
+    if [[ "$source_catalog_update" == "true" ]]; then
+      git commit --quiet -m "feat: add verified work to archive [catalog-only:${catalog_uid}]"
+    else
+      git commit --quiet -m "chore: publish built CINÉMA ARCHIVE site"
+    fi
     if git push origin HEAD:main; then
-      # Pushing the generated root files to the configured Pages branch source
-      # already starts the GitHub Pages deployment. Do not enqueue a duplicate build.
+      # A single atomic catalog/build push starts exactly one Pages deployment.
       return 0
+    fi
+    if [[ "$source_catalog_update" == "true" ]]; then
+      echo "::error::Atomic catalog publish was rejected because main changed during the build. No partial catalog commit was pushed; retry the add-work request."
+      return 1
     fi
     echo "::warning::Publishing attempt ${attempt} was rejected; rebuilding from the newest main."
     sleep $((attempt * ${PUBLISH_RETRY_SECONDS:-5}))
