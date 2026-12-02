@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "Source-verified detail corrections for archive entries. Applied after provider enrichment; existing story text and catalog identity remain untouched.",
+  "description": "Source-verified detail and story corrections for archive entries. Applied after provider enrichment; validated plot overrides replace weaker stories while catalog identity remains intact.",
   "records": {
     "ca-archive-movie-2013-her": {
       "sources": [
@@ -90,7 +90,7 @@
       "plot": {
         "source": "Hartswood Films",
         "sourceUrl": "https://hartswoodfilms.co.uk/productions/sherlock-series-1/",
-        "text": "في لندن عام 2010، يلتقي الطبيب جون واتسون، العائد من الخدمة العسكرية في أفغانستان، بالمحقق الاستشاري شيرلوك هولمز للمرة الأولى. وفي الوقت نفسه، تواجه شرطة سكوتلاند يارد سلسلة من حالات الانتحار الغامضة التي تعجز عن تفسيرها، فيتعاون الاثنان لكشف ملابساتها. ومع بدء عملهما معًا، تتشكل شراكة تجمع بين خبرة واتسون العملية وقدرة هولمز على الملاحظة والاستنتاج."
+        "text": "تدور أحداث المسلسل في لندن المعاصرة، حيث يلتقي الطبيب جون واتسون، العائد من الخدمة العسكرية في أفغانستان، بالمحقق الاستشاري شيرلوك هولمز، وتبدأ بينهما شراكة لحل الجرائم الغامضة. يواجه الاثنان سلسلة من حالات الانتحار التي تحيّر شرطة سكوتلاند يارد، ثم يقودهما التحقيق إلى شفرات سرية وجمعية غامضة، قبل أن يجد هولمز نفسه أمام تحديات متتابعة يفرضها مفجّر مجهول. ومع كل قضية، تتكامل خبرة واتسون العملية مع قدرة هولمز على الملاحظة والاستنتاج."
       }
     },
     "ca-archive-series-2013-agents-of-s-h-i-e-l-d": {
