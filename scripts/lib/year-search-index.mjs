@@ -16,7 +16,8 @@ export function createYearSearchRecord(fields, rating, minimumVoteCount = 1) {
   const year = Number(rawYear);
   const score = Number(rating.rating);
   const votes = Number(rating.votes);
-  if (!/^tt\d{5,12}$/.test(String(id || '')) ||
+  if (!Number.isSafeInteger(minimumVoteCount) || minimumVoteCount < 1 ||
+      !/^tt\d{5,12}$/.test(String(id || '')) ||
       !title || !kind || isAdult === '1' ||
       !Number.isInteger(year) || year < 1900 || year > 2200 ||
       !Number.isFinite(score) || score <= 0 || score > 10 ||
