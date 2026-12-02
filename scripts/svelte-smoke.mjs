@@ -224,6 +224,7 @@ assert.equal(normalizeSearchAudit("张莱"), "张莱",
   'Person search must preserve non-Latin names instead of deleting them.');
 assert.equal(normalizeSearchAudit("張萊"), "張萊",
   'Person search must preserve traditional Chinese credit names as well.');
+console.log('Lazy people search index passed: ' + Object.keys(publishedPeopleIndex.people || {}).length + ' normalized names, including international credits.');
 assert.ok(publishedPeopleIndex.people?.[normalizeSearchAudit("张莱")]?.ids?.includes("ca-popularity-series-2022-under-the-skin-community"),
   'The lazy index must retain the verified Chinese screenplay credit and link it to its work.');
 
