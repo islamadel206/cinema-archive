@@ -208,11 +208,11 @@ const normalizeSearchAudit = value => String(value || '')
   .replace(/&quot;?|&#0*34;?|&#x0*22;?/gi, '"')
   .replace(/&nbsp;?/gi, ' ')
   .replace(/&amp;?/gi, '&')
-  .normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '')
-  .toLowerCase().replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, '')
+  .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '')
   .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
   .replace(/&/g, ' and ')
-  .replace(/[^\\p{L}\\p{N}]+/gu, ' ').replace(/\\s+/g, ' ').trim();
+  .replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
 const expectedDamelio = normalizeSearchAudit("Vincent D'Amelio");
 for (const encoded of ["Vincent D&apos;Amelio", "Vincent D&#39;Amelio", "Vincent D&#x27;Amelio"]) {
   assert.equal(normalizeSearchAudit(encoded), expectedDamelio,
