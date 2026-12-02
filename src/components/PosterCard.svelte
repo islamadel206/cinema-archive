@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import type { CatalogRecord } from '../lib/types';
   import { cachePosterIfUncontrolled, deliveryUrl, isDeliveryUrl, observePosterResolution, originalSourceUrl, posterSet, resolvePoster, safeImageUrl } from '../lib/posters';
 
@@ -10,6 +9,7 @@
     index?: number;
     position: number;
     visible?: boolean;
+    sectionActive?: boolean;
     stableLayout?: boolean;
     onFavorite: () => void;
     onWatched: () => void;
@@ -17,7 +17,8 @@
   }
 
   let {
-    record, favorite, watched, index = 0, position, visible = true, stableLayout = false,
+    record, favorite, watched, index = 0, position, visible = true,
+    sectionActive = true, stableLayout = false,
     onFavorite, onWatched, onStory
   }: Props = $props();
   let shell: HTMLElement;
@@ -74,14 +75,16 @@
     imageDecoded || imageFailed || (resolutionSettled && !resolvedImageSource)
   );
 
-  onMount(() => {
-    // Prime the first visible poster rows immediately; defer only below-the-fold images.
-    if (index < 16) {
-      if (!resolvedImageSource) void resolveWhenVisible();
-      return;
-    }
-    if (resolvedImageSource || !('IntersectionObserver' in window)) {
-      if (!resolvedImageSource) void resolveWhenVisible();
+  $effect(() => {
+    const active = sectionActive;
+    const currentIndex = index;
+    const hasSource = !!resolvedImageSource;
+    const settled = resolutionSettled;
+    // Inactive section grids stay mounted without eagerly resolving their
+    // missing posters or competing with the active section's first row.
+    if (!active || hasSource || settled) return;
+    if (currentIndex < 16 || !('IntersectionObserver' in window)) {
+      void resolveWhenVisible();
       return;
     }
     return observePosterResolution(shell, () => {
@@ -192,8 +195,8 @@
           alt="بوستر {record.title}"
           width="342"
           height="513"
-          loading={index < 14 ? 'eager' : 'lazy'}
-          fetchpriority={index < 8 ? 'high' : 'auto'}
+          loading={sectionActive && visible && index < 14 ? 'eager' : 'lazy'}
+          fetchpriority={sectionActive && visible ? (index < 8 ? 'high' : 'auto') : 'low'}
           decoding="async"
           referrerpolicy="strict-origin-when-cross-origin"
           onload={onImageLoad}
