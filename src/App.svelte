@@ -812,8 +812,12 @@
     saveAddWorkBackgroundJobs(addWorkBackgroundJobs.map(job =>
       job.requestId === requestId ? { ...job, ...normalizedUpdates } : job
     ));
-    if ((updates.status === 'completed' || updates.status === 'failed') && activeAddWorkToastId === requestId) {
-      scheduleAddWorkToastDismiss(requestId, updates.status === 'completed' ? ADD_WORK_SUCCESS_NOTICE_MS : 10000);
+    if (updates.status === 'completed') {
+      // Every successful job expires, even when a newer job owns the floating toast.
+      scheduleAddWorkToastDismiss(requestId, ADD_WORK_SUCCESS_NOTICE_MS);
+    } else if (updates.status === 'failed' && activeAddWorkToastId === requestId) {
+      // Keep a failed job's inline report available after its compact toast closes.
+      scheduleAddWorkToastDismiss(requestId, 10000);
     }
   }
 
