@@ -13,7 +13,9 @@
     "test:browser": "node scripts/svelte-smoke.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "postbuild": "node scripts/finalize-build.mjs",
-    "test:worker": "node scripts/worker-security-test.mjs && node scripts/add-work-worker-test.mjs && node scripts/add-work-pipeline-test.mjs && node scripts/add-work.mjs --check && node scripts/build-poster-manifest.mjs --check && node scripts/build-ratings.mjs --check && node scripts/remove-work-test.mjs && node scripts/verify-live-pages-delete-test.mjs"
+    "test:worker": "node scripts/worker-security-test.mjs && node scripts/add-work-worker-test.mjs && node scripts/add-work-pipeline-test.mjs && node scripts/add-work.mjs --check && node scripts/build-poster-manifest.mjs --check && node scripts/build-ratings.mjs --check && node scripts/remove-work-test.mjs && node scripts/verify-live-pages-delete-test.mjs",
+    "audit:synopsis": "node scripts/audit-synopsis-quality.mjs",
+    "audit:synopsis:strict": "node scripts/audit-synopsis-quality.mjs --strict-verified"
   },
   "engines": {
     "node": ">=22.12.0"
