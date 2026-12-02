@@ -1,0 +1,164 @@
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const root = process.cwd();
+const catalogPath = resolve(root, 'assets/data/synopsis-catalog.json');
+const auditPath = resolve(root, 'assets/data/synopsis-audit.json');
+const catalog = JSON.parse(await readFile(catalogPath, 'utf8'));
+const audit = JSON.parse(await readFile(auditPath, 'utf8'));
+
+function normalize(value) {
+  return String(value || '').normalize('NFKD')
+    .replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/[’‘]/g, "'").toLowerCase()
+    .replace(/[\\u064b-\\u065f\\u0670\\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9\\u0600-\\u06ff]+/g, ' ')
+    .replace(/\\s+/g, ' ').trim();
+}
+
+const metadataCues = /(?:إيرادات|عائدات|شباك\\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\\s+نقدي|نجاح\\s+تجاري|نجاحًا\\s+تجاريًا|نجاحا\\s+تجاريا|حقق\\s+(?:الفيلم|المسلسل|العمل)\\s+.{0,70}(?:\\d|مليون|مليار|دولار|يورو|جنيه)|حققت\\s+(?:الفيلم|المسلسل|العمل)\\s+.{0,70}(?:\\d|مليون|مليار|دولار|يورو|جنيه))/iu;
+const releaseCues = /(?:عُرض(?:\\s+(?:الفيلم|المسلسل|العمل))?\\s+لأول\\s+مرة|عرض(?:\\s+(?:الفيلم|المسلسل|العمل))?\\s+لأول\\s+مرة|تم\\s+عرض\\s+(?:الفيلم|المسلسل|العمل)|تم\\s+إصدار\\s+(?:الفيلم|المسلسل|العمل)|صدر\\s+(?:الفيلم|المسلسل|العمل)\\s+(?:في|على)|بدأ\\s+عرض\\s+(?:الفيلم|المسلسل|العمل)|تم\\s+إصداره|صدر\\s+على\\s+نتفليكس|أُصدر\\s+(?:الفيلم|المسلسل|العمل)|تم\\s+طرح\\s+(?:الفيلم|المسلسل|العمل))/iu;
+const encyclopediaLead = /^(?:(?:يُعد|يعتبر|يُعتبر|هو|هي)\\s+)?(?:فيلم|مسلسل|عمل\\s+(?:سينمائي|تلفزيوني)|فيلم\\s+سينمائي|مسلسل\\s+تلفزيوني)(?=[\\s،,؛:.؟]|$).{0,220}(?:من\\s+إخراج|أخرجه|أخرجته|كتبه|كتبته|تأليف|بطولة|أنتجته|إنتاج)/iu;
+const wrongTypeLead = (text, kind) => kind === 'series'
+  ? /^(?:يتبع|تتبع|تدور\\s+أحداث|تدور\\s+القصة|يستعرض|يعرض|يتناول)?\\s*(?:هذا\\s+)?الفيلم(?=[\\s،,؛:.؟]|$)/u.test(text)
+  : /^(?:يتبع|تتبع|تدور\\s+أحداث|تدور\\s+القصة|يستعرض|يعرض|يتناول)?\\s*(?:هذا\\s+)?المسلسل(?=[\\s،,؛:.؟]|$)/u.test(text);
+const spoilerCues = /(?:في\\s+النهاية|في\\s+نهاية\\s+المطاف|في\\s+الحلقة\\s+الأخيرة|في\\s+الموسم\\s+الأخير|يكشف\\s+في\\s+النهاية|تكشف\\s+في\\s+النهاية|يتضح\\s+في\\s+النهاية|يتبين\\s+لاحقًا|يتبين\\s+لاحقا|يُكشف\\s+أن|يتم\\s+الكشف\\s+عن|يموت|يُقتل|تُقتل|ينتهي\\s+الأمر|تنتهي\\s+القصة|القاتل\\s+هو|الخائن\\s+هو)/u;
+const sourceReferenceArtifacts = /(?:\\[\\s*(?:تعديل|عدل|تحرير)(?=\\s*(?:\\||\\]))|\\[\\s*edit(?=\\s*(?:\\||\\]))|<ref\\b|<\\/ref>|Cite error|citation error|\\{\\{\\s*(?:efn|reflist|notelist)\\b|المراجع لن تظهر بدون قالب|retrieved\\s+(?:from\\s+)?(?:the\\s+)?original|archived\\s+from\\s+(?:the\\s+)?original|تم\\s+الاطلاع عليه في|تاريخ الاطلاع)/iu;
+const narrativeSignals = /(يتابع|تتابع|يتتبع|تتتبع|يتبع|تتبع|يركز|تركز|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يحاول|تحاول|يكتشف|تكتشف|يتورط|تتورط|يُجبر|تُجبر|يجبر|تجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|ينتقم|تنتقم|يتعاون|تتعاون|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|ينقذ|تنقذ|يضطر|تضطر|يقود|تقود|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يتعين عليه|يتعين عليها|تبدأ|يبدأ|تبدأ رحلة|يبدأ رحلة)/u;
+
+function sourceClass(plot) {
+  const source = String(plot?.source || '').toLowerCase();
+  const provider = String(plot?.translationProvider || '').toLowerCase();
+  let host = '';
+  try { host = new URL(String(plot?.sourceUrl || '')).hostname.toLowerCase(); } catch {}
+  if (/official-source editorial|source-verified editorial/.test(provider)) return 'official-editorial';
+  if (/(?:netflix\\.com|amazon\\.com|primevideo\\.com|hartswoodfilms|drama-republic|sonypictures|movistarplus|portocabo|filmfactoryentertainment|a24films|neonrated|lionsgate|universalpictures|warnerbros|20thcenturystudios|paramount|ufafiction|criterion|afi\\.com|filminstitut|austrianfilms|academie-cinema|festival-cannes)/i.test(host)) return 'official-or-industry';
+  if (/wikipedia/.test(host) || /wikipedia/i.test(source)) return 'encyclopedia';
+  if (/(?:imdb|tmdb|tvmaze|themoviedb)/i.test(host) || /^(?:imdb|tmdb|tvmaze)$/i.test(source)) return 'reference-database';
+  if (/cinemeta|strem/i.test(host) || /cinemeta/i.test(source)) return 'aggregator';
+  return 'institutional-or-other';
+}
+
+function inspect(entry, uid) {
+  const plot = entry?.plot || {};
+  const text = String(plot.text || '').replace(/\\s+/g, ' ').trim();
+  const words = text.split(/\\s+/).filter(Boolean).length;
+  const identityMatches = normalize(entry?.title) === normalize(plot.workTitle) &&
+    Number(entry?.year) === Number(plot.workYear) &&
+    String(entry?.kind || '').toLowerCase() === String(plot.workKind || '').toLowerCase();
+  const issues = [];
+  if (!text) issues.push('missing-text');
+  if (text.length < 120 || words < 18) issues.push('short-premise');
+  if (text.length > 950) issues.push('long-premise');
+  if (!/[\\u0600-\\u06ff]/.test(text)) issues.push('not-arabic');
+  if (encyclopediaLead.test(text)) issues.push('encyclopedia-introduction');
+  if (metadataCues.test(text)) issues.push('box-office-awards-or-critics-metadata');
+  if (releaseCues.test(text)) issues.push('release-and-publication-metadata');
+  if (sourceReferenceArtifacts.test(text)) issues.push('source-reference-artifact');
+  if (/(?:…|\\.{3})\\s*$/u.test(text)) issues.push('truncated-ending');
+  if (spoilerCues.test(text)) issues.push('possible-ending-spoiler');
+  if (wrongTypeLead(text, String(entry?.kind || ''))) issues.push('wrong-work-type-label');
+  if (!identityMatches) issues.push('identity-mismatch');
+  if (typeof plot.sourceUrl !== 'string' || !/^https:\\/\\//i.test(plot.sourceUrl)) issues.push('missing-or-invalid-source');
+  if (plot.verified === true && plot.qualityReviewRequired !== true &&
+      (!entry?.title || !Number.isInteger(Number(entry?.year)) || !entry?.kind)) {
+    issues.push('incomplete-work-identity');
+  }
+
+  const arabicChars = (text.match(/[\\u0600-\\u06ff]/g) || []).length;
+  const source = sourceClass(plot);
+  let score = 0;
+  if (identityMatches) score += 20;
+  if (typeof plot.sourceUrl === 'string' && /^https:\\/\\//i.test(plot.sourceUrl)) score += 15;
+  score += source === 'official-editorial' ? 20 :
+    source === 'official-or-industry' ? 18 :
+    source === 'institutional-or-other' ? 14 :
+    source === 'reference-database' ? 11 :
+    source === 'encyclopedia' ? 9 : 6;
+  if (arabicChars >= Math.min(80, text.length * 0.35)) score += 15;
+  if (text.length >= 180 && text.length <= 820) score += 10;
+  else if (text.length >= 120 && text.length <= 950) score += 6;
+  if (narrativeSignals.test(text)) score += 15;
+  if (words >= 22 && words <= 145) score += 5;
+  if (!metadataCues.test(text) && !releaseCues.test(text)) score += 10;
+  if (!sourceReferenceArtifacts.test(text) && !spoilerCues.test(text) &&
+      !/(?:…|\\.{3})\\s*$/u.test(text)) score += 5;
+
+  return {
+    uid,
+    title: entry?.title || '',
+    year: Number(entry?.year) || null,
+    kind: entry?.kind || '',
+    verified: plot.verified === true && plot.qualityReviewRequired !== true,
+    source: plot.source || '',
+    sourceUrl: plot.sourceUrl || '',
+    translationProvider: plot.translationProvider || '',
+    sourceClass: source,
+    chars: text.length,
+    words,
+    score,
+    issues: [...new Set(issues)]
+  };
+}
+
+if (catalog?.schemaVersion !== 1 || !catalog.records || typeof catalog.records !== 'object') {
+  throw new Error('Synopsis catalog is missing or has an unsupported schema.');
+}
+const entries = Object.entries(catalog.records);
+if (entries.length !== Number(catalog.recordCount)) {
+  throw new Error('Synopsis record count does not match the catalog payload.');
+}
+if (!audit || audit.schemaVersion !== 2 || Number(audit.total) !== entries.length) {
+  throw new Error('Story audit is missing, outdated, or does not match the catalog.');
+}
+
+const inspected = entries.map(([uid, entry]) => inspect(entry, uid));
+const verified = inspected.filter(item => item.verified);
+const review = entries.filter(([, entry]) => entry?.plot?.verified === true &&
+  entry?.plot?.qualityReviewRequired === true).length;
+const missing = entries.length - verified.length - review;
+const verifiedDefects = inspected.filter(item => item.verified && item.issues.length);
+const issueCounts = {};
+for (const item of inspected) {
+  for (const issue of item.issues) issueCounts[issue] = (issueCounts[issue] || 0) + 1;
+}
+const sourceCounts = {};
+const bands = { excellent: 0, strong: 0, acceptable: 0, needsAttention: 0 };
+for (const item of inspected) {
+  sourceCounts[item.sourceClass] = (sourceCounts[item.sourceClass] || 0) + 1;
+  if (item.score >= 90) bands.excellent++;
+  else if (item.score >= 80) bands.strong++;
+  else if (item.score >= 70) bands.acceptable++;
+  else bands.needsAttention++;
+}
+const weakestVerified = verified
+  .filter(item => item.score < 80)
+  .sort((a, b) => a.score - b.score || a.title.localeCompare(b.title))
+  .slice(0, 20)
+  .map(({ uid, title, year, source, sourceClass, score, chars }) =>
+    ({ uid, title, year, source, sourceClass, score, chars }));
+
+const report = {
+  generatedAt: new Date().toISOString(),
+  total: entries.length,
+  verified: verified.length,
+  review,
+  missing,
+  coveragePercent: Number((verified.length / Math.max(1, entries.length) * 100).toFixed(2)),
+  scoreBands: bands,
+  sourceClasses: sourceCounts,
+  issueCounts,
+  verifiedDefectCount: verifiedDefects.length,
+  verifiedDefectSamples: verifiedDefects.slice(0, 20).map(item => ({
+    uid: item.uid, title: item.title, year: item.year, issues: item.issues
+  })),
+  weakestVerified
+};
+
+console.log('CINÉMA ARCHIVE all-story quality review');
+console.log(JSON.stringify(report, null, 2));
+if (process.argv.includes('--strict-verified') && verifiedDefects.length) {
+  throw new Error('Refusing to accept a verified story with high-confidence editorial or identity defects.');
+}
