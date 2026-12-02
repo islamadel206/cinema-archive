@@ -19,6 +19,10 @@ assert.equal(record('tt1234567', 'movie', 'Adult', 2014, 9.9, 100, '1'), null);
 assert.equal(record('tt1234567', 'tvEpisode', 'Episode', 2014, 9.9, 100), null);
 assert.equal(record('tt1234567', 'movie', 'No rating', 2014, null, null), null);
 assert.equal(createYearSearchRecord(
+  ['tt1234567', 'movie', 'Invalid threshold', 'Invalid threshold', '0', '2014', '\\N', '\\N', 'Drama'],
+  { rating: 9.0, votes: 1000 }, 0
+), null);
+assert.equal(createYearSearchRecord(
   ['tt1234567', 'movie', 'Below threshold', 'Below threshold', '0', '2014', '\\N', '\\N', 'Drama'],
   { rating: 9.8, votes: 999 }, 1000
 ), null);
