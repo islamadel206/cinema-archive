@@ -94,6 +94,7 @@ jobs:
         if: steps.add.outputs.already_present != 'true'
         run: |
           node scripts/add-work.mjs --check
+          node scripts/add-work-pipeline-test.mjs
           node scripts/build-poster-manifest.mjs --check
           node scripts/build-ratings.mjs --check
           node scripts/build-synopsis-catalog.mjs --check --only-uid=${{ steps.add.outputs.uid }}
