@@ -2047,20 +2047,20 @@
         <div class="add-work-control-block">
           <span class="add-work-control-label">نوع العمل</span>
           <div class="add-work-segmented" role="group" aria-label="تصفية حسب نوع العمل">
-            <button type="button" class:active={addWorkKindFilter === 'all'} aria-pressed={addWorkKindFilter === 'all'}
+            <button type="button" class="add-work-filter-button" data-kind="all" class:active={addWorkKindFilter === 'all'} aria-pressed={addWorkKindFilter === 'all'}
               onclick={() => addWorkKindFilter = 'all'}>الكل</button>
-            <button type="button" class:active={addWorkKindFilter === 'movie'} aria-pressed={addWorkKindFilter === 'movie'}
+            <button type="button" class="add-work-filter-button" class:active={addWorkKindFilter === 'movie'} aria-pressed={addWorkKindFilter === 'movie'}
               data-kind="movie" onclick={() => addWorkKindFilter = 'movie'}>أفلام</button>
-            <button type="button" class:active={addWorkKindFilter === 'series'} aria-pressed={addWorkKindFilter === 'series'}
+            <button type="button" class="add-work-filter-button" class:active={addWorkKindFilter === 'series'} aria-pressed={addWorkKindFilter === 'series'}
               data-kind="series" onclick={() => addWorkKindFilter = 'series'}>مسلسلات</button>
           </div>
         </div>
         <div class="add-work-control-block">
           <span class="add-work-control-label">ترتيب حسب</span>
           <div class="add-work-segmented" role="group" aria-label="ترتيب النتائج حسب">
-            <button type="button" class:active={addWorkSortBy === 'rating'} aria-pressed={addWorkSortBy === 'rating'}
+            <button type="button" class="add-work-sort-button" data-sort="rating" class:active={addWorkSortBy === 'rating'} aria-pressed={addWorkSortBy === 'rating'}
               data-sort="rating" onclick={() => addWorkSortBy = 'rating'}>التقييم</button>
-            <button type="button" class:active={addWorkSortBy === 'votes'} aria-pressed={addWorkSortBy === 'votes'}
+            <button type="button" class="add-work-sort-button" data-sort="votes" class:active={addWorkSortBy === 'votes'} aria-pressed={addWorkSortBy === 'votes'}
               data-sort="votes" onclick={() => addWorkSortBy = 'votes'}>عدد الأصوات</button>
           </div>
         </div>
