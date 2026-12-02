@@ -4669,7 +4669,7 @@ if (process.argv.includes("--check")) {
       hasWeakCreditDetails({ kind: "movie" }, intentionalSilentFixture)) {
     throw new Error("Thin-credit refresh incorrectly classified a weak series or a silent film.");
   }
-  const arabicStoryFixture = "تدور أحداث المسلسل حول عائلة تواجه سلسلة من التحديات في مدينة صغيرة، حيث يحاول أفرادها حماية بعضهم البعض وكشف الأسرار التي تهدد حياتهم ومستقبلهم، بينما تتشابك علاقاتهم وتزداد الصراعات بينهم مع مرور الوقت.";
+  const arabicStoryFixture = "تدور الأحداث حول عائلة تواجه سلسلة من التحديات في مدينة صغيرة، حيث يحاول أفرادها حماية بعضهم البعض وكشف الأسرار التي تهدد حياتهم ومستقبلهم، بينما تتشابك علاقاتهم وتزداد الصراعات بينهم مع مرور الوقت.";
   if (!isNarrativeArabicPlot(arabicStoryFixture) ||
       isNarrativeArabicPlot("ولد الممثل في مدينة صغيرة وبدأ مسيرته الفنية في سن مبكرة.")) {
     throw new Error("Arabic narrative validation accepted biography text or rejected a valid synopsis.");
