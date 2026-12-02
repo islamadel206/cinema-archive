@@ -1357,7 +1357,7 @@
         active.postMessage({ type: 'CACHE_APP_ASSETS', urls });
       };
       // A new worker may activate before GitHub Pages deploys the matching build.
-      // Pin its assets only; the publishing workflow decides when the Pages build is ready to reload.
+      // Pin assets only; wait for the exact Pages-published catalog before reloading the tab.
       navigator.serviceWorker.addEventListener('controllerchange', () => pinCurrentAppAssets());
       void navigator.serviceWorker.register(`${BASE}sw.js`, {
         scope: BASE,
