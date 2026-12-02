@@ -34,7 +34,7 @@ function sourceClass(plot) {
   let host = '';
   try { host = new URL(String(plot?.sourceUrl || '')).hostname.toLowerCase(); } catch {}
   if (/official-source editorial|source-verified editorial/.test(provider)) return 'official-editorial';
-  if (/bb ki vines/i.test(source) && /youtube\\.com/.test(host)) return 'official-or-industry';
+  if (/bb ki vines/i.test(source) && /youtube\.com/.test(host)) return 'official-or-industry';
   if (/(?:netflix\\.com|amazon\\.com|primevideo\\.com|hbomax\\.com|hbo\\.com|hartswoodfilms|drama-republic|sonypictures|movistarplus|portocabo|filmfactoryentertainment|a24films|neonrated|lionsgate|universalpictures|warnerbros|20thcenturystudios|paramount|ufafiction|criterion|afi\\.com|filminstitut|austrianfilms|academie-cinema|festival-cannes)/i.test(host)) return 'official-or-industry';
   if (/wikipedia/.test(host) || /wikipedia/i.test(source)) return 'encyclopedia';
   if (/(?:imdb|tmdb|tvmaze|themoviedb)/i.test(host) || /^(?:imdb|tmdb|tvmaze)$/i.test(source)) return 'reference-database';
