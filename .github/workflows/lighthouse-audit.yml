@@ -1,25 +1,7 @@
 name: Live Lighthouse audit
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "vite-entry.html"
-      - "src/**"
-      - "public/**"
-      - "assets/js/data.js"
-      - "assets/data/posters.json"
-      - "assets/data/ratings.json"
-      - "assets/data/synopsis-catalog.json"
-      - "scripts/build-catalog.mjs"
-      - "scripts/finalize-build.mjs"
-      - "scripts/publish-pages.sh"
-      - "scripts/catalog-enrichment.mjs"
-      - "package.json"
-      - "vite.config.ts"
-      - "tsconfig.json"
-      - ".github/workflows/deploy-svelte.yml"
-      - ".github/workflows/lighthouse-audit.yml"
+  # Lighthouse is a periodic quality audit, not a blocker for every small change.
   workflow_dispatch:
   schedule:
     - cron: "35 3 * * 1"
