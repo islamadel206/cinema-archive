@@ -1702,7 +1702,7 @@ try {
   await page.locator('dialog.add-work-dialog[open] #add-work-query').waitFor({ state: 'visible', timeout: 3000 });
   assert.equal(await page.locator('.add-work-dialog h2').textContent(), 'إضافة عمل جديد',
     'The toolbar add-work button must open the catalog manager dialog.');
-  assert.equal(await page.evaluate(() => (document.activeElement as HTMLElement)?.id), 'add-work-query',
+  assert.equal(await page.evaluate(() => document.activeElement instanceof HTMLElement ? document.activeElement.id : ''), 'add-work-query',
     'Opening Add Work must focus the search field immediately.');
   await page.locator('#add-work-query').fill('CINEMA ADD TEST');
   await page.locator('.add-work-result').waitFor({ state: 'visible', timeout: 5000 });
