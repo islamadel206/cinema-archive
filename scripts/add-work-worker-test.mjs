@@ -357,8 +357,8 @@ await withFetch(async (url, init) => {
   const response = await worker.fetch(tmdbYearRequest, {
     TMDB_READ_ACCESS_TOKEN: 'tmdb-test-read-access-token'
   });
-  assert.equal(response.status, 200, 'The annual endpoint must return IMDb-enriched movie and series results.');
   const body = await response.json();
+  assert.equal(response.status, 200, 'The annual endpoint must return IMDb-enriched movie and series results: ' + JSON.stringify(body));
   assert.equal(body.source, 'IMDb');
   assert.equal(body.discovery_source, 'TMDB');
   assert.equal(body.year, 2014);
