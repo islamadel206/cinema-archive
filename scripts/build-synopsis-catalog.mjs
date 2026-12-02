@@ -73,7 +73,8 @@ const AR_ADDITIONAL_STORY_SIGNAL = /(يلتقي|تلتقي|ينضم|تنضم|ي�
 const EN_STRONG_STORY_SIGNAL = /\b(follows?|focuses? on|tells? the story|story of|is about|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? (?:to|with)|seeks? to|investigates?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|yearns? to|assumes? (?:the )?identity|takes? (?:on )?(?:the )?identity|adventures?|fights?|battles?|protects?|defends?|confronts?|pursues?|is hunted by|hunted by|escapes?|survives?|journey|mission|mystery|quest|returns? to|amasses?|pursues?|transports? (?:us )?to|dreams? of)\b/i;
 const AR_STRONG_STORY_SIGNAL = /(يتابع|تتابع|يتتبع|تتتبع|يتبع|تتبع|يركز|تركز|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يحاول|تحاول|يكتشف|تكتشف|يتورط|تتورط|يُجبر|تُجبر|يجبر|تجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|ينتقم|تنتقم|يتنازل|تتنازل|يلتقي|تلتقي|ينضم|تنضم|يضطر|تضطر|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يتعين عليه|يتعين عليها|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|يستعين|تستعين|يتلقى|تتلقى|يقود|تقود|ينقذ|تنقذ|يدخل|تدخل|يخرج|تخرج|يتعرض|تتعرض|يحصل على|تحصل على|يصبح|تصبح|يتحول|تتحول|يكتسب|تكتسب|يمتلك|تمتلك|يملك|تملك|يُكلف|تُكلف|يكلف|تكلف|يُرسل|تُرسل|يرسل|ترسل|يكتشف نفسه|تكتشف نفسها|ينطلق في|تنطلق في|يبدأ في|تبدأ في|يتعاون|تتعاون|يتعقب|تتعقب|يختار|تختار|يفقد|تفقد|يخسر|تخسر|يهرب|تهرب|ينجو|تنجو|يتحدى|تتحدى|يعمل على|تعمل على|يسعى إلى|تسعى إلى|يسعى وراء|تسعى وراء|يعثر على|تعثر على|تشتبه|يشتبه|يصارع|تصارع|يتولى|تتولى|يشارك|تشارك|يرافق|ترافق|يؤسس|تؤسس|يستكشف|تستكشف|يشرع في|تشرع في|تتشابك|تتقاطع|تجبره|يدفعه|تقوده|تدفعها|يحل|تحل|يحاولان|تبحث عن|يبحث عن)/i;
 const EN_METADATA_SENTENCE = /\b(?:is an? (?:american |british |canadian |french |german |japanese |south korean )?(?:television series|tv series|drama series|comedy series|miniseries)|is a film|is a movie|was created|created by|developed by|written by|directed by|produced by|starring|premiered|first aired|aired on|was released|was broadcast|debuted on|was renewed|was cancelled|was canceled|received positive reviews|the series stars|cast includes)\b/i;
-const AR_METADATA_SENTENCE = /(هو مسلسل(?: تلفزيوني)?|هي سلسلة تلفزيونية|فيلم(?: سينمائي)? أمريكي|مسلسل دراما|مسلسل كوميدي|من إنشاء|من تأليف|من إخراج|من بطولة|من إنتاج|المسلسل من|الفيلم من|عرض لأول مرة|عُرض لأول مرة|تم عرض (?:المسلسل|الفيلم)|أُصدر الفيلم|أعلنت .* تجديد|تم تجديد (?:المسلسل|العمل)|تلقى (?:المسلسل|الفيلم|العمل) مراجعات|حصل (?:المسلسل|الفيلم|العمل) على|الموسم الأول المكون من|الحلقات العشر|الحلقات التسع|قامت شركة .* بإنتاج|تولت شركة .* إنتاج)/i;
+const AR_METADATA_SENTENCE = /(هو مسلسل(?: تلفزيوني)?|هي سلسلة تلفزيونية|فيلم(?: سينمائي)? أمريكي|مسلسل دراما|مسلسل كوميدي|من إنشاء|من تأليف|من إخراج|من بطولة|من إنتاج|المسلسل من|الفيلم من|عرض لأول مرة|عُرض لأول مرة|تم عرض (?:المسلسل|الفيلم)|أُصدر الفيلم|أعلنت .* تجديد|تم تجديد (?:المسلسل|العمل)|تلقى (?:المسلسل|الفيلم|العمل) مراجعات|حصل (?:المسلسل|الفيلم|العمل) على|الموسم الأول المكون من|الحلقات العشر|الحلقات التسع|قامت شركة .* بإنتاج|تولت شركة .* إنتاج|إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|نجاح\s+تجاري)/iu;
+const AR_STORY_METADATA_CUES = /(?:إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|نجاح\s+تجاري|نجاحًا\s+تجاريًا|نجاحا\s+تجاريا)/iu;
 const AR_BIOGRAPHY_CUES = /(وُلِد|ولد في|ولدت في|من مواليد|توفي في|مسيرته الفنية|حياته المهنية|ممثلة أمريكية|ممثل أمريكي|مخرج أمريكي|مخرجة أمريكية|كاتب أمريكي|مغني أمريكي)/i;
 
 const CURATED_OFFICIAL_STORIES = [
@@ -3293,7 +3294,7 @@ function storyQualityReviewIssues(plot, record = null) {
       /^[^.!؟]{0,65}(?:هو\s+فيلم|هي\s+فيلم|هو\s+مسلسل|هي\s+مسلسل)(?=[\s،,؛:.؟]|$)/iu.test(text)) {
     issues.push("encyclopedia-introduction");
   }
-  if (/(?:شباك\s+(?:التذاكر|التذاكر العالمي|الإيرادات)|الإيرادات\s+(?:العالمية|في جميع أنحاء العالم)|ميزانية\s+(?:الإنتاج|الفيلم)|حقق(?:ت)?\s+(?:الفيلم|المسلسل|العمل)\s+(?:إيرادات|نجاحًا\s+ماليًا|نجاحا\s+ماليا)|بلغ(?:ت)?\s+(?:إيرادات|إيراداته|إيراداتها)|ترشيحات?\s+(?:الأوسكار|الجوائز)|فاز(?:ت)?\s+بـ?\s*(?:جائزة|جوائز)|حصل(?:ت)?\s+على\s+(?:جائزة|ترشيح)|استحسان\s+النقاد|تلقى\s+مراجعات|النقاد\s+(?:أشادوا|أثنوا)|تقييمات\s+النقاد|جوائز\s+(?:الأوسكار|غولدن|إيمي|البافتا))/iu.test(text)) {
+  if (AR_STORY_METADATA_CUES.test(text)) {
     issues.push("box-office-awards-or-critics-metadata");
   }
   if (/(?:مكة\s+المترامية\s+الأطراف|المكة\s+المترامية\s+الأطراف)/u.test(text)) {
@@ -4789,6 +4790,18 @@ if (process.argv.includes("--check")) {
   if (!myMemoryFixture || !isNarrativeArabicPlot(myMemoryFixture) ||
       parseMyMemoryTranslation({ responseStatus: 403, responseData: { translatedText: "رفض" } })) {
     throw new Error("MyMemory response parsing or Arabic story validation failed.");
+  }
+  const storyMetadataFixtures = [
+    "نال الفيلم عدة جوائز وترشيحات، وأشاد به النقاد.",
+    "حقق الفيلم إيرادات كبيرة في شباك التذاكر، وتجاوزت إيراداته ميزانية الإنتاج.",
+    "تلقى العمل مراجعات نقدية إيجابية من النقاد."
+  ];
+  if (storyMetadataFixtures.some(text =>
+      !storyQualityReviewIssues({ text }).includes("box-office-awards-or-critics-metadata")) ||
+      AR_STORY_METADATA_CUES.test("يتابع المسلسل شابًا يعود إلى مدينته ويحاول إصلاح علاقته بأسرته.") ||
+      /مراجعات نقدية/.test(removeNonPlotSentences(
+        "يتابع الفيلم عائلة تحاول النجاة من خطر يهدد منزلها. وقد تلقى الفيلم مراجعات نقدية إيجابية.", "ar"))) {
+    throw new Error("Story quality checks must flag award/box-office/critics metadata without rejecting clean narrative text.");
   }
   const byteFixture = splitTranslationChunksByBytes("Vikings explores family conflict and power struggles across distant lands.", 40);
   if (!byteFixture.length || byteFixture.some(chunk => Buffer.byteLength(chunk, "utf8") > 40)) {
