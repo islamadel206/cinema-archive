@@ -35,6 +35,11 @@ publish() {
       # Checkout is intentionally shallow; fetch enough main history to rebase
       # safely when a different deployment or maintenance commit lands meanwhile.
       git fetch --quiet --no-tags --depth=50 origin +refs/heads/main:refs/remotes/origin/main
+    elif [[ "$source_fast_data" == "true" ]]; then
+      # The fast-data allowlist compares HEAD with its parent. A default
+      # actions/checkout depth of one makes diff-tree report no changed paths,
+      # so deepen by only one commit before validating the exact file allowlist.
+      git fetch --quiet --no-tags --deepen=1 origin +refs/heads/main:refs/remotes/origin/main
     else
       git fetch --quiet origin main
     fi
