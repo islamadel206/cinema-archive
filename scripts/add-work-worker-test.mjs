@@ -307,10 +307,12 @@ await withFetch(async () => {
 await withFetch(async (url, init) => {
   const target = new URL(url);
   assert.equal(init.method, 'GET');
-  assert.equal(init.redirect, 'manual', 'TMDB API requests must not follow unvalidated redirects.');
-  assert.equal(init.headers.Authorization, 'Bearer tmdb-test-read-access-token',
-    'The Worker must inject the secret as a Bearer token; it must never come from the browser.');
-  assert.equal(target.searchParams.get('page'), '1');
+  assert.equal(init.redirect, 'manual', 'Upstream API requests must not follow unvalidated redirects.');
+  if (target.hostname === 'api.themoviedb.org') {
+    assert.equal(init.headers.Authorization, 'Bearer tmdb-test-read-access-token',
+      'The Worker must inject the TMDB secret as a Bearer token; it must never come from the browser.');
+    assert.equal(target.searchParams.get('page'), '1');
+  }
   if (target.pathname === '/3/discover/movie') {
     assert.equal(target.searchParams.get('primary_release_year'), '2014');
     assert.equal(target.searchParams.get('sort_by'), 'vote_count.desc');
