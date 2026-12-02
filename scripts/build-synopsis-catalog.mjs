@@ -1,6 +1,5 @@
 import { readFile, writeFile, appendFile, mkdir, rename, rm } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
 import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
@@ -12,8 +11,6 @@ const OUT_PATH = path.join(ROOT, "assets/data/synopsis-catalog.json");
 const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CURATED_DETAILS_PATH = path.join(ROOT, "assets/data/synopsis-curated-overrides.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
-const CHECKPOINT_RELATIVE_PATH = ".github/cache/synopsis-catalog-checkpoint.json";
-const CHECKPOINT_BRANCH = "synopsis-checkpoints";
 const CHECKPOINT_SCHEMA_VERSION = 1;
 const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v5-checkpoint-v18-alternative-story-candidates-curated-official-cache-reuse";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
@@ -76,7 +73,8 @@ const AR_ADDITIONAL_STORY_SIGNAL = /(يلتقي|تلتقي|ينضم|تنضم|ي�
 const EN_STRONG_STORY_SIGNAL = /\b(follows?|focuses? on|tells? the story|story of|is about|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? (?:to|with)|seeks? to|investigates?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|yearns? to|assumes? (?:the )?identity|takes? (?:on )?(?:the )?identity|adventures?|fights?|battles?|protects?|defends?|confronts?|pursues?|is hunted by|hunted by|escapes?|survives?|journey|mission|mystery|quest|returns? to|amasses?|pursues?|transports? (?:us )?to|dreams? of)\b/i;
 const AR_STRONG_STORY_SIGNAL = /(يتابع|تتابع|يتتبع|تتتبع|يتبع|تتبع|يركز|تركز|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يحاول|تحاول|يكتشف|تكتشف|يتورط|تتورط|يُجبر|تُجبر|يجبر|تجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|ينتقم|تنتقم|يتنازل|تتنازل|يلتقي|تلتقي|ينضم|تنضم|يضطر|تضطر|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يتعين عليه|يتعين عليها|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|يستعين|تستعين|يتلقى|تتلقى|يقود|تقود|ينقذ|تنقذ|يدخل|تدخل|يخرج|تخرج|يتعرض|تتعرض|يحصل على|تحصل على|يصبح|تصبح|يتحول|تتحول|يكتسب|تكتسب|يمتلك|تمتلك|يملك|تملك|يُكلف|تُكلف|يكلف|تكلف|يُرسل|تُرسل|يرسل|ترسل|يكتشف نفسه|تكتشف نفسها|ينطلق في|تنطلق في|يبدأ في|تبدأ في|يتعاون|تتعاون|يتعقب|تتعقب|يختار|تختار|يفقد|تفقد|يخسر|تخسر|يهرب|تهرب|ينجو|تنجو|يتحدى|تتحدى|يعمل على|تعمل على|يسعى إلى|تسعى إلى|يسعى وراء|تسعى وراء|يعثر على|تعثر على|تشتبه|يشتبه|يصارع|تصارع|يتولى|تتولى|يشارك|تشارك|يرافق|ترافق|يؤسس|تؤسس|يستكشف|تستكشف|يشرع في|تشرع في|تتشابك|تتقاطع|تجبره|يدفعه|تقوده|تدفعها|يحل|تحل|يحاولان|تبحث عن|يبحث عن)/i;
 const EN_METADATA_SENTENCE = /\b(?:is an? (?:american |british |canadian |french |german |japanese |south korean )?(?:television series|tv series|drama series|comedy series|miniseries)|is a film|is a movie|was created|created by|developed by|written by|directed by|produced by|starring|premiered|first aired|aired on|was released|was broadcast|debuted on|was renewed|was cancelled|was canceled|received positive reviews|the series stars|cast includes)\b/i;
-const AR_METADATA_SENTENCE = /(هو مسلسل(?: تلفزيوني)?|هي سلسلة تلفزيونية|فيلم(?: سينمائي)? أمريكي|مسلسل دراما|مسلسل كوميدي|من إنشاء|من تأليف|من إخراج|من بطولة|من إنتاج|المسلسل من|الفيلم من|عرض لأول مرة|عُرض لأول مرة|تم عرض (?:المسلسل|الفيلم)|أُصدر الفيلم|أعلنت .* تجديد|تم تجديد (?:المسلسل|العمل)|تلقى (?:المسلسل|الفيلم|العمل) مراجعات|حصل (?:المسلسل|الفيلم|العمل) على|الموسم الأول المكون من|الحلقات العشر|الحلقات التسع|قامت شركة .* بإنتاج|تولت شركة .* إنتاج)/i;
+const AR_METADATA_SENTENCE = /((?:يُعد|يعتبر|يُعتبر|هو|هي)\s+(?:فيلم|مسلسل)|هو مسلسل(?: تلفزيوني)?|هي سلسلة تلفزيونية|فيلم(?: سينمائي)? أمريكي|مسلسل دراما|مسلسل كوميدي|من إنشاء|من تأليف|من إخراج|من بطولة|من إنتاج|المسلسل من|الفيلم من|عرض لأول مرة|عُرض لأول مرة|تم عرض (?:المسلسل|الفيلم)|أُصدر الفيلم|أعلنت .* تجديد|تم تجديد (?:المسلسل|العمل)|تلقى (?:المسلسل|الفيلم|العمل) مراجعات|حصل (?:المسلسل|الفيلم|العمل) على|الموسم الأول المكون من|الحلقات العشر|الحلقات التسع|قامت شركة .* بإنتاج|تولت شركة .* إنتاج|إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|نجاح\s+تجاري)/iu;
+const AR_STORY_METADATA_CUES = /(?:إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|نجاح\s+تجاري|نجاحًا\s+تجاريًا|نجاحا\s+تجاريا)/iu;
 const AR_BIOGRAPHY_CUES = /(وُلِد|ولد في|ولدت في|من مواليد|توفي في|مسيرته الفنية|حياته المهنية|ممثلة أمريكية|ممثل أمريكي|مخرج أمريكي|مخرجة أمريكية|كاتب أمريكي|مغني أمريكي)/i;
 
 const CURATED_OFFICIAL_STORIES = [
@@ -908,7 +906,7 @@ function cleanWikipediaSourceText(text, language = "en") {
   let value = String(text || "").replace(/\[[0-9]+\]/g, " ");
   if (language === "ar") {
     value = value
-      .replace(/\[\s*(?:تعديل|تحرير|عدل)(?:\s*\|\s*(?:مصدر\s+(?:التعديل|التحرير)|(?:تعديل|تحرير|عدل)\s+المصدر|تعديل))?\s*\]/giu, " ")
+      .replace(/\[\s*(?:تعديل|تحرير|عدل)(?:\s*\|\s*(?:مصدر\s+(?:التعديل|التحرير)|(?:تعديل|تحرير|عدل)\s+المصدر|تحرير\s+المصدر|تعديل))?\s*\]/giu, " ")
       .replace(/\[\s*(?:تعديل|تحرير|عدل)\s*\|\s*/giu, " ")
       .replace(/^\s*(?:ملخص\s+(?:المؤامرة|القصة|الحبكة|الأحداث)|الفرضية|ملخص|الحبكة|القصة|مؤامرة|المؤامرة|الملخص)\s*(?::|：|[-–—])?\s*/u, " ");
   } else {
@@ -3007,6 +3005,10 @@ async function refreshAwards(record, previous, resolvedImdbId = "") {
   }
   return previousAwards || null;
 }
+function isDirectorCredit(value) {
+  const role = String(value || "").trim().replace(/[_-]+/g, " ").replace(/\s+/g, " ").toLowerCase();
+  return /^(?:director|series director|episode director|co director|second unit director|additional director)$/.test(role);
+}
 function makeDetails(record, identity, tvmaze, wikidata, tmdb, resolvedImdbId = "", imdb = null) {
   const meta = identity?.meta || {};
   const show = tvmaze?.show || {};
@@ -3015,7 +3017,7 @@ function makeDetails(record, identity, tvmaze, wikidata, tmdb, resolvedImdbId = 
   const imdbMeta = imdb?.meta || {};
   const tmdbCast = Array.isArray(tmdbCredits.cast) ? tmdbCredits.cast.map(item => item?.name).filter(Boolean) : [];
   const tmdbDirectors = Array.isArray(tmdbCredits.crew)
-    ? tmdbCredits.crew.filter(item => /director/i.test(String(item?.job || ""))).map(item => item?.name).filter(Boolean)
+    ? tmdbCredits.crew.filter(item => isDirectorCredit(item?.job)).map(item => item?.name).filter(Boolean)
     : [];
   const tmdbCrewByJob = pattern => Array.isArray(tmdbCredits.crew)
     ? [...new Set(tmdbCredits.crew.filter(item => pattern.test(String(item?.job || "")))
@@ -3030,7 +3032,7 @@ function makeDetails(record, identity, tvmaze, wikidata, tmdb, resolvedImdbId = 
   const seasons = Array.isArray(embedded.seasons) ? embedded.seasons : null;
   const cast = Array.isArray(embedded.cast) ? embedded.cast.map(item => item?.person?.name).filter(Boolean) : [];
   const crew = Array.isArray(embedded.crew) ? embedded.crew : [];
-  const directors = crew.filter(item => /director/i.test(String(item?.type || ""))).map(item => item?.person?.name).filter(Boolean);
+  const directors = crew.filter(item => isDirectorCredit(item?.type)).map(item => item?.person?.name).filter(Boolean);
   const statusMap = {
     Ended: "منتهٍ", Running: "مستمر", "In Development": "قيد التطوير",
     "To Be Determined": "لم يُحدد بعد", Canceled: "ملغي",
@@ -3161,12 +3163,16 @@ function hasMissingRequiredDetails(record, entry) {
 function hasWeakCreditDetails(record, entry) {
   const castValue = detailValue(entry, "أبرز الممثلين");
   const directorValue = detailValue(entry, "المخرجون");
+  const photographerValue = detailValue(entry, "مدير التصوير");
   const intentionalNoCast = /لا يوجد طاقم تمثيل|بلا حوار|لا ينطبق على الأفلام/i.test(castValue);
   const castIsThin = !intentionalNoCast && splitCreditNames(castValue).length < 4;
   const seasonCount = Number(detailValue(entry, "عدد المواسم").match(/\d+/)?.[0] || 0);
+  const directorNames = splitCreditNames(directorValue);
+  const photographerNames = new Set(splitCreditNames(photographerValue));
+  const cinematographerListedAsDirector = directorNames.some(name => photographerNames.has(name));
   const longRunningSeriesHasOneDirector = record?.kind === "series" &&
-    seasonCount >= 2 && splitCreditNames(directorValue).length < 2;
-  return castIsThin || longRunningSeriesHasOneDirector;
+    seasonCount >= 2 && directorNames.length < 2;
+  return castIsThin || longRunningSeriesHasOneDirector || cinematographerListedAsDirector;
 }
 function hasMissingWikidataDetails(entry) {
   return [
@@ -3187,6 +3193,11 @@ function mergeDetailsFields(freshFields, previousFields) {
   const old = new Map(previous
     .filter(field => typeof field?.label === "string")
     .map(field => [field.label, String(field.value || "")]));
+  const freshDirectorValue = freshFields.find(field => field?.label === "المخرجون")?.value || "";
+  const photographerValue = freshFields.find(field => field?.label === "مدير التصوير")?.value ||
+    old.get("مدير التصوير") || "";
+  const freshDirectorNames = new Set(splitCreditNames(freshDirectorValue));
+  const photographerNames = new Set(splitCreditNames(photographerValue));
   const seen = new Set();
   const merged = freshFields.map(field => {
     const current = String(field?.value || "");
@@ -3199,7 +3210,13 @@ function mergeDetailsFields(freshFields, previousFields) {
         .filter(value => value && !/غير متاح|لا يوجد مصدر/i.test(value));
       return { ...field, value: [...new Set(parts)].join(" · ") || current || previousValue };
     }
-    if (field.label === "المخرجون" || field.label === "أبرز الممثلين") {
+    if (field.label === "المخرجون") {
+      const combined = splitCreditNames(mergePeople(current, previousValue))
+        .filter(name => !photographerNames.has(name) || freshDirectorNames.has(name))
+        .join("، ");
+      return { ...field, value: combined || current || "" };
+    }
+    if (field.label === "أبرز الممثلين") {
       const combined = mergePeople(current, previousValue);
       return { ...field, value: combined || current || previousValue };
     }
@@ -3211,6 +3228,13 @@ function mergeDetailsFields(freshFields, previousFields) {
   for (const field of previous) {
     if (typeof field?.label !== "string" || seen.has(field.label) ||
         !isUsefulDetailValue(field.value)) continue;
+    if (field.label === "المخرجون") {
+      const safeNames = splitCreditNames(field.value)
+        .filter(name => !photographerNames.has(name) || freshDirectorNames.has(name));
+      if (!safeNames.length) continue;
+      merged.push({ label: field.label, value: safeNames.join("، ") });
+      continue;
+    }
     merged.push({ label: field.label, value: String(field.value) });
   }
   return merged;
@@ -3254,40 +3278,73 @@ function isIdentityBoundStory(entry, record) {
     storyImdbId === expectedImdbId;
 }
 
-function storyQualityReviewIssues(plot) {
+function storyQualityReviewIssues(plot, record = null) {
   const text = String(plot?.text || "").replace(/\s+/g, " ").trim();
   const issues = [];
   if (text.length < 120) issues.push("short-premise");
   if (text.length > 950) issues.push("long-premise");
   if (/\[\s*(?:تعديل|عدل|تحرير)(?=\s*(?:\||\]))|\[\s*edit(?=\s*(?:\||\]))/iu.test(text)) issues.push("wiki-edit-markup");
-  if (/(?:خطأ استشهاد|توجد علامات\s*<ref\b|<ref\b|<\/ref>|Cite error|citation error|\{\{\s*(?:efn|reflist|notelist)\b|المراجع لن تظهر بدون قالب)/iu.test(text)) {
+  if (/(?:خطأ استشهاد|توجد علامات\s*<ref\b|<ref\b|<\/ref>|Cite error|citation error|\{\{\s*(?:efn|reflist|notelist)\b|المراجع لن تظهر بدون قالب|retrieved\s+(?:from\s+)?(?:the\s+)?original|archived\s+from\s+(?:the\s+)?original|retrieved\s+\d{4}|archived\s+\d{4}|تم الاطلاع عليه في|تاريخ الاطلاع)/iu.test(text)) {
     issues.push("source-reference-artifact");
   }
   if (/^\s*(?:ملخص\s+(?:المؤامرة|القصة|الحبكة|الأحداث)|مؤامرة|المؤامرة|الفرضية|ملخص|الحبكة|القصة|الملخص|plot(?: summary| synopsis)?|synopsis|premise|story|summary|overview)\s*(?:[:：]|\[|$)/iu.test(text)) {
     issues.push("section-heading-or-encyclopedia-lead");
   }
+  if (/^(?:(?:يُعد|يعتبر|يُعتبر|هو|هي)\s+)?(?:فيلم|مسلسل|عمل\s+(?:سينمائي|تلفزيوني)|فيلم\s+سينمائي|مسلسل\s+تلفزيوني)(?=[\s،,؛:.؟]|$).{0,220}(?:من\s+إخراج|أخرجه|أخرجته|كتبه|كتبته|تأليف|بطولة|أنتجته|إنتاج)/iu.test(text) ||
+      /^[^.!؟]{0,65}(?:هو\s+فيلم|هي\s+فيلم|هو\s+مسلسل|هي\s+مسلسل)(?=[\s،,؛:.؟]|$)/iu.test(text)) {
+    issues.push("encyclopedia-introduction");
+  }
+  if (AR_STORY_METADATA_CUES.test(text)) {
+    issues.push("box-office-awards-or-critics-metadata");
+  }
+  if (/(?:مكة\s+المترامية\s+الأطراف|المكة\s+المترامية\s+الأطراف)/u.test(text)) {
+    issues.push("translation-place-name-error");
+  }
+  if (/(?:…|\.{3})\s*$/u.test(text)) issues.push("truncated-ending");
+  if (record?.kind === "series" && /^(?:يتبع|تتبع|تدور\s+أحداث|تدور\s+القصة|يستعرض|يعرض|يتناول)?\s*(?:هذا\s+)?الفيلم(?=[\s،,؛:.؟]|$)/u.test(text)) {
+    issues.push("wrong-work-type-label");
+  }
+  if (record?.kind === "movie" && /^(?:يتبع|تتبع|تدور\s+أحداث|تدور\s+القصة|يستعرض|يعرض|يتناول)?\s*(?:هذا\s+)?المسلسل(?=[\s،,؛:.؟]|$)/u.test(text)) {
+    issues.push("wrong-work-type-label");
+  }
   if (text && !/[\u0600-\u06ff]/.test(text)) issues.push("not-arabic");
   if (/(?:في النهاية|في نهاية المطاف|في الحلقة الأخيرة|في الموسم الأخير|يكشف في النهاية|تكشف في النهاية|يتضح في النهاية|يتبين لاحقًا|يتبين لاحقا|يُكشف أن|يتم الكشف عن|يموت|يُقتل|تُقتل|ينتهي الأمر|تنتهي القصة|القاتل هو|الخائن هو)/u.test(text)) {
     issues.push("possible-ending-spoiler");
   }
-  return issues;
+  return [...new Set(issues)];
 }
 
 function isVerifiedStory(entry, record) {
   const plot = entry?.plot;
   return isIdentityBoundStory(entry, record) &&
     plot?.qualityReviewRequired !== true &&
-    storyQualityReviewIssues(plot).length === 0;
+    storyQualityReviewIssues(plot, record).length === 0;
 }
 
 function isQualityReviewStory(entry, record) {
   return isIdentityBoundStory(entry, record) && entry?.plot?.qualityReviewRequired === true;
 }
 
-function repairLegacyStory(plot) {
-  const cleanedText = sanitizeArabicPlotText(String(plot?.text || ""), 950);
+function repairLegacyStory(plot, record = null) {
+  // sanitizeArabicPlotText already removes edit markers, citations and non-plot
+  // sentences; run it once so safe narrative sentences are not stripped twice.
+  let cleanedText = sanitizeArabicPlotText(String(plot?.text || ""), 950);
+  const wordEnd = "(?=[\\s،,؛:.؟]|$)";
+  if (record?.kind === "series") {
+    cleanedText = cleanedText
+      .replace(new RegExp("^يتبع\\s+الفيلم" + wordEnd, "u"), "يتناول المسلسل")
+      .replace(new RegExp("^تتبع\\s+الفيلم" + wordEnd, "u"), "يتناول المسلسل")
+      .replace(new RegExp("^(تدور\\s+أحداث|تدور\\s+القصة|يستعرض|يعرض|يتناول)\\s+الفيلم" + wordEnd, "u"), "$1 المسلسل")
+      .replace(new RegExp("^هذا\\s+الفيلم" + wordEnd, "u"), "هذا المسلسل")
+      .replace(new RegExp("^الفيلم" + wordEnd, "u"), "المسلسل");
+  }
+  if (record?.kind === "movie") {
+    cleanedText = cleanedText
+      .replace(new RegExp("^(تدور\\s+أحداث|تدور\\s+القصة|يستعرض|يعرض|يتناول)\\s+المسلسل" + wordEnd, "u"), "$1 الفيلم")
+      .replace(new RegExp("^المسلسل" + wordEnd, "u"), "الفيلم");
+  }
   const repaired = { ...plot, text: cleanedText, qualityReviewCheckedAt: now };
-  const issues = storyQualityReviewIssues(repaired);
+  const issues = storyQualityReviewIssues(repaired, record);
   if (cleanedText.length >= 120 && issues.length === 0 && isNarrativeArabicPlot(cleanedText)) {
     return {
       ...repaired,
@@ -3308,6 +3365,7 @@ function repairLegacyStory(plot) {
     qualityReviewCheckedAt: now
   };
 }
+
 function shareVerifiedStoriesAcrossDuplicateCatalogRecords(records, entriesByKey) {
   const groups = new Map();
   for (const record of records) {
@@ -3495,55 +3553,14 @@ function catalogCoverage(records, entriesByKey) {
 }
 
 async function persistCatalogCheckpoint(checkpoint) {
+  // Batch checkpoints stay local to this Actions run. Git receives one final
+  // commit only after every record and integrity check has completed.
   await mkdir(path.dirname(CHECKPOINT_PATH), { recursive: true });
   const temporaryPath = CHECKPOINT_PATH + ".tmp";
   await writeFile(temporaryPath, JSON.stringify(checkpoint));
   await rename(temporaryPath, CHECKPOINT_PATH);
-
-  const shouldPush = !ONLY_UID &&
-    process.env.SYNOPSIS_CHECKPOINT_PUSH === "true" &&
-    process.env.GITHUB_ACTIONS === "true" &&
-    process.env.GITHUB_REF === "refs/heads/main";
-  if (!shouldPush) return;
-
-  const options = { cwd: ROOT, stdio: "inherit", timeout: 120000, maxBuffer: 8 * 1024 * 1024 };
-  const originalHead = execFileSync("git", ["rev-parse", "HEAD"], {
-    cwd: ROOT, encoding: "utf8", maxBuffer: 8 * 1024 * 1024
-  }).trim();
-  execFileSync("git", ["add", "--", CHECKPOINT_RELATIVE_PATH], options);
-  const staged = execFileSync("git", ["diff", "--cached", "--name-only"], {
-    cwd: ROOT, encoding: "utf8", maxBuffer: 8 * 1024 * 1024
-  }).trim();
-  if (!staged) return;
-
-  const completedCount = Object.keys(checkpoint.completed).length;
-  execFileSync("git", [
-    "-c", "user.name=github-actions[bot]",
-    "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
-    "commit", "-m", "chore: save synopsis checkpoint " + completedCount + "/" + checkpoint.total
-  ], options);
-  // Keep durable progress off main: GitHub Pages publishes main:/ and would
-  // otherwise start a full site deployment after every 50-record checkpoint.
-  // The dedicated branch is automation-owned; force-with-lease prevents
-  // overwriting a checkpoint that changed after we inspected its current SHA.
-  const checkpointRef = "refs/heads/" + CHECKPOINT_BRANCH;
-  const remoteCheckpoint = execFileSync("git", ["ls-remote", "--heads", "origin", checkpointRef], {
-    cwd: ROOT, encoding: "utf8", timeout: 120000, maxBuffer: 8 * 1024 * 1024
-  }).trim();
-  const expectedCheckpointSha = remoteCheckpoint.match(/^[a-f0-9]{40}/i)?.[0] || "";
-  execFileSync("git", [
-    "push",
-    "--force-with-lease=" + checkpointRef + ":" + expectedCheckpointSha,
-    "origin",
-    "HEAD:" + checkpointRef
-  ], options);
-  // The checkpoint is durable on its dedicated branch. Move the local main
-  // ref back to its original commit so checkpoint commits never become part
-  // of the final main publication; the checkpoint file stays in the worktree
-  // and can be updated again by the next batch.
-  execFileSync("git", ["reset", "--mixed", originalHead], options);
-  console.log("Checkpoint durably pushed to " + CHECKPOINT_BRANCH + " (" + completedCount + "/" + checkpoint.total + ").");
 }
+
 async function buildRecord(record, previous) {
   const mark = signature(record);
   const age = now - Number(previous?.lastAttemptAt || 0);
@@ -3552,7 +3569,10 @@ async function buildRecord(record, previous) {
   const missingCoreDetails = hasMissingRequiredDetails(record, previous);
   const weakCreditDetails = hasWeakCreditDetails(record, previous);
   const creditReviewAge = now - Number(previous?.details?.quality?.creditsReviewedAt || 0);
-  const creditReviewDue = weakCreditDetails && (creditReviewAge < 0 || creditReviewAge >= 30 * 864e5);
+  const directorDopOverlap = splitCreditNames(detailValue(previous, "المخرجون"))
+    .some(name => splitCreditNames(detailValue(previous, "مدير التصوير")).includes(name));
+  const creditReviewDue = directorDopOverlap ||
+    (weakCreditDetails && (creditReviewAge < 0 || creditReviewAge >= 30 * 864e5));
   const previousIdentityBoundStory = sameWork && isIdentityBoundStory(previous, record);
   const missingPlot = !isVerifiedStory(previous, record);
   const forceMissingRefresh = process.argv.includes("--refresh-missing-details") &&
@@ -3761,7 +3781,7 @@ async function buildRecord(record, previous) {
     // Newly acquired and translated text receives the same length, language,
     // heading and spoiler-cue checks as a legacy story before it is published.
     const finalStoryText = sanitizeArabicPlotText(plot.text, 950);
-    const reviewIssues = storyQualityReviewIssues({ text: finalStoryText });
+    const reviewIssues = storyQualityReviewIssues({ text: finalStoryText }, record);
     if (finalStoryText.length >= 120 && !reviewIssues.length && isNarrativeArabicPlot(finalStoryText)) {
       plot = {
         ...plot,
@@ -3779,7 +3799,7 @@ async function buildRecord(record, previous) {
   } else if (!plot && previousIdentityBoundStory) {
     // Preserve the original text; clean it when possible or keep it in the
     // archive while marking it for editorial review.
-    plot = repairLegacyStory(previous.plot);
+    plot = repairLegacyStory(previous.plot, record);
   }
   const tmdbConfigured = !!String(process.env.TMDB_API_KEY || "").trim();
   const storyAudit = {
@@ -4118,6 +4138,27 @@ if (process.argv.includes("--check")) {
       !narrativeSignalChecks.productionMetadataRejected) {
     throw new Error("Narrative premise recovery or metadata rejection fixtures failed: " +
       JSON.stringify(narrativeSignalChecks));
+  }
+
+  const knownStoryDefects = {
+    encyclopediaLeadRejected: storyQualityReviewIssues({
+      text: "هو فيلم درامي من إخراج مخرج معروف وكتبه كاتب سيناريو ويضم مجموعة من الممثلين."
+    }).includes("encyclopedia-introduction"),
+    boxOfficeMetadataRejected: storyQualityReviewIssues({
+      text: "تدور الأحداث حول عائلة تواجه خطرًا كبيرًا وتبحث عن مخرج من الأزمة. حقق الفيلم 122 مليون دولار مقابل ميزانية بلغت 46 مليون دولار، وحصل على ترشيحات لجوائز عديدة."
+    }).includes("box-office-awards-or-critics-metadata"),
+    retrievedCitationRejected: storyQualityReviewIssues({
+      text: "تدور الأحداث حول رجل يحاول العثور على أسرته بعد اختفائها في ظروف غامضة. archived from the original on 2020-11-17, retrieved 2020-11-17"
+    }).includes("source-reference-artifact"),
+    truncatedEllipsisRejected: storyQualityReviewIssues({
+      text: "تدور الأحداث حول رجل يعود إلى مدينته بعد غياب طويل ويكتشف سلسلة من الأسرار التي تغير حياته…"
+    }).includes("truncated-ending"),
+    seriesMustNotBeCalledFilm: storyQualityReviewIssues({
+      text: "يتبع الفيلم سنوات وينزداي أدامز كطالبة تحاول كشف لغز غامض في مدرستها.",
+    }, { kind: "series" }).includes("wrong-work-type-label")
+  };
+  if (Object.values(knownStoryDefects).some(value => value !== true)) {
+    throw new Error("Known story-quality defect fixtures failed: " + JSON.stringify(knownStoryDefects));
   }
 
   const arabicNarrativeSignalChecks = {
@@ -4629,7 +4670,7 @@ if (process.argv.includes("--check")) {
       hasWeakCreditDetails({ kind: "movie" }, intentionalSilentFixture)) {
     throw new Error("Thin-credit refresh incorrectly classified a weak series or a silent film.");
   }
-  const arabicStoryFixture = "تدور أحداث المسلسل حول عائلة تواجه سلسلة من التحديات في مدينة صغيرة، حيث يحاول أفرادها حماية بعضهم البعض وكشف الأسرار التي تهدد حياتهم ومستقبلهم، بينما تتشابك علاقاتهم وتزداد الصراعات بينهم مع مرور الوقت.";
+  const arabicStoryFixture = "تدور الأحداث حول عائلة تواجه سلسلة من التحديات في مدينة صغيرة، حيث يحاول أفرادها حماية بعضهم البعض وكشف الأسرار التي تهدد حياتهم ومستقبلهم، بينما تتشابك علاقاتهم وتزداد الصراعات بينهم مع مرور الوقت.";
   if (!isNarrativeArabicPlot(arabicStoryFixture) ||
       isNarrativeArabicPlot("ولد الممثل في مدينة صغيرة وبدأ مسيرته الفنية في سن مبكرة.")) {
     throw new Error("Arabic narrative validation accepted biography text or rejected a valid synopsis.");
@@ -4750,6 +4791,23 @@ if (process.argv.includes("--check")) {
       parseMyMemoryTranslation({ responseStatus: 403, responseData: { translatedText: "رفض" } })) {
     throw new Error("MyMemory response parsing or Arabic story validation failed.");
   }
+  const introAndPlotFixture = "هي فيلم درامي أمريكي من إخراج مخرج تجريبي. تدور أحداث الفيلم حول امرأة تحاول الوصول إلى منزلها.";
+  const cleanedIntroFixture = removeNonPlotSentences(introAndPlotFixture, "ar");
+  if (/^هي فيلم/.test(cleanedIntroFixture) || !cleanedIntroFixture.startsWith("تدور أحداث الفيلم")) {
+    throw new Error("Encyclopedia-style opening sentence should be removed while preserving the actual plot.");
+  }
+  const storyMetadataFixtures = [
+    "نال الفيلم عدة جوائز وترشيحات، وأشاد به النقاد.",
+    "حقق الفيلم إيرادات كبيرة في شباك التذاكر، وتجاوزت إيراداته ميزانية الإنتاج.",
+    "تلقى العمل مراجعات نقدية إيجابية من النقاد."
+  ];
+  if (storyMetadataFixtures.some(text =>
+      !storyQualityReviewIssues({ text }).includes("box-office-awards-or-critics-metadata")) ||
+      AR_STORY_METADATA_CUES.test("يتابع المسلسل شابًا يعود إلى مدينته ويحاول إصلاح علاقته بأسرته.") ||
+      /مراجعات نقدية/.test(removeNonPlotSentences(
+        "يتابع الفيلم عائلة تحاول النجاة من خطر يهدد منزلها. وقد تلقى الفيلم مراجعات نقدية إيجابية.", "ar"))) {
+    throw new Error("Story quality checks must flag award/box-office/critics metadata without rejecting clean narrative text.");
+  }
   const byteFixture = splitTranslationChunksByBytes("Vikings explores family conflict and power struggles across distant lands.", 40);
   if (!byteFixture.length || byteFixture.some(chunk => Buffer.byteLength(chunk, "utf8") > 40)) {
     throw new Error("MyMemory translation chunks exceeded the documented request byte limit.");
@@ -4777,6 +4835,13 @@ if (process.argv.includes("--check")) {
         throw new Error("Invalid curated extra detail field in " + key);
       }
     }
+    if (patch.plot && (
+        typeof patch.plot.text !== "string" || patch.plot.text.trim().length < 120 ||
+        typeof patch.plot.source !== "string" || !patch.plot.source.trim() ||
+        typeof patch.plot.sourceUrl !== "string" || !patch.plot.sourceUrl.startsWith("https://")
+    )) {
+      throw new Error("Invalid source-linked curated story override: " + key);
+    }
   }
   const peakyArchivePatch = curatedFixture.records["ca-archive-series-2013-peaky-blinders"];
   const peakyNetflixPatch = curatedFixture.records["ca-netflix-series-2013-peaky-blinders"];
@@ -4791,6 +4856,16 @@ if (process.argv.includes("--check")) {
       !peakyArchiveFields["المخرجون"]?.includes("Anthony Byrne")) {
     throw new Error("Peaky Blinders archive/Netflix detail parity regression detected.");
   }
+  const directorRoleChecks = {
+    director: isDirectorCredit("Director"),
+    seriesDirector: isDirectorCredit("Series Director"),
+    episodeDirector: isDirectorCredit("Episode Director"),
+    cinematographerRejected: !isDirectorCredit("Director of Photography"),
+    assistantDirectorRejected: !isDirectorCredit("First Assistant Director")
+  };
+  if (Object.values(directorRoleChecks).some(value => value !== true)) {
+    throw new Error("Director role extraction fixture failed: " + JSON.stringify(directorRoleChecks));
+  }
   const directorCreditFixtures = [
     ["ca-archive-series-2013-agents-of-s-h-i-e-l-d", "Kevin Tancharoen", "Jeph Loeb"],
     ["ca-archive-series-2013-the-originals", "Matthew Hastings", "Joseph Morgan"],
@@ -4804,7 +4879,11 @@ if (process.argv.includes("--check")) {
     ["ca-popularity-series-2013-utopia-community", "Alex Garcia Lopez", "Dennis Kelly"],
     ["ca-popularity-series-2011-the-hour-community", "Jamie Payne", "Abi Morgan"],
     ["ca-popularity-series-2021-the-newsreader-community", "Emma Freeman", "Earle Dresner"],
-    ["ca-netflix-series-2020-sweet-home", "Jang Young-woo", "Kate Marley"]
+    ["ca-netflix-series-2020-sweet-home", "Jang Young-woo", "Kate Marley"],
+    ["ca-archive-series-2019-chernobyl", "Johan Renck", "Jakob Ihre"],
+    ["ca-archive-series-2017-dark", "Baran bo Odar", "Nikolaus Summerer"],
+    ["ca-netflix-series-2017-dark", "Baran bo Odar", "Nikolaus Summerer"],
+    ["ca-archive-movie-2013-prisoners", "Denis Villeneuve", "Roger Deakins"]
   ];
   for (const [key, expectedDirector, incorrectDirector] of directorCreditFixtures) {
     const directors = String(curatedFixture.records[key]?.fields?.["المخرجون"] || "");
@@ -5268,6 +5347,41 @@ for (const [key, patch] of Object.entries(curatedOverrides.records)) {
   };
   for (const [label, value] of Object.entries(patch.fields)) applyField(label, value);
   for (const field of patch.extraFields || []) applyField(field?.label, field?.value);
+  if (patch.plot) {
+    const curatedText = sanitizeArabicPlotText(patch.plot.text, 950);
+    const qualityIssues = storyQualityReviewIssues({ text: curatedText }, record);
+    if (curatedText.length < 120 || qualityIssues.length || !isNarrativeArabicPlot(curatedText)) {
+      throw new Error("Curated story failed narrative/quality validation for " + key +
+        ": " + JSON.stringify(qualityIssues));
+    }
+    entry.plot = {
+      ...(entry.plot || {}),
+      text: curatedText,
+      source: patch.plot.source,
+      sourceUrl: patch.plot.sourceUrl,
+      translationProvider: "Source-verified editorial",
+      spoilerFree: true,
+      verified: true,
+      quality: "curated-editorial-verified",
+      qualityReviewRequired: false,
+      qualityReviewIssues: [],
+      qualityReviewCheckedAt: now,
+      workTitle: normalize(record.title),
+      workYear: Number(record.year),
+      workKind: record.kind,
+      workId: savedImdbId(record, entry) || ""
+    };
+    entry.storyAudit = {
+      ...(entry.storyAudit || {}),
+      schemaVersion: 3,
+      status: "verified",
+      reason: "source-verified-editorial-story-correction",
+      attemptedAt: now,
+      candidateSource: patch.plot.source,
+      translationProvider: "Source-verified editorial",
+      translationChars: 0
+    };
+  }
 
   const sourceNames = [...new Set(patch.sources.map(value => String(value || "").trim()).filter(Boolean))];
   if (!sourceNames.length) throw new Error("Curated detail override has no source labels: " + key);

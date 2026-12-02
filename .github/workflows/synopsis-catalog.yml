@@ -42,24 +42,6 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || 'main' }}
-      - name: Restore resumable checkpoint
-        if: github.event_name != 'pull_request'
-        shell: bash
-        run: |
-          if git ls-remote --exit-code --heads origin synopsis-checkpoints >/dev/null 2>&1; then
-            git fetch --no-tags origin refs/heads/synopsis-checkpoints:refs/remotes/origin/synopsis-checkpoints
-            checkpoint_ref="refs/remotes/origin/synopsis-checkpoints"
-            checkpoint_path=".github/cache/synopsis-catalog-checkpoint.json"
-            if git cat-file -e "$checkpoint_ref:$checkpoint_path" 2>/dev/null; then
-              mkdir -p .github/cache
-              git show "$checkpoint_ref:$checkpoint_path" > "$checkpoint_path"
-              echo "Restored durable synopsis checkpoint from synopsis-checkpoints."
-            else
-              echo "Checkpoint branch exists but contains no resumable checkpoint file."
-            fi
-          else
-            echo "No previous synopsis checkpoint found; starting a fresh run."
-          fi
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -87,7 +69,6 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
           SYNOPSIS_BATCH_SIZE: "50"
-          SYNOPSIS_CHECKPOINT_PUSH: "true"
         run: |
           if [ -z "$TMDB_API_KEY" ]; then echo "::warning::TMDB_API_KEY is not configured; the pipeline will use verified IMDb, Cinemeta, TVmaze and Wikidata/Wikipedia fallbacks."; fi
           echo "Running missing-details backfill with per-story outcome auditing; existing verified stories are preserved."
@@ -100,14 +81,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A -- assets/data/synopsis-catalog.json assets/data/synopsis-audit.json
-          # The synopsis builder removes the checkpoint after its final integrity audit.
-          # Stage it only when it still exists; otherwise git add fails on a missing path.
-          if [ -f .github/cache/synopsis-catalog-checkpoint.json ]; then
-            git add -A -- .github/cache/synopsis-catalog-checkpoint.json
-          fi
           if git diff --cached --quiet; then
             echo "Synopsis catalog is already up to date."
-            git push origin --delete synopsis-checkpoints || true
             exit 0
           fi
           git commit -m "chore: refresh prebuilt synopsis catalog"
@@ -115,5 +90,3 @@ jobs:
           git push origin main
           # Pushes made with GITHUB_TOKEN do not start other workflows; start the site build explicitly.
           gh workflow run deploy-svelte.yml --ref main -f mode=fast-data
-          # Remove resumable state only after the finished catalog is safely published to main.
-          git push origin --delete synopsis-checkpoints || echo "::warning::Could not remove the completed synopsis checkpoint branch."

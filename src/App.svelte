@@ -127,6 +127,7 @@
   const savedAddWorkJobs = readSavedAddWorkJobs();
   const BASE = import.meta.env.BASE_URL;
   const CATALOG_VERSION = import.meta.env.VITE_CATALOG_VERSION || 'dev';
+  const PEOPLE_INDEX_VERSION = import.meta.env.VITE_PEOPLE_INDEX_VERSION || CATALOG_VERSION;
   const DEBUG = new URLSearchParams(location.search).has('debug');
   const TEST_EXPORT = DEBUG && new URLSearchParams(location.search).has('testExport');
 
@@ -240,6 +241,8 @@
   let errorMessage = $state('');
   let workerReady = false;
   let worker: Worker | null = null;
+  let peopleIndexReady = false;
+  let peopleIndexRequested = false;
   let requestSequence = 0;
   let pendingScrollSequence = 0;
   let yearScrollSequence = 0;
@@ -1618,6 +1621,12 @@
             runFilter();
             return;
           }
+          if (message?.type === 'PEOPLE_READY') {
+            peopleIndexReady = true;
+            if (DEBUG) console.info('[CINEMA DEBUG] Lazy people index ready');
+            if (query.trim()) runFilter();
+            return;
+          }
           if (message?.requestId !== requestSequence) return;
           const response = message as FilterResponse;
           if (DEBUG) console.info('[CINEMA DEBUG] Filter response', {
@@ -1943,6 +1952,7 @@
 
   function runFilter() {
     if (!workerReady || !worker || status !== 'ready') return;
+    if (query.trim()) ensurePeopleSearchIndex();
     const nextGridContext = yearGridContextKey(false);
     if (yearGridBaseFilterSignature && yearGridBaseFilterSignature !== nextGridContext) {
       yearGridBasesByMode = {};
@@ -1978,6 +1988,27 @@
       if (DEBUG) console.error('[CINEMA DEBUG] Worker request serialization failed', error);
     }
     syncRoute();
+  }
+
+  function ensurePeopleSearchIndex(): void {
+    if (peopleIndexReady || peopleIndexRequested || !worker || status !== 'ready') return;
+    peopleIndexRequested = true;
+    const targetWorker = worker;
+    void (async () => {
+      const response = await fetch(`${BASE}data/people-index.json?v=${encodeURIComponent(PEOPLE_INDEX_VERSION)}`, {
+        cache: 'force-cache'
+      });
+      if (!response.ok) throw new Error(`People search index request failed: ${response.status}`);
+      const payload = await response.json();
+      if (payload?.schemaVersion !== 1 || !payload.people ||
+          typeof payload.people !== 'object' || Array.isArray(payload.people)) {
+        throw new Error('People search index has an unsupported or invalid schema.');
+      }
+      targetWorker.postMessage({ type: 'PEOPLE_INDEX', people: payload.people });
+    })().catch(error => {
+      peopleIndexRequested = false;
+      if (DEBUG) console.warn('[CINEMA DEBUG] Lazy people index could not be loaded', error);
+    });
   }
 
   function scheduleSearch() {

@@ -4,7 +4,7 @@ import type { CatalogRecord, FilterRequest, FilterResponse } from './types';
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 let records: CatalogRecord[] = [];
 const popularityAllowed = new Set<string>();
-const creditedPersonNames = new Set<string>();
+const creditedPersonIds = new Map<string, Set<string>>();
 
 function preparePopularityExclusions(): void {
   popularityAllowed.clear();
@@ -29,10 +29,15 @@ function preparePopularityExclusions(): void {
 }
 
 function normalize(value: unknown): string {
-  return String(value ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  const decoded = String(value ?? '')
+    .replace(/&apos;?|&#0*39;?|&#x0*27;?/gi, "'")
+    .replace(/&quot;?|&#0*34;?|&#x0*22;?/gi, '"')
+    .replace(/&nbsp;?/gi, ' ')
+    .replace(/&amp;?/gi, '&');
+  return decoded.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
-    .replace(/&/g, ' and ').replace(/[^a-z0-9\u0600-\u06FF]+/g, ' ')
+    .replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ')
     .replace(/\s+/g, ' ').trim();
 }
 
@@ -119,10 +124,8 @@ function buildBase(
       // If the whole query is a known credited person's full name, match that
       // exact credit only. This avoids common name tokens accidentally pulling
       // in hundreds of unrelated records.
-      if (creditedPersonNames.has(query)) {
-        return Array.isArray(record.peopleSearchNames) &&
-          record.peopleSearchNames.some(name => normalize(name) === query);
-      }
+      const creditedIds = creditedPersonIds.get(query);
+      if (creditedIds) return creditedIds.has(record.uid);
       const haystack = normalize(record.searchText || record.title);
       return tokens.every(token => haystack.includes(token));
     }
@@ -189,18 +192,21 @@ ctx.onmessage = (event: MessageEvent) => {
   if (message?.type === 'INIT' && Array.isArray(message.records)) {
     records = message.records as CatalogRecord[];
     recordYearById.clear();
-    creditedPersonNames.clear();
-    for (const record of records) {
-      recordYearById.set(record.uid, record.year);
-      if (Array.isArray(record.peopleSearchNames)) {
-        for (const name of record.peopleSearchNames) {
-          const normalized = normalize(name);
-          if (normalized) creditedPersonNames.add(normalized);
-        }
-      }
-    }
+    creditedPersonIds.clear();
+    for (const record of records) recordYearById.set(record.uid, record.year);
     preparePopularityExclusions();
     ctx.postMessage({ type: 'READY', count: records.length, popularityAvailable: popularityAllowed.size });
+  } else if (message?.type === 'PEOPLE_INDEX' && message.people && typeof message.people === 'object') {
+    creditedPersonIds.clear();
+    for (const [rawName, value] of Object.entries(message.people as Record<string, { ids?: unknown }>)) {
+      const name = normalize(rawName);
+      if (!name || !Array.isArray(value?.ids)) continue;
+      const ids = new Set(value.ids.filter((uid): uid is string =>
+        typeof uid === 'string' && recordYearById.has(uid)
+      ));
+      if (ids.size) creditedPersonIds.set(name, ids);
+    }
+    ctx.postMessage({ type: 'PEOPLE_READY', count: creditedPersonIds.size });
   } else if (message?.type === 'FILTER') {
     ctx.postMessage(filter(message as FilterRequest));
   }

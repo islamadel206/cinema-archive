@@ -27,10 +27,18 @@ function splitGenres(value) {
 }
 
 function normalizeSearch(value) {
-  return String(value || '').normalize('NFKD').toLowerCase()
-    .replace(/[\u0300-\u036f]/g, '').replace(/[أإآٱ]/g, 'ا')
+  const decoded = String(value || '')
+    .replace(/&apos;?|&#0*39;?|&#x0*27;?/gi, "'")
+    .replace(/&quot;?|&#0*34;?|&#x0*22;?/gi, '"')
+    .replace(/&nbsp;?/gi, ' ')
+    .replace(/&amp;?/gi, '&');
+  return decoded.normalize('NFKD').toLowerCase()
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
     .replace(/ة/g, 'ه').replace(/ى/g, 'ي')
-    .replace(/[^a-z0-9\u0600-\u06FF]+/g, ' ').replace(/\s+/g, ' ').trim();
+    .replace(/&/g, ' and ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
 }
 
 const aliases = ALIASES;
@@ -185,6 +193,19 @@ const counts = {
 
 await mkdir(output(''), { recursive: true });
 const generatedAt = new Date().toISOString();
+const peopleIndex = {};
+for (const record of records) {
+  for (const rawName of record.peopleSearchNames || []) {
+    const key = normalizeSearch(rawName);
+    if (!key) continue;
+    const item = peopleIndex[key] || (peopleIndex[key] = { name: String(rawName).trim(), ids: [] });
+    if (!item.ids.includes(record.uid)) item.ids.push(record.uid);
+  }
+}
+for (const record of records) delete record.peopleSearchNames;
+const peopleIndexPayload = { schemaVersion: 1, generatedAt, people: peopleIndex };
+const peopleIndexVersion = createHash('sha256').update(JSON.stringify(peopleIndex)).digest('hex').slice(0, 20);
+await writeFile(output('people-index.json'), JSON.stringify(peopleIndexPayload));
 await writeFile(output('catalog.json'), JSON.stringify({
   schemaVersion: 1,
   generatedAt,
@@ -222,6 +243,7 @@ function isVerifiedStory(record, entry) {
   const plot = entry?.plot;
   return plot?.verified === true &&
     plot?.spoilerFree === true &&
+    plot?.qualityReviewRequired !== true &&
     typeof plot.text === 'string' &&
     plot.text.trim().length >= 90 &&
     plot.workTitle === normalizeWorkTitle(record.title) &&
@@ -292,7 +314,7 @@ await writeFile(output('story-audit.json'), JSON.stringify(storyAuditReport));
 
 const invalidVerifiedStories = records.filter(record => {
   const entry = synopsis.records[record.uid];
-  return entry?.plot?.verified === true && !isVerifiedStory(record, entry);
+  return entry?.plot?.verified === true && entry?.plot?.qualityReviewRequired !== true && !isVerifiedStory(record, entry);
 });
 if (invalidVerifiedStories.length) {
   throw new Error('Story quality/identity validation failed for ' +
@@ -351,6 +373,7 @@ await writeFile(output('build-info.json'), JSON.stringify({
   // Keep dataVersion as a compatibility alias for the first-paint snapshot.
   dataVersion: catalogVersion,
   catalogVersion,
+  peopleIndexVersion,
   synopsisVersion,
   synopsisVersions,
   catalogRecords: records.length,
