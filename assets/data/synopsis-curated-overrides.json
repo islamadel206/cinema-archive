@@ -1043,17 +1043,6 @@
         "text": "تختفي ابنتا عائلتين في ظروف غامضة، فيبدأ المحقق لوكي التحقيق ويقود البحث إلى مشتبه به يضطر إلى إطلاق سراحه لغياب الأدلة الكافية. ومع مرور الوقت وتراجع فرص العثور على الطفلتين، يفقد كيلر دوفر ثقته في سير التحقيق ويتخذ خطواته الخاصة للعثور عليهما، بينما تتداخل مخاوف العائلتين مع مسار البحث عن الحقيقة."
       }
     },
-    "ca-archive-movie-2003-oldboy": {
-      "sources": [
-        "Korean Film Council — Old Boy official film database synopsis"
-      ],
-      "fields": {},
-      "plot": {
-        "source": "Korean Film Council",
-        "sourceUrl": "https://www.koreanfilm.or.kr/eng/films/index/filmsMore.jsp?movieCd=20030350&strMenuId=010601&title=Old+Boy+%282003%29",
-        "text": "يعيش أوه داي-سو حياة عادية قبل أن يُختطف فجأة ويُحتجز في غرفة مغلقة لخمسة عشر عامًا من دون أن يعرف سبب سجنه أو هوية من يقف وراءه. وخلال عزلته يتابع العالم عبر التلفاز، ثم يُطلق سراحه بصورة مفاجئة، فيبدأ رحلة للعثور على خاطفيه وكشف الدافع وراء ما حدث، ومحاولة استعادة حياته وفهم اللغز الذي أحاط باختفائه."
-      }
-    },
     "ca-archive-series-2013-ray-donovan": {
       "sources": [
         "Paramount Global Content — Ray Donovan official series synopsis"
@@ -1097,6 +1086,17 @@
         "source": "Netflix",
         "sourceUrl": "https://www.netflix.com/title/81231974",
         "text": "يتابع المسلسل وينزداي آدامز بعد انتقالها إلى أكاديمية نيفرمور، حيث تحاول التأقلم مع زملاء يمتلكون قدرات غير مألوفة وتطوير قدراتها النفسية الخاصة. وبينما تنخرط في لغز غامض يرتبط بالمدرسة وماضي عائلتها، تسعى إلى كشف الحقيقة بطريقتها الحادة والمستقلة."
+      }
+    },
+    "ca-popularity-movie-2003-oldboy-community": {
+      "sources": [
+        "Korean Film Council — Old Boy official film database synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Korean Film Council",
+        "sourceUrl": "https://www.koreanfilm.or.kr/eng/films/index/filmsMore.jsp?movieCd=20030350&strMenuId=010601&title=Old+Boy+%282003%29",
+        "text": "يعيش أوه داي-سو حياة عادية قبل أن يُختطف فجأة ويُحتجز في غرفة مغلقة لخمسة عشر عامًا من دون أن يعرف سبب سجنه أو هوية من يقف وراءه. وخلال عزلته يتابع العالم عبر التلفاز، ثم يُطلق سراحه بصورة مفاجئة، فيبدأ رحلة للعثور على خاطفيه وكشف الدافع وراء ما حدث، ومحاولة استعادة حياته وفهم اللغز الذي أحاط باختفائه."
       }
     }
   }
