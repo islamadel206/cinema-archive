@@ -24,7 +24,7 @@
     rating: number | null;
     votes: number | null;
     tmdbId?: number;
-    ratingSource?: 'IMDb' | 'TMDb';
+    ratingSource?: 'IMDb' | 'TMDB';
   };
   type AddWorkPhase = 'search' | 'resolving' | 'confirm' | 'processing' | 'complete' | 'failed';
   type TurnstileApi = {
@@ -338,13 +338,13 @@
     };
     if (!response.ok) {
       const messages: Record<string, string> = {
-        tmdb_not_configured: 'لم يتم ربط مفتاح TMDb على الخادم بعد.',
-        tmdb_auth_failed: 'مفتاح TMDb غير صحيح أو لم يتم تفعيله في Cloudflare.',
-        tmdb_rate_limited: 'وصلنا إلى حد طلبات TMDb مؤقتًا. جرّب بعد قليل.',
+        tmdb_not_configured: 'لم يتم ربط مفتاح TMDB على الخادم بعد.',
+        tmdb_auth_failed: 'مفتاح TMDB غير صحيح أو لم يتم تفعيله في Cloudflare.',
+        tmdb_rate_limited: 'وصلنا إلى حد طلبات TMDB مؤقتًا. جرّب بعد قليل.',
         invalid_tmdb_year_query: 'السنة أو رقم الصفحة غير صالح.'
       };
       throw new Error(messages[String(payload?.error || '')] ||
-        'تعذر الاتصال بمصدر TMDb حاليًا. راجع إعدادات المفتاح وحاول مرة أخرى.');
+        'تعذر الاتصال بمصدر TMDB حاليًا. راجع إعدادات المفتاح وحاول مرة أخرى.');
     }
     const results = (Array.isArray(payload.results) ? payload.results : []).flatMap(item => {
       const tmdbId = Number(item?.tmdb_id);
@@ -371,7 +371,7 @@
         genres: [],
         rating,
         votes,
-        ratingSource: 'TMDb' as const
+        ratingSource: 'TMDB' as const
       }];
     });
     return {
@@ -407,7 +407,7 @@
         addWorkYearPage = 1;
         addWorkYearTotalPages = discovery.totalPages;
         if (!addWorkResults.length) {
-          addWorkMessage = 'لم نعثر على أعمال مطابقة في هذه السنة بعد تطبيق حد 1,000 صوت على الأقل من TMDb.';
+          addWorkMessage = 'لم نعثر على أعمال مطابقة في هذه السنة بعد تطبيق حد 1,000 صوت على الأقل من TMDB.';
         }
         return;
       }
@@ -470,7 +470,7 @@
       addWorkYearTotalPages = discovery.totalPages;
     } catch (error) {
       if (!controller.signal.aborted) {
-        addWorkMessage = error instanceof Error ? error.message : 'تعذر تحميل الصفحة التالية من TMDb.';
+        addWorkMessage = error instanceof Error ? error.message : 'تعذر تحميل الصفحة التالية من TMDB.';
       }
     } finally {
       if (!controller.signal.aborted) addWorkSearching = false;
@@ -614,7 +614,7 @@
     }
 
     addWorkPhase = 'resolving';
-    addWorkMessage = 'جارٍ مطابقة نتيجة TMDb مع معرّف IMDb المطلوب لخط تجهيز الأرشيف…';
+    addWorkMessage = 'جارٍ مطابقة نتيجة TMDB مع معرّف IMDb المطلوب لخط تجهيز الأرشيف…';
     try {
       const endpoint = new URL('/tmdb/resolve', WORKER_BASE);
       endpoint.searchParams.set('kind', candidate.kind);
@@ -629,10 +629,10 @@
       const imdbId = String(payload?.imdb_id || '');
       if (!response.ok || !/^tt\d{5,12}$/.test(imdbId)) {
         const messages: Record<string, string> = {
-          tmdb_not_configured: 'مفتاح TMDb غير مضبوط على الخادم.',
-          tmdb_auth_failed: 'تعذر المصادقة مع TMDb. راجع المفتاح المحفوظ في Cloudflare.',
-          tmdb_imdb_id_missing: 'هذا العمل موجود في TMDb، لكن لا يوجد له معرّف IMDb موثق؛ اختر نتيجة أخرى.',
-          tmdb_title_not_found: 'لم يعد العمل موجودًا في TMDb. حدّث البحث وحاول مرة أخرى.'
+          tmdb_not_configured: 'مفتاح TMDB غير مضبوط على الخادم.',
+          tmdb_auth_failed: 'تعذر المصادقة مع TMDB. راجع المفتاح المحفوظ في Cloudflare.',
+          tmdb_imdb_id_missing: 'هذا العمل موجود في TMDB، لكن لا يوجد له معرّف IMDb موثق؛ اختر نتيجة أخرى.',
+          tmdb_title_not_found: 'لم يعد العمل موجودًا في TMDB. حدّث البحث وحاول مرة أخرى.'
         };
         throw new Error(messages[String(payload?.error || '')] ||
           'تعذر مطابقة العمل مع IMDb حاليًا. اختر نتيجة أخرى أو أعد المحاولة.');
@@ -645,7 +645,7 @@
       addWorkSelected = null;
       addWorkPhase = 'search';
       addWorkMessage = error instanceof Error ? error.message :
-        'تعذر استخراج معرّف IMDb من TMDb. اختر نتيجة أخرى.';
+        'تعذر استخراج معرّف IMDb من TMDB. اختر نتيجة أخرى.';
     }
   }
 
@@ -1929,6 +1929,21 @@
   </section>
 </main>
 
+<footer class="archive-credits" id="data-credits" aria-label="مصادر البيانات والاعتمادات">
+  <a class="archive-credits-logo" href="https://www.themoviedb.org" target="_blank" rel="noreferrer"
+    aria-label="The Movie Database — TMDB">
+    <img src="https://www.themoviedb.org/assets/2/v4/logos/stacked-white.svg"
+      alt="The Movie Database (TMDB)" width="112" height="52" loading="lazy" />
+  </a>
+  <div class="archive-credits-copy">
+    <b>مصادر البيانات والاعتمادات</b>
+    <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    <a href="https://www.themoviedb.org/about/logos-attribution" target="_blank" rel="noreferrer">
+      إرشادات TMDB والعلامة التجارية
+    </a>
+  </div>
+</footer>
+
 {#if showBottomNavigation}
   <button class="floating-to-top" type="button" aria-label="العودة إلى أعلى الصفحة" onclick={scrollToTop}>
     <span>↑</span><small>للأعلى</small>
@@ -1941,7 +1956,7 @@
       <div>
         <span class="add-work-eyebrow">CINÉMA ARCHIVE · CATALOG MANAGER</span>
         <h2>إضافة عمل جديد</h2>
-        <p>ابحث باسم العمل، أو اكتب سنة الإصدار لعرض أعلى الأفلام والمسلسلات تقييمًا من TMDb.</p>
+        <p>ابحث باسم العمل، أو اكتب سنة الإصدار لعرض أعلى الأفلام والمسلسلات تقييمًا من TMDB.</p>
       </div>
       <button class="add-work-close" type="button" aria-label="إغلاق نافذة الإضافة"
         onclick={() => addWorkDialog?.close()}>×</button>
@@ -1957,7 +1972,7 @@
             {addWorkSearching ? 'جارٍ البحث…' : 'بحث'}
           </button>
         </div>
-        <small>اكتب اسم الفيلم أو المسلسل، أو سنة مثل 2014 لعرض أعلى النتائج. نتائج السنة من TMDb وبحد أدنى 1,000 صوت موثق، مرتبة بالتقييم ثم عدد الأصوات.</small>
+        <small>اكتب اسم الفيلم أو المسلسل، أو سنة مثل 2014 لعرض أعلى النتائج. نتائج السنة من TMDB وبحد أدنى 1,000 صوت موثق، مرتبة بالتقييم ثم عدد الأصوات.</small>
       </form>
 
       {#if addWorkSearching}
@@ -1969,7 +1984,7 @@
       {#if addWorkResults.length}
         <div class="add-work-results-head">
           <b>{addWorkSearchSource === 'year' && addWorkYearValue ? 'أعلى الأعمال في سنة ' + addWorkYearValue : 'نتائج البحث'}</b>
-          <span>{addWorkSearchSource === 'year' ? 'TMDb · التقييم ثم الأصوات · ' + addWorkResults.length + ' نتيجة' : 'مرتبة حسب التقييم ثم عدد الأصوات · ' + addWorkResults.length + ' نتيجة'}</span>
+          <span>{addWorkSearchSource === 'year' ? 'TMDB · التقييم ثم الأصوات · ' + addWorkResults.length + ' نتيجة' : 'مرتبة حسب التقييم ثم عدد الأصوات · ' + addWorkResults.length + ' نتيجة'}</span>
         </div>
         <div class="add-work-results">
           {#each addWorkResults as item (item.kind + '-' + item.id)}
@@ -1987,7 +2002,7 @@
                   <small>{formatAddWorkVotes(item.votes)}</small>
                 </span>
                 {#if item.genres.length}<small>{item.genres.slice(0, 3).join(' · ')}</small>{/if}
-                <small class="add-work-imdb-id">{item.tmdbId ? 'TMDb · ' + item.tmdbId : 'IMDb · ' + item.id}</small>
+                <small class="add-work-imdb-id">{item.tmdbId ? 'TMDB · ' + item.tmdbId : 'IMDb · ' + item.id}</small>
               </span>
               <span class="add-work-result-arrow" aria-hidden="true">←</span>
             </button>
@@ -2003,7 +2018,7 @@
     {:else if addWorkPhase === 'resolving'}
       <div class="add-work-loading" role="status">
         <span class="add-work-spinner"></span>
-        جارٍ ربط نتيجة TMDb بمعرّف IMDb للتحقق من هوية العمل…
+        جارٍ ربط نتيجة TMDB بمعرّف IMDb للتحقق من هوية العمل…
       </div>
       {#if addWorkMessage}<p class="add-work-message" role="status">{addWorkMessage}</p>{/if}
     {:else if addWorkPhase === 'confirm' && addWorkSelected}
