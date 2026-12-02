@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-02T17:27:48.948Z",
+ "generatedAt": "2026-12-02T17:29:26.488Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1031,6 +1031,11 @@
    "id": "tt1475582",
    "rating": 9,
    "votes": 1106500
+  },
+  "ca-archive-series-2010-the-walking-dead": {
+   "id": "tt1520211",
+   "rating": 8.1,
+   "votes": 1223673
   }
  }
 }
