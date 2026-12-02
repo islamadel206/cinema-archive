@@ -32,7 +32,7 @@ function normalizeSearch(value) {
     .replace(/&quot;?|&#0*34;?|&#x0*22;?/gi, '"')
     .replace(/&nbsp;?/gi, ' ')
     .replace(/&amp;?/gi, '&');
-  return decoded.normalize('NFKD').toLowerCase()
+  return decoded.normalize('NFKD').replace(/[’‘]/g, "'").toLowerCase()
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[أإآٱ]/g, 'ا')

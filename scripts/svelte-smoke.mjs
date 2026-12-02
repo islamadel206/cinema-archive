@@ -215,7 +215,7 @@ assert.ok(
   'The search Worker must decode the same HTML entities as the generated person index.'
 );
 const expectedDamelio = normalizeSearchAudit("Vincent D'Amelio");
-for (const encoded of ["Vincent D&apos;Amelio", "Vincent D&#39;Amelio", "Vincent D&#x27;Amelio"]) {
+for (const encoded of ["Vincent D&apos;Amelio", "Vincent D&#39;Amelio", "Vincent D&#x27;Amelio", "Vincent D’Amelio", "Vincent D‘Amelio"]) {
   assert.equal(normalizeSearchAudit(encoded), expectedDamelio,
     'Person search must normalize equivalent HTML apostrophe encodings: ' + encoded);
 }

@@ -412,9 +412,9 @@ async function trimAppAssetCache(cache) {
   }));
 }
 
-// Move useful offline data from previous shell-cache generations before retiring them.
-// Old hashed JS/CSS bundles are intentionally not migrated: the current build will
-// fetch only its own assets, while the dedicated poster and synopsis caches stay intact.
+// Migrate offline data and content-hashed bundles referenced by cached HTML before retiring an old shell.
+// This keeps a previously opened app shell usable during an update, while the
+// poster and synopsis caches remain independent and persistent.
 async function migrateLegacyAppCaches() {
   const names = (await caches.keys()).filter(name =>
     name.startsWith('cinema-archive-shell-v') && name !== APP_CACHE
