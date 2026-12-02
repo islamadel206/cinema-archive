@@ -69,7 +69,7 @@ jobs:
         run: |
           uid="$INPUT_ONLY_UID"
           if [[ -z "$uid" && "$EVENT_NAME" == "push" ]]; then
-            if [[ "$COMMIT_SUBJECT" =~ \\[story-only:([[:alnum:]-]+)\\] ]]; then
+            if [[ "$COMMIT_SUBJECT" =~ story-only:([[:alnum:]-]+) ]]; then
               uid="${BASH_REMATCH[1]}"
             fi
           fi
