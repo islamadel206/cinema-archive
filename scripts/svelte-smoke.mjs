@@ -1287,6 +1287,9 @@ try {
   ].join("\n");
   const catalogQuotaReplacement = [
     "async function dataResponse(request) {",
+    "  const requestUrl = new URL(request.url);",
+    "  const isVersionedCatalog = requestUrl.pathname.endsWith('/data/catalog.json') &&",
+    "    requestUrl.searchParams.has('v');",
     "  const forceQuotaTest = new URL(request.url).searchParams.get('v') === 'sw-cache-quota-test';",
     "  const originalCacheOpen = caches.open.bind(caches);",
     "  if (forceQuotaTest) caches.open = async name => {",
