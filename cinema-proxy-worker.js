@@ -265,7 +265,8 @@ function addWorkInputIsValid(input) {
     Number.isInteger(Number(input.year)) && Number(input.year) >= 1900 && Number(input.year) <= 2200 &&
     /^tt\d{5,12}$/.test(String(input.imdb_id || "")) &&
     /^[a-z0-9-]{20,80}$/i.test(String(input.request_id || "")) &&
-    typeof input.turnstile_token === "string" && input.turnstile_token.length >= 10 && input.turnstile_token.length <= 4096 &&
+    (hasSessionToken || (typeof input.turnstile_token === "string" &&
+      input.turnstile_token.length >= 10 && input.turnstile_token.length <= 4096)) &&
     (hasAdminToken || hasSessionToken);
 }
 
@@ -401,27 +402,32 @@ async function addWorkDispatch(request, env, headers) {
     return jsonApiResponse({ error: "invalid_add_work_input" }, 400, headers);
   }
 
-  let verification;
-  try {
-    verification = await verifyAddWorkHuman(request, env, input.turnstile_token);
-  } catch {
-    return jsonApiResponse({ error: "human_verification_unavailable" }, 503, headers);
-  }
-  if (verification.unavailable) {
-    return jsonApiResponse({ error: "human_verification_not_configured" }, 503, headers);
-  }
-  if (!verification.ok) {
-    return jsonApiResponse({ error: "human_verification_failed" }, 403, headers);
-  }
-
   let adminSession = null;
   try {
     if (typeof input.session_token === "string" && input.session_token) {
+      // A previously issued, signed 30-day owner session is the authorization
+      // check for repeat submissions. Do not make the owner solve Turnstile
+      // again for every item while that session remains valid.
       adminSession = await verifyAddWorkSession(input.session_token, adminSecret);
       if (!adminSession) {
         return jsonApiResponse({ error: "admin_session_invalid" }, 403, headers);
       }
     } else {
+      // First-time device activation still requires both human verification
+      // and the owner-only secret before a scoped session can be issued.
+      let verification;
+      try {
+        verification = await verifyAddWorkHuman(request, env, input.turnstile_token);
+      } catch {
+        return jsonApiResponse({ error: "human_verification_unavailable" }, 503, headers);
+      }
+      if (verification.unavailable) {
+        return jsonApiResponse({ error: "human_verification_not_configured" }, 503, headers);
+      }
+      if (!verification.ok) {
+        return jsonApiResponse({ error: "human_verification_failed" }, 403, headers);
+      }
+
       const adminAuthorized = await verifyAdminToken(String(input.admin_token || ""), adminSecret);
       if (!adminAuthorized) {
         return jsonApiResponse({ error: "admin_verification_failed" }, 403, headers);
@@ -505,12 +511,60 @@ async function addWorkStatus(request, env, headers) {
   if (!run) {
     return jsonApiResponse({ found: false, status: "queued", request_id: requestId }, 200, headers);
   }
+  const status = String(run.status || "queued");
+  const conclusion = run.conclusion || null;
+  const failureReport = [];
+
+  // GitHub's run summary does not include the failed step names. On a failed
+  // run, fetch its jobs once and return only the non-sensitive job/step labels
+  // so the archive can explain where processing stopped without exposing logs.
+  if (status === "completed" && conclusion !== "success" && Number.isSafeInteger(Number(run.id))) {
+    const jobsUrl = "https://api.github.com/repos/islamadel206/cinema-archive/actions/runs/" +
+      Number(run.id) + "/jobs?per_page=100";
+    const jobsResponse = await fetch(jobsUrl, {
+      headers: {
+        "Accept": "application/vnd.github+json",
+        "Authorization": "Bearer " + token,
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "CINEMA-ARCHIVE-Add-Work"
+      },
+      signal: AbortSignal.timeout(10000)
+    }).catch(() => null);
+
+    if (jobsResponse?.ok) {
+      const jobsBody = await jobsResponse.json().catch(() => ({}));
+      const jobs = Array.isArray(jobsBody?.jobs) ? jobsBody.jobs : [];
+      for (const job of jobs) {
+        const jobName = String(job?.name || "خطوة غير محددة").slice(0, 120);
+        const steps = Array.isArray(job?.steps) ? job.steps : [];
+        const failedSteps = steps.filter(step => String(step?.conclusion || "").toLowerCase() === "failure");
+        if (failedSteps.length) {
+          for (const step of failedSteps.slice(0, 8)) {
+            failureReport.push({
+              job: jobName,
+              step: String(step?.name || "خطوة غير مسماة").slice(0, 160),
+              conclusion: "failure"
+            });
+          }
+        } else if (job?.conclusion && !["success", "skipped"].includes(String(job.conclusion).toLowerCase())) {
+          failureReport.push({
+            job: jobName,
+            step: "توقفت المهمة قبل تسجيل خطوة فاشلة محددة",
+            conclusion: String(job.conclusion).slice(0, 40)
+          });
+        }
+        if (failureReport.length >= 12) break;
+      }
+    }
+  }
+
   return jsonApiResponse({
     found: true,
     request_id: requestId,
-    status: String(run.status || "queued"),
-    conclusion: run.conclusion || null,
-    run_url: run.html_url || null
+    status,
+    conclusion,
+    run_url: run.html_url || null,
+    failure_report: failureReport
   }, 200, headers);
 }
 
