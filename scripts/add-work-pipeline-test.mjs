@@ -86,6 +86,10 @@ assert.ok(appSource.includes('async function isDeleteWorkAbsentOnPublishedSite')
   appSource.includes('Promise<boolean | null>') &&
   appSource.includes('const liveStillPresent = liveState === false') &&
   appSource.includes('قد يكون نشر لاحق قد أعاده') &&
+  appSource.includes('DELETE_WORK_MAX_WAIT_MS = 180_000') &&
+  appSource.includes('Date.now() - current.startedAt >= DELETE_WORK_MAX_WAIT_MS') &&
+  appSource.includes('أوقفنا المتابعة التلقائية حتى لا يظل المؤشر عالقًا') &&
+  appSource.includes("updates.status === 'failed'") &&
   appSource.includes('normalizeAddWorkText(record?.title) === normalizeAddWorkText(job.title)') &&
   appSource.includes('signal: AbortSignal.timeout(6000)') &&
   appSource.includes('}, 2300);') &&

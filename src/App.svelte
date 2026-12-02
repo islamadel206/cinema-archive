@@ -60,6 +60,7 @@
 
   const WORKER_BASE = new URL(workerConfig.baseUrl).origin;
   const ADD_WORK_SITE_KEY = String(workerConfig.turnstileSiteKey || '').trim();
+  const DELETE_WORK_MAX_WAIT_MS = 180_000;
   const FAVORITES_KEY = 'cinema-archive-favorites-v1';
   const WATCHED_KEY = 'cinema-archive-watched-v1';
   const HIDE_WATCHED_KEY = 'cinema-archive-hide-watched-v1';
@@ -794,8 +795,8 @@
     saveAddWorkBackgroundJobs(addWorkBackgroundJobs.map(job =>
       job.requestId === requestId ? { ...job, ...normalizedUpdates } : job
     ));
-    if (updates.status === 'completed' && activeAddWorkToastId === requestId) {
-      scheduleAddWorkToastDismiss(requestId, 5500);
+    if ((updates.status === 'completed' || updates.status === 'failed') && activeAddWorkToastId === requestId) {
+      scheduleAddWorkToastDismiss(requestId, updates.status === 'completed' ? 5500 : 10000);
     }
   }
 
@@ -815,7 +816,9 @@
     const job = addWorkBackgroundJobs.find(item => item.requestId === requestId);
     if (!job) return;
     expandedAddWorkToastId = expandedAddWorkToastId === requestId ? '' : requestId;
-    if (job.status === 'completed') scheduleAddWorkToastDismiss(requestId, 6500);
+    if (job.status === 'completed' || job.status === 'failed') {
+      scheduleAddWorkToastDismiss(requestId, job.status === 'completed' ? 6500 : 10000);
+    }
   }
 
   function dismissAddWorkToast(requestId: string): void {
@@ -1298,11 +1301,22 @@
           message: 'تم حذف العمل من الكتالوج المنشور والتأكد من اختفائه.'
         });
         queuePublishedCatalogRefresh();
+      } else if (Date.now() - current.startedAt >= DELETE_WORK_MAX_WAIT_MS) {
+        updateAddWorkBackgroundJob(requestId, {
+          status: 'failed',
+          runUrl,
+          failureReport: statusError
+            ? [{ job: 'متابعة حالة الحذف', step: 'انتهت مهلة التحقق دون استجابة مؤكدة من GitHub', conclusion: 'timeout' }]
+            : [],
+          message: liveStillPresent
+            ? 'توقف الحذف بعد 3 دقائق: العمل ما زال موجودًا في الكتالوج المنشور. أوقفنا المتابعة التلقائية حتى لا يظل المؤشر عالقًا. يمكنك إعادة محاولة الحذف.'
+            : 'توقف الحذف بعد 3 دقائق دون تأكيد النتيجة من GitHub أو الكتالوج المنشور. أوقفنا المؤشر بدل تركه يعمل بلا نهاية؛ افتح تقرير التنفيذ أو أعد المحاولة.'
+        });
       } else {
         updateAddWorkBackgroundJob(requestId, {
           runUrl,
           message: liveStillPresent
-            ? 'العمل ما زال ظاهرًا في النسخة المنشورة الحالية؛ ننتظر اكتمال حذف ونشر النسخة الجديدة.'
+            ? 'العمل ما زال ظاهرًا في النسخة المنشورة؛ ننتظر تأكيد انتهاء الحذف والنشر.'
             : statusError
               ? 'تعذر تحديث حالة GitHub مؤقتًا؛ نتحقق من الكتالوج المنشور ونعيد المحاولة تلقائيًا.'
               : 'الحذف قيد التنفيذ؛ يتم فحص الكتالوج المنشور بالتوازي مع متابعة النشر.'
