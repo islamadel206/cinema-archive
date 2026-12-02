@@ -1698,6 +1698,13 @@ try {
     exportControlLayout.label.includes('أرشيف البوسترات'),
     `The add-work action should follow watch filters and ZIP should remain the final compact action: ${JSON.stringify(exportControlLayout)}`);
 
+  assert.equal(await page.locator('footer.archive-credits').count(), 0,
+    'The large TMDB attribution footer must be completely removed from the archive.');
+  assert.equal(await page.getByText('The Movie Database (TMDB)', { exact: true }).count(), 0,
+    'The TMDB footer logo/label must not be rendered.');
+  assert.equal(await page.locator('.add-work-background-floating').count(), 0,
+    'No empty background-job notification should occupy the page before a job is submitted.');
+
   await page.locator('.archive-add-work-button').click();
   await page.locator('dialog.add-work-dialog[open] #add-work-query').waitFor({ state: 'visible', timeout: 3000 });
   assert.equal(await page.locator('.add-work-dialog h2').textContent(), 'إضافة عمل جديد',
