@@ -7,6 +7,7 @@ on:
       - "vite-entry.html"
       - "src/**"
       - "public/**"
+      - "sw.js"
       - "assets/js/data.js"
       - "assets/data/posters.json"
       - "assets/data/ratings.json"
