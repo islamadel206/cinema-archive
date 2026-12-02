@@ -281,3 +281,121 @@ await withFetch(async () => {
 });
 
 console.log('IMDb year discovery allowlist and query validation tests passed.');
+
+
+// TMDb year discovery keeps the Read Access Token exclusively inside the Worker.
+const tmdbYearUrl = 'https://cinema-archive.test/tmdb/year?year=2014&page=1';
+const tmdbYearRequest = new Request(tmdbYearUrl, {
+  method: 'GET',
+  headers: { Origin: origin, Accept: 'application/json' }
+});
+const missingTmdbSecret = await worker.fetch(tmdbYearRequest, {});
+assert.equal(missingTmdbSecret.status, 503,
+  'TMDb year discovery must remain unavailable until the server-side Read Access Token is configured.');
+
+await withFetch(async () => {
+  throw new Error('A forbidden origin must never call TMDb.');
+}, async calls => {
+  const response = await worker.fetch(new Request(tmdbYearUrl, {
+    method: 'GET',
+    headers: { Origin: 'https://evil.example', Accept: 'application/json' }
+  }), { TMDB_READ_ACCESS_TOKEN: 'tmdb-test-read-access-token' });
+  assert.equal(response.status, 403, 'TMDb discovery must enforce the exact archive origin.');
+  assert.equal(calls.length, 0);
+});
+
+await withFetch(async (url, init) => {
+  const target = new URL(url);
+  assert.equal(init.method, 'GET');
+  assert.equal(init.redirect, 'manual', 'TMDb API requests must not follow unvalidated redirects.');
+  assert.equal(init.headers.Authorization, 'Bearer tmdb-test-read-access-token',
+    'The Worker must inject the secret as a Bearer token; it must never come from the browser.');
+  assert.equal(target.searchParams.get('vote_count.gte'), '1000',
+    'Year search must apply the minimum verified vote threshold.');
+  assert.equal(target.searchParams.get('page'), '1');
+  assert.equal(target.searchParams.get('sort_by'), 'vote_average.desc');
+  if (target.pathname === '/3/discover/movie') {
+    assert.equal(target.searchParams.get('primary_release_year'), '2014');
+    return Response.json({
+      page: 1, total_pages: 2, total_results: 21,
+      results: [{
+        id: 550, title: 'TMDb Test Film', release_date: '2014-04-01',
+        poster_path: '/film.jpg', vote_average: 9.1, vote_count: 9000
+      }]
+    });
+  }
+  if (target.pathname === '/3/discover/tv') {
+    assert.equal(target.searchParams.get('first_air_date_year'), '2014');
+    return Response.json({
+      page: 1, total_pages: 3, total_results: 35,
+      results: [{
+        id: 1234, name: 'TMDb Test Series', first_air_date: '2014-03-01',
+        poster_path: '/series.jpg', vote_average: 9.5, vote_count: 12000
+      }]
+    });
+  }
+  throw new Error('Unexpected TMDb endpoint: ' + target.pathname);
+}, async calls => {
+  const response = await worker.fetch(tmdbYearRequest, {
+    TMDB_READ_ACCESS_TOKEN: 'tmdb-test-read-access-token'
+  });
+  assert.equal(response.status, 200, 'The TMDb year endpoint should return a merged result set.');
+  const body = await response.json();
+  assert.equal(body.source, 'TMDb');
+  assert.equal(body.year, 2014);
+  assert.equal(body.min_vote_count, 1000);
+  assert.equal(body.total_pages, 3, 'Pagination must include the larger movie or TV page count.');
+  assert.equal(body.total_results, 56);
+  assert.deepEqual(body.results.map(item => item.title), ['TMDb Test Series', 'TMDb Test Film'],
+    'Movies and series must be merged and sorted by rating, then vote count.');
+  assert.equal(body.results[0].kind, 'series');
+  assert.equal(body.results[1].kind, 'movie');
+  assert.equal(calls.length, 2, 'Each year page should query movies and TV in parallel.');
+  assert.ok(!JSON.stringify(body).includes('tmdb-test-read-access-token'),
+    'The server-side TMDb token must never appear in the public response.');
+});
+
+const invalidTmdbYearUrl = 'https://cinema-archive.test/tmdb/year?year=2014&page=0';
+await withFetch(async () => {
+  throw new Error('Invalid TMDb pagination must be rejected before upstream fetch.');
+}, async calls => {
+  const response = await worker.fetch(new Request(invalidTmdbYearUrl, {
+    method: 'GET',
+    headers: { Origin: origin, Accept: 'application/json' }
+  }), { TMDB_READ_ACCESS_TOKEN: 'tmdb-test-read-access-token' });
+  assert.equal(response.status, 400);
+  assert.equal(calls.length, 0);
+});
+
+const tmdbResolveUrl = 'https://cinema-archive.test/tmdb/resolve?kind=movie&id=550';
+await withFetch(async (url, init) => {
+  const target = new URL(url);
+  assert.equal(target.pathname, '/3/movie/550/external_ids',
+    'Movie selection must request only TMDb external identifiers for that exact movie.');
+  assert.equal(init.headers.Authorization, 'Bearer tmdb-test-read-access-token');
+  return Response.json({ id: 550, imdb_id: 'tt0137523' });
+}, async calls => {
+  const response = await worker.fetch(new Request(tmdbResolveUrl, {
+    method: 'GET',
+    headers: { Origin: origin, Accept: 'application/json' }
+  }), { TMDB_READ_ACCESS_TOKEN: 'tmdb-test-read-access-token' });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.imdb_id, 'tt0137523');
+  assert.equal(body.tmdb_id, 550);
+  assert.equal(calls.length, 1);
+});
+
+await withFetch(async () => Response.json({ id: 1234, imdb_id: null }), async calls => {
+  const response = await worker.fetch(new Request(
+    'https://cinema-archive.test/tmdb/resolve?kind=series&id=1234', {
+      method: 'GET',
+      headers: { Origin: origin, Accept: 'application/json' }
+    }), { TMDB_READ_ACCESS_TOKEN: 'tmdb-test-read-access-token' });
+  assert.equal(response.status, 404,
+    'A TMDb result without a verified IMDb mapping must not enter the existing add-work pipeline.');
+  assert.equal((await response.json()).error, 'tmdb_imdb_id_missing');
+  assert.equal(calls.length, 1);
+});
+
+console.log('TMDb year discovery, pagination, secret isolation, and IMDb ID resolution tests passed.');
