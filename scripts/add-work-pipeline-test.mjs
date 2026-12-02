@@ -83,6 +83,9 @@ const appSource = await readFile(new URL('../src/App.svelte', import.meta.url), 
 assert.ok(appSource.includes('async function isDeleteWorkAbsentOnPublishedSite') &&
   appSource.includes('data/build-info.json') &&
   appSource.includes('generatedAt < job.startedAt - 15000') &&
+  appSource.includes('Promise<boolean | null>') &&
+  appSource.includes('const liveStillPresent = liveState === false') &&
+  appSource.includes('قد يكون نشر لاحق قد أعاده') &&
   appSource.includes('normalizeAddWorkText(record?.title) === normalizeAddWorkText(job.title)') &&
   appSource.includes('signal: AbortSignal.timeout(6000)') &&
   appSource.includes('}, 2300);') &&

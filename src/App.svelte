@@ -1185,7 +1185,7 @@
     return true;
   }
 
-  async function isDeleteWorkAbsentOnPublishedSite(job: AddWorkBackgroundJob): Promise<boolean> {
+  async function isDeleteWorkAbsentOnPublishedSite(job: AddWorkBackgroundJob): Promise<boolean | null> {
     const cacheKey = job.requestId + '-' + Date.now().toString(36);
     const infoUrl = new URL(BASE + 'data/build-info.json', window.location.origin);
     infoUrl.searchParams.set('ca_delete_status', cacheKey);
@@ -1199,14 +1199,14 @@
     };
     const info = await fetchJson(infoUrl);
     const generatedAt = Date.parse(String(info?.generatedAt || ''));
-    if (!/^[a-f0-9]{20}$/.test(String(info?.catalogVersion || '')) ||
-        !Number.isFinite(generatedAt) || generatedAt < job.startedAt - 15000) return false;
+    if (!info || !/^[a-f0-9]{20}$/.test(String(info?.catalogVersion || '')) ||
+        !Number.isFinite(generatedAt) || generatedAt < job.startedAt - 15000) return null;
 
     const catalogUrl = new URL(BASE + 'data/catalog.json', window.location.origin);
     catalogUrl.searchParams.set('ca_delete_status', cacheKey);
     const catalog = await fetchJson(catalogUrl);
     if (catalog?.schemaVersion !== 1 || !Array.isArray(catalog.records) ||
-        Number(info?.catalogRecords) !== catalog.records.length) return false;
+        Number(info?.catalogRecords) !== catalog.records.length) return null;
     const stillPresent = catalog.records.some((record: {
       uid?: unknown; kind?: unknown; title?: unknown; year?: unknown;
       imdb_id?: unknown; poster?: { id?: unknown }
@@ -1228,8 +1228,8 @@
     let result: Record<string, unknown> | null = null;
     let statusError: unknown = null;
     const liveCheck = Date.now() - current.startedAt >= 2500
-      ? isDeleteWorkAbsentOnPublishedSite(current).catch(() => false)
-      : Promise.resolve(false);
+      ? isDeleteWorkAbsentOnPublishedSite(current).catch(() => null)
+      : Promise.resolve(null);
     const statusCheck = (async () => {
       const url = new URL('/delete-work/status', WORKER_BASE);
       url.searchParams.set('id', requestId);
@@ -1246,7 +1246,8 @@
       const first = await Promise.race([
         statusCheck.then(value => ({ type: 'status' as const, value }),
           error => ({ type: 'error' as const, error })),
-        liveCheck.then(absent => absent ? ({ type: 'deleted' as const }) : null)
+        liveCheck.then(state => state === true ? ({ type: 'deleted' as const }) :
+          state === false ? ({ type: 'still-present' as const }) : null)
       ]);
       if (first?.type === 'deleted') {
         updateAddWorkBackgroundJob(requestId, {
@@ -1266,7 +1267,9 @@
       const candidateUrl = typeof result?.run_url === 'string' ? result.run_url : '';
       const runUrl = /^https:\/\/github\.com\/islamadel206\/cinema-archive\/actions\/runs\/\d+$/.test(candidateUrl)
         ? candidateUrl : current.runUrl;
-      const liveDeleted = await liveCheck;
+      const liveState = await liveCheck;
+      const liveDeleted = liveState === true;
+      const liveStillPresent = liveState === false;
 
       if (result?.status === 'completed') {
         const failureReport: AddWorkFailureStep[] = Array.isArray(result?.failure_report)
@@ -1276,16 +1279,16 @@
               conclusion: typeof step.conclusion === 'string' ? step.conclusion : undefined
             }))
           : [];
-        const succeeded = result?.conclusion === 'success' || liveDeleted;
+        const succeeded = liveDeleted || (liveState === null && result?.conclusion === 'success');
         updateAddWorkBackgroundJob(requestId, {
           status: succeeded ? 'completed' : 'failed',
           runUrl, failureReport: succeeded ? [] : failureReport,
           message: succeeded
-            ? (liveDeleted
-                ? 'تم حذف العمل من الكتالوج المنشور والتأكد من اختفائه.'
-                : 'تم حذف العمل من المصدر والكتالوج، والتأكد من اختفائه من الموقع بعد النشر.')
-            : 'لم يكتمل الحذف؛ لم نعتبر العمل محذوفًا من الموقع. ' +
-              (failureReport.map(step => step.step).filter(Boolean).join('، ') || 'افتح تقرير التنفيذ لمعرفة السبب.')
+            ? 'تم حذف العمل من الكتالوج المنشور والتأكد من اختفائه.'
+            : liveStillPresent
+              ? 'انتهى تشغيل الحذف، لكن العمل ما زال ظاهرًا في أحدث نسخة منشورة. لن نعرض الحذف كنجاح؛ قد يكون نشر لاحق قد أعاده.'
+              : 'لم يكتمل الحذف؛ لم نعتبر العمل محذوفًا من الموقع. ' +
+                (failureReport.map(step => step.step).filter(Boolean).join('، ') || 'افتح تقرير التنفيذ لمعرفة السبب.')
         });
         if (succeeded) queuePublishedCatalogRefresh();
       } else if (liveDeleted) {
@@ -1298,9 +1301,11 @@
       } else {
         updateAddWorkBackgroundJob(requestId, {
           runUrl,
-          message: statusError
-            ? 'تعذر تحديث حالة GitHub مؤقتًا؛ نتحقق من الكتالوج المنشور ونعيد المحاولة تلقائيًا.'
-            : 'الحذف قيد التنفيذ؛ يتم فحص الكتالوج المنشور بالتوازي مع متابعة النشر.'
+          message: liveStillPresent
+            ? 'العمل ما زال ظاهرًا في النسخة المنشورة الحالية؛ ننتظر اكتمال حذف ونشر النسخة الجديدة.'
+            : statusError
+              ? 'تعذر تحديث حالة GitHub مؤقتًا؛ نتحقق من الكتالوج المنشور ونعيد المحاولة تلقائيًا.'
+              : 'الحذف قيد التنفيذ؛ يتم فحص الكتالوج المنشور بالتوازي مع متابعة النشر.'
         });
       }
     } finally {
