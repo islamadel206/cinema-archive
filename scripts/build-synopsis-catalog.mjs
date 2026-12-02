@@ -924,6 +924,9 @@ function removeNonPlotSentences(text, language = "en") {
     if (NON_PLOT_SENTENCE.test(sentence)) return false;
     if (/(?:خطأ استشهاد|توجد علامات\s*<ref\b|<ref\b|<\/ref>|Cite error|citation error|\{\{\s*(?:efn|reflist|notelist)\b|المراجع لن تظهر بدون قالب)/iu.test(sentence)) return false;
     if (language === "ar") {
+      // Box-office, award and critical-reception sentences are not plot.
+      // Remove them even when a generic action verb appears in the same sentence.
+      if (AR_STORY_METADATA_CUES.test(sentence)) return false;
       return !(AR_METADATA_SENTENCE.test(sentence) && !AR_STRONG_STORY_SIGNAL.test(sentence));
     }
     return !(EN_METADATA_SENTENCE.test(sentence) && !EN_STRONG_STORY_SIGNAL.test(sentence));
@@ -946,8 +949,18 @@ function premiseOnly(text, max = 1900, cue = EN_SPOILER_CUES) {
       break;
     }
     if (safe.length >= 7 || used >= max) break;
+    // A trailing ellipsis marks an unfinished source sentence. Keep preceding
+    // complete premise sentences, but never publish that dangling fragment.
+    if (/(?:…|\.{3})\s*$/.test(sentence)) {
+      if (safe.length) break;
+      break;
+    }
     const remaining = max - used;
     if (sentence.length > remaining) {
+      // Stop at the last complete sentence whenever one is already available.
+      // Only a single overlong sentence remains truncated (and is still caught
+      // by the strict quality gate) rather than cutting a new fragment after a valid premise.
+      if (safe.length) break;
       const part = sentence.slice(0, Math.max(0, remaining - 1));
       const cut = part.lastIndexOf(" ");
       if (cut > Math.min(100, remaining * .58)) safe.push(part.slice(0, cut).replace(/[,:;–—-]+$/, "") + "…");
@@ -4162,6 +4175,28 @@ if (process.argv.includes("--check")) {
   };
   if (Object.values(knownStoryDefects).some(value => value !== true)) {
     throw new Error("Known story-quality defect fixtures failed: " + JSON.stringify(knownStoryDefects));
+  }
+
+  const safeTruncatedPremise = sanitizeArabicPlotText(
+    "تدور الأحداث حول محقق يسعى إلى كشف سلسلة من الجرائم الغامضة، بينما يحاول حماية عائلته من الخطر الذي يقترب منها. وخلال التحقيق يتعاون مع طبيبة محلية، وتقوده الأدلة إلى شبكة من الأسرار المتشابكة داخل المدينة. وفي الوقت نفسه يكتشف أن جميع القضايا ترتبط بشخص غامض...",
+    950
+  );
+  if (safeTruncatedPremise.length < 120 ||
+      /(?:…|\.{3})\s*$/.test(safeTruncatedPremise) ||
+      !isNarrativeArabicPlot(safeTruncatedPremise) ||
+      storyQualityReviewIssues({ text: safeTruncatedPremise }, { kind: "movie" }).length) {
+    throw new Error("A trailing incomplete source fragment must be dropped only when complete, valid premise sentences remain.");
+  }
+
+  const metadataCleanPremise = sanitizeArabicPlotText(
+    "تدور الأحداث حول محقق يسعى إلى كشف سلسلة من الجرائم الغامضة، بينما يحاول حماية عائلته من الخطر الذي يقترب منها. وخلال التحقيق يتعاون مع طبيبة محلية، وتقوده الأدلة إلى شبكة من الأسرار المتشابكة داخل المدينة. حقق الفيلم إيرادات كبيرة في شباك التذاكر ونال جوائز عديدة وأشاد به النقاد.",
+    950
+  );
+  if (metadataCleanPremise.length < 120 ||
+      AR_STORY_METADATA_CUES.test(metadataCleanPremise) ||
+      !isNarrativeArabicPlot(metadataCleanPremise) ||
+      storyQualityReviewIssues({ text: metadataCleanPremise }, { kind: "movie" }).length) {
+    throw new Error("Box-office, award and critic sentences must be removed while preserving a complete narrative premise.");
   }
 
   const arabicNarrativeSignalChecks = {
