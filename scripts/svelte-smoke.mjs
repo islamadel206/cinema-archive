@@ -1218,6 +1218,7 @@ try {
     "    if (response.ok) {",
     "      try {",
     "        await storeCurrentData(cache, request, response);",
+    "        if (previous) await notifyCatalogUpdated(request).catch(() => {});",
     "      } catch {",
     "        // Deliver the fresh response even if the browser cannot persist it.",
     "      }",
@@ -1230,6 +1231,7 @@ try {
     "    if (response.ok) {",
     "      try {",
     "        await storeCurrentData(cache, request, response);",
+    "        if (previous) await notifyCatalogUpdated(request).catch(() => {});",
     "        stored = true;",
     "      } catch (error) {",
     "        storeError = String(error);",
@@ -1552,9 +1554,13 @@ try {
     // the Service Worker refreshes the new version in the background.
     await cachePage.evaluate(() => {
       window.__cacheTestRefreshDiagnostics = [];
+      window.__cacheTestCatalogUpdateMessages = [];
       navigator.serviceWorker.addEventListener('message', event => {
         if (event.data?.type === 'CACHE_TEST_REFRESH_DIAGNOSTIC') {
           window.__cacheTestRefreshDiagnostics.push(event.data);
+        }
+        if (event.data?.type === 'CINEMA_CATALOG_UPDATED') {
+          window.__cacheTestCatalogUpdateMessages.push(event.data);
         }
       });
     });
@@ -1596,6 +1602,12 @@ try {
     assert.ok(refreshedCatalogState.currentCached && !refreshedCatalogState.previousCached,
       'The refreshed content-hash catalog must be persisted and the previous cached version retired: ' +
       JSON.stringify(refreshedCatalogState));
+    await cachePage.waitForFunction(version =>
+      (window.__cacheTestCatalogUpdateMessages || []).some(item => item.version === version),
+      'sw-cache-new-version', { timeout: 5000 });
+    const catalogUpdateMessages = await cachePage.evaluate(() => window.__cacheTestCatalogUpdateMessages || []);
+    assert.equal(catalogUpdateMessages.length, 1,
+      'A successfully stored newer catalog must notify controlled pages exactly once: ' + JSON.stringify(catalogUpdateMessages));
     dataUrl = nextDataUrl;
 
     // Finally, take the browser offline and reload. The document, catalog, and poster

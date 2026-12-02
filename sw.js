@@ -506,6 +506,18 @@ async function storeCurrentData(cache, request, response) {
   }
 }
 
+async function notifyCatalogUpdated(request) {
+  const url = new URL(request.url);
+  const catalogPath = new URL('data/catalog.json', self.registration.scope).pathname;
+  if (url.pathname !== catalogPath) return;
+  const version = url.searchParams.get('v') || '';
+  if (!version) return;
+  const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  for (const client of clients) {
+    client.postMessage({ type: 'CINEMA_CATALOG_UPDATED', version });
+  }
+}
+
 async function dataResponse(request) {
   let cache;
   try {
@@ -527,6 +539,7 @@ async function dataResponse(request) {
     if (response.ok) {
       try {
         await storeCurrentData(cache, request, response);
+        if (previous) await notifyCatalogUpdated(request).catch(() => {});
       } catch {
         // Deliver the fresh response even if the browser cannot persist it.
       }

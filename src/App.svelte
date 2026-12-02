@@ -116,6 +116,7 @@
   const savedAddWorkSession = readSavedAddWorkSession();
   const savedAddWorkJobs = readSavedAddWorkJobs();
   const BASE = import.meta.env.BASE_URL;
+  const CATALOG_VERSION = import.meta.env.VITE_CATALOG_VERSION || 'dev';
   const DEBUG = new URLSearchParams(location.search).has('debug');
   const TEST_EXPORT = DEBUG && new URLSearchParams(location.search).has('testExport');
 
@@ -1137,6 +1138,15 @@
         // the ready promise can resolve to the previous worker before an update activates.
         active.postMessage({ type: 'CACHE_APP_ASSETS', urls });
       };
+      navigator.serviceWorker.addEventListener('message', event => {
+        const message = event.data as { type?: unknown; version?: unknown } | null;
+        if (message?.type !== 'CINEMA_CATALOG_UPDATED' || message.version !== CATALOG_VERSION) return;
+        const active = document.activeElement;
+        const editing = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement ||
+          active instanceof HTMLSelectElement || (active instanceof HTMLElement && active.isContentEditable);
+        if (editing || document.querySelector('dialog[open]')) return;
+        window.location.reload();
+      });
       navigator.serviceWorker.addEventListener('controllerchange', () => pinCurrentAppAssets());
       void navigator.serviceWorker.register(`${BASE}sw.js`, {
         scope: BASE,
