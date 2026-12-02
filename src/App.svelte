@@ -1194,7 +1194,9 @@
       };
       navigator.serviceWorker.addEventListener('message', event => {
         const message = event.data as { type?: unknown; version?: unknown } | null;
-        if (message?.type !== 'CINEMA_CATALOG_UPDATED' || message.version !== CATALOG_VERSION) return;
+        if (message?.type !== 'CINEMA_CATALOG_UPDATED' ||
+            typeof message.version !== 'string' || !/^[a-f0-9]{20}$/.test(message.version) ||
+            message.version === CATALOG_VERSION) return;
         queuePublishedCatalogRefresh();
       });
       const initialController = navigator.serviceWorker.controller;
