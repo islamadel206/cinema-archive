@@ -2059,9 +2059,9 @@
           <span class="add-work-control-label">ترتيب حسب</span>
           <div class="add-work-segmented" role="group" aria-label="ترتيب النتائج حسب">
             <button type="button" class="add-work-sort-button" data-sort="rating" class:active={addWorkSortBy === 'rating'} aria-pressed={addWorkSortBy === 'rating'}
-              data-sort="rating" onclick={() => addWorkSortBy = 'rating'}>التقييم</button>
+              onclick={() => addWorkSortBy = 'rating'}>التقييم</button>
             <button type="button" class="add-work-sort-button" data-sort="votes" class:active={addWorkSortBy === 'votes'} aria-pressed={addWorkSortBy === 'votes'}
-              data-sort="votes" onclick={() => addWorkSortBy = 'votes'}>عدد الأصوات</button>
+              onclick={() => addWorkSortBy = 'votes'}>عدد الأصوات</button>
           </div>
         </div>
         <button class="add-work-direction" type="button"
