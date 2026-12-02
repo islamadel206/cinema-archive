@@ -224,6 +224,16 @@ assert.equal(normalizeSearchAudit("张莱"), "张莱",
   'Person search must preserve non-Latin names instead of deleting them.');
 assert.equal(normalizeSearchAudit("張萊"), "張萊",
   'Person search must preserve traditional Chinese credit names as well.');
+for (const encoded of ["Vincent D’Amelio", "Vincent D‘Amelio"]) {
+  assert.equal(normalizeSearchAudit(encoded), expectedDamelio,
+    'Person search must normalize typographic apostrophes consistently: ' + encoded);
+}
+const personSearchWorkerSource = await readFile(resolve('src/lib/search.worker.ts'), 'utf8');
+assert.ok(
+  personSearchWorkerSource.includes(".replace(/&apos;?|&#0*39;?|&#x0*27;?/gi") &&
+  personSearchWorkerSource.includes(".replace(/&amp;?/gi"),
+  'The search Worker must decode the same HTML entities as its people-index audit.'
+);
 console.log('Lazy people search index passed: ' + Object.keys(publishedPeopleIndex.people || {}).length + ' normalized names, including international credits.');
 assert.ok(publishedPeopleIndex.people?.[normalizeSearchAudit("张莱")]?.ids?.includes("ca-popularity-series-2022-under-the-skin-community"),
   'The lazy index must retain the verified Chinese screenplay credit and link it to its work.');
