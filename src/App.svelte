@@ -53,6 +53,7 @@
     runUrl: string;
     failureReport: AddWorkFailureStep[];
     startedAt: number;
+    finishedAt?: number;
   };
 
   const WORKER_BASE = new URL(workerConfig.baseUrl).origin;
@@ -109,7 +110,9 @@
             step: String(step.step || '').slice(0, 160),
             conclusion: String(step.conclusion || '').slice(0, 40)
           })) : [],
-        startedAt: Number(item.startedAt)
+        startedAt: Number(item.startedAt),
+        finishedAt: Number.isFinite(Number(item.finishedAt)) && Number(item.finishedAt) > 0
+          ? Number(item.finishedAt) : undefined
       }));
     } catch {
       return [];
@@ -270,6 +273,7 @@
   let expandedAddWorkToastId = $state('');
   let addWorkBackgroundPollTimers: Record<string, number> = {};
   let addWorkToastTimers: Record<string, number> = {};
+  let addWorkClock = $state(Date.now());
   const addWorkBackgroundPollInFlight = new Set<string>();
   let activeAddWorkToast = $derived(
     addWorkBackgroundJobs.find(job => job.requestId === activeAddWorkToastId) || null
@@ -772,13 +776,22 @@
     }
   }
 
+  function formatAddWorkElapsed(job: AddWorkBackgroundJob): string {
+    const endAt = job.finishedAt || addWorkClock;
+    const seconds = Math.max(0, Math.floor((endAt - job.startedAt) / 1000));
+    return seconds.toLocaleString('en-US') + 'ث';
+  }
+
   function updateAddWorkBackgroundJob(requestId: string, updates: Partial<AddWorkBackgroundJob>): void {
     if (!addWorkBackgroundJobs.some(job => job.requestId === requestId)) return;
+    const normalizedUpdates = updates.status === 'completed' || updates.status === 'failed'
+      ? { ...updates, finishedAt: updates.finishedAt || Date.now() }
+      : updates;
     saveAddWorkBackgroundJobs(addWorkBackgroundJobs.map(job =>
-      job.requestId === requestId ? { ...job, ...updates } : job
+      job.requestId === requestId ? { ...job, ...normalizedUpdates } : job
     ));
     if (updates.status === 'completed' && activeAddWorkToastId === requestId) {
-      scheduleAddWorkToastDismiss(requestId, 4500);
+      scheduleAddWorkToastDismiss(requestId, 5500);
     }
   }
 
@@ -1002,10 +1015,34 @@
     }
   }
 
+  async function isAddWorkVisibleOnPublishedSite(job: AddWorkBackgroundJob): Promise<boolean> {
+    const catalogUrl = new URL(`${BASE}data/catalog.json`, window.location.origin);
+    catalogUrl.searchParams.set('ca_status', job.requestId + '-' + Date.now().toString(36));
+    const response = await fetch(catalogUrl, {
+      headers: { Accept: 'application/json', 'Cache-Control': 'no-cache, no-store, max-age=0' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) return false;
+    const catalog = await response.json();
+    if (catalog?.schemaVersion !== 1 || !Array.isArray(catalog.records)) return false;
+    return catalog.records.some((record: { title?: unknown; year?: unknown; kind?: unknown; poster?: { u?: unknown }; poster_url?: unknown }) => {
+      if (normalizeAddWorkText(record?.title) !== normalizeAddWorkText(job.title) ||
+          Number(record?.year) !== job.year || String(record?.kind || '').toLowerCase() !== job.kind) return false;
+      try {
+        const poster = new URL(String(record?.poster?.u || record?.poster_url || ''));
+        return poster.protocol === 'https:';
+      } catch {
+        return false;
+      }
+    });
+  }
+
   async function pollAddWorkStatus(requestId: string): Promise<void> {
     const current = addWorkBackgroundJobs.find(job => job.requestId === requestId);
     if (!current || current.status !== 'processing' || addWorkBackgroundPollInFlight.has(requestId)) return;
     addWorkBackgroundPollInFlight.add(requestId);
+    let confirmFromLiveCatalog = false;
 
     try {
       const url = new URL('/add-work/status', WORKER_BASE);
@@ -1044,6 +1081,7 @@
         });
         if (succeeded && result?.already_present !== true) queuePublishedCatalogRefresh();
       } else {
+        confirmFromLiveCatalog = true;
         updateAddWorkBackgroundJob(requestId, {
           runUrl,
           message: result?.found === false
@@ -1052,12 +1090,29 @@
         });
       }
     } catch (error) {
+      confirmFromLiveCatalog = true;
       updateAddWorkBackgroundJob(requestId, {
-        message: 'عملية التجهيز مستمرة في الخلفية، لكن تعذر تحديث الحالة الآن (' +
-          (error instanceof Error ? error.message : 'خطأ اتصال') + '). سنحاول مرة أخرى.'
+        message: 'تعذر تحديث حالة GitHub مؤقتًا؛ نتحقق من ظهور العمل على الموقع مباشرة.'
       });
     } finally {
       addWorkBackgroundPollInFlight.delete(requestId);
+    }
+
+    // GitHub status polling can lag behind a completed Pages publish. The live
+    // catalog is the authoritative fallback: only mark success when the exact
+    // title/year/type and a secure poster are actually served by the site.
+    if (confirmFromLiveCatalog && Date.now() - current.startedAt >= 8000) {
+      try {
+        if (await isAddWorkVisibleOnPublishedSite(current)) {
+          updateAddWorkBackgroundJob(requestId, {
+            status: 'completed',
+            message: 'ظهر العمل بالفعل في الكتالوج المنشور وتم التأكد من وجود البوستر.'
+          });
+          queuePublishedCatalogRefresh();
+        }
+      } catch {
+        // Keep polling GitHub; a temporary Pages/cache/network issue is not success.
+      }
     }
 
     const latest = addWorkBackgroundJobs.find(job => job.requestId === requestId);
@@ -1066,7 +1121,7 @@
       addWorkBackgroundPollTimers[requestId] = window.setTimeout(() => {
         delete addWorkBackgroundPollTimers[requestId];
         void pollAddWorkStatus(requestId);
-      }, 5000);
+      }, 3500);
     }
   }
   async function refreshDeleteWorkAvailability(): Promise<void> {
@@ -1319,6 +1374,20 @@
   }
 
   onMount(() => {
+    const addWorkClockTimer = window.setInterval(() => {
+      if (addWorkBackgroundJobs.some(job => job.status === 'processing')) addWorkClock = Date.now();
+    }, 1000);
+    const refreshAddWorkStatuses = () => {
+      if (document.visibilityState !== 'visible') return;
+      addWorkClock = Date.now();
+      for (const job of addWorkBackgroundJobs) {
+        if (job.status !== 'processing' || addWorkBackgroundPollInFlight.has(job.requestId)) continue;
+        if (job.operation === 'delete') void pollDeleteWorkStatus(job.requestId);
+        else void pollAddWorkStatus(job.requestId);
+      }
+    };
+    window.addEventListener('focus', refreshAddWorkStatuses);
+    document.addEventListener('visibilitychange', refreshAddWorkStatuses);
     favorites = restoreArray(FAVORITES_KEY);
     watched = restoreArray(WATCHED_KEY);
     try {
@@ -1593,6 +1662,9 @@
     window.addEventListener('storage', onStorage);
     return () => {
       disposed = true;
+      window.clearInterval(addWorkClockTimer);
+      window.removeEventListener('focus', refreshAddWorkStatuses);
+      document.removeEventListener('visibilitychange', refreshAddWorkStatuses);
       window.removeEventListener('hashchange', onHashChange);
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('scroll', updateBottomNavigation);
@@ -2624,14 +2696,17 @@
         </span>
         <span class="add-work-toast-title">
           <b>{activeAddWorkToast.status === 'processing'
-            ? (activeAddWorkToast.operation === 'delete' ? 'جاري حذف العمل' : 'جاري تجهيز العمل')
+            ? (activeAddWorkToast.operation === 'delete' ? 'جارٍ حذف العمل' : 'جارٍ تجهيز العمل')
             : activeAddWorkToast.status === 'completed'
-              ? (activeAddWorkToast.operation === 'delete' ? 'تم حذف العمل بنجاح' : 'تمت الإضافة بنجاح')
+              ? (activeAddWorkToast.operation === 'delete' ? 'تم الحذف بنجاح' : 'تمت الإضافة بنجاح')
               : (activeAddWorkToast.operation === 'delete' ? 'تعذر حذف العمل' : 'تعذر إكمال الإضافة')}</b>
           <small>{activeAddWorkToast.title} · {activeAddWorkToast.year}</small>
         </span>
-        <span class="add-work-toast-chevron" aria-hidden="true">
-          {expandedAddWorkToastId === activeAddWorkToast.requestId ? '−' : '⌄'}
+        <span class="add-work-toast-end">
+          <span class="add-work-toast-time">{formatAddWorkElapsed(activeAddWorkToast)}</span>
+          <span class="add-work-toast-chevron" aria-hidden="true">
+            {expandedAddWorkToastId === activeAddWorkToast.requestId ? '−' : '⌄'}
+          </span>
         </span>
       </button>
       {#if expandedAddWorkToastId === activeAddWorkToast.requestId}

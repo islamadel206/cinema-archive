@@ -4739,40 +4739,41 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
 .add-work-background-floating {
   position: fixed;
   z-index: 80;
-  inset-inline-start: 14px;
-  bottom: 14px;
-  width: min(318px, calc(100vw - 28px));
+  inset-inline-start: 12px;
+  bottom: 12px;
+  width: min(258px, calc(100vw - 24px));
   pointer-events: none;
 }
 .add-work-background-row {
   min-width: 0;
   overflow: hidden;
   border: 1px solid rgba(179, 151, 104, .24);
-  border-radius: 11px;
-  background: rgba(17, 22, 30, .97);
-  box-shadow: 0 9px 28px rgba(0,0,0,.28);
+  border-radius: 10px;
+  background: rgba(17, 22, 30, .96);
+  box-shadow: 0 6px 18px rgba(0,0,0,.22);
   color: #e7eaf0;
   pointer-events: auto;
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(10px);
 }
 .add-work-background-row.success { border-color: rgba(104, 166, 126, .38); }
 .add-work-background-row.failed { border-color: rgba(190, 91, 100, .48); }
 .add-work-toast-trigger {
   width: 100%;
   min-width: 0;
+  min-height: 40px;
   display: grid;
-  grid-template-columns: 24px minmax(0,1fr) 15px;
+  grid-template-columns: 19px minmax(0,1fr) auto;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: 7px;
+  padding: 5px 8px;
   background: transparent;
   text-align: start;
 }
 .add-work-background-icon {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 19px;
+  height: 19px;
   border: 1px solid rgba(190, 151, 91, .38);
   border-radius: 50%;
   background: rgba(135, 102, 54, .15);
@@ -4790,23 +4791,37 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
   background: rgba(132, 49, 59, .2);
   color: #ffc3c7;
 }
-.add-work-toast-title { display: grid; gap: 2px; min-width: 0; }
-.add-work-toast-title b { color: #f0dfbf; font-size: 10px; font-weight: 850; }
+.add-work-toast-title { display: grid; gap: 1px; min-width: 0; }
+.add-work-toast-title b { color: #f0dfbf; font-size: 9px; line-height: 1.25; font-weight: 850; }
 .add-work-background-row.success .add-work-toast-title b { color: #b9e2c7; }
 .add-work-background-row.failed .add-work-toast-title b { color: #ffc3c7; }
 .add-work-toast-title small {
   overflow: hidden;
   color: #cbd2dc;
-  font-size: 9px;
-  font-weight: 700;
+  font-size: 8px;
+  line-height: 1.2;
+  font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.add-work-toast-chevron { color: #aeb7c3; font-size: 15px; text-align: center; }
+.add-work-toast-end { display: flex; align-items: center; gap: 5px; }
+.add-work-toast-time {
+  padding: 2px 5px;
+  border: 1px solid rgba(190, 151, 91, .2);
+  border-radius: 5px;
+  background: rgba(135, 102, 54, .12);
+  color: #d9c18e;
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.add-work-background-row.success .add-work-toast-time { color: #b9e2c7; border-color: rgba(104, 166, 126, .25); }
+.add-work-background-row.failed .add-work-toast-time { color: #ffc3c7; border-color: rgba(190, 91, 100, .3); }
+.add-work-toast-chevron { color: #aeb7c3; font-size: 13px; line-height: 1; text-align: center; }
 .add-work-toast-details {
   display: grid;
-  gap: 6px;
-  padding: 0 11px 10px 42px;
+  gap: 5px;
+  padding: 0 9px 8px 34px;
   color: #aeb8c5;
   font-size: 9px;
   line-height: 1.6;
@@ -4824,10 +4839,10 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
   .add-work-background-floating {
     inset-inline-start: 9px;
     bottom: 9px;
-    width: calc(100vw - 18px);
-    max-height: 38vh;
+    width: min(252px, calc(100vw - 18px));
+    max-height: 34vh;
   }
-  .add-work-background-row { padding: 8px 9px; }
+  .add-work-background-row { padding: 0; }
 }
 
 .add-work-admin {
