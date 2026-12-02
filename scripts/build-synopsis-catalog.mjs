@@ -951,7 +951,7 @@ function premiseOnly(text, max = 1900, cue = EN_SPOILER_CUES) {
     if (safe.length >= 7 || used >= max) break;
     // A trailing ellipsis marks an unfinished source sentence. Keep preceding
     // complete premise sentences, but never publish that dangling fragment.
-    if (/(?:…|\\.{3})\\s*$/.test(sentence)) {
+    if (/(?:…|\.{3})\s*$/.test(sentence)) {
       if (safe.length) break;
       break;
     }
@@ -4182,7 +4182,7 @@ if (process.argv.includes("--check")) {
     950
   );
   if (safeTruncatedPremise.length < 120 ||
-      /(?:…|\\.{3})\\s*$/.test(safeTruncatedPremise) ||
+      /(?:…|\.{3})\s*$/.test(safeTruncatedPremise) ||
       !isNarrativeArabicPlot(safeTruncatedPremise) ||
       storyQualityReviewIssues({ text: safeTruncatedPremise }, { kind: "movie" }).length) {
     throw new Error("A trailing incomplete source fragment must be dropped only when complete, valid premise sentences remain.");
