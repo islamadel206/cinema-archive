@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { verifyLivePagesAbsence, DEFAULT_SITE_URL } from './verify-live-pages-delete.mjs';
+import { verifyLivePagesAbsence } from './verify-live-pages-delete.mjs';
+import { DEFAULT_SITE_URL } from './verify-live-pages.mjs';
 
 const expectedBuildInfo = {
   catalogVersion: 'd'.repeat(20),
