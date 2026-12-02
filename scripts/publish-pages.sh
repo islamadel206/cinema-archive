@@ -38,7 +38,7 @@ publish() {
     fi
     # Explicit fast-path labels are used only after reviewing the change type.
     # A visual-only edit still gets Svelte type checks and a production build.
-    if [[ "$catalog_only" != true && "$commit_subject" =~ \\[fast-ui\\] ]]; then
+    if [[ "$catalog_only" != true && "$commit_subject" =~ \[fast-ui\] ]]; then
       fast_ui=true
       while IFS= read -r changed_path; do
         case "$changed_path" in
@@ -49,7 +49,7 @@ publish() {
     fi
     # Service-worker edits run the focused worker/security suite and a parity
     # check for the two shipped copies; unrelated app changes use the full path.
-    if [[ "$catalog_only" != true && "$fast_ui" != true && "$commit_subject" =~ \\[fast-sw\\] ]]; then
+    if [[ "$catalog_only" != true && "$fast_ui" != true && "$commit_subject" =~ \[fast-sw\] ]]; then
       fast_sw=true
       while IFS= read -r changed_path; do
         case "$changed_path" in
