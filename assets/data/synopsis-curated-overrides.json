@@ -2,76 +2,481 @@
   "schemaVersion": 1,
   "description": "Source-verified detail corrections for archive entries. Applied after provider enrichment; existing story text and catalog identity remain untouched.",
   "records": {
-    "ca-popularity-series-2000-black-books-community": {
+    "ca-archive-movie-2013-her": {
+      "sources": [
+        "Academy of Motion Picture Arts and Sciences — Her (2013) cast",
+        "Netflix — Her official title page"
+      ],
+      "fields": {
+        "المخرجون": "Spike Jonze",
+        "أبرز الممثلين": "Joaquin Phoenix، Scarlett Johansson، Amy Adams، Rooney Mara، Olivia Wilde، Chris Pratt، Matt Letscher، Portia Doubleday"
+      }
+    },
+    "ca-archive-movie-2013-pacific-rim": {
+      "sources": [
+        "Legendary Pictures — Pacific Rim official film synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Legendary Pictures",
+        "sourceUrl": "https://www.legendary.com/film/pacificrim/",
+        "text": "مع ظهور وحوش كايجو عملاقة من أعماق المحيط الهادئ، تدخل البشرية حربًا طويلة تستنزف المدن والموارد. ولمواجهتها، تطوّر الدول روبوتات قتالية ضخمة تُعرف باسم جايجر، ولا يستطيع تشغيل كل منها سوى طيارين يرتبطان عبر اتصال عصبي ينسّق حركتهما. ومع تراجع قدرة هذه الآلات على صد الهجمات، يُستدعى طيار سابق فقد مكانته ومتدربة لم تخض معركة حقيقية لقيادة جايجر قديم في محاولة أخيرة لوقف الغزو."
+      }
+    },
+    "ca-archive-movie-2013-prisoners": {
+      "sources": [
+        "American Film Institute — Prisoners official synopsis and full credits"
+      ],
+      "fields": {
+        "المخرجون": "Denis Villeneuve"
+      },
+      "plot": {
+        "source": "American Film Institute",
+        "sourceUrl": "https://watch.afi.com/movie/prisoners",
+        "text": "تختفي ابنتا عائلتين في ظروف غامضة، فيبدأ المحقق لوكي التحقيق ويقود البحث إلى مشتبه به يضطر إلى إطلاق سراحه لغياب الأدلة الكافية. ومع مرور الوقت وتراجع فرص العثور على الطفلتين، يفقد كيلر دوفر ثقته في سير التحقيق ويتخذ خطواته الخاصة للعثور عليهما، بينما تتداخل مخاوف العائلتين مع مسار البحث عن الحقيقة."
+      }
+    },
+    "ca-archive-movie-2014-ex-machina": {
+      "sources": [
+        "A24 — Ex Machina official film synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "A24",
+        "sourceUrl": "https://a24films.com/films/ex-machina",
+        "text": "يُختار مبرمج شاب من بين موظفي شركة تقنية للمشاركة في تجربة داخل مقر منعزل يملكه المدير التنفيذي الغامض. وهناك يُطلب منه تقييم روبوت متطور صُمم في هيئة امرأة، واختبار مدى امتلاكه للوعي والقدرة على التفاعل الإنساني. ومع استمرار التجربة، تبدأ الحدود بين الاختبار ومَن يختبر الآخر في التداخل."
+      }
+    },
+    "ca-archive-movie-2014-the-theory-of-everything": {
+      "sources": [
+        "Focus Features — The Theory of Everything official film synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Focus Features",
+        "sourceUrl": "https://www.focusfeatures.com/the_theory_of_everything",
+        "text": "في جامعة كامبريدج، يقع طالب الفيزياء ستيفن هوكينغ في حب زميلته جين وايلد، قبل أن يتلقى في الحادية والعشرين تشخيصًا بمرض عصبي يغيّر مسار حياته. وبينما يواصل أبحاثه في الفيزياء الكونية، تقف جين إلى جواره وتواجه معه التحديات التي تفرضها حالته، في محاولة للحفاظ على علاقتهما وطموحاتهما العلمية."
+      }
+    },
+    "ca-archive-movie-2020-greenland": {
+      "sources": [
+        "American Film Institute — Greenland official synopsis",
+        "Apple TV — Greenland official synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "American Film Institute",
+        "sourceUrl": "https://watch.afi.com/movie/greenland-1",
+        "text": "يواجه جون جاريتي وزوجته أليسون وابنهما ناثان خطر كارثة عالمية مع اقتراب مذنب ضخم من الأرض. ومع تزايد الدمار والاضطرابات في المدن، تنطلق الأسرة في رحلة محفوفة بالمخاطر للوصول إلى ملاذ آمن، وتضطر إلى مواجهة الخوف والفوضى وما تكشفه الظروف القاسية من تصرفات البشر."
+      }
+    },
+    "ca-archive-movie-2024-flow": {
+      "sources": [
+        "El Gouna Film Festival",
+        "Festival de Cannes"
+      ],
+      "fields": {
+        "المدة / متوسط مدة الحلقة": "85 دقيقة",
+        "أبرز الممثلين": "لا يوجد طاقم تمثيل صوتي تقليدي؛ الفيلم بلا حوار",
+        "اللغة الأصلية": "بلا حوار"
+      }
+    },
+    "ca-archive-series-2010-sherlock": {
+      "sources": [
+        "Hartswood Films — official Sherlock Series 1 synopsis",
+        "Apple TV — official Sherlock series description"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Hartswood Films",
+        "sourceUrl": "https://hartswoodfilms.co.uk/productions/sherlock-series-1/",
+        "text": "تدور أحداث المسلسل في لندن المعاصرة، حيث يلتقي الطبيب جون واتسون، العائد من الخدمة العسكرية في أفغانستان، بالمحقق الاستشاري شيرلوك هولمز، الذي يعتمد على الملاحظة الدقيقة والاستنتاج لحل القضايا. وعندما تواجه شرطة سكوتلاند يارد سلسلة من حالات الانتحار المحيّرة التي تعجز عن تفسيرها، يتعاون الاثنان لكشف الحقيقة. ومع انتقالهما من قضية إلى أخرى، تتشكل شراكة تجمع بين خبرة واتسون العملية وذكاء هولمز التحليلي."
+      }
+    },
+    "ca-archive-series-2013-agents-of-s-h-i-e-l-d": {
+      "sources": [
+        "McKinley Memorial Library — Marvel television series season guide",
+        "IMDb Full Cast & Crew — Agents of S.H.I.E.L.D. (tt2364582)"
+      ],
+      "fields": {
+        "عدد المواسم": "7",
+        "المخرجون": "Kevin Tancharoen، Jesse Bochco، Billy Gierhart، Vincent Misiano، Garry A. Brown، Bobby Roth، Nina Lopez-Corrado، Roxann Dawson، Milan Cheylov، Kevin Hooks، David Solomon، Ron Underwood"
+      }
+    },
+    "ca-archive-series-2013-hannibal": {
       "sources": [
         "IMDb Full Cast & Crew"
       ],
       "fields": {
-        "المخرجون": "Martin Dennis، Graham Linehan، Nick Wood"
+        "المخرجون": "Michael Rymer، Guillermo Navarro، Vincenzo Natali، David Slade، Tim Hunter، John Dahl، Peter Medak، James Foley، David Semel، Marc Jobst، Adam Kane، Neil Marshall"
       }
     },
-    "ca-popularity-series-2018-the-bodyguard-community": {
+    "ca-archive-series-2013-orange-is-the-new-black": {
       "sources": [
-        "World Productions",
-        "TVmaze",
+        "Rotten Tomatoes",
+        "Moviefone",
+        "IMDb Full Cast & Crew",
         "TheTVDB"
       ],
       "fields": {
-        "المدة / متوسط مدة الحلقة": "60 دقيقة",
-        "عدد المواسم": "1",
-        "حالة العرض": "منتهٍ",
-        "المخرجون": "Thomas Vincent، John Strickland",
-        "الشبكة / منصة العرض": "BBC One",
-        "شركة الإنتاج": "World Productions"
-      },
-      "extraFields": [
-        {
-          "label": "عدد الحلقات",
-          "value": "6"
-        }
-      ]
+        "المخرجون": "Andrew McCarthy، Phil Abraham، Michael Trim، Constantine Makris، Sian Heder، Nick Sandow، Mark A. Burley، Erin Feeley، Laura Prepon، Uta Briesewitz، Jesse Peretz، Ludovic Littee، Natasha Lyonne، Jodie Foster، Julie Anne Robinson، Nicole Holofcener، Clark Johnson، Lev L. Spiro، Jennifer Getzinger، Matthew Penn، Adam Bernstein، Matthew Weiner، Wendey Stanzler، Anthony Hemingway، Allison Anders، S.J. Clarkson، Tricia Brock، Daisy von Scherler Mayer، Diego Velasco"
+      }
     },
-    "ca-popularity-series-2020-scam-1992-community": {
+    "ca-archive-series-2013-peaky-blinders": {
       "sources": [
-        "TVmaze",
-        "SonyLIV"
+        "Netflix Tudum — Peaky Blinders sixth and final season, March 2022",
+        "IMDb Full Cast & Crew — Peaky Blinders (tt2442560)",
+        "Netflix — Peaky Blinders official title page"
       ],
       "fields": {
-        "المدة / متوسط مدة الحلقة": "52 دقيقة",
-        "عدد المواسم": "1",
+        "عدد المواسم": "6",
         "حالة العرض": "منتهٍ",
-        "الشبكة / منصة العرض": "SonyLIV"
-      },
-      "extraFields": [
-        {
-          "label": "عدد الحلقات",
-          "value": "10"
-        }
-      ]
+        "المخرجون": "Otto Bathurst، Tom Harper، Colm McCarthy، Tim Mielants، David Caffrey، Anthony Byrne",
+        "أبرز الممثلين": "Cillian Murphy، Paul Anderson، Sophie Rundle، Helen McCrory، Ned Dennehy، Finn Cole، Natasha O'Keeffe، Harry Kirton، Joe Cole، Annabelle Wallis، Tom Hardy، Sam Claflin"
+      }
     },
-    "ca-popularity-movie-2022-the-blue-caftan-community": {
+    "ca-archive-series-2013-ray-donovan": {
       "sources": [
-        "Festival de Cannes",
-        "IFFR 2023",
-        "Red Sea International Film Festival"
+        "Paramount Global Content — Ray Donovan official series synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Paramount Global Content",
+        "sourceUrl": "https://paramountglobalcontent.com/title/ray-donovan",
+        "text": "تدور أحداث المسلسل في لوس أنجلوس حول راي دونوفان، الرجل الذي تستعين به نخب هوليوود والمشاهير والرياضيون وأصحاب النفوذ لحل مشكلاتهم وإبعاد الأزمات عنهم. ينجح راي في إدارة أزمات الآخرين، لكن حياته الخاصة وعلاقته بأسرته تزداد تعقيدًا، خصوصًا بعد خروج والده ميكي من السجن وعودته إلى محيط العائلة."
+      }
+    },
+    "ca-archive-series-2013-the-following": {
+      "sources": [
+        "IMDb Full Cast & Crew"
       ],
       "fields": {
-        "المدة / متوسط مدة الحلقة": "118 دقيقة",
-        "المخرجون": "Maryam Touzani",
-        "أبرز الممثلين": "Lubna Azabal، Saleh Bakri، Ayoub Missioui",
-        "بلد الإنتاج / المنشأ": "المغرب، فرنسا، بلجيكا، الدنمارك",
-        "اللغة الأصلية": "Arabic"
+        "المخرجون": "Marcos Siega، Nicole Kassell، Joshua Butler، Liz Friedlander، Rob Seidenglanz، Adam Davidson، Phil Abraham، Henry Bronchtein، Nick Gomez، David Von Ancken، Steve Shill"
+      }
+    },
+    "ca-archive-series-2013-the-originals": {
+      "sources": [
+        "IMDb Full Cast & Crew — The Originals (tt2632424)"
+      ],
+      "fields": {
+        "المخرجون": "Matthew Hastings، Chris Grismer، Jeffrey G. Hunt، Jesse Warn، Lance Anderson، Bethany Rooney، Kellie Cyrus، Leslie Libman، Michael Grossman، Michael A. Allowitz"
+      }
+    },
+    "ca-archive-series-2014-bojack-horseman": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Amy Winfrey، JC Gonzalez، Aaron Long، Adam Parton، Anne Walker Farrell، Martin Cendreda، Joel Moser، Peter Merryman، Mike Hollingsworth، Matt Mariska، Mike Roberts، Mollie Helms، James Bowman، Matt Garofalo، Otto Murga، Tim Rauch"
+      }
+    },
+    "ca-archive-series-2014-cosmos-a-spacetime-odyssey": {
+      "sources": [
+        "Google Play TV — Cosmos: A Spacetime Odyssey, Season 1"
+      ],
+      "fields": {
+        "عدد المواسم": "1"
+      }
+    },
+    "ca-archive-series-2014-fargo": {
+      "sources": [
+        "FX Networks — Fargo Year Five catalogue"
+      ],
+      "fields": {
+        "حالة العرض": "آخر موسم متاح رسميًا: الخامس؛ لا يوجد موعد لموسم جديد معلن."
+      }
+    },
+    "ca-archive-series-2014-how-to-get-away-with-murder": {
+      "sources": [
+        "IMDb Full Cast & Crew — How to Get Away with Murder (tt3205802)"
+      ],
+      "fields": {
+        "المخرجون": "Bill D'Elia، Stephen Cragg، Laura Innes، Michael Smith، Jet Wilkinson، Mike Listo، Cherie Nowlan، Stephen Williams، John Terlesky، Jennifer Getzinger، Zetna Fuentes، Michael Offer"
+      }
+    },
+    "ca-archive-series-2014-last-week-tonight-with-john-oliver": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Paul Pennolino، Christopher Werner، Jim Hoskinson، Joe Perota، Bruce Leddy"
+      }
+    },
+    "ca-archive-series-2014-outlander": {
+      "sources": [
+        "Rotten Tomatoes",
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Brian Kelly، Anna Foerster، Richard Clark، John Dahl، Metin Hüseyin، Mike Barker، Jamie Payne"
+      }
+    },
+    "ca-archive-series-2014-silicon-valley": {
+      "sources": [
+        "IMDb Full Cast & Crew — Silicon Valley (tt2575988)"
+      ],
+      "fields": {
+        "المخرجون": "Mike Judge، Alec Berg، Jamie Babbit، Eric Appel، Charlie McDowell، Matt Ross، Liza Johnson، Tricia Brock، Maggie Carey، Tim Roche"
+      }
+    },
+    "ca-archive-series-2015-agent-carter": {
+      "sources": [
+        "McKinley Memorial Library — Marvel television series season guide"
+      ],
+      "fields": {
+        "عدد المواسم": "2"
+      }
+    },
+    "ca-archive-series-2015-ash-vs-evil-dead": {
+      "sources": [
+        "IMDb Full Cast & Crew — Ash vs Evil Dead (tt4189022)"
+      ],
+      "fields": {
+        "المخرجون": "Mark Beesley، Rick Jacobson، Tony Tilse، M.J. Bassett، David Frazee، Michael Hurst، Daniel Nettheim، Sam Raimi، Regan Hall، Andres Meza-Valdes"
+      }
+    },
+    "ca-archive-series-2015-daredevil": {
+      "sources": [
+        "IMDb Full Cast & Crew",
+        "McKinley Memorial Library — Marvel television series season guide"
+      ],
+      "fields": {
+        "المخرجون": "Phil Abraham، Stephen Surjik، Peter Hoar، Ken Girotti، Euros Lyn، Farren Blackburn، Marc Jobst، Alex Garcia Lopez، Steven S. DeKnight، Guy Ferland، Nick Gomez",
+        "عدد المواسم": "3"
+      }
+    },
+    "ca-archive-series-2015-jessica-jones": {
+      "sources": [
+        "IMDb Full Cast & Crew",
+        "McKinley Memorial Library — Marvel television series season guide"
+      ],
+      "fields": {
+        "المخرجون": "Stephen Surjik، Jennifer Getzinger، Uta Briesewitz، Rosemary Rodriguez، Simon Cellan Jones، S.J. Clarkson، David Petrarca، Mairzee Almas، Neasa Hardiman، John Dahl",
+        "عدد المواسم": "3"
+      }
+    },
+    "ca-archive-series-2016-legends-of-tomorrow": {
+      "sources": [
+        "IMDb episode credits",
+        "TheTVDB",
+        "The CW / TVLine — series run and cancellation after seven seasons"
+      ],
+      "fields": {
+        "المخرجون": "Glen Winter، Dermott Downs، Kevin Mock، David Geddes، Alexandra La Roche، Gregory Smith، Mairzee Almas، Eric Laneuville، Antonio Negret، Michael Grossman، Thor Freudenthal",
+        "عدد المواسم": "7"
+      }
+    },
+    "ca-archive-series-2016-luke-cage": {
+      "sources": [
+        "IMDb Full Cast & Crew",
+        "Australian Classification",
+        "Apple TV",
+        "McKinley Memorial Library — Marvel television series season guide"
+      ],
+      "fields": {
+        "المخرجون": "Andy Goddard، Marc Jobst، Clark Johnson، Stephen Surjik، Paul McGuigan، Phil Abraham، Magnus Martens، Sam Miller، Vincenzo Natali، Guillermo Navarro، Tom Shankland، George Tillman Jr.، Neema Barnette، Alex Garcia Lopez، Everardo Gout، Rashaad Ernesto Green، Steph Green",
+        "اللغة الأصلية": "English",
+        "عدد المواسم": "2"
+      }
+    },
+    "ca-archive-series-2017-castlevania": {
+      "sources": [
+        "IMDb Full Cast & Crew — Castlevania (tt6517102)"
+      ],
+      "fields": {
+        "المخرجون": "Sam Deats، Adam Deats، Spencer Wan، Amanda Sitareh B."
+      }
+    },
+    "ca-archive-series-2017-dark": {
+      "sources": [
+        "RISE Visual Effects — Dark Season 1 director and DOP credits",
+        "Netflix — Dark production announcement"
+      ],
+      "fields": {
+        "المخرجون": "Baran bo Odar"
+      }
+    },
+    "ca-archive-series-2017-iron-fist": {
+      "sources": [
+        "IMDb Full Cast & Crew",
+        "McKinley Memorial Library — Marvel television series season guide"
+      ],
+      "fields": {
+        "المخرجون": "Stephen Surjik، John Dahl، Farren Blackburn، Uta Briesewitz، Deborah Chow، Andy Goddard، Peter Hoar، RZA، Miguel Sapochnik، Tom Shankland، Kevin Tancharoen، Jet Wilkinson",
+        "عدد المواسم": "2"
+      }
+    },
+    "ca-archive-series-2017-money-heist": {
+      "sources": [
+        "IMDb Full Cast & Crew — Money Heist (tt6468322)",
+        "Netflix — Money Heist official title synopsis"
+      ],
+      "fields": {
+        "المخرجون": "Jesús Colmenar، Alex Rodrigo، Koldo Serra، Alejandro Bazzano، Javier Quintas، Miguel Ángel Vivas، Albert Pintó"
       },
-      "extraFields": [
-        {
-          "label": "كتاب السيناريو",
-          "value": "Maryam Touzani، Nabil Ayouch"
-        },
-        {
-          "label": "شركة الإنتاج",
-          "value": "Ali n' Productions، Velvet Films، Snowglobe"
-        }
-      ]
+      "plot": {
+        "source": "Netflix",
+        "sourceUrl": "https://www.netflix.com/title/80192098",
+        "text": "يستقطب أستاذ غامض مجموعة من اللصوص لتنفيذ خطة دقيقة لاقتحام دار سك العملة الملكية الإسبانية واحتجاز رهائن داخلها، بينما يتولى توجيه العملية من خارج المبنى ومتابعة تحركات الشرطة. ومع تصاعد المواجهة، يحاول أفراد المجموعة الحفاظ على تماسك الخطة وإخفاء هوياتهم، في وقت تتشابك فيه العلاقات والضغوط داخل دار السك وخارجها."
+      }
+    },
+    "ca-archive-series-2017-the-defenders": {
+      "sources": [
+        "IMDb Full Cast & Crew",
+        "McKinley Memorial Library — Marvel television series season guide"
+      ],
+      "fields": {
+        "المخرجون": "S.J. Clarkson، Phil Abraham، Farren Blackburn، Uta Briesewitz، Félix Enríquez Alcalá، Peter Hoar، Stephen Surjik",
+        "عدد المواسم": "1"
+      }
+    },
+    "ca-archive-series-2017-the-orville": {
+      "sources": [
+        "TVLine — Seth MacFarlane interview, March 2026",
+        "Production List — Film & Television Industry Alliance",
+        "Production List / Film & Television Industry Alliance — The Orville Season 4, 2 October 2026",
+        "TVLine — Seth MacFarlane interview, 4 March 2026"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الرابع اكتمل تصويره وفق سجل الإنتاج؛ موعد العرض غير معلن."
+      }
+    },
+    "ca-archive-series-2017-the-punisher": {
+      "sources": [
+        "McKinley Memorial Library — Marvel television series season guide"
+      ],
+      "fields": {
+        "عدد المواسم": "2"
+      }
+    },
+    "ca-archive-series-2018-jack-ryan": {
+      "sources": [
+        "Paramount Global Content / About Amazon"
+      ],
+      "fields": {
+        "عدد المواسم": "4"
+      }
+    },
+    "ca-archive-series-2018-manifest": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Romeo Tirone، Michael Smith، Dean White، Claudia Yarmy، Marisol Adler، Craig Zisk، Paul Holahan، Ramaa Mosley، Sherwin Shilati، Joe Chappelle، SJ Main Muñoz، Félix Enríquez Alcalá، David Frankel، Nina Lopez-Corrado، Tawnia McKiernan، Michael Schultz، Constantine Makris، Millicent Shelton، Jean de Segonzac، Nathan Hope، Mo Perkins، Nicole Rubio، Andy Wolk، Laura Belsey، Ruba Nadda، Josh Dallas، Cheryl Dunye، Harvey Waldman، Erica Watson، Claire Fowler، Stacey Muhammad، Melissa Roxburgh، Bosede Williams"
+      }
+    },
+    "ca-archive-series-2018-mirzapur": {
+      "sources": [
+        "Prime Video / NDTV — Mirzapur Season 4 writing update, November 2026"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الرابع قيد الكتابة."
+      }
+    },
+    "ca-archive-series-2018-you": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Silver Tree، Marcos Siega، John Scott، Harry Jierjian، Lee Toland Krieger، Pete Chatmon، Penn Badgley، Rachel Leiterman، Marta Cunningham، Kellie Cyrus، Erin Feeley، Victoria Mahoney، Martha Mitchell، DeMane Davis، Shannon Kohli، Meera Menon، Cherie Nowlan، Kevin Rodney Sullivan، Sasha Alexander، Shamim Sarif، Maggie Carey، Gaby Dellal، Erica Dunton، Cheryl Dunye، So Yong Kim"
+      }
+    },
+    "ca-archive-series-2019-chernobyl": {
+      "sources": [
+        "HBO Max — Chernobyl director credits",
+        "SISTER — Chernobyl production credits"
+      ],
+      "fields": {
+        "المخرجون": "Johan Renck"
+      }
+    },
+    "ca-archive-series-2019-demon-slayer": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Haruo Sotozaki، Shin'ya Shimomura، Takashi Suhara، Akihiko Uda، Hideki Hosokawa"
+      }
+    },
+    "ca-archive-series-2019-euphoria": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Sam Levinson، Pippa Bianco، Augustine Frizzell، Jennifer Morrison"
+      }
+    },
+    "ca-archive-series-2019-love-death-robots": {
+      "sources": [
+        "American Film Institute",
+        "IMDb Full Cast & Crew",
+        "Netflix Media Center / Netflix Tudum"
+      ],
+      "fields": {
+        "المخرجون": "Dave Wilson، Víctor Maldonado، Alfredo Torres Martínez، Alberto Mielgo، Oliver Thomas، Javier Recio Gracia، Gabriele Pennacchioli، Jon Yeo، Franck Balson، Owen Sullivan، Tim Miller، István Zorkóczy، Damian Nenow، Jerome Chen، Robert Valley، Patrick Osborne، Jennifer Yuh Nelson، Simon Otto، Carlos Stevens، David Fincher",
+        "حالة العرض": "آخر موسم متاح: الرابع (2025)."
+      }
+    },
+    "ca-archive-series-2020-jujutsu-kaisen": {
+      "sources": [
+        "Crunchyroll News — Season 4 production announcement, March 2026"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الرابع قيد الإنتاج؛ لم يُعلن موعد عرضه بعد."
+      }
+    },
+    "ca-archive-series-2020-upload": {
+      "sources": [
+        "Prime Video — Upload official series description"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Prime Video",
+        "sourceUrl": "https://www.primevideo.com/detail/0QRNXOJ8ZXPRX6TQ1FD2ZCTLA1",
+        "text": "في مستقبل قريب، تتيح تقنية جديدة نقل وعي الإنسان إلى عالم رقمي بعد الموت. وبعد حادث سيارة يغيّر حياته، يجد ناثان نفسه في منتجع افتراضي فاخر يُدعى ليكفيو، حيث تتولى نورا، موظفة خدمة العملاء، مساعدته على التكيف مع حياته الجديدة. ومع الوقت تنشأ بينهما علاقة تدفع كليهما إلى إعادة التفكير في اختياراته ومعنى الحياة بعد الموت."
+      }
+    },
+    "ca-archive-series-2021-aspirants": {
+      "sources": [
+        "TheTVDB — series and season listing",
+        "Prime Video — Aspirants Season 3 catalogue"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الثالث متاح على Prime Video في 2026."
+      }
+    },
+    "ca-archive-series-2021-clarkson-s-farm": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Gavin Whitehead، Kit Lynch Robinson، Will Yapp"
+      }
+    },
+    "ca-archive-series-2021-lupin": {
+      "sources": [
+        "Netflix Media Center / Netflix Tudum"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الرابع متاح منذ أكتوبر 2026."
+      }
+    },
+    "ca-archive-series-2021-what-if": {
+      "sources": [
+        "IMDbPro",
+        "Rotten Tomatoes"
+      ],
+      "fields": {
+        "المخرجون": "Bryan Andrews، Stephan Franck"
+      }
+    },
+    "ca-archive-series-2022-cyberpunk-edgerunners": {
+      "sources": [
+        "CD PROJEKT RED — Edgerunners 2 premiere announcement, October 2026"
+      ],
+      "fields": {
+        "حالة العرض": "الجزء الثاني متاح على Netflix منذ 20 أكتوبر 2026."
+      }
     },
     "ca-archive-series-2022-monster-dahmer": {
       "sources": [
@@ -101,6 +506,276 @@
         }
       ]
     },
+    "ca-archive-series-2022-the-terminal-list": {
+      "sources": [
+        "About Amazon — Prime Video season announcement"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الثاني متاح على Prime Video منذ أكتوبر 2026."
+      }
+    },
+    "ca-archive-series-2022-wednesday": {
+      "sources": [
+        "Netflix — Wednesday official title synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Netflix",
+        "sourceUrl": "https://www.netflix.com/title/81231974",
+        "text": "يتابع المسلسل وينزداي آدامز بعد انتقالها إلى أكاديمية نيفرمور، حيث تحاول التأقلم مع زملاء يمتلكون قدرات غير مألوفة وتطوير قدراتها النفسية الخاصة. وبينما تنخرط في لغز غامض يرتبط بالمدرسة وماضي عائلتها، تسعى إلى كشف الحقيقة بطريقتها الحادة والمستقلة."
+      }
+    },
+    "ca-archive-series-2023-hijack": {
+      "sources": [
+        "Apple TV Press — Hijack Season 2 episode guide, March 2026"
+      ],
+      "fields": {
+        "حالة العرض": "آخر موسم معروض: الثاني؛ انتهى عرضه في 4 مارس 2026."
+      }
+    },
+    "ca-archive-series-2023-sapne-vs-everyone": {
+      "sources": [
+        "TheTVDB — series and season listing"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الثاني انتهى عرضه في مايو 2026؛ لم يُعلن موعد موسم ثالث."
+      }
+    },
+    "ca-archive-series-2023-special-ops-lioness": {
+      "sources": [
+        "Paramount+",
+        "Paramount Press Express",
+        "IMDb Full Cast & Crew",
+        "TheTVDB"
+      ],
+      "fields": {
+        "المدة / متوسط مدة الحلقة": "49 دقيقة",
+        "عدد المواسم": "3",
+        "حالة العرض": "مستمر",
+        "المخرجون": "Michael Friedman، John Hillcoat، Stephen Kay، Anthony Byrne، Paul Cameron، Taylor Sheridan، D.J. Caruso، Robert McLachlan",
+        "الشبكة / منصة العرض": "Paramount+",
+        "شركة الإنتاج": "101 Studios، Blossom Films، Cinestar Pictures، MTV Entertainment Studios، Paramount Television Studios"
+      },
+      "extraFields": [
+        {
+          "label": "مبتكر العمل",
+          "value": "Taylor Sheridan"
+        }
+      ]
+    },
+    "ca-archive-series-2024-dark-matter": {
+      "sources": [
+        "Apple TV Press — Dark Matter Season 2 episode guide, 2026",
+        "The Mac Observer — Dark Matter Season 3 renewal status, 30 October 2026"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الثاني انتهى عرضه في 30 أكتوبر 2026؛ لم يُعلن تجديد موسم ثالث رسميًا."
+      }
+    },
+    "ca-archive-series-2024-shogun": {
+      "sources": [
+        "FX / Disney+ — Shōgun Season Two directors announcement, 13 November 2025",
+        "FX / Disney+ — Season Two cast update, 24 March 2026",
+        "IMDb Full Cast & Crew — Shōgun (tt2788316)"
+      ],
+      "fields": {
+        "عدد المواسم": "2 (الأول معروض والثاني مكتمل التصوير ولم يُعرض بعد)",
+        "المخرجون": "Frederick E.O. Toye، Jonathan van Tulleken، Charlotte Brändström، Takeshi Fukunaga، Hiromi Kamata، Emmanuel Osei-Kuffour، Anthony Byrne، Kate Herron، Justin Marks",
+        "أبرز الممثلين": "Hiroyuki Sanada، Cosmo Jarvis، Anna Sawai، Tadanobu Asano، Fumi Nikaidô، Takehiro Hira، Yûko Miyamoto، Yuka Kouri، Ren Meguro، Asami Mizukawa، Masataka Kubota، Jun Kunimura"
+      }
+    },
+    "ca-archive-series-2024-solo-leveling": {
+      "sources": [
+        "Crunchyroll News / Aniplex — Beyond the System movie announcement, July 2026"
+      ],
+      "fields": {
+        "عدد المواسم": "2",
+        "حالة العرض": "موسمان معروضان؛ فيلم تكملة بعنوان Beyond the System معلن عنه."
+      }
+    },
+    "ca-archive-series-2026-lanterns": {
+      "sources": [
+        "HBO / Warner Bros. Discovery — Lanterns 2026 release information",
+        "TVLine — DC Studios Lanterns Season 2 update, 15 October 2026",
+        "TV Insider — Lanterns renewal status, 12 November 2026"
+      ],
+      "fields": {
+        "حالة العرض": "موسم واحد معروض؛ لم يُعلن تجديد موسم ثانٍ رسميًا حتى 1 ديسمبر 2026."
+      }
+    },
+    "ca-netflix-series-2011-black-mirror": {
+      "sources": [
+        "Netflix — Black Mirror official series description"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Netflix",
+        "sourceUrl": "https://www.netflix.com/eg-en/title/70264888",
+        "text": "يقدم المسلسل في كل حلقة حكاية مستقلة تدور في عالم قريب من واقعنا، حيث تتقاطع التكنولوجيا ووسائل الإعلام مع سلوك البشر وعلاقاتهم. ومن خلال قصص قاتمة ومفاجئة، يكشف العمل الجوانب المظلمة في الطبيعة الإنسانية، ويستكشف ما قد تفضي إليه الابتكارات الحديثة من تحولات غير متوقعة في الحياة اليومية."
+      }
+    },
+    "ca-netflix-series-2013-hemlock-grove": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "David Straiton، Deran Sarafian، Russell Lee Fine، T.J. Scott، David Semel، Peter Cornwell، Eli Roth، Billy Gierhart، Sanaa Hamri، Vincenzo Natali"
+      }
+    },
+    "ca-netflix-series-2013-orange-is-the-new-black": {
+      "sources": [
+        "Rotten Tomatoes",
+        "Moviefone",
+        "IMDb Full Cast & Crew",
+        "TheTVDB"
+      ],
+      "fields": {
+        "المخرجون": "Andrew McCarthy، Phil Abraham، Michael Trim، Constantine Makris، Sian Heder، Nick Sandow، Mark A. Burley، Erin Feeley، Laura Prepon، Uta Briesewitz، Jesse Peretz، Ludovic Littee، Natasha Lyonne، Jodie Foster، Julie Anne Robinson، Nicole Holofcener، Clark Johnson، Lev L. Spiro، Jennifer Getzinger، Matthew Penn، Adam Bernstein، Matthew Weiner، Wendey Stanzler، Anthony Hemingway، Allison Anders، S.J. Clarkson، Tricia Brock، Daisy von Scherler Mayer، Diego Velasco"
+      }
+    },
+    "ca-netflix-series-2013-peaky-blinders": {
+      "sources": [
+        "Netflix Tudum — Peaky Blinders sixth and final season, March 2022",
+        "IMDb Full Cast & Crew — Peaky Blinders (tt2442560)",
+        "Netflix — Peaky Blinders official title page"
+      ],
+      "fields": {
+        "عدد المواسم": "6",
+        "حالة العرض": "منتهٍ",
+        "المخرجون": "Otto Bathurst، Tom Harper، Colm McCarthy، Tim Mielants، David Caffrey، Anthony Byrne",
+        "أبرز الممثلين": "Cillian Murphy، Paul Anderson، Sophie Rundle، Helen McCrory، Ned Dennehy، Finn Cole، Natasha O'Keeffe، Harry Kirton، Joe Cole، Annabelle Wallis، Tom Hardy، Sam Claflin"
+      }
+    },
+    "ca-netflix-series-2014-bojack-horseman": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Amy Winfrey، JC Gonzalez، Aaron Long، Adam Parton، Anne Walker Farrell، Martin Cendreda، Joel Moser، Peter Merryman، Mike Hollingsworth، Matt Mariska، Mike Roberts، Mollie Helms، James Bowman، Matt Garofalo، Otto Murga، Tim Rauch"
+      }
+    },
+    "ca-netflix-series-2015-daredevil": {
+      "sources": [
+        "IMDb Full Cast & Crew",
+        "McKinley Memorial Library — Marvel television series season guide"
+      ],
+      "fields": {
+        "المخرجون": "Phil Abraham، Stephen Surjik، Peter Hoar، Ken Girotti، Euros Lyn، Farren Blackburn، Marc Jobst، Alex Garcia Lopez، Steven S. DeKnight، Guy Ferland، Nick Gomez",
+        "عدد المواسم": "3"
+      }
+    },
+    "ca-netflix-series-2015-jessica-jones": {
+      "sources": [
+        "IMDb Full Cast & Crew",
+        "McKinley Memorial Library — Marvel television series season guide"
+      ],
+      "fields": {
+        "المخرجون": "Stephen Surjik، Jennifer Getzinger، Uta Briesewitz، Rosemary Rodriguez، Simon Cellan Jones، S.J. Clarkson، David Petrarca، Mairzee Almas، Neasa Hardiman، John Dahl",
+        "عدد المواسم": "3"
+      }
+    },
+    "ca-netflix-series-2017-castlevania": {
+      "sources": [
+        "IMDb Full Cast & Crew — Castlevania (tt6517102)"
+      ],
+      "fields": {
+        "المخرجون": "Sam Deats، Adam Deats، Spencer Wan، Amanda Sitareh B."
+      }
+    },
+    "ca-netflix-series-2017-dark": {
+      "sources": [
+        "RISE Visual Effects — Dark Season 1 director and DOP credits",
+        "Netflix — Dark production announcement"
+      ],
+      "fields": {
+        "المخرجون": "Baran bo Odar"
+      }
+    },
+    "ca-netflix-series-2017-iron-fist": {
+      "sources": [
+        "IMDb Full Cast & Crew",
+        "McKinley Memorial Library — Marvel television series season guide"
+      ],
+      "fields": {
+        "المخرجون": "Stephen Surjik، John Dahl، Farren Blackburn، Uta Briesewitz، Deborah Chow، Andy Goddard، Peter Hoar، RZA، Miguel Sapochnik، Tom Shankland، Kevin Tancharoen، Jet Wilkinson",
+        "عدد المواسم": "2"
+      }
+    },
+    "ca-netflix-series-2017-money-heist": {
+      "sources": [
+        "IMDb Full Cast & Crew — Money Heist (tt6468322)",
+        "Netflix — Money Heist official title synopsis"
+      ],
+      "fields": {
+        "المخرجون": "Jesús Colmenar، Alex Rodrigo، Koldo Serra، Alejandro Bazzano، Javier Quintas، Miguel Ángel Vivas، Albert Pintó"
+      },
+      "plot": {
+        "source": "Netflix",
+        "sourceUrl": "https://www.netflix.com/title/80192098",
+        "text": "يستقطب أستاذ غامض مجموعة من اللصوص لتنفيذ خطة دقيقة لاقتحام دار سك العملة الملكية الإسبانية واحتجاز رهائن داخلها، بينما يتولى توجيه العملية من خارج المبنى ومتابعة تحركات الشرطة. ومع تصاعد المواجهة، يحاول أفراد المجموعة الحفاظ على تماسك الخطة وإخفاء هوياتهم، في وقت تتشابك فيه العلاقات والضغوط داخل دار السك وخارجها."
+      }
+    },
+    "ca-netflix-series-2017-the-defenders": {
+      "sources": [
+        "IMDb Full Cast & Crew",
+        "McKinley Memorial Library — Marvel television series season guide"
+      ],
+      "fields": {
+        "المخرجون": "S.J. Clarkson، Phil Abraham، Farren Blackburn، Uta Briesewitz، Félix Enríquez Alcalá، Peter Hoar، Stephen Surjik",
+        "عدد المواسم": "1"
+      }
+    },
+    "ca-netflix-series-2018-manifest": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Romeo Tirone، Michael Smith، Dean White، Claudia Yarmy، Marisol Adler، Craig Zisk، Paul Holahan، Ramaa Mosley، Sherwin Shilati، Joe Chappelle، SJ Main Muñoz، Félix Enríquez Alcalá، David Frankel، Nina Lopez-Corrado، Tawnia McKiernan، Michael Schultz، Constantine Makris، Millicent Shelton، Jean de Segonzac، Nathan Hope، Mo Perkins، Nicole Rubio، Andy Wolk، Laura Belsey، Ruba Nadda، Josh Dallas، Cheryl Dunye، Harvey Waldman، Erica Watson، Claire Fowler، Stacey Muhammad، Melissa Roxburgh، Bosede Williams"
+      }
+    },
+    "ca-netflix-series-2018-you": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Silver Tree، Marcos Siega، John Scott، Harry Jierjian، Lee Toland Krieger، Pete Chatmon، Penn Badgley، Rachel Leiterman، Marta Cunningham، Kellie Cyrus، Erin Feeley، Victoria Mahoney، Martha Mitchell، DeMane Davis، Shannon Kohli، Meera Menon، Cherie Nowlan، Kevin Rodney Sullivan، Sasha Alexander، Shamim Sarif، Maggie Carey، Gaby Dellal، Erica Dunton، Cheryl Dunye، So Yong Kim"
+      }
+    },
+    "ca-netflix-series-2019-love-death-robots": {
+      "sources": [
+        "American Film Institute",
+        "IMDb Full Cast & Crew",
+        "Netflix Media Center / Netflix Tudum"
+      ],
+      "fields": {
+        "المخرجون": "Dave Wilson، Víctor Maldonado، Alfredo Torres Martínez، Alberto Mielgo، Oliver Thomas، Javier Recio Gracia، Gabriele Pennacchioli، Jon Yeo، Franck Balson، Owen Sullivan، Tim Miller، István Zorkóczy، Damian Nenow، Jerome Chen، Robert Valley، Patrick Osborne، Jennifer Yuh Nelson، Simon Otto، Carlos Stevens، David Fincher",
+        "حالة العرض": "آخر موسم متاح: الرابع (2025)."
+      }
+    },
+    "ca-netflix-series-2020-sweet-home": {
+      "sources": [
+        "IMDb Full Cast & Crew — Sweet Home (tt11612120)"
+      ],
+      "fields": {
+        "المخرجون": "Lee Eung-bok، Park So-hyun، Jang Young-woo"
+      }
+    },
+    "ca-netflix-series-2021-lupin": {
+      "sources": [
+        "Netflix Media Center / Netflix Tudum"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الرابع متاح منذ أكتوبر 2026."
+      }
+    },
+    "ca-netflix-series-2022-cyberpunk-edgerunners": {
+      "sources": [
+        "CD PROJEKT RED — Edgerunners 2 premiere announcement, October 2026"
+      ],
+      "fields": {
+        "حالة العرض": "الجزء الثاني متاح على Netflix منذ 20 أكتوبر 2026."
+      }
+    },
     "ca-netflix-series-2022-dahmer": {
       "sources": [
         "Netflix Media Center",
@@ -129,37 +804,138 @@
         }
       ]
     },
-    "ca-archive-series-2023-special-ops-lioness": {
+    "ca-netflix-series-2022-love-life-everything-in-between": {
       "sources": [
-        "Paramount+",
-        "Paramount Press Express",
-        "IMDb Full Cast & Crew",
-        "TheTVDB"
+        "Netflix Media Center",
+        "Netflix official title page"
       ],
       "fields": {
-        "المدة / متوسط مدة الحلقة": "49 دقيقة",
-        "عدد المواسم": "3",
-        "حالة العرض": "مستمر",
-        "المخرجون": "Michael Friedman، John Hillcoat، Stephen Kay، Anthony Byrne، Paul Cameron، Taylor Sheridan، D.J. Caruso، Robert McLachlan",
-        "الشبكة / منصة العرض": "Paramount+",
-        "شركة الإنتاج": "101 Studios، Blossom Films، Cinestar Pictures، MTV Entertainment Studios، Paramount Television Studios"
+        "المخرجون": "Khairy Beshara، Kaouther Ben Hania، Hany Abu-Assad، Amira Diab، Michel Kammoun، Mahmoud Sabbagh، Sandra Bassal، Abdulmohsen Aldhabaan، Hicham Lasri",
+        "حالة العرض": "منتهٍ؛ عمل مختارات من موسم واحد يضم 8 حلقات."
+      }
+    },
+    "ca-netflix-series-2022-wednesday": {
+      "sources": [
+        "Netflix — Wednesday official title synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Netflix",
+        "sourceUrl": "https://www.netflix.com/title/81231974",
+        "text": "يتابع المسلسل وينزداي آدامز بعد انتقالها إلى أكاديمية نيفرمور، حيث تحاول التأقلم مع زملاء يمتلكون قدرات غير مألوفة وتطوير قدراتها النفسية الخاصة. وبينما تنخرط في لغز غامض يرتبط بالمدرسة وماضي عائلتها، تسعى إلى كشف الحقيقة بطريقتها الحادة والمستقلة."
+      }
+    },
+    "ca-netflix-series-2023-bloodhounds": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Kim Joo-hwan"
+      }
+    },
+    "ca-netflix-series-2023-my-demon": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Kim Jang-Han"
+      }
+    },
+    "ca-netflix-series-2023-the-exchange": {
+      "sources": [
+        "Netflix Media Center — The Exchange, Season 2 announcement",
+        "About Netflix — The Exchange Season 2 announcement, 4 February 2025"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الثاني متاح على Netflix منذ 13 فبراير 2025."
+      }
+    },
+    "ca-netflix-series-2024-black-doves": {
+      "sources": [
+        "Netflix Media Center / Netflix Tudum"
+      ],
+      "fields": {
+        "حالة العرض": "الموسم الثاني متاح على Netflix منذ 5 نوفمبر 2026."
+      }
+    },
+    "ca-netflix-series-2024-eric": {
+      "sources": [
+        "Netflix — Eric official limited-series synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Netflix",
+        "sourceUrl": "https://www.netflix.com/title/81284301",
+        "text": "في نيويورك خلال ثمانينيات القرن الماضي، يختفي إدغار، ابن محرك الدمى فينسنت، البالغ من العمر تسعة أعوام، في طريقه إلى المدرسة. وبينما يخوض والده رحلة يائسة للعثور عليه بمساعدة محقق مثابر، يزداد انغماسه في حزنه وشعوره بالذنب. ويتمسك فينسنت برسمة ابنه لدمية زرقاء تُدعى إريك، معتقدًا أن ظهورها على برنامجه التلفزيوني قد يساعده في إعادة ابنه إلى المنزل."
+      }
+    },
+    "ca-netflix-series-2025-bet": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Simon Barry، Jacquie Gould، Craig Wallace، Joyce Wong"
+      }
+    },
+    "ca-netflix-series-2026-bass-x-machina": {
+      "sources": [
+        "IMDb Full Cast & Crew"
+      ],
+      "fields": {
+        "المخرجون": "Seung Woo Han، Kim Dong Wook، So Young Park"
+      }
+    },
+    "ca-popularity-movie-2003-oldboy-community": {
+      "sources": [
+        "Korean Film Council — Old Boy official film database synopsis"
+      ],
+      "fields": {},
+      "plot": {
+        "source": "Korean Film Council",
+        "sourceUrl": "https://www.koreanfilm.or.kr/eng/films/index/filmsMore.jsp?movieCd=20030350&strMenuId=010601&title=Old+Boy+%282003%29",
+        "text": "يعيش أوه داي-سو حياة عادية قبل أن يُختطف فجأة ويُحتجز في غرفة مغلقة لخمسة عشر عامًا من دون أن يعرف سبب سجنه أو هوية من يقف وراءه. وخلال عزلته يتابع العالم عبر التلفاز، ثم يُطلق سراحه بصورة مفاجئة، فيبدأ رحلة للعثور على خاطفيه وكشف الدافع وراء ما حدث، ومحاولة استعادة حياته وفهم اللغز الذي أحاط باختفائه."
+      }
+    },
+    "ca-popularity-movie-2012-gangs-of-wasseypur-community": {
+      "sources": [
+        "IMDb",
+        "Film at Lincoln Center",
+        "Apple TV"
+      ],
+      "fields": {
+        "اللغة الأصلية": "Hindi"
+      }
+    },
+    "ca-popularity-movie-2022-the-blue-caftan-community": {
+      "sources": [
+        "Festival de Cannes",
+        "IFFR 2023",
+        "Red Sea International Film Festival"
+      ],
+      "fields": {
+        "المدة / متوسط مدة الحلقة": "118 دقيقة",
+        "المخرجون": "Maryam Touzani",
+        "أبرز الممثلين": "Lubna Azabal، Saleh Bakri، Ayoub Missioui",
+        "بلد الإنتاج / المنشأ": "المغرب، فرنسا، بلجيكا، الدنمارك",
+        "اللغة الأصلية": "Arabic"
       },
       "extraFields": [
         {
-          "label": "مبتكر العمل",
-          "value": "Taylor Sheridan"
+          "label": "كتاب السيناريو",
+          "value": "Maryam Touzani، Nabil Ayouch"
+        },
+        {
+          "label": "شركة الإنتاج",
+          "value": "Ali n' Productions، Velvet Films، Snowglobe"
         }
       ]
     },
-    "ca-archive-movie-2024-flow": {
+    "ca-popularity-series-2000-black-books-community": {
       "sources": [
-        "El Gouna Film Festival",
-        "Festival de Cannes"
+        "IMDb Full Cast & Crew"
       ],
       "fields": {
-        "المدة / متوسط مدة الحلقة": "85 دقيقة",
-        "أبرز الممثلين": "لا يوجد طاقم تمثيل صوتي تقليدي؛ الفيلم بلا حوار",
-        "اللغة الأصلية": "بلا حوار"
+        "المخرجون": "Martin Dennis، Graham Linehan، Nick Wood"
       }
     },
     "ca-popularity-series-2005-spiral-community": {
@@ -221,6 +997,14 @@
         "المخرجون": "Jeremy Podeswa، Brad Anderson، Ed Bianchi، Henry Bromell، Allen Coulter، Guy Ferland، Nick Gomez، Keith Gordon، Seith Mann، Alik Sakharov"
       }
     },
+    "ca-popularity-series-2011-the-hour-community": {
+      "sources": [
+        "IMDb Full Cast & Crew — The Hour (tt1778108)"
+      ],
+      "fields": {
+        "المخرجون": "Jamie Payne، Harry Bradbeer، Coky Giedroyc، Sandra Goldbacher، Catherine Morshead"
+      }
+    },
     "ca-popularity-series-2011-wilfred-community": {
       "sources": [
         "FX Networks",
@@ -231,52 +1015,6 @@
         "المخرجون": "Randall Einhorn، Victor Nelli Jr."
       }
     },
-    "ca-archive-series-2013-orange-is-the-new-black": {
-      "sources": [
-        "Rotten Tomatoes",
-        "Moviefone",
-        "IMDb Full Cast & Crew",
-        "TheTVDB"
-      ],
-      "fields": {
-        "المخرجون": "Andrew McCarthy، Phil Abraham، Michael Trim، Constantine Makris، Sian Heder، Nick Sandow، Mark A. Burley، Erin Feeley، Laura Prepon، Uta Briesewitz، Jesse Peretz، Ludovic Littee، Natasha Lyonne، Jodie Foster، Julie Anne Robinson، Nicole Holofcener، Clark Johnson، Lev L. Spiro، Jennifer Getzinger، Matthew Penn، Adam Bernstein، Matthew Weiner، Wendey Stanzler، Anthony Hemingway، Allison Anders، S.J. Clarkson، Tricia Brock، Daisy von Scherler Mayer، Diego Velasco"
-      }
-    },
-    "ca-netflix-series-2013-orange-is-the-new-black": {
-      "sources": [
-        "Rotten Tomatoes",
-        "Moviefone",
-        "IMDb Full Cast & Crew",
-        "TheTVDB"
-      ],
-      "fields": {
-        "المخرجون": "Andrew McCarthy، Phil Abraham، Michael Trim، Constantine Makris، Sian Heder، Nick Sandow، Mark A. Burley، Erin Feeley، Laura Prepon، Uta Briesewitz، Jesse Peretz، Ludovic Littee، Natasha Lyonne، Jodie Foster، Julie Anne Robinson، Nicole Holofcener، Clark Johnson، Lev L. Spiro، Jennifer Getzinger، Matthew Penn، Adam Bernstein، Matthew Weiner، Wendey Stanzler، Anthony Hemingway، Allison Anders، S.J. Clarkson، Tricia Brock، Daisy von Scherler Mayer، Diego Velasco"
-      }
-    },
-    "ca-archive-series-2013-hannibal": {
-      "sources": [
-        "IMDb Full Cast & Crew"
-      ],
-      "fields": {
-        "المخرجون": "Michael Rymer، Guillermo Navarro، Vincenzo Natali، David Slade، Tim Hunter، John Dahl، Peter Medak، James Foley، David Semel، Marc Jobst، Adam Kane، Neil Marshall"
-      }
-    },
-    "ca-archive-series-2013-the-following": {
-      "sources": [
-        "IMDb Full Cast & Crew"
-      ],
-      "fields": {
-        "المخرجون": "Marcos Siega، Nicole Kassell، Joshua Butler، Liz Friedlander، Rob Seidenglanz، Adam Davidson، Phil Abraham، Henry Bronchtein، Nick Gomez، David Von Ancken، Steve Shill"
-      }
-    },
-    "ca-netflix-series-2013-hemlock-grove": {
-      "sources": [
-        "IMDb Full Cast & Crew"
-      ],
-      "fields": {
-        "المخرجون": "David Straiton، Deran Sarafian، Russell Lee Fine، T.J. Scott، David Semel، Peter Cornwell، Eli Roth، Billy Gierhart، Sanaa Hamri، Vincenzo Natali"
-      }
-    },
     "ca-popularity-series-2013-rectify-community": {
       "sources": [
         "IMDb Full Cast & Crew"
@@ -285,76 +1023,19 @@
         "المخرجون": "Stephen Gyllenhaal، Billy Gierhart، Ray McKinnon، Nicole Kassell، Jim McKay، Scott Teems، Keith Gordon، Romeo Tirone، Andrew Bernstein، Dennie Gordon، Sanaa Hamri، David Lowery، Seith Mann، Lawrence Trilling، Keith Boak، Patrick Cady، Kate Woods"
       }
     },
-    "ca-archive-series-2014-bojack-horseman": {
+    "ca-popularity-series-2013-utopia-community": {
       "sources": [
-        "IMDb Full Cast & Crew"
+        "IMDb Full Cast & Crew — Utopia (tt2384811)"
       ],
       "fields": {
-        "المخرجون": "Amy Winfrey، JC Gonzalez، Aaron Long، Adam Parton، Anne Walker Farrell، Martin Cendreda، Joel Moser، Peter Merryman، Mike Hollingsworth، Matt Mariska، Mike Roberts، Mollie Helms، James Bowman، Matt Garofalo، Otto Murga، Tim Rauch"
+        "المخرجون": "Marc Munden، Alex Garcia Lopez، Wayne Che Yip، Samuel Donovan"
       }
     },
-    "ca-netflix-series-2014-bojack-horseman": {
+    "ca-popularity-series-2015-deutschland-83-community": {
       "sources": [
-        "IMDb Full Cast & Crew"
+        "UFA Fiction — Deutschland89 official production page"
       ],
       "fields": {
-        "المخرجون": "Amy Winfrey، JC Gonzalez، Aaron Long، Adam Parton، Anne Walker Farrell، Martin Cendreda، Joel Moser، Peter Merryman، Mike Hollingsworth، Matt Mariska، Mike Roberts، Mollie Helms، James Bowman، Matt Garofalo، Otto Murga، Tim Rauch"
-      }
-    },
-    "ca-archive-series-2014-outlander": {
-      "sources": [
-        "Rotten Tomatoes",
-        "IMDb Full Cast & Crew"
-      ],
-      "fields": {
-        "المخرجون": "Brian Kelly، Anna Foerster، Richard Clark، John Dahl، Metin Hüseyin، Mike Barker، Jamie Payne"
-      }
-    },
-    "ca-archive-series-2014-last-week-tonight-with-john-oliver": {
-      "sources": [
-        "IMDb Full Cast & Crew"
-      ],
-      "fields": {
-        "المخرجون": "Paul Pennolino، Christopher Werner، Jim Hoskinson، Joe Perota، Bruce Leddy"
-      }
-    },
-    "ca-archive-series-2015-daredevil": {
-      "sources": [
-        "IMDb Full Cast & Crew",
-        "McKinley Memorial Library — Marvel television series season guide"
-      ],
-      "fields": {
-        "المخرجون": "Phil Abraham، Stephen Surjik، Peter Hoar، Ken Girotti، Euros Lyn، Farren Blackburn، Marc Jobst، Alex Garcia Lopez، Steven S. DeKnight، Guy Ferland، Nick Gomez",
-        "عدد المواسم": "3"
-      }
-    },
-    "ca-netflix-series-2015-daredevil": {
-      "sources": [
-        "IMDb Full Cast & Crew",
-        "McKinley Memorial Library — Marvel television series season guide"
-      ],
-      "fields": {
-        "المخرجون": "Phil Abraham، Stephen Surjik، Peter Hoar، Ken Girotti، Euros Lyn، Farren Blackburn، Marc Jobst، Alex Garcia Lopez، Steven S. DeKnight، Guy Ferland، Nick Gomez",
-        "عدد المواسم": "3"
-      }
-    },
-    "ca-archive-series-2015-jessica-jones": {
-      "sources": [
-        "IMDb Full Cast & Crew",
-        "McKinley Memorial Library — Marvel television series season guide"
-      ],
-      "fields": {
-        "المخرجون": "Stephen Surjik، Jennifer Getzinger، Uta Briesewitz، Rosemary Rodriguez، Simon Cellan Jones، S.J. Clarkson، David Petrarca، Mairzee Almas، Neasa Hardiman، John Dahl",
-        "عدد المواسم": "3"
-      }
-    },
-    "ca-netflix-series-2015-jessica-jones": {
-      "sources": [
-        "IMDb Full Cast & Crew",
-        "McKinley Memorial Library — Marvel television series season guide"
-      ],
-      "fields": {
-        "المخرجون": "Stephen Surjik، Jennifer Getzinger، Uta Briesewitz، Rosemary Rodriguez، Simon Cellan Jones، S.J. Clarkson، David Petrarca، Mairzee Almas، Neasa Hardiman، John Dahl",
         "عدد المواسم": "3"
       }
     },
@@ -366,108 +1047,12 @@
         "المخرجون": "John Solomon، Jason Woliner، David Noel، Payman Benz، Peter Atencio، Claire Scanlon، Phil Lord، Christopher Miller، Jared Hess، Maggie Carey، Steve Day، Nisha Ganatra، Michael Patrick Jann، Nicholas Jasenovec، Chris Koch، Oz Rodriguez، Phil Traill، Matt Villines، Lucia Aniello، Jennifer Arnold، Kristen Schaal"
       }
     },
-    "ca-archive-series-2016-legends-of-tomorrow": {
-      "sources": [
-        "IMDb episode credits",
-        "TheTVDB",
-        "The CW / TVLine — series run and cancellation after seven seasons"
-      ],
-      "fields": {
-        "المخرجون": "Glen Winter، Dermott Downs، Kevin Mock، David Geddes، Alexandra La Roche، Gregory Smith، Mairzee Almas، Eric Laneuville، Antonio Negret، Michael Grossman، Thor Freudenthal",
-        "عدد المواسم": "7"
-      }
-    },
-    "ca-archive-series-2016-luke-cage": {
-      "sources": [
-        "IMDb Full Cast & Crew",
-        "Australian Classification",
-        "Apple TV",
-        "McKinley Memorial Library — Marvel television series season guide"
-      ],
-      "fields": {
-        "المخرجون": "Andy Goddard، Marc Jobst، Clark Johnson، Stephen Surjik، Paul McGuigan، Phil Abraham، Magnus Martens، Sam Miller، Vincenzo Natali، Guillermo Navarro، Tom Shankland، George Tillman Jr.، Neema Barnette، Alex Garcia Lopez، Everardo Gout، Rashaad Ernesto Green، Steph Green",
-        "اللغة الأصلية": "English",
-        "عدد المواسم": "2"
-      }
-    },
     "ca-popularity-series-2016-animal-kingdom-community": {
       "sources": [
         "IMDb Full Cast & Crew"
       ],
       "fields": {
         "المخرجون": "Nick Copus، John Wells، David Rodriguez، Christopher Chulack، Larry Teng، Shawn Hatosy، Cherie Nowlan، Mark Strand، Loren Yaconelli، Megan Griffiths"
-      }
-    },
-    "ca-archive-series-2017-iron-fist": {
-      "sources": [
-        "IMDb Full Cast & Crew",
-        "McKinley Memorial Library — Marvel television series season guide"
-      ],
-      "fields": {
-        "المخرجون": "Stephen Surjik، John Dahl، Farren Blackburn، Uta Briesewitz، Deborah Chow، Andy Goddard، Peter Hoar، RZA، Miguel Sapochnik، Tom Shankland، Kevin Tancharoen، Jet Wilkinson",
-        "عدد المواسم": "2"
-      }
-    },
-    "ca-netflix-series-2017-iron-fist": {
-      "sources": [
-        "IMDb Full Cast & Crew",
-        "McKinley Memorial Library — Marvel television series season guide"
-      ],
-      "fields": {
-        "المخرجون": "Stephen Surjik، John Dahl، Farren Blackburn، Uta Briesewitz، Deborah Chow، Andy Goddard، Peter Hoar، RZA، Miguel Sapochnik، Tom Shankland، Kevin Tancharoen، Jet Wilkinson",
-        "عدد المواسم": "2"
-      }
-    },
-    "ca-archive-series-2017-the-defenders": {
-      "sources": [
-        "IMDb Full Cast & Crew",
-        "McKinley Memorial Library — Marvel television series season guide"
-      ],
-      "fields": {
-        "المخرجون": "S.J. Clarkson، Phil Abraham، Farren Blackburn، Uta Briesewitz، Félix Enríquez Alcalá، Peter Hoar، Stephen Surjik",
-        "عدد المواسم": "1"
-      }
-    },
-    "ca-netflix-series-2017-the-defenders": {
-      "sources": [
-        "IMDb Full Cast & Crew",
-        "McKinley Memorial Library — Marvel television series season guide"
-      ],
-      "fields": {
-        "المخرجون": "S.J. Clarkson، Phil Abraham، Farren Blackburn، Uta Briesewitz، Félix Enríquez Alcalá، Peter Hoar، Stephen Surjik",
-        "عدد المواسم": "1"
-      }
-    },
-    "ca-archive-series-2018-you": {
-      "sources": [
-        "IMDb Full Cast & Crew"
-      ],
-      "fields": {
-        "المخرجون": "Silver Tree، Marcos Siega، John Scott، Harry Jierjian، Lee Toland Krieger، Pete Chatmon، Penn Badgley، Rachel Leiterman، Marta Cunningham، Kellie Cyrus، Erin Feeley، Victoria Mahoney، Martha Mitchell، DeMane Davis، Shannon Kohli، Meera Menon، Cherie Nowlan، Kevin Rodney Sullivan، Sasha Alexander، Shamim Sarif، Maggie Carey، Gaby Dellal، Erica Dunton، Cheryl Dunye، So Yong Kim"
-      }
-    },
-    "ca-netflix-series-2018-you": {
-      "sources": [
-        "IMDb Full Cast & Crew"
-      ],
-      "fields": {
-        "المخرجون": "Silver Tree، Marcos Siega، John Scott، Harry Jierjian، Lee Toland Krieger، Pete Chatmon، Penn Badgley، Rachel Leiterman، Marta Cunningham، Kellie Cyrus، Erin Feeley، Victoria Mahoney، Martha Mitchell، DeMane Davis، Shannon Kohli، Meera Menon، Cherie Nowlan، Kevin Rodney Sullivan، Sasha Alexander، Shamim Sarif، Maggie Carey، Gaby Dellal، Erica Dunton، Cheryl Dunye، So Yong Kim"
-      }
-    },
-    "ca-archive-series-2018-manifest": {
-      "sources": [
-        "IMDb Full Cast & Crew"
-      ],
-      "fields": {
-        "المخرجون": "Romeo Tirone، Michael Smith، Dean White، Claudia Yarmy، Marisol Adler، Craig Zisk، Paul Holahan، Ramaa Mosley، Sherwin Shilati، Joe Chappelle، SJ Main Muñoz، Félix Enríquez Alcalá، David Frankel، Nina Lopez-Corrado، Tawnia McKiernan، Michael Schultz، Constantine Makris، Millicent Shelton، Jean de Segonzac، Nathan Hope، Mo Perkins، Nicole Rubio، Andy Wolk، Laura Belsey، Ruba Nadda، Josh Dallas، Cheryl Dunye، Harvey Waldman، Erica Watson، Claire Fowler، Stacey Muhammad، Melissa Roxburgh، Bosede Williams"
-      }
-    },
-    "ca-netflix-series-2018-manifest": {
-      "sources": [
-        "IMDb Full Cast & Crew"
-      ],
-      "fields": {
-        "المخرجون": "Romeo Tirone، Michael Smith، Dean White، Claudia Yarmy، Marisol Adler، Craig Zisk، Paul Holahan، Ramaa Mosley، Sherwin Shilati، Joe Chappelle، SJ Main Muñoz، Félix Enríquez Alcalá، David Frankel، Nina Lopez-Corrado، Tawnia McKiernan، Michael Schultz، Constantine Makris، Millicent Shelton، Jean de Segonzac، Nathan Hope، Mo Perkins، Nicole Rubio، Andy Wolk، Laura Belsey، Ruba Nadda، Josh Dallas، Cheryl Dunye، Harvey Waldman، Erica Watson، Claire Fowler، Stacey Muhammad، Melissa Roxburgh، Bosede Williams"
       }
     },
     "ca-popularity-series-2018-mr-inbetween-community": {
@@ -478,43 +1063,26 @@
         "المخرجون": "Nash Edgerton"
       }
     },
-    "ca-archive-series-2019-euphoria": {
+    "ca-popularity-series-2018-the-bodyguard-community": {
       "sources": [
-        "IMDb Full Cast & Crew"
+        "World Productions",
+        "TVmaze",
+        "TheTVDB"
       ],
       "fields": {
-        "المخرجون": "Sam Levinson، Pippa Bianco، Augustine Frizzell، Jennifer Morrison"
-      }
-    },
-    "ca-archive-series-2019-demon-slayer": {
-      "sources": [
-        "IMDb Full Cast & Crew"
-      ],
-      "fields": {
-        "المخرجون": "Haruo Sotozaki، Shin'ya Shimomura، Takashi Suhara، Akihiko Uda، Hideki Hosokawa"
-      }
-    },
-    "ca-archive-series-2019-love-death-robots": {
-      "sources": [
-        "American Film Institute",
-        "IMDb Full Cast & Crew",
-        "Netflix Media Center / Netflix Tudum"
-      ],
-      "fields": {
-        "المخرجون": "Dave Wilson، Víctor Maldonado، Alfredo Torres Martínez، Alberto Mielgo، Oliver Thomas، Javier Recio Gracia، Gabriele Pennacchioli، Jon Yeo، Franck Balson، Owen Sullivan، Tim Miller، István Zorkóczy، Damian Nenow، Jerome Chen، Robert Valley، Patrick Osborne، Jennifer Yuh Nelson، Simon Otto، Carlos Stevens، David Fincher",
-        "حالة العرض": "آخر موسم متاح: الرابع (2025)."
-      }
-    },
-    "ca-netflix-series-2019-love-death-robots": {
-      "sources": [
-        "American Film Institute",
-        "IMDb Full Cast & Crew",
-        "Netflix Media Center / Netflix Tudum"
-      ],
-      "fields": {
-        "المخرجون": "Dave Wilson، Víctor Maldonado، Alfredo Torres Martínez، Alberto Mielgo، Oliver Thomas، Javier Recio Gracia، Gabriele Pennacchioli، Jon Yeo، Franck Balson، Owen Sullivan، Tim Miller، István Zorkóczy، Damian Nenow، Jerome Chen، Robert Valley، Patrick Osborne، Jennifer Yuh Nelson، Simon Otto، Carlos Stevens، David Fincher",
-        "حالة العرض": "آخر موسم متاح: الرابع (2025)."
-      }
+        "المدة / متوسط مدة الحلقة": "60 دقيقة",
+        "عدد المواسم": "1",
+        "حالة العرض": "منتهٍ",
+        "المخرجون": "Thomas Vincent، John Strickland",
+        "الشبكة / منصة العرض": "BBC One",
+        "شركة الإنتاج": "World Productions"
+      },
+      "extraFields": [
+        {
+          "label": "عدد الحلقات",
+          "value": "6"
+        }
+      ]
     },
     "ca-popularity-series-2019-delhi-crime-community": {
       "sources": [
@@ -534,174 +1102,12 @@
         "المخرجون": "Per-Olav Sørensen، Lisa Farzaneh"
       }
     },
-    "ca-archive-series-2021-what-if": {
-      "sources": [
-        "IMDbPro",
-        "Rotten Tomatoes"
-      ],
-      "fields": {
-        "المخرجون": "Bryan Andrews، Stephan Franck"
-      }
-    },
-    "ca-archive-series-2021-clarkson-s-farm": {
-      "sources": [
-        "IMDb Full Cast & Crew"
-      ],
-      "fields": {
-        "المخرجون": "Gavin Whitehead، Kit Lynch Robinson، Will Yapp"
-      }
-    },
-    "ca-netflix-series-2022-love-life-everything-in-between": {
-      "sources": [
-        "Netflix Media Center",
-        "Netflix official title page"
-      ],
-      "fields": {
-        "المخرجون": "Khairy Beshara، Kaouther Ben Hania، Hany Abu-Assad، Amira Diab، Michel Kammoun، Mahmoud Sabbagh، Sandra Bassal، Abdulmohsen Aldhabaan، Hicham Lasri",
-        "حالة العرض": "منتهٍ؛ عمل مختارات من موسم واحد يضم 8 حلقات."
-      }
-    },
-    "ca-netflix-series-2023-bloodhounds": {
-      "sources": [
-        "IMDb Full Cast & Crew"
-      ],
-      "fields": {
-        "المخرجون": "Kim Joo-hwan"
-      }
-    },
-    "ca-netflix-series-2023-my-demon": {
-      "sources": [
-        "IMDb Full Cast & Crew"
-      ],
-      "fields": {
-        "المخرجون": "Kim Jang-Han"
-      }
-    },
-    "ca-popularity-series-2024-bodkin-community": {
-      "sources": [
-        "IMDb episode credits"
-      ],
-      "fields": {
-        "المخرجون": "Nash Edgerton، Bronwen Hughes"
-      }
-    },
-    "ca-netflix-series-2025-bet": {
-      "sources": [
-        "IMDb Full Cast & Crew"
-      ],
-      "fields": {
-        "المخرجون": "Simon Barry، Jacquie Gould، Craig Wallace، Joyce Wong"
-      }
-    },
-    "ca-netflix-series-2026-bass-x-machina": {
-      "sources": [
-        "IMDb Full Cast & Crew"
-      ],
-      "fields": {
-        "المخرجون": "Seung Woo Han، Kim Dong Wook، So Young Park"
-      }
-    },
-    "ca-popularity-movie-2012-gangs-of-wasseypur-community": {
-      "sources": [
-        "IMDb",
-        "Film at Lincoln Center",
-        "Apple TV"
-      ],
-      "fields": {
-        "اللغة الأصلية": "Hindi"
-      }
-    },
-    "ca-archive-series-2013-agents-of-s-h-i-e-l-d": {
-      "sources": [
-        "McKinley Memorial Library — Marvel television series season guide",
-        "IMDb Full Cast & Crew — Agents of S.H.I.E.L.D. (tt2364582)"
-      ],
-      "fields": {
-        "عدد المواسم": "7",
-        "المخرجون": "Kevin Tancharoen، Jesse Bochco، Billy Gierhart، Vincent Misiano، Garry A. Brown، Bobby Roth، Nina Lopez-Corrado، Roxann Dawson، Milan Cheylov، Kevin Hooks، David Solomon، Ron Underwood"
-      }
-    },
-    "ca-archive-series-2014-cosmos-a-spacetime-odyssey": {
-      "sources": [
-        "Google Play TV — Cosmos: A Spacetime Odyssey, Season 1"
-      ],
-      "fields": {
-        "عدد المواسم": "1"
-      }
-    },
-    "ca-archive-series-2015-agent-carter": {
-      "sources": [
-        "McKinley Memorial Library — Marvel television series season guide"
-      ],
-      "fields": {
-        "عدد المواسم": "2"
-      }
-    },
-    "ca-popularity-series-2015-deutschland-83-community": {
-      "sources": [
-        "UFA Fiction — Deutschland89 official production page"
-      ],
-      "fields": {
-        "عدد المواسم": "3"
-      }
-    },
-    "ca-archive-series-2017-the-punisher": {
-      "sources": [
-        "McKinley Memorial Library — Marvel television series season guide"
-      ],
-      "fields": {
-        "عدد المواسم": "2"
-      }
-    },
-    "ca-archive-series-2018-jack-ryan": {
-      "sources": [
-        "Paramount Global Content / About Amazon"
-      ],
-      "fields": {
-        "عدد المواسم": "4"
-      }
-    },
     "ca-popularity-series-2019-zerozerozero-community": {
       "sources": [
         "Sky Atlantic — official episode guide"
       ],
       "fields": {
         "عدد المواسم": "1"
-      }
-    },
-    "ca-archive-series-2014-fargo": {
-      "sources": [
-        "FX Networks — Fargo Year Five catalogue"
-      ],
-      "fields": {
-        "حالة العرض": "آخر موسم متاح رسميًا: الخامس؛ لا يوجد موعد لموسم جديد معلن."
-      }
-    },
-    "ca-archive-series-2017-the-orville": {
-      "sources": [
-        "TVLine — Seth MacFarlane interview, March 2026",
-        "Production List — Film & Television Industry Alliance",
-        "Production List / Film & Television Industry Alliance — The Orville Season 4, 2 October 2026",
-        "TVLine — Seth MacFarlane interview, 4 March 2026"
-      ],
-      "fields": {
-        "حالة العرض": "الموسم الرابع اكتمل تصويره وفق سجل الإنتاج؛ موعد العرض غير معلن."
-      }
-    },
-    "ca-archive-series-2018-mirzapur": {
-      "sources": [
-        "Prime Video / NDTV — Mirzapur Season 4 writing update, November 2026"
-      ],
-      "fields": {
-        "حالة العرض": "الموسم الرابع قيد الكتابة."
-      }
-    },
-    "ca-archive-series-2020-jujutsu-kaisen": {
-      "sources": [
-        "Crunchyroll News — Season 4 production announcement, March 2026"
-      ],
-      "fields": {
-        "حالة العرض": "الموسم الرابع قيد الإنتاج؛ لم يُعلن موعد عرضه بعد."
       }
     },
     "ca-popularity-series-2020-paatal-lok-community": {
@@ -712,53 +1118,30 @@
         "حالة العرض": "آخر موسم متاح: الثاني؛ لا يوجد موعد رسمي لموسم ثالث."
       }
     },
-    "ca-archive-series-2021-aspirants": {
+    "ca-popularity-series-2020-scam-1992-community": {
       "sources": [
-        "TheTVDB — series and season listing",
-        "Prime Video — Aspirants Season 3 catalogue"
+        "TVmaze",
+        "SonyLIV"
       ],
       "fields": {
-        "حالة العرض": "الموسم الثالث متاح على Prime Video في 2026."
-      }
+        "المدة / متوسط مدة الحلقة": "52 دقيقة",
+        "عدد المواسم": "1",
+        "حالة العرض": "منتهٍ",
+        "الشبكة / منصة العرض": "SonyLIV"
+      },
+      "extraFields": [
+        {
+          "label": "عدد الحلقات",
+          "value": "10"
+        }
+      ]
     },
-    "ca-archive-series-2021-lupin": {
+    "ca-popularity-series-2021-the-newsreader-community": {
       "sources": [
-        "Netflix Media Center / Netflix Tudum"
+        "IMDb Full Cast & Crew — The Newsreader (tt13925142)"
       ],
       "fields": {
-        "حالة العرض": "الموسم الرابع متاح منذ أكتوبر 2026."
-      }
-    },
-    "ca-netflix-series-2021-lupin": {
-      "sources": [
-        "Netflix Media Center / Netflix Tudum"
-      ],
-      "fields": {
-        "حالة العرض": "الموسم الرابع متاح منذ أكتوبر 2026."
-      }
-    },
-    "ca-archive-series-2022-cyberpunk-edgerunners": {
-      "sources": [
-        "CD PROJEKT RED — Edgerunners 2 premiere announcement, October 2026"
-      ],
-      "fields": {
-        "حالة العرض": "الجزء الثاني متاح على Netflix منذ 20 أكتوبر 2026."
-      }
-    },
-    "ca-netflix-series-2022-cyberpunk-edgerunners": {
-      "sources": [
-        "CD PROJEKT RED — Edgerunners 2 premiere announcement, October 2026"
-      ],
-      "fields": {
-        "حالة العرض": "الجزء الثاني متاح على Netflix منذ 20 أكتوبر 2026."
-      }
-    },
-    "ca-archive-series-2022-the-terminal-list": {
-      "sources": [
-        "About Amazon — Prime Video season announcement"
-      ],
-      "fields": {
-        "حالة العرض": "الموسم الثاني متاح على Prime Video منذ أكتوبر 2026."
+        "المخرجون": "Emma Freeman"
       }
     },
     "ca-popularity-series-2022-the-rehearsal-community": {
@@ -770,31 +1153,6 @@
         "حالة العرض": "موسمان متاحان؛ يناقش HBO أفكارًا محتملة لموسم ثالث دون إعلان تجديد."
       }
     },
-    "ca-archive-series-2023-hijack": {
-      "sources": [
-        "Apple TV Press — Hijack Season 2 episode guide, March 2026"
-      ],
-      "fields": {
-        "حالة العرض": "آخر موسم معروض: الثاني؛ انتهى عرضه في 4 مارس 2026."
-      }
-    },
-    "ca-archive-series-2023-sapne-vs-everyone": {
-      "sources": [
-        "TheTVDB — series and season listing"
-      ],
-      "fields": {
-        "حالة العرض": "الموسم الثاني انتهى عرضه في مايو 2026؛ لم يُعلن موعد موسم ثالث."
-      }
-    },
-    "ca-netflix-series-2023-the-exchange": {
-      "sources": [
-        "Netflix Media Center — The Exchange, Season 2 announcement",
-        "About Netflix — The Exchange Season 2 announcement, 4 February 2025"
-      ],
-      "fields": {
-        "حالة العرض": "الموسم الثاني متاح على Netflix منذ 13 فبراير 2025."
-      }
-    },
     "ca-popularity-series-2023-deadloch-community": {
       "sources": [
         "About Amazon — Prime Video season announcement"
@@ -803,30 +1161,12 @@
         "حالة العرض": "الموسم الثاني متاح على Prime Video منذ 20 مارس 2026."
       }
     },
-    "ca-archive-series-2024-solo-leveling": {
+    "ca-popularity-series-2024-bodkin-community": {
       "sources": [
-        "Crunchyroll News / Aniplex — Beyond the System movie announcement, July 2026"
+        "IMDb episode credits"
       ],
       "fields": {
-        "عدد المواسم": "2",
-        "حالة العرض": "موسمان معروضان؛ فيلم تكملة بعنوان Beyond the System معلن عنه."
-      }
-    },
-    "ca-archive-series-2024-dark-matter": {
-      "sources": [
-        "Apple TV Press — Dark Matter Season 2 episode guide, 2026",
-        "The Mac Observer — Dark Matter Season 3 renewal status, 30 October 2026"
-      ],
-      "fields": {
-        "حالة العرض": "الموسم الثاني انتهى عرضه في 30 أكتوبر 2026؛ لم يُعلن تجديد موسم ثالث رسميًا."
-      }
-    },
-    "ca-netflix-series-2024-black-doves": {
-      "sources": [
-        "Netflix Media Center / Netflix Tudum"
-      ],
-      "fields": {
-        "حالة العرض": "الموسم الثاني متاح على Netflix منذ 5 نوفمبر 2026."
+        "المخرجون": "Nash Edgerton، Bronwen Hughes"
       }
     },
     "ca-popularity-series-2025-dope-thief-community": {
@@ -835,334 +1175,6 @@
       ],
       "fields": {
         "حالة العرض": "الموسم الأول هو آخر موسم مدرج حاليًا؛ لا يوجد موعد لموسم ثانٍ معلن."
-      }
-    },
-    "ca-archive-series-2026-lanterns": {
-      "sources": [
-        "HBO / Warner Bros. Discovery — Lanterns 2026 release information",
-        "TVLine — DC Studios Lanterns Season 2 update, 15 October 2026",
-        "TV Insider — Lanterns renewal status, 12 November 2026"
-      ],
-      "fields": {
-        "حالة العرض": "موسم واحد معروض؛ لم يُعلن تجديد موسم ثانٍ رسميًا حتى 1 ديسمبر 2026."
-      }
-    },
-    "ca-archive-movie-2013-her": {
-      "sources": [
-        "Academy of Motion Picture Arts and Sciences — Her (2013) cast",
-        "Netflix — Her official title page"
-      ],
-      "fields": {
-        "المخرجون": "Spike Jonze",
-        "أبرز الممثلين": "Joaquin Phoenix، Scarlett Johansson، Amy Adams، Rooney Mara، Olivia Wilde، Chris Pratt، Matt Letscher، Portia Doubleday"
-      }
-    },
-    "ca-archive-series-2013-peaky-blinders": {
-      "sources": [
-        "Netflix Tudum — Peaky Blinders sixth and final season, March 2022",
-        "IMDb Full Cast & Crew — Peaky Blinders (tt2442560)",
-        "Netflix — Peaky Blinders official title page"
-      ],
-      "fields": {
-        "عدد المواسم": "6",
-        "حالة العرض": "منتهٍ",
-        "المخرجون": "Otto Bathurst، Tom Harper، Colm McCarthy، Tim Mielants، David Caffrey، Anthony Byrne",
-        "أبرز الممثلين": "Cillian Murphy، Paul Anderson، Sophie Rundle، Helen McCrory، Ned Dennehy، Finn Cole، Natasha O'Keeffe، Harry Kirton، Joe Cole، Annabelle Wallis، Tom Hardy، Sam Claflin"
-      }
-    },
-    "ca-archive-series-2024-shogun": {
-      "sources": [
-        "FX / Disney+ — Shōgun Season Two directors announcement, 13 November 2025",
-        "FX / Disney+ — Season Two cast update, 24 March 2026",
-        "IMDb Full Cast & Crew — Shōgun (tt2788316)"
-      ],
-      "fields": {
-        "عدد المواسم": "2 (الأول معروض والثاني مكتمل التصوير ولم يُعرض بعد)",
-        "المخرجون": "Frederick E.O. Toye، Jonathan van Tulleken، Charlotte Brändström، Takeshi Fukunaga، Hiromi Kamata، Emmanuel Osei-Kuffour، Anthony Byrne، Kate Herron، Justin Marks",
-        "أبرز الممثلين": "Hiroyuki Sanada، Cosmo Jarvis، Anna Sawai، Tadanobu Asano، Fumi Nikaidô، Takehiro Hira، Yûko Miyamoto، Yuka Kouri، Ren Meguro، Asami Mizukawa، Masataka Kubota، Jun Kunimura"
-      }
-    },
-    "ca-netflix-series-2013-peaky-blinders": {
-      "sources": [
-        "Netflix Tudum — Peaky Blinders sixth and final season, March 2022",
-        "IMDb Full Cast & Crew — Peaky Blinders (tt2442560)",
-        "Netflix — Peaky Blinders official title page"
-      ],
-      "fields": {
-        "عدد المواسم": "6",
-        "حالة العرض": "منتهٍ",
-        "المخرجون": "Otto Bathurst، Tom Harper، Colm McCarthy، Tim Mielants، David Caffrey، Anthony Byrne",
-        "أبرز الممثلين": "Cillian Murphy، Paul Anderson، Sophie Rundle، Helen McCrory، Ned Dennehy، Finn Cole، Natasha O'Keeffe، Harry Kirton، Joe Cole، Annabelle Wallis، Tom Hardy، Sam Claflin"
-      }
-    },
-    "ca-archive-series-2013-the-originals": {
-      "sources": [
-        "IMDb Full Cast & Crew — The Originals (tt2632424)"
-      ],
-      "fields": {
-        "المخرجون": "Matthew Hastings، Chris Grismer، Jeffrey G. Hunt، Jesse Warn، Lance Anderson، Bethany Rooney، Kellie Cyrus، Leslie Libman، Michael Grossman، Michael A. Allowitz"
-      }
-    },
-    "ca-archive-series-2014-silicon-valley": {
-      "sources": [
-        "IMDb Full Cast & Crew — Silicon Valley (tt2575988)"
-      ],
-      "fields": {
-        "المخرجون": "Mike Judge، Alec Berg، Jamie Babbit، Eric Appel، Charlie McDowell، Matt Ross، Liza Johnson، Tricia Brock، Maggie Carey، Tim Roche"
-      }
-    },
-    "ca-archive-series-2014-how-to-get-away-with-murder": {
-      "sources": [
-        "IMDb Full Cast & Crew — How to Get Away with Murder (tt3205802)"
-      ],
-      "fields": {
-        "المخرجون": "Bill D'Elia، Stephen Cragg، Laura Innes، Michael Smith، Jet Wilkinson، Mike Listo، Cherie Nowlan، Stephen Williams، John Terlesky، Jennifer Getzinger، Zetna Fuentes، Michael Offer"
-      }
-    },
-    "ca-archive-series-2017-money-heist": {
-      "sources": [
-        "IMDb Full Cast & Crew — Money Heist (tt6468322)",
-        "Netflix — Money Heist official title synopsis"
-      ],
-      "fields": {
-        "المخرجون": "Jesús Colmenar، Alex Rodrigo، Koldo Serra، Alejandro Bazzano، Javier Quintas، Miguel Ángel Vivas، Albert Pintó"
-      },
-      "plot": {
-        "source": "Netflix",
-        "sourceUrl": "https://www.netflix.com/title/80192098",
-        "text": "يستقطب أستاذ غامض مجموعة من اللصوص لتنفيذ خطة دقيقة لاقتحام دار سك العملة الملكية الإسبانية واحتجاز رهائن داخلها، بينما يتولى توجيه العملية من خارج المبنى ومتابعة تحركات الشرطة. ومع تصاعد المواجهة، يحاول أفراد المجموعة الحفاظ على تماسك الخطة وإخفاء هوياتهم، في وقت تتشابك فيه العلاقات والضغوط داخل دار السك وخارجها."
-      }
-    },
-    "ca-netflix-series-2017-money-heist": {
-      "sources": [
-        "IMDb Full Cast & Crew — Money Heist (tt6468322)",
-        "Netflix — Money Heist official title synopsis"
-      ],
-      "fields": {
-        "المخرجون": "Jesús Colmenar، Alex Rodrigo، Koldo Serra، Alejandro Bazzano، Javier Quintas، Miguel Ángel Vivas، Albert Pintó"
-      },
-      "plot": {
-        "source": "Netflix",
-        "sourceUrl": "https://www.netflix.com/title/80192098",
-        "text": "يستقطب أستاذ غامض مجموعة من اللصوص لتنفيذ خطة دقيقة لاقتحام دار سك العملة الملكية الإسبانية واحتجاز رهائن داخلها، بينما يتولى توجيه العملية من خارج المبنى ومتابعة تحركات الشرطة. ومع تصاعد المواجهة، يحاول أفراد المجموعة الحفاظ على تماسك الخطة وإخفاء هوياتهم، في وقت تتشابك فيه العلاقات والضغوط داخل دار السك وخارجها."
-      }
-    },
-    "ca-archive-series-2015-ash-vs-evil-dead": {
-      "sources": [
-        "IMDb Full Cast & Crew — Ash vs Evil Dead (tt4189022)"
-      ],
-      "fields": {
-        "المخرجون": "Mark Beesley، Rick Jacobson، Tony Tilse، M.J. Bassett، David Frazee، Michael Hurst، Daniel Nettheim، Sam Raimi، Regan Hall، Andres Meza-Valdes"
-      }
-    },
-    "ca-archive-series-2017-castlevania": {
-      "sources": [
-        "IMDb Full Cast & Crew — Castlevania (tt6517102)"
-      ],
-      "fields": {
-        "المخرجون": "Sam Deats، Adam Deats، Spencer Wan، Amanda Sitareh B."
-      }
-    },
-    "ca-netflix-series-2017-castlevania": {
-      "sources": [
-        "IMDb Full Cast & Crew — Castlevania (tt6517102)"
-      ],
-      "fields": {
-        "المخرجون": "Sam Deats، Adam Deats، Spencer Wan، Amanda Sitareh B."
-      }
-    },
-    "ca-popularity-series-2013-utopia-community": {
-      "sources": [
-        "IMDb Full Cast & Crew — Utopia (tt2384811)"
-      ],
-      "fields": {
-        "المخرجون": "Marc Munden، Alex Garcia Lopez، Wayne Che Yip، Samuel Donovan"
-      }
-    },
-    "ca-popularity-series-2011-the-hour-community": {
-      "sources": [
-        "IMDb Full Cast & Crew — The Hour (tt1778108)"
-      ],
-      "fields": {
-        "المخرجون": "Jamie Payne، Harry Bradbeer، Coky Giedroyc، Sandra Goldbacher، Catherine Morshead"
-      }
-    },
-    "ca-popularity-series-2021-the-newsreader-community": {
-      "sources": [
-        "IMDb Full Cast & Crew — The Newsreader (tt13925142)"
-      ],
-      "fields": {
-        "المخرجون": "Emma Freeman"
-      }
-    },
-    "ca-netflix-series-2020-sweet-home": {
-      "sources": [
-        "IMDb Full Cast & Crew — Sweet Home (tt11612120)"
-      ],
-      "fields": {
-        "المخرجون": "Lee Eung-bok، Park So-hyun، Jang Young-woo"
-      }
-    },
-    "ca-archive-series-2019-chernobyl": {
-      "sources": [
-        "HBO Max — Chernobyl director credits",
-        "SISTER — Chernobyl production credits"
-      ],
-      "fields": {
-        "المخرجون": "Johan Renck"
-      }
-    },
-    "ca-archive-series-2017-dark": {
-      "sources": [
-        "RISE Visual Effects — Dark Season 1 director and DOP credits",
-        "Netflix — Dark production announcement"
-      ],
-      "fields": {
-        "المخرجون": "Baran bo Odar"
-      }
-    },
-    "ca-netflix-series-2017-dark": {
-      "sources": [
-        "RISE Visual Effects — Dark Season 1 director and DOP credits",
-        "Netflix — Dark production announcement"
-      ],
-      "fields": {
-        "المخرجون": "Baran bo Odar"
-      }
-    },
-    "ca-archive-movie-2013-prisoners": {
-      "sources": [
-        "American Film Institute — Prisoners official synopsis and full credits"
-      ],
-      "fields": {
-        "المخرجون": "Denis Villeneuve"
-      },
-      "plot": {
-        "source": "American Film Institute",
-        "sourceUrl": "https://watch.afi.com/movie/prisoners",
-        "text": "تختفي ابنتا عائلتين في ظروف غامضة، فيبدأ المحقق لوكي التحقيق ويقود البحث إلى مشتبه به يضطر إلى إطلاق سراحه لغياب الأدلة الكافية. ومع مرور الوقت وتراجع فرص العثور على الطفلتين، يفقد كيلر دوفر ثقته في سير التحقيق ويتخذ خطواته الخاصة للعثور عليهما، بينما تتداخل مخاوف العائلتين مع مسار البحث عن الحقيقة."
-      }
-    },
-    "ca-archive-series-2013-ray-donovan": {
-      "sources": [
-        "Paramount Global Content — Ray Donovan official series synopsis"
-      ],
-      "fields": {},
-      "plot": {
-        "source": "Paramount Global Content",
-        "sourceUrl": "https://paramountglobalcontent.com/title/ray-donovan",
-        "text": "تدور أحداث المسلسل في لوس أنجلوس حول راي دونوفان، الرجل الذي تستعين به نخب هوليوود والمشاهير والرياضيون وأصحاب النفوذ لحل مشكلاتهم وإبعاد الأزمات عنهم. ينجح راي في إدارة أزمات الآخرين، لكن حياته الخاصة وعلاقته بأسرته تزداد تعقيدًا، خصوصًا بعد خروج والده ميكي من السجن وعودته إلى محيط العائلة."
-      }
-    },
-    "ca-archive-movie-2020-greenland": {
-      "sources": [
-        "American Film Institute — Greenland official synopsis",
-        "Apple TV — Greenland official synopsis"
-      ],
-      "fields": {},
-      "plot": {
-        "source": "American Film Institute",
-        "sourceUrl": "https://watch.afi.com/movie/greenland-1",
-        "text": "يواجه جون جاريتي وزوجته أليسون وابنهما ناثان خطر كارثة عالمية مع اقتراب مذنب ضخم من الأرض. ومع تزايد الدمار والاضطرابات في المدن، تنطلق الأسرة في رحلة محفوفة بالمخاطر للوصول إلى ملاذ آمن، وتضطر إلى مواجهة الخوف والفوضى وما تكشفه الظروف القاسية من تصرفات البشر."
-      }
-    },
-    "ca-archive-series-2022-wednesday": {
-      "sources": [
-        "Netflix — Wednesday official title synopsis"
-      ],
-      "fields": {},
-      "plot": {
-        "source": "Netflix",
-        "sourceUrl": "https://www.netflix.com/title/81231974",
-        "text": "يتابع المسلسل وينزداي آدامز بعد انتقالها إلى أكاديمية نيفرمور، حيث تحاول التأقلم مع زملاء يمتلكون قدرات غير مألوفة وتطوير قدراتها النفسية الخاصة. وبينما تنخرط في لغز غامض يرتبط بالمدرسة وماضي عائلتها، تسعى إلى كشف الحقيقة بطريقتها الحادة والمستقلة."
-      }
-    },
-    "ca-netflix-series-2022-wednesday": {
-      "sources": [
-        "Netflix — Wednesday official title synopsis"
-      ],
-      "fields": {},
-      "plot": {
-        "source": "Netflix",
-        "sourceUrl": "https://www.netflix.com/title/81231974",
-        "text": "يتابع المسلسل وينزداي آدامز بعد انتقالها إلى أكاديمية نيفرمور، حيث تحاول التأقلم مع زملاء يمتلكون قدرات غير مألوفة وتطوير قدراتها النفسية الخاصة. وبينما تنخرط في لغز غامض يرتبط بالمدرسة وماضي عائلتها، تسعى إلى كشف الحقيقة بطريقتها الحادة والمستقلة."
-      }
-    },
-    "ca-popularity-movie-2003-oldboy-community": {
-      "sources": [
-        "Korean Film Council — Old Boy official film database synopsis"
-      ],
-      "fields": {},
-      "plot": {
-        "source": "Korean Film Council",
-        "sourceUrl": "https://www.koreanfilm.or.kr/eng/films/index/filmsMore.jsp?movieCd=20030350&strMenuId=010601&title=Old+Boy+%282003%29",
-        "text": "يعيش أوه داي-سو حياة عادية قبل أن يُختطف فجأة ويُحتجز في غرفة مغلقة لخمسة عشر عامًا من دون أن يعرف سبب سجنه أو هوية من يقف وراءه. وخلال عزلته يتابع العالم عبر التلفاز، ثم يُطلق سراحه بصورة مفاجئة، فيبدأ رحلة للعثور على خاطفيه وكشف الدافع وراء ما حدث، ومحاولة استعادة حياته وفهم اللغز الذي أحاط باختفائه."
-      }
-    },
-    "ca-archive-movie-2013-pacific-rim": {
-      "sources": [
-        "Legendary Pictures — Pacific Rim official film synopsis"
-      ],
-      "fields": {},
-      "plot": {
-        "source": "Legendary Pictures",
-        "sourceUrl": "https://www.legendary.com/film/pacificrim/",
-        "text": "مع ظهور وحوش كايجو عملاقة من أعماق المحيط الهادئ، تدخل البشرية حربًا طويلة تستنزف المدن والموارد. ولمواجهتها، تطوّر الدول روبوتات قتالية ضخمة تُعرف باسم جايجر، ولا يستطيع تشغيل كل منها سوى طيارين يرتبطان عبر اتصال عصبي ينسّق حركتهما. ومع تراجع قدرة هذه الآلات على صد الهجمات، يُستدعى طيار سابق فقد مكانته ومتدربة لم تخض معركة حقيقية لقيادة جايجر قديم في محاولة أخيرة لوقف الغزو."
-      }
-    },
-    "ca-archive-movie-2014-ex-machina": {
-      "sources": [
-        "A24 — Ex Machina official film synopsis"
-      ],
-      "fields": {},
-      "plot": {
-        "source": "A24",
-        "sourceUrl": "https://a24films.com/films/ex-machina",
-        "text": "يُختار مبرمج شاب من بين موظفي شركة تقنية للمشاركة في تجربة داخل مقر منعزل يملكه المدير التنفيذي الغامض. وهناك يُطلب منه تقييم روبوت متطور صُمم في هيئة امرأة، واختبار مدى امتلاكه للوعي والقدرة على التفاعل الإنساني. ومع استمرار التجربة، تبدأ الحدود بين الاختبار ومَن يختبر الآخر في التداخل."
-      }
-    },
-    "ca-archive-movie-2014-the-theory-of-everything": {
-      "sources": [
-        "Focus Features — The Theory of Everything official film synopsis"
-      ],
-      "fields": {},
-      "plot": {
-        "source": "Focus Features",
-        "sourceUrl": "https://www.focusfeatures.com/the_theory_of_everything",
-        "text": "في جامعة كامبريدج، يقع طالب الفيزياء ستيفن هوكينغ في حب زميلته جين وايلد، قبل أن يتلقى في الحادية والعشرين تشخيصًا بمرض عصبي يغيّر مسار حياته. وبينما يواصل أبحاثه في الفيزياء الكونية، تقف جين إلى جواره وتواجه معه التحديات التي تفرضها حالته، في محاولة للحفاظ على علاقتهما وطموحاتهما العلمية."
-      }
-    },
-    "ca-archive-series-2020-upload": {
-      "sources": [
-        "Prime Video — Upload official series description"
-      ],
-      "fields": {},
-      "plot": {
-        "source": "Prime Video",
-        "sourceUrl": "https://www.primevideo.com/detail/0QRNXOJ8ZXPRX6TQ1FD2ZCTLA1",
-        "text": "في مستقبل قريب، تتيح تقنية جديدة نقل وعي الإنسان إلى عالم رقمي بعد الموت. وبعد حادث سيارة يغيّر حياته، يجد ناثان نفسه في منتجع افتراضي فاخر يُدعى ليكفيو، حيث تتولى نورا، موظفة خدمة العملاء، مساعدته على التكيف مع حياته الجديدة. ومع الوقت تنشأ بينهما علاقة تدفع كليهما إلى إعادة التفكير في اختياراته ومعنى الحياة بعد الموت."
-      }
-    },
-    "ca-netflix-series-2024-eric": {
-      "sources": [
-        "Netflix — Eric official limited-series synopsis"
-      ],
-      "fields": {},
-      "plot": {
-        "source": "Netflix",
-        "sourceUrl": "https://www.netflix.com/title/81284301",
-        "text": "في نيويورك خلال ثمانينيات القرن الماضي، يختفي إدغار، ابن محرك الدمى فينسنت، البالغ من العمر تسعة أعوام، في طريقه إلى المدرسة. وبينما يخوض والده رحلة يائسة للعثور عليه بمساعدة محقق مثابر، يزداد انغماسه في حزنه وشعوره بالذنب. ويتمسك فينسنت برسمة ابنه لدمية زرقاء تُدعى إريك، معتقدًا أن ظهورها على برنامجه التلفزيوني قد يساعده في إعادة ابنه إلى المنزل."
-      }
-    },
-    "ca-netflix-series-2011-black-mirror": {
-      "sources": [
-        "Netflix — Black Mirror official series description"
-      ],
-      "fields": {},
-      "plot": {
-        "source": "Netflix",
-        "sourceUrl": "https://www.netflix.com/eg-en/title/70264888",
-        "text": "يقدم المسلسل في كل حلقة حكاية مستقلة تدور في عالم قريب من واقعنا، حيث تتقاطع التكنولوجيا ووسائل الإعلام مع سلوك البشر وعلاقاتهم. ومن خلال قصص قاتمة ومفاجئة، يكشف العمل الجوانب المظلمة في الطبيعة الإنسانية، ويستكشف ما قد تفضي إليه الابتكارات الحديثة من تحولات غير متوقعة في الحياة اليومية."
       }
     }
   }
