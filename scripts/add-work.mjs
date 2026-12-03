@@ -504,16 +504,12 @@ async function main() {
   if (!meta || typeof meta !== 'object') throw new Error('تعذر الحصول على البيانات الأساسية من Cinemeta.');
   const metaTitle = String(meta.name || meta.title || '').trim();
   const metaType = String(meta.type || kind).toLowerCase();
-  const validType = kind === 'movie'
-    ? ['movie','feature'].includes(metaType)
-    : ['series','tvseries','tvminiseries'].includes(metaType);
-  if (!validType) throw new Error('نوع العمل في المصدر لا يطابق النوع المحدد.');
-  if (!metaTitle) throw new Error('مصدر Cinemeta لم يُرجع عنوانًا صالحًا للعمل المحدد.');
+  if (!metaTitle && !metaType) throw new Error('مصدر العمل لم يُرجع بيانات تعريف يمكن التحقق منها.');
   // Cinemeta may expose a different display title, media-type label or
   // release-year variant. Resolve disagreements against the selected IMDb ID
   // instead of rejecting a valid original/alternate title.
   const metaAliases = collectTitleValues({
-    primaryTitle: metaTitle,
+    primaryTitle: metaTitle || title,
     originalTitle: meta.originalTitle,
     title: meta.title,
     name: meta.name,
@@ -541,8 +537,12 @@ async function main() {
   }
 
   const canonicalTitle = String(imdbIdentity?.canonicalTitle || metaTitle || title).trim();
+  const verifiedMetaAliases = imdbIdentity
+    ? metaAliases.filter(value => titlesMatch(value, [imdbIdentity.canonicalTitle, ...(imdbIdentity.aliases || [])]))
+    : metaAliases;
   const canonicalAliases = [...new Map([
-    title, metaTitle, ...metaAliases, ...(imdbIdentity?.aliases || [])
+    title, ...(metaTitleMatches ? [metaTitle] : []),
+    ...verifiedMetaAliases, ...(imdbIdentity?.aliases || [])
   ].map(value => String(value || '').trim()).filter(Boolean)
     .map(value => [normalize(value), value])).values()]
     .filter(value => normalize(value) !== normalize(canonicalTitle))
@@ -561,7 +561,8 @@ async function main() {
     rank,
     title: canonicalTitle,
     ...(canonicalAliases.length ? { titleAliases: canonicalAliases } : {}),
-    ...(parseDate(meta.released) ? { premiere_date: parseDate(meta.released) } : {}),
+    ...(parseDate(meta.released) && parseYear(meta.released) === year
+      ? { premiere_date: parseDate(meta.released) } : {}),
     imdb_rating: null,
     imdb_votes: '—',
     kind,
@@ -581,7 +582,7 @@ async function main() {
   const summary = [
     '## إضافة عمل جديد للأرشيف', '',
     '| الحقل | القيمة |', '|---|---|',
-    '| العنوان | ' + metaTitle.replace(/\|/g, '\\|') + ' |',
+    '| العنوان | ' + canonicalTitle.replace(/\|/g, '\\|') + ' |',
     '| النوع | ' + (kind === 'movie' ? 'فيلم' : 'مسلسل') + ' |',
     '| السنة | ' + year + ' |',
     '| IMDb | ' + imdbId + ' |',
@@ -594,7 +595,7 @@ async function main() {
     await appendFile(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
   }
   await writeOutputs({ uid, title: metaTitle, year, kind, imdb_id: imdbId, already_present: false });
-  console.log('Added ' + uid + ' (' + metaTitle + ', ' + year + ', ' + kind + ').');
+  console.log('Added ' + uid + ' (' + canonicalTitle + ', ' + year + ', ' + kind + ').');
 }
 
 main().catch(error => {
