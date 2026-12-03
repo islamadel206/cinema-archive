@@ -2876,6 +2876,10 @@ try {
       wrapper: active, card, cardId: card.dataset.recordId, image: card.querySelector('img')
     };
   });
+  const previouslyMountedModes = await page.evaluate(() =>
+    [...document.querySelectorAll('.archive-current-results[data-archive-mode]')]
+      .map(node => node.dataset.archiveMode).sort()
+  );
   const firstMovieSwitchAt = Date.now();
   await modeButtonsForFastYear.nth(1).click();
   await page.waitForFunction(() =>
@@ -2904,8 +2908,9 @@ try {
       inactiveHighPriorityImages: document.querySelectorAll('.archive-current-results[hidden] img[fetchpriority="high"]').length
     };
   });
-  assert.deepEqual(firstSwitchRetention.mountedModes, ['movie','series'].sort(),
-    'The first section switch should mount only the newly selected section and retain the previous one.');
+  assert.deepEqual(firstSwitchRetention.mountedModes,
+    [...new Set([...previouslyMountedModes, 'movie'])].sort(),
+    'A section switch should mount only the selected section while preserving every previously visited section.');
   assert.equal(firstSwitchRetention.activeMode, 'movie');
   assert.ok(firstSwitchRetention.retainedConnected && firstSwitchRetention.retainedHidden &&
     firstSwitchRetention.sameCard && firstSwitchRetention.sameImage,
