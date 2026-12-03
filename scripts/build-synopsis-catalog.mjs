@@ -1489,7 +1489,7 @@ function parseOfficialSynopsisPage(html, record, imdbId, sourceUrl, discoverySou
   ].map(value => decodeHtml(value)).filter(Boolean);
   const site = officialStorySourceName(sourceUrl);
   for (const description of [...new Set(descriptions)]) {
-    if (/[\\u0600-\\u06ff]/.test(description)) {
+    if (/[\u0600-\u06ff]/.test(description)) {
       const arabic = premiseOnly(removeNonPlotSentences(description, "ar"), 950, AR_SPOILER_CUES);
       if (arabic.length >= 100 && isNarrativeArabicPlot(arabic)) {
         return { arabic, source: site, url: sourceUrl, official: true, discoverySource };
