@@ -3508,7 +3508,7 @@ function storyQualityReviewIssues(plot, record = null) {
   const text = String(plot?.text || "").replace(/\s+/g, " ").trim();
   const issues = [];
   if (/([\u0600-\u06ff]{4,})\s+\1(?=[\s،,؛:.؟]|$)/u.test(text)) {
-  if (/([\u0600-\u06ff]{4,})\s+\1(?=[\s،,؛:.؟]|$)/u.test(text)) {
+    issues.push("repeated-word-translation-artifact");
   }
   if (text.length < 120) issues.push("short-premise");
   if (text.length > 950) issues.push("long-premise");
@@ -3519,7 +3519,7 @@ function storyQualityReviewIssues(plot, record = null) {
   if (/^\s*(?:ملخص\s+(?:المؤامرة|القصة|الحبكة|الأحداث)|مؤامرة|المؤامرة|الفرضية|ملخص|الحبكة|القصة|الملخص|plot(?: summary| synopsis)?|synopsis|premise|story|summary|overview)\s*(?:[:：]|\[|$)/iu.test(text)) {
     issues.push("section-heading-or-encyclopedia-lead");
   }
-  if (/^(?:(?:يُعد|يعتبر|يُعتبر|هو|هي)\s+)?(?:فيلم|مسلسل|عمل\s+(?:سينمائي|تلفزيوني)|فيلم\s+سينمائي|مسلسل\s+تلفزيوني)(?=[\s،,؛:.؟]|$).{0,220}(?:من\s+إخراج|أخرجه|أخرجته|كتبه|كتبته|تأليف|بطولة|أنتجته|إنتاج)/iu.test(text) ||
+  if (/^(?:(?:يُعد|يعتبر|يُعتبر|هو|هي)\s+)?(?:فيلم|مسلسل|عمل\s+(?:سينمائي|تلفزيوني)|فيلم\s+سينمائي|مسلسل\s+تلفزيوني)(?=[\s،,؛:.؟]|$).{0,220}(?:من\s+إخراج|أخرجه|أخرجته|كتبه|كتبته|تأليف|بطولة|أنتجته|إنتاج|ابتكره|ابتكرتها|أنشأه|طورته)/iu.test(text) ||
       /^[^.!؟]{0,65}(?:هو\s+فيلم|هي\s+فيلم|هو\s+مسلسل|هي\s+مسلسل)(?=[\s،,؛:.؟]|$)/iu.test(text)) {
     issues.push("encyclopedia-introduction");
   }
