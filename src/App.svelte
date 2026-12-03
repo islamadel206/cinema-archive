@@ -145,25 +145,6 @@
     window.location.replace(url.href);
   }
 
-  // Let the embedded first-screen snapshot paint before requesting the full archive.
-  // Deep links and personalized filters without a boot snapshot still load immediately.
-  function deferCatalogFetchUntilFirstPaint(): Promise<void> {
-    return new Promise(resolve => {
-      let settled = false;
-      let fallback = 0;
-      const finish = () => {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(fallback);
-        resolve();
-      };
-      fallback = window.setTimeout(finish, 420);
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        window.setTimeout(finish, 90);
-      }));
-    });
-  }
-
   function clearPublishedCatalogRefreshQueue(): void {
     publishedCatalogRefreshPending = false;
     publishedCatalogRefreshObserver?.disconnect();
@@ -1721,8 +1702,9 @@
     let disposed = false;
     void (async () => {
       try {
-        if (initialBoot) await deferCatalogFetchUntilFirstPaint();
-        if (disposed) return;
+        // Start the full catalog request immediately in the background. The inline
+        // boot snapshot already paints the first screen, while row prewarming below
+        // delays broad poster-cache work until the visible and adjacent rows settle.
         const loaded = await loadCatalog();
         if (disposed) return;
         records = loaded;
