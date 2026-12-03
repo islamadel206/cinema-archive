@@ -5451,21 +5451,21 @@ if (process.argv.includes("--check")) {
   const readyOrNotOfficialFixture = getCuratedOfficialStory(
     { title: "Ready or Not 2: Here I Come", year: 2026, kind: "movie" }, "tt33978029"
   );
-  const readyOrNotAliasOfficialFixture = getCuratedOfficialStory({
-    title: "Ready or Not: Here I Come",
-    titleAliases: ["Ready or Not 2: Here I Come"],
+  const evilDeadBurnAliasOfficialFixture = getCuratedOfficialStory({
+    title: "Ashes Under the Sun",
+    titleAliases: ["Evil Dead Burn"],
     year: 2026,
     kind: "movie"
-  }, "tt33978029");
-  const readyOrNotAliasWithoutIdFixture = getCuratedOfficialStory({
-    title: "Ready or Not: Here I Come",
-    titleAliases: ["Ready or Not 2: Here I Come"],
+  }, "tt31170389");
+  const evilDeadBurnAliasWithoutIdFixture = getCuratedOfficialStory({
+    title: "Ashes Under the Sun",
+    titleAliases: ["Evil Dead Burn"],
     year: 2026,
     kind: "movie"
   }, "");
-  const readyOrNotAliasWrongIdFixture = getCuratedOfficialStory({
-    title: "Ready or Not: Here I Come",
-    titleAliases: ["Ready or Not 2: Here I Come"],
+  const evilDeadBurnAliasWrongIdFixture = getCuratedOfficialStory({
+    title: "Ashes Under the Sun",
+    titleAliases: ["Evil Dead Burn"],
     year: 2026,
     kind: "movie"
   }, "tt9999999");
@@ -5494,9 +5494,9 @@ if (process.argv.includes("--check")) {
       evilDeadBurnOfficialFixture?.sourceUrl !== "https://tv.apple.com/eg/movie/evil-dead-burn/umc.cmc.5jxgo2xoyac10ub0zhixx3y4k?l=ar" ||
       readyOrNotOfficialFixture?.source !== "Searchlight Pictures" ||
       readyOrNotOfficialFixture?.sourceUrl !== "https://www.searchlightpictures.com/ready-or-not-2-here-i-come" ||
-      readyOrNotAliasOfficialFixture?.source !== "Searchlight Pictures" ||
-      readyOrNotAliasOfficialFixture?.expectedImdbId !== "tt33978029" ||
-      readyOrNotAliasWithoutIdFixture || readyOrNotAliasWrongIdFixture ||
+      evilDeadBurnAliasOfficialFixture?.source !== "Apple TV" ||
+      evilDeadBurnAliasOfficialFixture?.expectedImdbId !== "tt31170389" ||
+      evilDeadBurnAliasWithoutIdFixture || evilDeadBurnAliasWrongIdFixture ||
       unverifiedCuratedAliasFixture ||
       signatureWithoutAliases === signatureWithAliases ||
       signatureWithReorderedAliases !== signatureWithSortedAliases) {
