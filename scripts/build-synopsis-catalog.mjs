@@ -773,6 +773,24 @@ const CURATED_OFFICIAL_STORIES = [
     source: "HBO Max",
     sourceUrl: "https://www.hbomax.com/show/f7ebcd02-6641-4ec5-a392-07e58196808f",
     text: "يتابع البرنامج أسبوعيًا أبرز الأخبار والأحداث الجارية في الولايات المتحدة والعالم، ويقدمها من خلال رؤية ساخرة تعتمد البحث الدقيق. ويختار جون أوليفر قضية سياسية أو اجتماعية أو ثقافية، فيشرح خلفياتها والشخصيات والمؤسسات المرتبطة بها، مع إلقاء الضوء على موضوعات أقل حضورًا في التغطية الإعلامية. يمزج البرنامج بين التحقيق الصحفي والكوميديا ليكشف الجوانب التي قد تغيب عن التناول الإخباري المعتاد."
+  },
+  {
+    titles: ["Evil Dead Burn"],
+    year: 2026,
+    kind: "movie",
+    imdbId: "tt31170389",
+    source: "Apple TV",
+    sourceUrl: "https://tv.apple.com/eg/movie/evil-dead-burn/umc.cmc.5jxgo2xoyac10ub0zhixx3y4k?l=ar",
+    text: "بعد وفاة زوجها، تبحث امرأة عن العزاء لدى عائلة زوجها في منزلهم المنعزل. لكن الزيارة تتحول إلى مواجهة مرعبة عندما تبدأ قوى شيطانية في تغيير أفراد العائلة واحدًا تلو الآخر، فتجد نفسها مضطرة إلى حماية من حولها والبحث عن وسيلة للنجاة من الخطر الذي يحيط بهم."
+  },
+  {
+    titles: ["Ready or Not 2: Here I Come", "Ready or Not: Here I Come"],
+    year: 2026,
+    kind: "movie",
+    imdbId: "tt33978029",
+    source: "Searchlight Pictures",
+    sourceUrl: "https://www.searchlightpictures.com/ready-or-not-2-here-i-come",
+    text: "بعد نجاتها من هجوم عنيف شنّته عائلة لو دوماس، تكتشف غريس أنها دخلت مرحلة جديدة من اللعبة المرعبة. هذه المرة تكون أختها المنفصلة فيث إلى جانبها، فيما تطارد العائلات المتنافسة الأختين للفوز بمقعد النفوذ الذي يتحكم في مصير اللعبة. تحاول غريس حماية أختها والبحث عن طريق للنجاة من المنافسة التي تتزايد مخاطرها."
   }
 ];
 
@@ -993,7 +1011,7 @@ const OFFICIAL_STORY_HOSTS = new Set([
   "hulu.com", "hbo.com", "max.com", "hbomax.com",
   "paramountplus.com", "paramount.com", "paramountpictures.com", "showtime.com", "cbs.com",
   "peacocktv.com", "nbc.com", "abc.com", "fxnetworks.com", "amc.com", "amcplus.com", "starz.com",
-  "disneyplus.com", "disney.com", "tv.apple.com",
+  "disneyplus.com", "disney.com", "disney.co.uk", "tv.apple.com",
   "sky.com", "bbc.com", "bbc.co.uk", "itv.com", "channel4.com",
   "sonypictures.com", "sonyclassics.com", "sonyliv.com",
   "20thcenturystudios.com", "searchlightpictures.com", "universalpictures.com",
@@ -5412,6 +5430,18 @@ if (process.argv.includes("--check")) {
   const curatedStoryFixtures = CURATED_OFFICIAL_STORIES.map(item =>
     getCuratedOfficialStory({ title: item.titles[0], year: item.year, kind: item.kind }, item.imdbId)
   );
+  const evilDeadBurnOfficialFixture = getCuratedOfficialStory(
+    { title: "Evil Dead Burn", year: 2026, kind: "movie" }, "tt31170389"
+  );
+  const readyOrNotOfficialFixture = getCuratedOfficialStory(
+    { title: "Ready or Not 2: Here I Come", year: 2026, kind: "movie" }, "tt33978029"
+  );
+  if (evilDeadBurnOfficialFixture?.source !== "Apple TV" ||
+      evilDeadBurnOfficialFixture?.sourceUrl !== "https://tv.apple.com/eg/movie/evil-dead-burn/umc.cmc.5jxgo2xoyac10ub0zhixx3y4k?l=ar" ||
+      readyOrNotOfficialFixture?.source !== "Searchlight Pictures" ||
+      readyOrNotOfficialFixture?.sourceUrl !== "https://www.searchlightpictures.com/ready-or-not-2-here-i-come") {
+    throw new Error("Recent additions must use their identity-matched original Apple TV and Searchlight Pictures story sources.");
+  }
   const curatedStoryFailures = CURATED_OFFICIAL_STORIES.flatMap((item, index) => {
     const result = curatedStoryFixtures[index];
     const issues = [];
