@@ -472,6 +472,38 @@ async function checkOnly() {
       })) {
     throw new Error('IMDb title matching must normalize aliases and enforce the exact ID, type and year.');
   }
+  const cinemetaAliasFallback = verifiedCinemetaAliasFallback({
+    imdbId: 'tt33978029', kind: 'movie', year: 2026,
+    title: 'Ready or Not: Here I Come',
+    sourceMetaId: 'tt33978029', sourceYear: 2026, sourceTypeMatches: true,
+    primaryTitle: 'Ready or Not 2: Here I Come',
+    knownTitles: ['Ready or Not 2: Here I Come']
+  });
+  if (!cinemetaAliasFallback ||
+      cinemetaAliasFallback.canonicalTitle !== 'Ready or Not 2: Here I Come' ||
+      verifiedCinemetaAliasFallback({
+        imdbId: 'tt33978029', kind: 'movie', year: 2026,
+        title: 'Ready or Not: Here I Come',
+        sourceMetaId: 'tt9999999', sourceYear: 2026, sourceTypeMatches: true,
+        primaryTitle: 'Ready or Not 2: Here I Come',
+        knownTitles: ['Ready or Not 2: Here I Come']
+      }) ||
+      verifiedCinemetaAliasFallback({
+        imdbId: 'tt33978029', kind: 'movie', year: 2026,
+        title: 'Ready or Not: Here I Come',
+        sourceMetaId: 'tt33978029', sourceYear: 2025, sourceTypeMatches: true,
+        primaryTitle: 'Ready or Not 2: Here I Come',
+        knownTitles: ['Ready or Not 2: Here I Come']
+      }) ||
+      verifiedCinemetaAliasFallback({
+        imdbId: 'tt33978029', kind: 'movie', year: 2026,
+        title: 'Ready or Not: Here I Come',
+        sourceMetaId: 'tt33978029', sourceYear: 2026, sourceTypeMatches: false,
+        primaryTitle: 'Ready or Not 2: Here I Come',
+        knownTitles: ['Ready or Not 2: Here I Come']
+      })) {
+    throw new Error('Cinemeta emergency fallback must require the exact IMDb ID, type and year before accepting a close title.');
+  }
   const nestedImdbFixture = {
     data: {
       id: 'tt12345678',
