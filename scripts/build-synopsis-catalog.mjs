@@ -796,8 +796,8 @@ const CURATED_OFFICIAL_STORIES = [
 
 function getCuratedOfficialStory(record, imdbId = "") {
   const expectedId = String(imdbId || "").trim();
-  const recordTitles = [
-    record?.title,
+  const canonicalTitles = new Set([record?.title].map(value => normalize(value)).filter(Boolean));
+  const alternateTitles = new Set([
     record?.originalTitle,
     record?.original_title,
     record?.slugTitle,
@@ -805,16 +805,17 @@ function getCuratedOfficialStory(record, imdbId = "") {
     ...(Array.isArray(record?.searchAliases) ? record.searchAliases : []),
     ...(Array.isArray(record?.aliases) ? record.aliases : []),
     ...(Array.isArray(record?.alternateTitles) ? record.alternateTitles : [])
-  ].map(value => normalize(value)).filter(Boolean);
-  const knownTitles = new Set(recordTitles);
-  const match = CURATED_OFFICIAL_STORIES.find(item =>
-    item.year === Number(record?.year) &&
-    item.kind === record?.kind &&
-    item.titles.some(value => knownTitles.has(normalize(value))) &&
-    // A curated item with a permanent IMDb ID must never be used when the
-    // current catalog record cannot prove that exact identity.
-    (!item.imdbId || item.imdbId === expectedId)
-  );
+  ].map(value => normalize(value)).filter(Boolean));
+  const match = CURATED_OFFICIAL_STORIES.find(item => {
+    if (item.year !== Number(record?.year) || item.kind !== record?.kind) return false;
+    if (item.imdbId && item.imdbId !== expectedId) return false;
+    const matchesCanonicalTitle = item.titles.some(value => canonicalTitles.has(normalize(value)));
+    if (matchesCanonicalTitle) return true;
+    // An alias is usable only when both the work and the curated source record
+    // prove the same permanent IMDb identity. Title similarity alone is not proof.
+    return !!item.imdbId && item.imdbId === expectedId &&
+      item.titles.some(value => alternateTitles.has(normalize(value)));
+  });
   if (!match) return null;
   const text = sanitizeArabicPlotText(match.text, 2450);
   if (text.length < 120 || !isNarrativeArabicPlot(text)) return null;
@@ -5468,6 +5469,12 @@ if (process.argv.includes("--check")) {
     year: 2026,
     kind: "movie"
   }, "tt9999999");
+  const unverifiedCuratedAliasFixture = getCuratedOfficialStory({
+    title: "Bodyguard",
+    titleAliases: ["The Bodyguard"],
+    year: 2018,
+    kind: "series"
+  }, "tt7493974");
   const signatureWithoutAliases = signature({
     title: "Ready or Not 2: Here I Come", year: 2026, kind: "movie", imdb_id: "tt33978029"
   });
@@ -5490,6 +5497,7 @@ if (process.argv.includes("--check")) {
       readyOrNotAliasOfficialFixture?.source !== "Searchlight Pictures" ||
       readyOrNotAliasOfficialFixture?.expectedImdbId !== "tt33978029" ||
       readyOrNotAliasWithoutIdFixture || readyOrNotAliasWrongIdFixture ||
+      unverifiedCuratedAliasFixture ||
       signatureWithoutAliases === signatureWithAliases ||
       signatureWithReorderedAliases !== signatureWithSortedAliases) {
     throw new Error("Recent additions must use their identity-matched original Apple TV and Searchlight Pictures story sources.");
