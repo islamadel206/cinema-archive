@@ -4095,7 +4095,7 @@ function hasMissingWikidataDetails(entry) {
 function shouldLookupWikidataDetails(record, entry, cached = entry?.details?.wikidata) {
   if (hasMissingWikidataDetails(entry) || hasWeakCreditDetails(record, entry) ||
       isWikipediaStorySource(entry)) return true;
-  const hasVerifiedWorkEntity = /^Q\\d+$/.test(String(cached?.entityId || ""));
+  const hasVerifiedWorkEntity = /^Q\d+$/.test(String(cached?.entityId || ""));
   // A missing story without a cached Wikidata entity still needs an exact
   // IMDb-to-QID lookup so its English/Arabic Wikipedia sitelinks can be checked.
   return !isVerifiedStory(entry, record) && !hasVerifiedWorkEntity;
