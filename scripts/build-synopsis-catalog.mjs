@@ -976,7 +976,7 @@ const CURATED_OFFICIAL_STORIES = [
     imdbId: "tt33071426",
     source: "A24",
     sourceUrl: "https://a24films.com/films/the-drama",
-    text: "يتابع الفيلم زوجين مخطوبين يستعدان لحفل زفافهما، لكن اعترافًا مفاجئًا يقلب أسبوع الزفاف رأسًا على عقب. ومع تصاعد التوتر، يجد الاثنان نفسيهما أمام أسئلة صعبة حول الثقة وما يعرفه كل منهما عن الآخر، ويحاولان تحديد ما إذا كان بوسعهما الاستمرار معًا حتى يوم الزفاف."
+    text: "يستعد زوجان مخطوبان لحفل زفافهما، لكن اعترافًا صادمًا يقلب أسبوع الزفاف ويضع علاقتهما على المحك. وبينما يحاول كل منهما استيعاب ما كشفه الآخر، يواجهان أسئلة صعبة بشأن الثقة وما إذا كان بوسعهما المضي قدمًا معًا حتى موعد الزفاف."
   }
 ];
 
@@ -4042,8 +4042,7 @@ function hasMissingWikidataDetails(entry) {
 }
 
 function shouldLookupWikidataDetails(record, entry, cached = entry?.details?.wikidata) {
-  if (cached?.schemaVersion !== WIKIDATA_DETAILS_VERSION ||
-      hasMissingWikidataDetails(entry) || hasWeakCreditDetails(record, entry) ||
+  if (hasMissingWikidataDetails(entry) || hasWeakCreditDetails(record, entry) ||
       isWikipediaStorySource(entry)) return true;
   const hasVerifiedWorkEntity = /^Q\d+$/.test(String(cached?.entityId || ""));
   // A missing story without a cached Wikidata entity still needs an exact
@@ -5185,7 +5184,37 @@ if (process.argv.includes("--check")) {
     ...verifiedCompleteFixture,
     details: { fields: [{ label: "المدة / متوسط مدة الحلقة", value: "120 دقيقة" }] }
   };
+  const sourcePriorityChecks = {
+    wikipediaIsLastResort: storySourceRank({ source: "Wikipedia", sourceUrl: "https://en.wikipedia.org/wiki/Fixture" }) === 1,
+    referenceDatabaseBeatsWikipedia: storySourceRank({ source: "TMDB", sourceUrl: "https://www.themoviedb.org/movie/123" }) > 1,
+    officialStudioBeatsReferenceDatabase: storySourceRank({ source: "A24", sourceUrl: "https://a24films.com/films/the-drama" }) > storySourceRank({ source: "TMDB", sourceUrl: "https://www.themoviedb.org/movie/123" }),
+    verifiedEditorialIsHighest: storySourceRank({ source: "Editorial", translationProvider: "Source-verified editorial" }) === 6
+  };
+  const wikidataOfficialWebsiteFixture = collectOfficialStorySiteCandidates(
+    { title: "The Drama", year: 2026, kind: "movie" }, null, null, null,
+    { officialWebsite: "https://a24films.com/films/the-drama" }
+  );
+  const blockedWikipediaWebsiteFixture = collectOfficialStorySiteCandidates(
+    { title: "The Drama", year: 2026, kind: "movie" }, null, null, null,
+    { officialWebsite: "https://en.wikipedia.org/wiki/The_Drama_(film)" }
+  );
+  if (Object.values(sourcePriorityChecks).some(value => !value) ||
+      wikidataOfficialWebsiteFixture.length !== 1 ||
+      wikidataOfficialWebsiteFixture[0].discoverySource !== "Wikidata work official website" ||
+      blockedWikipediaWebsiteFixture.length !== 0) {
+    throw new Error("Synopsis source priority or official-site allowlist fixture failed: " +
+      JSON.stringify({ sourcePriorityChecks, wikidataOfficialWebsiteFixture, blockedWikipediaWebsiteFixture }));
+  }
+  const legacyWikipediaStoryFixture = {
+    ...verifiedCompleteFixture,
+    plot: { ...verifiedCompleteFixture.plot, source: "Wikipedia", sourceUrl: "https://en.wikipedia.org/wiki/Fixture" },
+    details: {
+      ...verifiedCompleteFixture.details,
+      wikidata: { entityId: "Q123456", schemaVersion: WIKIDATA_DETAILS_VERSION - 1 }
+    }
+  };
   const wikidataLookupChecks = {
+    wikipediaStoryRefreshesOfficialSite: shouldLookupWikidataDetails(wikidataLookupRecord, legacyWikipediaStoryFixture),
     missingStoryWithoutQid: shouldLookupWikidataDetails(wikidataLookupRecord, completeDetailsFixture),
     missingStoryWithQid: shouldLookupWikidataDetails(wikidataLookupRecord, cachedQidFixture),
     verifiedStory: isVerifiedStory(verifiedCompleteFixture, wikidataLookupRecord),
@@ -5200,7 +5229,8 @@ if (process.argv.includes("--check")) {
       ] }
     })
   };
-  if (!wikidataLookupChecks.missingStoryWithoutQid ||
+  if (!wikidataLookupChecks.wikipediaStoryRefreshesOfficialSite ||
+      !wikidataLookupChecks.missingStoryWithoutQid ||
       wikidataLookupChecks.missingStoryWithQid ||
       !wikidataLookupChecks.verifiedStory ||
       wikidataLookupChecks.verifiedCompleteNeedsLookup ||
