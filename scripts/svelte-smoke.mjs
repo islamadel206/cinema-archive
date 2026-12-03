@@ -1139,7 +1139,7 @@ try {
     if (!button) throw new Error('Target year button is missing from the year rail.');
     button.addEventListener('click', () => {
       for (const id of [...firstRowIds, ...secondRowIds]) {
-        const card = [...document.querySelectorAll('.poster-card')]
+        const card = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card')]
           .find(item => item.getAttribute('data-record-id') === id);
         if (card) card.dataset.posterReady = 'false';
       }
@@ -1154,7 +1154,7 @@ try {
     const heading = document.querySelector('.results-heading h1')?.textContent?.trim() || '';
     const selected = document.querySelector('.year-pill.active b')?.textContent?.trim();
     const gate = window.__cinemaYearDecodeGate;
-    const cards = [...document.querySelectorAll('.poster-card')];
+    const cards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card')];
     const isHeld = id => cards.find(card => card.getAttribute('data-record-id') === id)
       ?.getAttribute('data-poster-ready') === 'false';
     return gate?.armed && heading === previousHeading && selected === previousSelectedYear &&
@@ -1166,7 +1166,7 @@ try {
   }, { timeout: 10000 });
   const stagedYearState = await page.evaluate(({ year, previousHeading, previousSelectedYear, elapsedMs }) => {
     const gate = window.__cinemaYearDecodeGate;
-    const cards = [...document.querySelectorAll('.poster-card')];
+    const cards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card')];
     const isHeld = id => cards.find(card => card.getAttribute('data-record-id') === id)
       ?.getAttribute('data-poster-ready') === 'false';
     return {
@@ -1195,7 +1195,7 @@ try {
   await page.evaluate(() => {
     const gate = window.__cinemaYearDecodeGate;
     for (const id of gate?.firstRowIds || []) {
-      const card = [...document.querySelectorAll('.poster-card')]
+      const card = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card')]
         .find(item => item.getAttribute('data-record-id') === id);
       if (card) card.dataset.posterReady = 'true';
     }
@@ -1207,7 +1207,7 @@ try {
   }, targetYear, { timeout: 20000 });
   const switchedWithPendingSecondRow = await page.evaluate(() => {
     const gate = window.__cinemaYearDecodeGate;
-    const cards = [...document.querySelectorAll('.poster-card')];
+    const cards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card')];
     return (gate?.secondRowIds || []).every(id =>
       cards.find(card => card.getAttribute('data-record-id') === id)
         ?.getAttribute('data-poster-ready') === 'false'
@@ -1218,7 +1218,7 @@ try {
   await page.evaluate(() => {
     const gate = window.__cinemaYearDecodeGate;
     for (const id of gate?.secondRowIds || []) {
-      const card = [...document.querySelectorAll('.poster-card')]
+      const card = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card')]
         .find(item => item.getAttribute('data-record-id') === id);
       if (card) card.dataset.posterReady = 'true';
     }
