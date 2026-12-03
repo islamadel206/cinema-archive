@@ -1189,18 +1189,34 @@ try {
   // A ready marker is only published after image decoding; releasing the first row
   // while the second remains held verifies that year navigation needs only row one.
   await page.evaluate(({ year, firstRowIds, secondRowIds }) => {
-    const gate = { year: String(year), firstRowIds, secondRowIds, armed: false };
+    const section = document.querySelector('.archive-current-results:not([hidden])');
+    const gate = {
+      year: String(year), firstRowIds, secondRowIds,
+      armed: false, releaseFirstRow: false, holdObserver: null
+    };
+    const heldIds = () => [
+      ...(!gate.releaseFirstRow ? firstRowIds : []),
+      ...secondRowIds
+    ];
+    const enforceGate = () => {
+      if (!gate.armed || !section) return;
+      for (const id of heldIds()) {
+        const card = [...section.querySelectorAll('.poster-card')]
+          .find(item => item.getAttribute('data-record-id') === id);
+        if (card && card.dataset.posterReady !== 'false') card.dataset.posterReady = 'false';
+      }
+    };
+    gate.holdObserver = new MutationObserver(enforceGate);
+    if (section) gate.holdObserver.observe(section, {
+      subtree: true, attributes: true, attributeFilter: ['data-poster-ready']
+    });
     window.__cinemaYearDecodeGate = gate;
     const button = [...document.querySelectorAll('.year-pill:not(.all-years)')]
       .find(item => item.querySelector('b')?.textContent?.trim() === String(year));
     if (!button) throw new Error('Target year button is missing from the year rail.');
     button.addEventListener('click', () => {
-      for (const id of [...firstRowIds, ...secondRowIds]) {
-        const card = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card')]
-          .find(item => item.getAttribute('data-record-id') === id);
-        if (card) card.dataset.posterReady = 'false';
-      }
       gate.armed = true;
+      enforceGate();
     }, { capture: true, once: true });
   }, targetRowInfo);
   const previousHeading = await page.locator('.results-heading h1').innerText();
@@ -1251,6 +1267,7 @@ try {
     JSON.stringify(stagedYearState));
   await page.evaluate(() => {
     const gate = window.__cinemaYearDecodeGate;
+    if (gate) gate.releaseFirstRow = true;
     for (const id of gate?.firstRowIds || []) {
       const card = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card')]
         .find(item => item.getAttribute('data-record-id') === id);
@@ -1295,6 +1312,7 @@ try {
     'The archive should commit the new year after its first row is ready without waiting for the second row.');
   await page.evaluate(() => {
     const gate = window.__cinemaYearDecodeGate;
+    gate?.holdObserver?.disconnect();
     for (const id of gate?.secondRowIds || []) {
       const card = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card')]
         .find(item => item.getAttribute('data-record-id') === id);
