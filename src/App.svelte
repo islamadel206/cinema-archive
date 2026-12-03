@@ -270,6 +270,15 @@
     yearCounts: Record<string, number>;
     totalBeforeYear: number;
   }
+  interface YearGridResultCacheEntry extends YearGridBase {
+    total: number;
+  }
+  const YEAR_GRID_RESULT_CACHE_LIMIT = 120;
+  // Keep exact year results in memory so returning to a visited year never
+  // waits for another worker round-trip (especially in the favorites view).
+  const yearGridResultsCache = new Map<string, YearGridResultCacheEntry>();
+  let yearGridResultsCacheContext = '';
+  let inFlightYearGridResultsCacheKey = '';
   let yearGridBasesByMode = $state<Partial<Record<CatalogMode, YearGridBase>>>({});
   let yearGridBaseFilterSignature = $state('');
   let inFlightFilterContextKey = '';
@@ -1389,6 +1398,42 @@
     return JSON.stringify([mode, yearGridContextKey()]);
   }
 
+  function yearGridResultsCacheKey(targetMode: CatalogMode, selectedYear: YearSelection): string {
+    return JSON.stringify([targetMode, yearGridContextKey(), selectedYear]);
+  }
+
+  function rememberYearGridResults(key: string, response: FilterResponse): void {
+    if (!key) return;
+    if (!yearGridResultsCache.has(key) && yearGridResultsCache.size >= YEAR_GRID_RESULT_CACHE_LIMIT) {
+      const oldestKey = yearGridResultsCache.keys().next().value;
+      if (oldestKey) yearGridResultsCache.delete(oldestKey);
+    }
+    yearGridResultsCache.set(key, {
+      ids: [...response.ids],
+      yearCounts: { ...response.yearCounts },
+      totalBeforeYear: response.totalBeforeYear,
+      total: response.total
+    });
+  }
+
+  function applyCachedYearGridResults(
+    result: YearGridResultCacheEntry,
+    selectedYear: YearSelection
+  ): void {
+    requestSequence++;
+    inFlightFilterContextKey = '';
+    inFlightYearGridResultsCacheKey = '';
+    pendingScrollSequence = 0;
+    year = selectedYear;
+    filteredIds = [...result.ids];
+    yearCounts = result.yearCounts;
+    totalBeforeYear = result.totalBeforeYear;
+    totalResults = result.total;
+    initialFilterReady = true;
+    filterBusy = false;
+    syncRoute();
+  }
+
   function idsForYear(base: YearGridBase, selectedYear: YearSelection): string[] {
     return selectedYear === 'all'
       ? [...base.ids]
@@ -1398,6 +1443,7 @@
   function applyYearGridBase(base: YearGridBase, selectedYear: YearSelection): void {
     requestSequence++;
     inFlightFilterContextKey = '';
+    inFlightYearGridResultsCacheKey = '';
     pendingScrollSequence = 0;
     year = selectedYear;
     filteredIds = idsForYear(base, selectedYear);
@@ -1692,6 +1738,8 @@
           }
           if (message?.requestId !== requestSequence) return;
           const response = message as FilterResponse;
+          rememberYearGridResults(inFlightYearGridResultsCacheKey, response);
+          inFlightYearGridResultsCacheKey = '';
           if (DEBUG) console.info('[CINEMA DEBUG] Filter response', {
             requestId: response.requestId, ids: response.ids?.length,
             years: Object.keys(response.yearCounts || {}).length, totalBeforeYear: response.totalBeforeYear
@@ -2028,6 +2076,11 @@
   function runFilter() {
     if (!workerReady || !worker || status !== 'ready') return;
     if (query.trim()) ensurePeopleSearchIndex();
+    const nextResultCacheContext = yearGridContextKey();
+    if (yearGridResultsCacheContext !== nextResultCacheContext) {
+      yearGridResultsCache.clear();
+      yearGridResultsCacheContext = nextResultCacheContext;
+    }
     const nextGridContext = yearGridContextKey(false);
     if (yearGridBaseFilterSignature && yearGridBaseFilterSignature !== nextGridContext) {
       yearGridBasesByMode = {};
@@ -2055,9 +2108,11 @@
       popularityCategory
     };
     inFlightFilterContextKey = sectionRequestKey();
+    inFlightYearGridResultsCacheKey = yearGridResultsCacheKey(mode, year);
     try {
       worker.postMessage(request);
     } catch (error) {
+      inFlightYearGridResultsCacheKey = '';
       filterBusy = false;
       errorMessage = error instanceof Error ? error.message : 'تعذر إرسال طلب البحث إلى المحرك الخلفي.';
       if (DEBUG) console.error('[CINEMA DEBUG] Worker request serialization failed', error);
@@ -2138,6 +2193,12 @@
       !favoritesOnly ? yearGridBasesByMode[mode] : null;
     if (cachedBase) {
       applyYearGridBase(cachedBase, next);
+      void scrollToResults(sequence);
+      return;
+    }
+    const cachedYearResults = yearGridResultsCache.get(yearGridResultsCacheKey(mode, next));
+    if (cachedYearResults) {
+      applyCachedYearGridResults(cachedYearResults, next);
       void scrollToResults(sequence);
       return;
     }
