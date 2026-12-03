@@ -125,7 +125,7 @@ jobs:
             echo "Running targeted synopsis refresh for $SYNOPSIS_ONLY_UID; all other catalog entries will be preserved unchanged."
             node scripts/build-synopsis-catalog.mjs "--only-uid=$SYNOPSIS_ONLY_UID" --refresh-official-stories
           else
-            echo "Running full-catalog story-quality refresh: re-source every work, remove encyclopedia/awards/release metadata, repair translation artifacts, and retain safe old text when providers fail."
+            echo "Running full-catalog synopsis refresh: prefer verified original studio/platform/network/producer pages first, use IMDb/TMDB/TVmaze as fallbacks, keep Wikipedia as last resort, and reject spoilers or identity mismatches."
             node scripts/build-synopsis-catalog.mjs --refresh-missing-details --refresh-official-stories --refresh-story-quality
           fi
       - name: Enforce synopsis quality after the catalog refresh
