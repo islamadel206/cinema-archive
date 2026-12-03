@@ -12,7 +12,7 @@ const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CURATED_DETAILS_PATH = path.join(ROOT, "assets/data/synopsis-curated-overrides.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v9-checkpoint-v24-global-arabic-encyclopedia-lead-cleanup";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v10-checkpoint-v25-title-first-arabic-introduction-cleanup";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -20,7 +20,7 @@ const REQUEST_TIMEOUT = 9000;
 const SUCCESS_TTL = 30 * 864e5;
 const RETRY_TTL = 3 * 864e5;
 const AWARDS_REFRESH_TTL = 90 * 864e5;
-const DATA_PIPELINE_VERSION = "2026-12-quality-v9-global-arabic-story-opening-cleanup";
+const DATA_PIPELINE_VERSION = "2026-12-quality-v10-title-first-arabic-story-opening-cleanup";
 const WIKIDATA_DETAILS_BATCH_SIZE = 24;
 const WIKIDATA_DETAILS_VERSION = 5;
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -1676,6 +1676,8 @@ function isArabicEncyclopediaLeadSentence(sentence) {
   if (!value) return false;
   const matches = pattern => pattern.test(value);
   return matches(/^(?:(?:هذا|هذه)\s+)?(?:(?:هو|هي|إنه|إنها|أنت|يعد|يُعد|تعد|تُعد|يعتبر|يُعتبر)\s+)?(?:الفيلم|الفلم|مسلسل|المسلسل|فيلم|عمل|العمل|سلسلة|السلسلة|الجزء|التكملة|تتمة|الفصل|الدفعة|عرض\s+عرضي|عرض\s+فرعي)(?=[\s،,؛:.؟]|$)/iu) ||
+    // Wikipedia also places the title before "is a film/series": "Title هو فلم غموض".
+    matches(/^.{1,105}(?:هو|هي|إنه|إنها)\s+(?:الفيلم|الفلم|فلم|فيلم|مسلسل|المسلسل|سلسلة|عمل\s+تلفزيوني)(?=[\s،,؛:.؟]|$)/iu) ||
     matches(/^(?:يعد|يُعد|تعد|تُعد|يعتبر|يُعتبر)\s+.{0,135}(?:فيلم|فلم|مسلسل|دراما|كوميديا|مقدمة|تكملة|تتمة|الجزء|الفصل|سلسلة|السلسلة|عرض\s+عرضي|عرض\s+فرعي)(?=[\s،,؛:.؟]|$)/iu) ||
     matches(/^.{1,90}(?:عبارة\s+عن|بمثابة)\s+(?:دراما|كوميديا|مسلسل|فيلم|سلسلة|حكاية)(?=[\s،,؛:.؟]|$)/iu) ||
     matches(/^(?:يشارك|شاركت|شارك|يضم|تضم|يتضمن|تتضمن|يؤدي|تؤدي|قام|قامت|أدى|أدت|أخرج|أخرجت|كتب|كتبت|من\s+إخراج|من\s+تأليف|من\s+إنتاج|تم\s+تطوير|تم\s+إنتاج|تم\s+تصوير|بدأ\s+التطوير|بدأ\s+العمل|في\s+عام\s+\d{4})(?=[\s،,؛:.؟]|$)/iu) ||
@@ -5052,6 +5054,12 @@ if (process.argv.includes("--check")) {
       kind: "movie",
       raw: "إنه التكملة المباشرة لفيلم سابق والجزء الرابع من السلسلة. يتتبع الفيلم عائلة تحاول النجاة من خطر جديد يهدد منزلها.",
       startsWith: "يتتبع الفيلم"
+    },
+    {
+      title: "Enola Holmes 3",
+      kind: "movie",
+      raw: "إينولا هولمز 3 هو فلم غموض صدر عام 2026، وتدور أحداثه حول شابة تحقق في قضية غامضة وتواجه شبكة من الأسرار، وتحاول الوصول إلى الحقيقة قبل أن تتعرض عائلتها للخطر.",
+      startsWith: "تدور أحداثه"
     },
     {
       title: "Fixture Social Drama Series",
