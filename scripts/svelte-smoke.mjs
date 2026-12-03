@@ -3123,6 +3123,13 @@ try {
   await waitForVisibleSearchRecord('ca-netflix-series-2013-peaky-blinders', 'Peaky Blinders');
   const netflixPeaky = page.locator('.archive-current-results:not([hidden]) .poster-card[data-record-id="ca-netflix-series-2013-peaky-blinders"]:not([hidden])').first();
   await netflixPeaky.waitFor({ state: 'attached', timeout: 10000 });
+  await page.waitForFunction(() => {
+    const visible = [...document.querySelectorAll(
+      '.archive-current-results:not([hidden]) .poster-card[data-record-id="ca-netflix-series-2013-peaky-blinders"]:not([hidden])'
+    )].find(card => card.getClientRects().length > 0);
+    return visible?.querySelector('.favorite-action')?.getAttribute('aria-pressed') === 'true' &&
+      visible?.querySelector('.watched-action')?.getAttribute('aria-pressed') === 'true';
+  }, null, { timeout: 7000 });
   assert.ok(await netflixPeaky.locator('.favorite-action.active').count());
   assert.ok(await netflixPeaky.locator('.watched-action.active').count());
   // The archive-side toggle already persisted both shared IDs; seeing the
