@@ -268,6 +268,16 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .watch-filters { margin-inline-start: auto; }
 .watch-filters button { border: 1px solid #303640; background: #141821; }
 .watch-filters button.active { border-color: #7e3548; background: #351a24; color: #f5c5cb; }
+.netflix-scope-note {
+  margin: 9px 0 0;
+  padding: 8px 11px;
+  border-inline-start: 2px solid #8b3150;
+  border-radius: 0 7px 7px 0;
+  background: rgba(54, 24, 36, .28);
+  color: #aeb1bb;
+  font-size: 10px;
+  line-height: 1.8;
+}
 .popularity-method { margin-top: 12px; padding: 9px 11px; border-inline-start: 2px solid #92704b; border-radius: 0 7px 7px 0; background: rgba(53,42,32,.28); color: #a8a5ac; font-size: 9px; line-height: 1.8; }
 .popularity-categories { margin-top: 12px; padding-top: 12px; border-top: 1px solid #292e39; display: flex; flex-wrap: wrap; gap: 6px; }
 .popularity-categories button { min-height: 28px; padding: 3px 11px; border: 1px solid #39333e; border-radius: 7px; background: #191821; color: #b8aabd; font-size: 10px; }
@@ -557,6 +567,38 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   font-weight: 800;
 }
 .synopsis-external-links a:hover { border-color: #c49a64; color: #fff1d6; }
+.synopsis-external-links button {
+  min-height: 29px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid #755334;
+  border-radius: 7px;
+  background: #28221c;
+  color: #e9c892;
+  font-size: 9px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.synopsis-external-links button:hover { border-color: #c49a64; color: #fff1d6; }
+.story-share-status { align-self: center; color: #a7c5ad; font-size: 9px; }
+.story-provenance {
+  margin-top: 14px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(130, 140, 153, .18);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: #8f99a7;
+  font-size: 10px;
+  line-height: 1.7;
+}
+.story-provenance-label { color: #aeb6c1; font-weight: 800; }
+.story-provenance a { color: #d7b77f; font-weight: 800; }
+.story-provenance a:hover { color: #fff0d2; }
+.story-provenance time { color: #7f8997; }
 .related-item-button {
   width: 100%;
   min-width: 0;
