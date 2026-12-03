@@ -245,6 +245,7 @@
   let netflixOnly = $state(false);
   let showAllGenres = $state(false);
   let activeRecord = $state<CatalogRecord | null>(null);
+  let workRoutePushed = false;
   let status = $state<'loading' | 'ready' | 'error'>('loading');
   let errorMessage = $state('');
   let workerReady = false;
@@ -1642,6 +1643,8 @@
         if (disposed) return;
         records = loaded;
         recordMap = Object.fromEntries(loaded.map(record => [record.uid, record]));
+        const requestedWorkUid = new URLSearchParams(location.search).get('work');
+        if (requestedWorkUid) activeRecord = recordMap[requestedWorkUid] || null;
         const identityGroups = new Map<string, string[]>();
         const identityById: Record<string, string> = {};
         for (const record of loaded) {
@@ -1813,6 +1816,11 @@
       restoreRoute();
       runFilter();
     };
+    const onPopState = () => {
+      const workUid = new URLSearchParams(location.search).get('work');
+      workRoutePushed = false;
+      activeRecord = workUid ? recordMap[workUid] || null : null;
+    };
     const onStorage = (event: StorageEvent) => {
       if (event.key === null || event.key === FAVORITES_KEY) favorites = expandWorkMarks(restoreArray(FAVORITES_KEY));
       if (event.key === null || event.key === WATCHED_KEY) watched = expandWorkMarks(restoreArray(WATCHED_KEY));
@@ -1829,6 +1837,7 @@
       runFilter();
     };
     window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onPopState);
     window.addEventListener('storage', onStorage);
     return () => {
       disposed = true;
@@ -1836,6 +1845,7 @@
       window.removeEventListener('focus', refreshAddWorkStatuses);
       document.removeEventListener('visibilitychange', refreshAddWorkStatuses);
       window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('popstate', onPopState);
       window.removeEventListener('storage', onStorage);
       window.removeEventListener('scroll', updateBottomNavigation);
       window.removeEventListener('resize', updateBottomNavigation);
@@ -1927,8 +1937,11 @@
     if (netflixOnly && (mode === 'series' || mode === 'movie')) params.set('n', '1');
 
     const next = params.toString();
-    const url = next ? `#${next}` : `${location.pathname}${location.search}`;
-    if (location.hash !== (next ? `#${next}` : '')) history.replaceState(null, '', url);
+    const search = location.search;
+    const url = `${location.pathname}${search}${next ? `#${next}` : ''}`;
+    if (`${location.pathname}${location.search}${location.hash}` !== url) {
+      history.replaceState(history.state, '', url);
+    }
   }
 
   function quickVoteValue(value: unknown): number {
@@ -2321,11 +2334,28 @@
       performance.clearMeasures('cinema-detail-dialog-open');
       performance.mark('cinema-detail-dialog-click');
     } catch {}
+    const url = new URL(location.href);
+    url.searchParams.set('work', record.uid);
+    if (activeRecord) {
+      history.replaceState(history.state, '', url);
+    } else {
+      history.pushState({ ...(history.state || {}), cinemaArchiveWork: true }, '', url);
+      workRoutePushed = true;
+    }
     activeRecord = record;
   }
 
   function closeSynopsis(record: CatalogRecord) {
-    if (activeRecord?.uid === record.uid) activeRecord = null;
+    if (activeRecord?.uid !== record.uid) return;
+    activeRecord = null;
+    const url = new URL(location.href);
+    if (workRoutePushed && url.searchParams.get('work') === record.uid) {
+      workRoutePushed = false;
+      history.back();
+      return;
+    }
+    url.searchParams.delete('work');
+    history.replaceState(history.state, '', url);
   }
 
   function searchPerson(personName: string) {
@@ -2338,6 +2368,12 @@
     favoritesOnly = false;
     pendingScrollSequence = 0;
     document.getElementById('archive-view')?.style.removeProperty('--year-scroll-spacer');
+    // A person search leaves the detail dialog and replaces the selected-work
+    // history entry; otherwise a later Back action could reopen the stale work.
+    const route = new URL(location.href);
+    route.searchParams.delete('work');
+    if (route.href !== location.href) history.replaceState(history.state, '', route);
+    workRoutePushed = false;
     activeRecord = null;
     runFilter();
     scrollToTop();
@@ -2388,8 +2424,12 @@
 </script>
 
 <svelte:head>
-  <title>{resultTitle} — CINÉMA ARCHIVE</title>
-  <meta name="description" content="أرشيف الأفلام والمسلسلات مع البحث العالمي والبوسترات الكبيرة وبيانات IMDb والقصص العربية." />
+  <title>{activeRecord
+    ? `${activeRecord.title} (${activeRecord.year}) — CINÉMA ARCHIVE`
+    : `${resultTitle} — CINÉMA ARCHIVE`}</title>
+  <meta name="description" content={activeRecord
+    ? `${activeRecord.kind === 'movie' ? 'فيلم' : 'مسلسل'} ${activeRecord.title} (${activeRecord.year}) — تفاصيل وبيانات IMDb وقصة العمل دون حرق في CINÉMA ARCHIVE.`
+    : 'أرشيف الأفلام والمسلسلات مع البحث العالمي والبوسترات الكبيرة وبيانات IMDb والقصص العربية دون حرق.'} />
 </svelte:head>
 
 <header class="site-header">
@@ -2448,8 +2488,8 @@
     <div class="mode-tabs" role="group" aria-label="اختيار نوع المكتبة">
       <button class:active={mode === 'series'} type="button" aria-pressed={mode === 'series'} onclick={() => setMode('series')}>المسلسلات</button>
       <button class:active={mode === 'movie'} type="button" aria-pressed={mode === 'movie'} onclick={() => setMode('movie')}>الأفلام</button>
-      <button class:active={mode === 'netflix-series'} class="netflix-tab" type="button" aria-pressed={mode === 'netflix-series'} onclick={() => setMode('netflix-series')}><b>N</b> Netflix · مسلسلات</button>
-      <button class:active={mode === 'netflix-movie'} class="netflix-tab" type="button" aria-pressed={mode === 'netflix-movie'} onclick={() => setMode('netflix-movie')}><b>N</b> Netflix · أفلام</button>
+      <button class:active={mode === 'netflix-series'} class="netflix-tab" type="button" aria-pressed={mode === 'netflix-series'} title="إنتاجات Netflix والعناوين التي توزعها أو ترخّصها في هذا الأرشيف" onclick={() => setMode('netflix-series')}><b>N</b> Netflix · مسلسلات</button>
+      <button class:active={mode === 'netflix-movie'} class="netflix-tab" type="button" aria-pressed={mode === 'netflix-movie'} title="إنتاجات Netflix والعناوين التي توزعها أو ترخّصها في هذا الأرشيف" onclick={() => setMode('netflix-movie')}><b>N</b> Netflix · أفلام</button>
       <button class:active={isPopularity} type="button" aria-pressed={isPopularity} onclick={() => setMode('popularity-movie')}>الشعبية العالمية</button>
     </div>
 
@@ -2532,7 +2572,8 @@
       <div class="watch-filters">
         {#if mode === 'series' || mode === 'movie'}
           <button class:active={netflixOnly} type="button" aria-pressed={netflixOnly}
-            onclick={() => { netflixOnly = !netflixOnly; runFilter(); }}>المتاح على Netflix فقط</button>
+            title="تصفية الأعمال المصنّفة ضمن إنتاجات Netflix أو عناوينها الحصرية/المرخّصة في الأرشيف، وليس التحقق من التوفر الحالي في مصر."
+            onclick={() => { netflixOnly = !netflixOnly; runFilter(); }}>إنتاجات Netflix وحصريات</button>
         {/if}
         <button class:active={hideWatched} type="button" aria-pressed={hideWatched}
           onclick={() => setHideWatched(!hideWatched)}>إخفاء المشاهَد</button>
@@ -2584,6 +2625,11 @@
       </div>
     {/if}
   </section>
+  {#if isNetflix}
+    <p class="netflix-scope-note">
+      هذا القسم يجمع إنتاجات Netflix والعناوين التي توزعها أو ترخّصها. وجود العمل هنا لا يؤكد أنه متاح للمشاهدة حاليًا في مصر.
+    </p>
+  {/if}
 
   <section class="results-section" aria-labelledby="results-heading">
     <div class="results-heading" id="results-heading">
