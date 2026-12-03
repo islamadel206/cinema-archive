@@ -314,6 +314,7 @@ const personSearchFixture = [...creditedPeople.values()]
     // Choose a real, visible actor button instead of a credit hidden behind
     // the "show more" disclosure; the test below is about global search, not
     // about expanding the cast list first.
+    const personKey = normalizeSearchAudit(person.name);
     const sourceRecord = [...person.records.values()].find(record => {
       if (record.catalogSection !== 'series') return false;
       const entry = synopsisShards.get(String(record.year))?.records?.[record.uid];
@@ -324,7 +325,7 @@ const personSearchFixture = [...creditedPeople.values()]
         .map(name => name.replace(/\s+/g, ' ').trim())
         .filter(Boolean)
         .slice(0, 5);
-      return visibleCast.some(name => normalizeSearchAudit(name) === key);
+      return visibleCast.some(name => normalizeSearchAudit(name) === personKey);
     });
     return { name: person.name, sourceRecord, expectedIds: [...works.values()] };
   })
