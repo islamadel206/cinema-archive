@@ -22,6 +22,7 @@
     onFavorite, onWatched, onStory
   }: Props = $props();
   let shell: HTMLElement;
+  let posterImage = $state<HTMLImageElement | null>(null);
   let imageSource = $state('');
   let rawSource = $state('');
   let retinaSource = $state('');
@@ -75,6 +76,18 @@
     imageDecoded || imageFailed || (resolutionSettled && !resolvedImageSource)
   );
 
+  // A cached image can already be complete when Svelte attaches its handlers.
+  // Detect that state immediately instead of showing a false loading state.
+  $effect(() => {
+    const image = posterImage;
+    const source = resolvedImageSource;
+    if (!image || !source) return;
+    if (image.complete && image.naturalWidth > 0) {
+      imageFailed = false;
+      imageDecoded = true;
+    }
+  });
+
   $effect(() => {
     const active = sectionActive;
     const currentIndex = index;
@@ -114,20 +127,13 @@
     return resolutionTask;
   }
 
-  async function onImageLoad(event: Event) {
-    imageFailed = false;
-    imageDecoded = false;
+  function onImageLoad(event: Event) {
     const image = event.currentTarget as HTMLImageElement;
     const displayedSource = image.currentSrc || image.src;
-    try {
-      await image.decode();
-    } catch {
-      // Ignore transient decode errors; naturalWidth still identifies a usable image.
-    }
-    if (image.isConnected && (image.currentSrc || image.src) === displayedSource &&
-        image.complete && image.naturalWidth > 0) {
-      imageDecoded = true;
-    }
+    imageFailed = false;
+    // load fires only after the image resource is available. Do not clear the
+    // ready flag and wait through a second decode() cycle for cached posters.
+    if (image.complete && image.naturalWidth > 0) imageDecoded = true;
     cachePosterIfUncontrolled(displayedSource);
   }
 
@@ -189,15 +195,16 @@
               sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw" />
           {/if}
           <img
+          bind:this={posterImage}
           src={resolvedImageSource}
           srcset={resolvedImageSrcSet}
           sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
           alt="بوستر {record.title}"
           width="342"
           height="513"
-          loading={sectionActive && visible && index < 14 ? 'eager' : 'lazy'}
+          loading={sectionActive && visible && (index < 14 || stableLayout) ? 'eager' : 'lazy'}
           fetchpriority={sectionActive && visible ? (index < 8 ? 'high' : 'auto') : 'low'}
-          decoding="async"
+          decoding={stableLayout ? 'sync' : 'async'}
           referrerpolicy="strict-origin-when-cross-origin"
           onload={onImageLoad}
           onerror={onImageError}
