@@ -40,6 +40,9 @@ assert.ok(source.includes('function matchesVerifiedImdbTitle(') &&
   source.includes('details?.titleType?.id') &&
   source.includes('sourceId === imdbId') &&
   source.includes('sourceMetaId === imdbId') &&
+  source.includes('const metaPrimaryTitleMatches = normalize(metaTitle) === normalize(title);') &&
+  source.includes('if (!metaPrimaryTitleMatches || metaYear !== year || !metaTypeValid || !metaIdentityMatches)') &&
+  source.includes('metaIdentityMatches ? metaAliases : []') &&
   source.includes('metaIdentityMatches') &&
   source.includes('titlesMatch(title, names)') &&
   source.includes("kind: 'movie', year: 2026, title: 'Ready or Not: Here I Come'") &&
