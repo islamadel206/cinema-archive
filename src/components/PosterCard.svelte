@@ -95,23 +95,27 @@
     const hasSource = !!resolvedImageSource;
     const settled = resolutionSettled;
     const shouldPrewarm = prewarm;
+    const isVisible = visible;
     // Inactive section grids stay mounted without eagerly resolving their
     // missing posters or competing with the active section's first row.
     if (!active || hasSource || settled) return;
     if (currentIndex < 16 || shouldPrewarm || !('IntersectionObserver' in window)) {
-      void resolveWhenVisible();
+      void resolveWhenVisible(isVisible && currentIndex < 14 ? 'high' : 'low');
       return;
     }
     return observePosterResolution(shell, () => {
-      void resolveWhenVisible();
+      void resolveWhenVisible(isVisible && currentIndex < 14 ? 'high' : 'low');
     });
   });
 
-  function resolveWhenVisible(): Promise<void> {
-    if (resolutionTask) return resolutionTask;
+  function resolveWhenVisible(priority: 'low' | 'high' = 'low'): Promise<void> {
+    if (resolutionTask) {
+      if (priority === 'high') void resolvePoster(record, 'high');
+      return resolutionTask;
+    }
     resolutionTask = (async () => {
       try {
-        const found = await resolvePoster(record);
+        const found = await resolvePoster(record, priority);
         if (found && safeImageUrl(found)) {
           rawSource = found;
           retinaSource = found;

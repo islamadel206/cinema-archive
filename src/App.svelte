@@ -5,7 +5,7 @@
     PopularityCategory, SortMode, ViewMode, YearSelection
   } from './lib/types';
   import { loadCatalog, readInitialBootSnapshot, restoreArray, saveArray } from './lib/catalog';
-  import { deliveryUrl, warmPosterCatalog } from './lib/posters';
+  import { deliveryUrl, resolvePoster, warmPosterCatalog } from './lib/posters';
   import workerConfig from '../assets/data/worker-config.json';
   import { startSynopsisPrefetch } from './lib/synopsis';
   import type { ExportProgress } from './lib/export';
@@ -2273,6 +2273,9 @@
         // Promote only the requested first row; the rest stay background/lazy.
         image.loading = 'eager';
         image.fetchPriority = priority;
+      } else {
+        const record = recordMap[card.dataset.recordId || ''];
+        if (record) void resolvePoster(record, priority);
       }
       if (card.dataset.posterReady !== 'true') pending.push(waitForPosterCardReady(card));
     }
@@ -2309,25 +2312,15 @@
     const orderedYears = years.sort((a, b) =>
       Math.abs(a - anchor) - Math.abs(b - anchor) || direction * (b - a)
     );
-    const nearbyYears = orderedYears.slice(0, 2);
-    prewarmYears = [...new Set([...prewarmYears, ...nearbyYears])];
+
+    // Start the first two rows of every year in one pass. Requests stay low priority,
+    // while the selected year can promote its own row immediately on click.
+    prewarmYears = [...new Set([...prewarmYears, ...orderedYears])];
     await tick();
-
-    // Decode the active and adjacent year rows before starting the broad archive cache.
-    await Promise.race([
-      Promise.all(nearbyYears.map(value => prepareYearPosters(targetMode, value, 'low'))),
-      new Promise(resolve => window.setTimeout(resolve, 1400))
-    ]);
-
-    // Remaining years are admitted gradually, with image requests staying low priority.
-    void (async () => {
-      for (const value of orderedYears.slice(2)) {
-        if (sequence !== yearRowWarmupSequence || mode !== targetMode) return;
-        if (!prewarmYears.includes(value)) prewarmYears = [...prewarmYears, value];
-        await tick();
-        await new Promise(resolve => window.setTimeout(resolve, 140));
-      }
-    })();
+    if (mode !== targetMode || sequence !== yearRowWarmupSequence) return;
+    for (const value of orderedYears) {
+      void prepareYearPosters(targetMode, value, 'low');
+    }
   }
 
   function hintYearPosters(targetYear: number): void {

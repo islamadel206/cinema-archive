@@ -5,8 +5,31 @@ const workerBase = new URL(workerConfig.baseUrl).origin;
 const legacyWorkerBase = 'https://cinema-archive.islamnew2040.workers.dev';
 const pendingResolution = new Map<string, Promise<string | null>>();
 const resolved = new Map<string, string>();
-const waiting: Array<() => void> = [];
+type PosterResolutionPriority = 'low' | 'high';
+interface QueuedPosterResolution {
+  uid: string;
+  priority: PosterResolutionPriority;
+  order: number;
+  run: () => void;
+}
+const waiting: QueuedPosterResolution[] = [];
+const queuedResolutionById = new Map<string, QueuedPosterResolution>();
+let resolutionQueueOrder = 0;
 const cacheMessageSent = new Set<string>();
+
+function sortResolutionQueue(): void {
+  waiting.sort((a, b) =>
+    (b.priority === 'high' ? 1 : 0) - (a.priority === 'high' ? 1 : 0) ||
+    a.order - b.order
+  );
+}
+
+function promoteQueuedPosterResolution(uid: string): void {
+  const queued = queuedResolutionById.get(uid);
+  if (!queued || queued.priority === 'high') return;
+  queued.priority = 'high';
+  sortResolutionQueue();
+}
 
 export function cachePosterIfUncontrolled(url: string): void {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator) ||
@@ -177,14 +200,21 @@ async function resolveDirect(record: CatalogRecord): Promise<string | null> {
   }
 }
 
-export function resolvePoster(record: CatalogRecord): Promise<string | null> {
+export function resolvePoster(
+  record: CatalogRecord,
+  priority: PosterResolutionPriority = 'low'
+): Promise<string | null> {
   if (safeImageUrl(record.poster?.u)) return Promise.resolve(record.poster!.u!);
   if (resolved.has(record.uid)) return Promise.resolve(resolved.get(record.uid) || null);
   const existing = pendingResolution.get(record.uid);
-  if (existing) return existing;
+  if (existing) {
+    if (priority === 'high') promoteQueuedPosterResolution(record.uid);
+    return existing;
+  }
 
   const job = new Promise<string | null>((resolve) => {
     const run = () => {
+      queuedResolutionById.delete(record.uid);
       active++;
       resolveDirect(record).then(value => {
         if (value) resolved.set(record.uid, value);
@@ -192,11 +222,25 @@ export function resolvePoster(record: CatalogRecord): Promise<string | null> {
       }).catch(() => resolve(null)).finally(() => {
         active--;
         pendingResolution.delete(record.uid);
-        waiting.shift()?.();
+        const next = waiting.shift();
+        if (next) {
+          queuedResolutionById.delete(next.uid);
+          next.run();
+        }
       });
     };
     if (active < MAX_RESOLVE) run();
-    else waiting.push(run);
+    else {
+      const queued: QueuedPosterResolution = {
+        uid: record.uid,
+        priority,
+        order: resolutionQueueOrder++,
+        run
+      };
+      waiting.push(queued);
+      queuedResolutionById.set(record.uid, queued);
+      sortResolutionQueue();
+    }
   });
   pendingResolution.set(record.uid, job);
   return job;
