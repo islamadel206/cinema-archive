@@ -1159,12 +1159,18 @@ try {
     const candidates = [...grid.querySelectorAll('[data-year-group]')].map(group => {
       const year = group.getAttribute('data-year-group') || '';
       const cards = [...group.querySelectorAll('.poster-card')];
+      const firstRow = cards.slice(0, columns);
+      const secondRow = cards.slice(columns, columns * 2);
       return {
         year,
-        firstRowIds: cards.slice(0, columns).map(card => card.getAttribute('data-record-id')).filter(Boolean),
-        secondRowIds: cards.slice(columns, columns * 2).map(card => card.getAttribute('data-record-id')).filter(Boolean)
+        firstRowIds: firstRow.map(card => card.getAttribute('data-record-id')).filter(Boolean),
+        secondRowIds: secondRow.map(card => card.getAttribute('data-record-id')).filter(Boolean),
+        firstRowUnready: firstRow.length > 0 && firstRow.every(card => card.dataset.posterReady !== 'true'),
+        secondRowUnready: secondRow.length > 0 && secondRow.every(card => card.dataset.posterReady !== 'true')
       };
-    }).filter(item => item.year && item.year !== currentYear && item.firstRowIds.length && item.secondRowIds.length);
+    }).filter(item => item.year && item.year !== currentYear &&
+      item.firstRowIds.length && item.secondRowIds.length &&
+      item.firstRowUnready && item.secondRowUnready);
     return candidates.sort((a, b) =>
       (b.firstRowIds.length + b.secondRowIds.length) -
       (a.firstRowIds.length + a.secondRowIds.length)
