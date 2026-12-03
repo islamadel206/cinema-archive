@@ -263,6 +263,35 @@ function verifiedImdbTitleDetails(payload, { imdbId, kind, year, title }) {
   };
 }
 
+function verifiedCinemetaAliasFallback({
+  imdbId, kind, year, title,
+  sourceMetaId, sourceYear, sourceTypeMatches,
+  primaryTitle, knownTitles
+}) {
+  // Use this only after IMDb's own details + search endpoints are unavailable.
+  // Cinemeta was requested through /meta/{kind}/{exactImdbId}; still require
+  // the returned ID, type and year to match before accepting a near title.
+  if (String(sourceMetaId || '').trim() !== imdbId ||
+      sourceTypeMatches !== true ||
+      Number(sourceYear) !== Number(year)) return null;
+  const names = [...new Set([
+    primaryTitle,
+    ...(Array.isArray(knownTitles) ? knownTitles : [])
+  ].map(value => String(value || '').trim()).filter(Boolean))];
+  if (!titlesMatch(title, names)) return null;
+  const canonicalTitle = String(primaryTitle || names[0] || '').trim();
+  if (!canonicalTitle) return null;
+  return {
+    id: imdbId,
+    kind,
+    year: Number(year),
+    primaryTitle: canonicalTitle,
+    originalTitle: '',
+    canonicalTitle,
+    aliases: names.filter(value => normalize(value) !== normalize(canonicalTitle))
+  };
+}
+
 function matchesVerifiedImdbTitle(payload, identity) {
   return !!verifiedImdbTitleDetails(payload, identity);
 }
@@ -585,7 +614,23 @@ async function main() {
     }
 
     if (!imdbIdentity) {
-      throw new Error('لم نتمكن من تأكيد تطابق الاسم مع معرّف IMDb المختار بعد فحص التفاصيل والبحث الاحتياطي. لم نضف أي سجل حتى لا تختلط الأعمال. ' +
+      // Last-resort same-ID proof: the response was fetched from Cinemeta using
+      // this exact IMDb ID, and its own ID, type and year still agree. Only a
+      // near-match to an explicit primary/original/AKA title is accepted.
+      imdbIdentity = verifiedCinemetaAliasFallback({
+        imdbId, kind, year, title,
+        sourceMetaId,
+        sourceYear: metaYear,
+        sourceTypeMatches: metaTypeValid,
+        primaryTitle: metaTitle,
+        knownTitles: metaAliases
+      });
+      if (imdbIdentity) {
+        console.log('[ADD WORK] IMDb endpoints unavailable; accepted a verified Cinemeta title variation using the exact same IMDb ID, type and year.');
+      }
+    }
+    if (!imdbIdentity) {
+      throw new Error('لم نتمكن من تأكيد تطابق الاسم مع معرّف IMDb المختار بعد فحص التفاصيل والبحث الاحتياطي ومطابقة Cinemeta. لم نضف أي سجل حتى لا تختلط الأعمال. ' +
         identityFailures.join(' · '));
     }
     console.log('[ADD WORK] Resolved title variation using exact IMDb ID, type and year.');
