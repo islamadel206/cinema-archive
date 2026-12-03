@@ -253,4 +253,59 @@ assert.equal(unavailableYear.response.status, 503,
   "An unavailable IMDb ratings source must fail closed rather than display TMDB statistics.");
 assert.equal((await unavailableYear.response.json()).error, "imdb_ratings_unavailable");
 
-console.log('Cloudflare image redirect, timeout-signal, WebP output, and fallback tests passed.');
+
+const blockedOriginUrl = new URL(endpoint);
+blockedOriginUrl.searchParams.set('url', allowedSource);
+blockedOriginUrl.searchParams.set('size', 'card');
+const blockedOrigin = await worker.fetch(new Request(blockedOriginUrl, {
+  method: 'GET',
+  headers: {
+    Origin: 'https://attacker.example',
+    Referer: 'https://attacker.example/page'
+  }
+}));
+assert.equal(blockedOrigin.status, 403,
+  'Image requests from an unapproved browser origin must be rejected.');
+
+const missingReferrerUrl = new URL(endpoint);
+missingReferrerUrl.searchParams.set('url', allowedSource);
+missingReferrerUrl.searchParams.set('size', 'card');
+const missingReferrer = await worker.fetch(new Request(missingReferrerUrl, {
+  method: 'GET',
+  headers: { Accept: 'image/webp' }
+}));
+assert.equal(missingReferrer.status, 403,
+  'Cross-origin image requests without Origin must provide the approved site Referer.');
+
+const allowedReferrerUrl = new URL(endpoint);
+allowedReferrerUrl.searchParams.set('url', allowedSource);
+allowedReferrerUrl.searchParams.set('size', 'card');
+const originalFetchForReferer = globalThis.fetch;
+globalThis.fetch = async () => new Response(new Uint8Array([1, 2, 3, 4]), {
+  status: 200,
+  headers: { 'Content-Type': 'image/webp' }
+});
+let allowedReferrer;
+try {
+  allowedReferrer = await worker.fetch(new Request(allowedReferrerUrl, {
+    method: 'GET',
+    headers: { Referer: 'https://islamadel206.github.io/cinema-archive/' }
+  }));
+} finally {
+  globalThis.fetch = originalFetchForReferer;
+}
+assert.equal(allowedReferrer.status, 200,
+  'A valid site Referer must continue to support ordinary cross-origin image elements.');
+
+const rejectedMethodUrl = new URL(endpoint);
+rejectedMethodUrl.searchParams.set('url', allowedSource);
+rejectedMethodUrl.searchParams.set('size', 'card');
+const rejectedMethod = await worker.fetch(new Request(rejectedMethodUrl, {
+  method: 'POST',
+  headers: { Origin: 'https://islamadel206.github.io' }
+}));
+assert.equal(rejectedMethod.status, 405,
+  'The image endpoint must reject methods other than GET and OPTIONS.');
+
+
+console.log('Cloudflare image redirect, origin/referrer, method, timeout-signal, WebP output, and fallback tests passed.');
