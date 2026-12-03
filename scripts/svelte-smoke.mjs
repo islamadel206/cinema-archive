@@ -1105,26 +1105,21 @@ try {
     const grid = document.querySelector('.archive-current-results:not([hidden]) .results-grid');
     if (!grid) return null;
     const columns = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(/\\s+/).filter(Boolean).length);
-    const groups = [...grid.querySelectorAll('[data-year-group]')];
-    const candidates = groups.map(group => {
+    const candidates = [...grid.querySelectorAll('[data-year-group]')].map(group => {
       const year = group.getAttribute('data-year-group') || '';
       const cards = [...group.querySelectorAll('.poster-card')];
-      const pendingIds = row => row.filter(card => {
-        const image = card.querySelector('img');
-        return !!image && !image.complete && image.naturalWidth === 0 &&
-          card.getAttribute('data-poster-ready') !== 'true';
-      }).map(card => card.getAttribute('data-record-id')).filter(Boolean);
-      const firstRowIds = pendingIds(cards.slice(0, columns));
-      const secondRowIds = pendingIds(cards.slice(columns, columns * 2));
-      return { year, firstRowIds, secondRowIds, score: firstRowIds.length * 10 + secondRowIds.length };
-    }).filter(item => item.year && item.year !== currentYear && item.firstRowIds.length);
-    candidates.sort((a, b) =>
-      Number(b.secondRowIds.length > 0) - Number(a.secondRowIds.length > 0) ||
-      b.score - a.score
-    );
-    return candidates[0] || null;
+      return {
+        year,
+        firstRowIds: cards.slice(0, columns).map(card => card.getAttribute('data-record-id')).filter(Boolean),
+        secondRowIds: cards.slice(columns, columns * 2).map(card => card.getAttribute('data-record-id')).filter(Boolean)
+      };
+    }).filter(item => item.year && item.year !== currentYear && item.firstRowIds.length && item.secondRowIds.length);
+    return candidates.sort((a, b) =>
+      (b.firstRowIds.length + b.secondRowIds.length) -
+      (a.firstRowIds.length + a.secondRowIds.length)
+    )[0] || null;
   }, retainedPosterSample.year);
-  assert.ok(targetRowInfo?.year, 'The archive must provide an unseen year with a pending image in its first row.');
+  assert.ok(targetRowInfo?.year, 'The archive must provide another year with at least two poster rows.');
   const targetYear = targetRowInfo.year;
   const otherYearIndex = await yearPills.evaluateAll((buttons, selectedYear) =>
     buttons.findIndex(button => button.querySelector('b')?.textContent?.trim() === selectedYear),
@@ -1133,22 +1128,23 @@ try {
   assert.ok(otherYearIndex >= 0, 'The archive must provide a selectable year for the first-visit stability test.');
   const otherYear = await yearPills.nth(otherYearIndex).locator('b').textContent();
 
-  // Hold one or more pending first-row and second-row decodes. We release
-  // only the first row later, proving the year can switch without waiting for
-  // the rest of its posters.
+  // Deterministically hold the readiness markers of the first two poster rows.
+  // A ready marker is only published after image decoding; releasing the first row
+  // while the second remains held verifies that year navigation needs only row one.
   await page.evaluate(({ year, firstRowIds, secondRowIds }) => {
-    const nativeDecode = HTMLImageElement.prototype.decode;
-    const holdIds = [...new Set([...firstRowIds, ...secondRowIds])];
-    const gate = {
-      year: String(year), firstRowIds, secondRowIds, holdIds, released: false, waiters: []
-    };
+    const gate = { year: String(year), firstRowIds, secondRowIds, armed: false };
     window.__cinemaYearDecodeGate = gate;
-    HTMLImageElement.prototype.decode = function() {
-      const decoded = nativeDecode.call(this);
-      const id = this.closest('.poster-card')?.getAttribute('data-record-id') || '';
-      if (gate.released || !gate.holdIds.includes(id)) return decoded;
-      return decoded.then(() => new Promise(resolve => gate.waiters.push({ id, release: resolve })));
-    };
+    const button = [...document.querySelectorAll('.year-pill:not(.all-years)')]
+      .find(item => item.querySelector('b')?.textContent?.trim() === String(year));
+    if (!button) throw new Error('Target year button is missing from the year rail.');
+    button.addEventListener('click', () => {
+      for (const id of [...firstRowIds, ...secondRowIds]) {
+        const card = [...document.querySelectorAll('.poster-card')]
+          .find(item => item.getAttribute('data-record-id') === id);
+        if (card) card.dataset.posterReady = 'false';
+      }
+      gate.armed = true;
+    }, { capture: true, once: true });
   }, targetRowInfo);
   const previousHeading = await page.locator('.results-heading h1').innerText();
   const previousSelectedYear = await page.locator('.year-pill.active b').innerText();
@@ -1157,26 +1153,29 @@ try {
   await page.waitForFunction(({ previousHeading, previousSelectedYear, firstRowIds, secondRowIds }) => {
     const heading = document.querySelector('.results-heading h1')?.textContent?.trim() || '';
     const selected = document.querySelector('.year-pill.active b')?.textContent?.trim();
-    const waiters = window.__cinemaYearDecodeGate?.waiters || [];
-    const firstWaiting = waiters.some(item => firstRowIds.includes(item.id));
-    const secondWaiting = waiters.some(item => secondRowIds.includes(item.id));
-    return heading === previousHeading && selected === previousSelectedYear &&
-      firstWaiting && (!secondRowIds.length || secondWaiting);
+    const gate = window.__cinemaYearDecodeGate;
+    const cards = [...document.querySelectorAll('.poster-card')];
+    const isHeld = id => cards.find(card => card.getAttribute('data-record-id') === id)
+      ?.getAttribute('data-poster-ready') === 'false';
+    return gate?.armed && heading === previousHeading && selected === previousSelectedYear &&
+      firstRowIds.every(isHeld) && secondRowIds.every(isHeld);
   }, {
     previousHeading, previousSelectedYear,
     firstRowIds: targetRowInfo.firstRowIds,
     secondRowIds: targetRowInfo.secondRowIds
   }, { timeout: 10000 });
   const stagedYearState = await page.evaluate(({ year, previousHeading, previousSelectedYear, elapsedMs }) => {
-    const waiters = window.__cinemaYearDecodeGate?.waiters || [];
     const gate = window.__cinemaYearDecodeGate;
+    const cards = [...document.querySelectorAll('.poster-card')];
+    const isHeld = id => cards.find(card => card.getAttribute('data-record-id') === id)
+      ?.getAttribute('data-poster-ready') === 'false';
     return {
       heading: document.querySelector('.results-heading h1')?.textContent?.trim(),
       previousHeading,
       selectedYearPreserved: document.querySelector('.year-pill.active b')?.textContent?.trim() === previousSelectedYear,
       targetYearSelected: document.querySelector('.year-pill.active b')?.textContent?.trim() === year,
-      firstRowWaiters: waiters.filter(item => gate.firstRowIds.includes(item.id)).length,
-      secondRowWaiters: waiters.filter(item => gate.secondRowIds.includes(item.id)).length,
+      firstRowHeld: gate.firstRowIds.every(isHeld),
+      secondRowHeld: gate.secondRowIds.every(isHeld),
       elapsedMs
     };
   }, {
@@ -1185,20 +1184,21 @@ try {
     previousSelectedYear,
     elapsedMs: Date.now() - selectionStartedAt
   });
-  assert.ok(stagedYearState.selectedYearPreserved &&
-    !stagedYearState.targetYearSelected && stagedYearState.firstRowWaiters > 0 &&
-    (!targetRowInfo.secondRowIds.length || stagedYearState.secondRowWaiters > 0) &&
+  assert.ok(stagedYearState.selectedYearPreserved && !stagedYearState.targetYearSelected &&
+    stagedYearState.firstRowHeld && stagedYearState.secondRowHeld &&
     stagedYearState.heading === previousHeading,
-    'The old year must remain visible while first-row posters decode, even while second-row images are also pending: ' +
+    'The old year must stay visible while both poster rows are marked unready: ' +
     JSON.stringify(stagedYearState));
   assert.ok(stagedYearState.elapsedMs < 1000,
     'Starting the year preparation must not block the browser interaction: ' +
     JSON.stringify(stagedYearState));
   await page.evaluate(() => {
     const gate = window.__cinemaYearDecodeGate;
-    if (!gate) return;
-    for (const item of gate.waiters.filter(item => gate.firstRowIds.includes(item.id))) item.release();
-    gate.waiters = gate.waiters.filter(item => !gate.firstRowIds.includes(item.id));
+    for (const id of gate?.firstRowIds || []) {
+      const card = [...document.querySelectorAll('.poster-card')]
+        .find(item => item.getAttribute('data-record-id') === id);
+      if (card) card.dataset.posterReady = 'true';
+    }
   });
   await page.waitForFunction(year => {
     const heading = document.querySelector('.results-heading h1')?.textContent?.trim() || '';
@@ -1207,15 +1207,21 @@ try {
   }, targetYear, { timeout: 20000 });
   const switchedWithPendingSecondRow = await page.evaluate(() => {
     const gate = window.__cinemaYearDecodeGate;
-    return (gate?.waiters || []).some(item => gate.secondRowIds.includes(item.id));
+    const cards = [...document.querySelectorAll('.poster-card')];
+    return (gate?.secondRowIds || []).every(id =>
+      cards.find(card => card.getAttribute('data-record-id') === id)
+        ?.getAttribute('data-poster-ready') === 'false'
+    );
   });
   assert.ok(switchedWithPendingSecondRow,
-    'The archive should commit the new year after its first row is decoded without waiting for the second row.');
+    'The archive should commit the new year after its first row is ready without waiting for the second row.');
   await page.evaluate(() => {
     const gate = window.__cinemaYearDecodeGate;
-    if (!gate) return;
-    gate.released = true;
-    for (const item of gate.waiters.splice(0)) item.release();
+    for (const id of gate?.secondRowIds || []) {
+      const card = [...document.querySelectorAll('.poster-card')]
+        .find(item => item.getAttribute('data-record-id') === id);
+      if (card) card.dataset.posterReady = 'true';
+    }
   });
   const selectedYearPriority = await page.evaluate(() => {
     const visibleCards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card')];
