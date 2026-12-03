@@ -48,6 +48,11 @@ assert.ok(source.includes('function matchesVerifiedImdbTitle(') &&
   source.includes("new URL('https://api.imdbapi.dev/search/titles')") &&
   source.includes("imdbIdentity = verifiedImdbTitleDetails(searchPayload, identityInput)") &&
   source.includes("...(Array.isArray(payload?.titles) ? payload.titles : [])") &&
+  source.includes("function verifiedCinemetaAliasFallback(") &&
+  source.includes("sourceMetaId, sourceYear, sourceTypeMatches") &&
+  source.includes("sourceMetaId || '').trim() !== imdbId") &&
+  source.includes("sourceTypeMatches !== true") &&
+  source.includes("sourceYear) !== Number(year)") &&
   source.includes("sourceId === imdbId") &&
   source.includes("kind: 'movie', year: 2026, title: 'Ready or Not: Here I Come'") &&
   source.includes("canonicalTitle") &&
