@@ -533,12 +533,15 @@ async function main() {
   const metaTypeValid = kind === 'movie'
     ? ['movie', 'feature'].includes(metaType)
     : ['series','tvseries','tvminiseries'].includes(metaType);
-  const metaTitleMatches = titlesMatch(title, metaAliases);
+  // Only the exact primary/display title gets the no-extra-request fast path.
+  // An original, regional, reordered or misspelled name must be checked against
+  // the selected IMDb ID before we accept it as an alias.
+  const metaPrimaryTitleMatches = normalize(metaTitle) === normalize(title);
   const sourceMetaId = String(meta.id || meta.imdb_id || '').trim();
   const metaIdentityMatches = !sourceMetaId || sourceMetaId === imdbId;
   let imdbIdentity = null;
 
-  if (!metaTitleMatches || metaYear !== year || !metaTypeValid || !metaIdentityMatches) {
+  if (!metaPrimaryTitleMatches || metaYear !== year || !metaTypeValid || !metaIdentityMatches) {
     let imdbDetails;
     try {
       imdbDetails = await fetchJson('https://api.imdbapi.dev/titles/' + imdbId, 8000);
@@ -555,9 +558,9 @@ async function main() {
   const canonicalTitle = String(imdbIdentity?.canonicalTitle || metaTitle || title).trim();
   const verifiedMetaAliases = imdbIdentity
     ? metaAliases.filter(value => titlesMatch(value, [imdbIdentity.canonicalTitle, ...(imdbIdentity.aliases || [])]))
-    : metaAliases;
+    : (metaIdentityMatches ? metaAliases : []);
   const canonicalAliases = [...new Map([
-    title, ...(metaTitleMatches ? [metaTitle] : []),
+    title, ...(metaPrimaryTitleMatches ? [metaTitle] : []),
     ...verifiedMetaAliases, ...(imdbIdentity?.aliases || [])
   ].map(value => String(value || '').trim()).filter(Boolean)
     .map(value => [normalize(value), value])).values()]
