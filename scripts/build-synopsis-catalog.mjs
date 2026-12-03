@@ -5223,7 +5223,23 @@ if (process.argv.includes("--check")) {
       rejectedOfficialImdbIdentity || rejectedOfficialType ||
       !isTrustedOfficialStoryUrl("https://press.hulu.com/shows/example/") ||
       isTrustedOfficialStoryUrl("https://example.com/her")) {
-    throw new Error("Official-source story parsing must verify the publisher domain, work title, IMDb identity, year, type and safe narrative premise.");
+    throw new Error("Official-source story parsing fixture diagnostics: " + JSON.stringify({
+      work: { title: herIdentity?.title, year: herIdentity?.year, kind: herIdentity?.kind, imdbId: savedImdbId(herIdentity, null) },
+      trustedNetFlix: isTrustedOfficialStoryUrl("https://www.netflix.com/title/999999"),
+      trustedHuluPress: isTrustedOfficialStoryUrl("https://press.hulu.com/shows/example/"),
+      untrusted: isTrustedOfficialStoryUrl("https://example.com/her"),
+      meta: officialPageMeta(officialPageFixtureHtml),
+      nodes: officialPageJsonLdNodes(officialPageFixtureHtml).map(node => ({
+        type: node["@type"], name: node.name, datePublished: node.datePublished,
+        linked: officialPageIdentity(node, ["Her | Official Site"], herIdentity, "tt1798709")
+      })),
+      fixture: officialPageFixture,
+      narrative: officialPageFixture ? isNarrativePlot(officialPageFixture.english) : false,
+      rejections: {
+        host: !!rejectedOfficialHost, title: !!rejectedOfficialTitle,
+        year: !!rejectedOfficialYear, imdb: !!rejectedOfficialImdbIdentity, type: !!rejectedOfficialType
+      }
+    }));
   }
   const officialSiteDiscoveryFixture = collectOfficialStorySiteCandidates(
     herIdentity,
