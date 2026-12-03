@@ -4345,7 +4345,7 @@ if (process.argv.includes("--check")) {
       JSON.stringify(cleanedFixtureStory));
   }
   const repeatedArabicFixture = repairLegacyStory({
-    text: "يتابع المسلسل السياسي السياسي الذي يواجه صراعًا طويلًا مع خصومه، ويحاول حماية عائلته ومكانته وسط تحولات سياسية خطيرة.",
+    text: "يتابع المسلسل السياسي السياسي الذي يواجه صراعًا طويلًا مع خصومه، ويحاول حماية عائلته ومكانته وسط تحولات سياسية خطيرة. ويتعاون مع حلفائه لبناء تحالفات جديدة، ويبحث عن طريقة لوقف شبكة النفوذ التي تهدد استقرار البلاد وتدفع المدينة إلى مواجهة مفتوحة.",
     verified: true, spoilerFree: true,
     workTitle: "fixture", workYear: 2015, workKind: "series",
     sourceUrl: "https://example.com/fixture"
