@@ -116,6 +116,11 @@ assert.ok(openAddWorkSource.includes("const selectedYear = typeof year === 'numb
   openAddWorkSource.includes('if (selectedYear !== null) handleAddWorkQueryInput(String(selectedYear));'),
   'Opening Add Work from a selected archive year must prefill and automatically search that year; all-years view must remain blank.');
 
+assert.ok(appSource.includes("https://api.imdbapi.dev/search/titles") &&
+  appSource.includes('hasExactCinemetaName') &&
+  appSource.includes('titleAliases: [...new Set(titleAliases)]') &&
+  appSource.includes('a.titleAliases || []'),
+  'When Cinemeta does not return an exact title/AKA match, the search must fall back to IMDb and rank verified aliases.');
 assert.ok(appSource.includes("if (updates.status === 'completed')") &&
   appSource.includes('scheduleAddWorkToastDismiss(requestId, ADD_WORK_SUCCESS_NOTICE_MS)') &&
   appSource.includes("else if (updates.status === 'failed' && activeAddWorkToastId === requestId)") &&
