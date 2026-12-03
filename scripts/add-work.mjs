@@ -111,6 +111,31 @@ function releaseYear(meta) {
   return parseYear(meta?.released) ?? parseYear(meta?.releaseInfo) ?? parseYear(meta?.year);
 }
 
+function matchesVerifiedImdbTitle(payload, { imdbId, kind, year, title }) {
+  const nested = [payload?.title, payload?.data?.title, payload?.data]
+    .find(value => value && typeof value === 'object' && !Array.isArray(value));
+  const details = nested || payload;
+  if (!details || typeof details !== 'object') return false;
+
+  const sourceId = String(details.id || details.titleId || details.title_id || '').trim();
+  const sourceType = String(details.type || '').toUpperCase().replace(/[ -]/g, '_');
+  const allowedTypes = kind === 'movie'
+    ? new Set(['MOVIE', 'TV_MOVIE'])
+    : new Set(['TV_SERIES', 'TV_MINI_SERIES', 'SERIES']);
+  const sourceYear = Number(details.startYear ?? details.start_year ?? parseYear(details.year));
+  const sourceTitles = [
+    details.primaryTitle, details.originalTitle, details.title, details.name,
+    ...(Array.isArray(details.akas) ? details.akas.map(value =>
+      typeof value === 'string' ? value : value?.title || value?.name
+    ) : [])
+  ].map(value => String(value || '').trim()).filter(Boolean);
+
+  return sourceId === imdbId &&
+    allowedTypes.has(sourceType) &&
+    Number.isInteger(sourceYear) && sourceYear === Number(year) &&
+    sourceTitles.some(value => normalize(value) === normalize(title));
+}
+
 function findTargetDuplicate(records, { imdbId = '', year = null, title = '' } = {}) {
   const byImdb = imdbId
     ? records.find(record => String(record.imdb_id || '') === imdbId)
@@ -146,14 +171,14 @@ function mapGenres(values) {
   return [...new Set(result)].join('، ');
 }
 
-async function fetchJson(url) {
+async function fetchJson(url, timeoutMs = 18000) {
   const response = await fetch(url, {
     redirect: 'follow',
     headers: {
       Accept: 'application/json',
       'User-Agent': 'CINEMA-ARCHIVE-Add-Work/1.0 (+https://github.com/islamadel206/cinema-archive)'
     },
-    signal: AbortSignal.timeout(18000)
+    signal: AbortSignal.timeout(timeoutMs)
   });
   if (!response.ok) throw new Error('مصدر البيانات أعاد HTTP ' + response.status + '.');
   return response.json();
@@ -229,6 +254,24 @@ async function checkOnly() {
   }) !== 2010) {
     throw new Error('The original release date must determine the archive year automatically.');
   }
+  const readyOrNotAliasFixture = {
+    id: 'tt33978029',
+    type: 'MOVIE',
+    primaryTitle: 'Ready or Not 2: Here I Come',
+    originalTitle: 'Ready or Not: Here I Come',
+    startYear: 2026
+  };
+  if (!matchesVerifiedImdbTitle(readyOrNotAliasFixture, {
+    imdbId: 'tt33978029', kind: 'movie', year: 2026, title: 'Ready or Not: Here I Come'
+  }) || matchesVerifiedImdbTitle(readyOrNotAliasFixture, {
+    imdbId: 'tt00000000', kind: 'movie', year: 2026, title: 'Ready or Not: Here I Come'
+  }) || matchesVerifiedImdbTitle(readyOrNotAliasFixture, {
+    imdbId: 'tt33978029', kind: 'series', year: 2026, title: 'Ready or Not: Here I Come'
+  }) || matchesVerifiedImdbTitle(readyOrNotAliasFixture, {
+    imdbId: 'tt33978029', kind: 'movie', year: 2025, title: 'Ready or Not: Here I Come'
+  })) {
+    throw new Error('IMDb alternate-title matching must verify the exact ID, type, year and original title.');
+  }
   console.log('Add-work parser, target-collection duplicate checks and automatic premiere-year checks passed: ' + total + ' source records; movie and series insertion simulation OK.');
 }
 
@@ -284,13 +327,37 @@ async function main() {
     ? ['movie','feature'].includes(metaType)
     : ['series','tvseries','tvminiseries'].includes(metaType);
   if (!validType) throw new Error('نوع العمل في المصدر لا يطابق النوع المحدد.');
-  if (!metaTitle || normalize(metaTitle) !== normalize(title)) {
-    throw new Error('العنوان في المصدر لا يطابق العمل المحدد؛ أوقفنا الإضافة لتجنب ربط بيانات غير صحيحة.');
-  }
+  if (!metaTitle) throw new Error('مصدر Cinemeta لم يُرجع عنوانًا صالحًا للعمل المحدد.');
   const metaYear = releaseYear(meta);
   if (metaYear !== year) {
     throw new Error('سنة المصدر (' + (metaYear || 'غير محددة') +
       ') لا تطابق السنة المحددة (' + year + ').');
+  }
+
+  // Cinemeta may expose IMDb's primary display title while the archive search
+  // result carries the original/AKA title. Accept the mismatch only when the
+  // exact IMDb ID, media type, release year and submitted title are confirmed
+  // independently by the IMDb title-details endpoint.
+  const metaAliases = [
+    meta.originalTitle, meta.original_title,
+    ...(Array.isArray(meta.aliases) ? meta.aliases.map(value =>
+      typeof value === 'string' ? value : value?.title || value?.name
+    ) : [])
+  ].map(value => String(value || '').trim()).filter(Boolean);
+  let titleMatches = normalize(metaTitle) === normalize(title) ||
+    metaAliases.some(value => normalize(value) === normalize(title));
+  if (!titleMatches) {
+    let imdbDetails;
+    try {
+      imdbDetails = await fetchJson('https://api.imdbapi.dev/titles/' + imdbId, 8000);
+    } catch {
+      throw new Error('اسم العمل يختلف عن اسم Cinemeta، وتعذر تأكيد الاسم الأصلي من IMDb. أعد المحاولة بعد قليل.');
+    }
+    titleMatches = matchesVerifiedImdbTitle(imdbDetails, { imdbId, kind, year, title });
+    if (!titleMatches) {
+      throw new Error('اسم العمل لا يطابق العنوان الأساسي أو الأصلي المسجل لنفس معرّف IMDb؛ أوقفنا الإضافة لحماية المكتبة.');
+    }
+    console.log('[ADD WORK] Verified submitted original/alternate title against the exact IMDb ID.');
   }
 
   const duplicate = findTargetDuplicate(targetRecords, { year, imdbId, title: metaTitle });

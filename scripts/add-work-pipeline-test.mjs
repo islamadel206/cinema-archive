@@ -32,6 +32,12 @@ assert.ok(source.includes('function releaseYear(meta)') &&
   source.includes('const metaYear = releaseYear(meta);') &&
   source.includes('The original release date must determine the archive year automatically.'),
   'The original premiere year must be derived consistently and covered by a regression fixture.');
+assert.ok(source.includes('function matchesVerifiedImdbTitle(') &&
+  source.includes("https://api.imdbapi.dev/titles/") &&
+  source.includes('details.originalTitle') &&
+  source.includes("kind: 'movie', year: 2026, title: 'Ready or Not: Here I Come'") &&
+  source.includes('exact IMDb ID, media type, release year and submitted title'),
+  'Alternate/original titles must be accepted only when IMDb confirms the exact ID, type, year and submitted title.');
 assert.ok(source.includes('already_present: true'),
   'Existing-work no-op results must be distinguishable by the status API.');
 assert.ok(ratingsBuilder.includes('const maxAttempts = onlyUid ? 1 : 3;') &&
