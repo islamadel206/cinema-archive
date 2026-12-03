@@ -2213,7 +2213,9 @@ try {
       focusVisible: !!active?.matches(':focus-visible'),
       outlineStyle: style?.outlineStyle,
       outlineWidth: style?.outlineWidth,
-      scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior
+      scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior,
+      reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+      transitionProperty: getComputedStyle(document.querySelector('.archive-current-results:not([hidden])')).transitionProperty
     };
   });
   assert.equal(accessibilityBasics.mainLandmarks, 1);
@@ -2223,6 +2225,10 @@ try {
     `Keyboard navigation must show a visible focus indicator: ${JSON.stringify(accessibilityBasics)}`);
   assert.equal(accessibilityBasics.scrollBehavior, 'auto',
     'Reduced-motion users must not be forced into smooth document scrolling.');
+  assert.equal(accessibilityBasics.reducedMotion, true,
+    'The reduced-motion fixture must be active for the accessibility baseline.');
+  assert.equal(accessibilityBasics.transitionProperty, 'none',
+    'Archive section transitions must be disabled for reduced-motion users.');
 
   const cardAccessibility = await page.evaluate(() => {
     const firstCard = document.querySelector('.archive-current-results:not([hidden]) .poster-card');
@@ -2550,6 +2556,7 @@ try {
     { timeout: 10000 }
   );
 
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const modeButtonsForFastYear = page.locator('.mode-tabs button');
   const yearButtonIndex = async year => page.locator('.year-pill:not(.all-years)').evaluateAll(
     (buttons, target) => buttons.findIndex(button => button.querySelector('b')?.textContent?.trim() === target),
@@ -2769,6 +2776,7 @@ try {
   await switchSectionWithYearSelected(4, 'الشعبية العالمية · أفلام', 0);
   await switchSectionWithYearSelected(4, 'الشعبية العالمية · مسلسلات', 1);
   await switchSectionWithYearSelected(0, 'المسلسلات');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const allSectionRetention = await page.evaluate(() => ({
     capturedModes: Object.keys(window.__archiveGridSnapshots || {}).sort(),
     allOriginalWrappersConnected: Object.values(window.__archiveGridSnapshots || {})

@@ -5065,6 +5065,14 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
   transform: translate3d(0, 7px, 0);
   pointer-events: none;
 }
+@starting-style {
+  /* Only enable the entering state after the first deliberate year change.
+     The initial first-screen render therefore remains immediate and unchanged. */
+  .results-grid.animate-year-switch .archive-year-group:not([hidden]) > .poster-card {
+    opacity: 0;
+    transform: translate3d(0, 7px, 0);
+  }
+}
 
 /* Active navigation controls settle instead of snapping between color states. */
 .mode-tabs button,

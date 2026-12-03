@@ -255,6 +255,7 @@
   let requestSequence = 0;
   let pendingScrollSequence = 0;
   let yearScrollSequence = 0;
+  let yearMotionEnabled = $state(false);
   let yearScrollTimer = 0;
   let yearScrollFinish: (() => void) | null = null;
   let yearScrollReservation = false;
@@ -2390,6 +2391,7 @@
 
   function selectYear(next: YearSelection) {
     if (next === year && preparingYear === null) return;
+    yearMotionEnabled = true;
     const sequence = ++yearScrollSequence;
     const view = document.getElementById('archive-view');
     view?.style.removeProperty('--year-scroll-spacer');
@@ -2953,6 +2955,7 @@
               activeYear={year}
               retainHiddenYears={true}
               sectionActive={mode === sectionMode}
+              animateYearSwitch={yearMotionEnabled}
               {prewarmYears}
               {favorites}
               {watched}
@@ -2998,6 +3001,7 @@
           records={yearGridRecords}
           activeYear={year}
           retainHiddenYears={yearGridBaseActive}
+          animateYearSwitch={yearMotionEnabled}
           {favorites}
           {watched}
           onFavorite={toggleFavorite}
