@@ -2940,33 +2940,36 @@
         {/each}
       </div>
     {:else if allSectionGridsReady}
-      {#each ARCHIVE_GRID_MODES as sectionMode (sectionMode)}
-        {@const sectionHasResults = sectionGridRecords[sectionMode].some(record =>
-          year === 'all' || record.year === year
-        )}
-        <div class="archive-current-results" data-archive-mode={sectionMode}
-          hidden={mode !== sectionMode} aria-hidden={mode !== sectionMode}>
-          <GridResults
-            records={sectionGridRecords[sectionMode]}
-            activeYear={year}
-            retainHiddenYears={true}
-            sectionActive={mode === sectionMode}
-            {prewarmYears}
-            {favorites}
-            {watched}
-            onFavorite={toggleFavorite}
-            onWatched={toggleWatched}
-            onStory={openStory}
-          />
-          {#if !sectionHasResults}
-            <div class="empty-state">
-              <b>لا توجد نتائج مطابقة</b>
-              <p>جرّب سنة أخرى أو غيّر التصنيفات أو امسح أحد الفلاتر.</p>
-              <button type="button" onclick={clearFilters}>مسح الفلاتر</button>
-            </div>
-          {/if}
-        </div>
-      {/each}
+      <div class="archive-section-stage" aria-live="off">
+        {#each ARCHIVE_GRID_MODES as sectionMode (sectionMode)}
+          {@const sectionHasResults = sectionGridRecords[sectionMode].some(record =>
+            year === 'all' || record.year === year
+          )}
+          <div class="archive-current-results" data-archive-mode={sectionMode}
+            hidden={mode !== sectionMode} aria-hidden={mode !== sectionMode}
+            inert={mode !== sectionMode}>
+            <GridResults
+              records={sectionGridRecords[sectionMode]}
+              activeYear={year}
+              retainHiddenYears={true}
+              sectionActive={mode === sectionMode}
+              {prewarmYears}
+              {favorites}
+              {watched}
+              onFavorite={toggleFavorite}
+              onWatched={toggleWatched}
+              onStory={openStory}
+            />
+            {#if !sectionHasResults}
+              <div class="empty-state">
+                <b>لا توجد نتائج مطابقة</b>
+                <p>جرّب سنة أخرى أو غيّر التصنيفات أو امسح أحد الفلاتر.</p>
+                <button type="button" onclick={clearFilters}>مسح الفلاتر</button>
+              </div>
+            {/if}
+          </div>
+        {/each}
+      </div>
     {:else if !filteredRecords.length}
       <div class="empty-state">
         <b>لا توجد نتائج مطابقة</b>

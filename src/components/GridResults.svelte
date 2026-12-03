@@ -49,7 +49,8 @@
   {#if retainHiddenYears}
     {#each yearGroups as group (group.year)}
       {@const groupActive = activeYear === 'all' || activeYear === group.year}
-      <div class="archive-year-group" data-year-group={group.year} hidden={!groupActive}>
+      <div class="archive-year-group" data-year-group={group.year}
+        hidden={!groupActive} aria-hidden={!groupActive} inert={!groupActive}>
         {#each group.records as record, index (record.uid)}
           {@const visiblePosition = positionById.get(record.uid) ?? index + 1}
           <PosterCard

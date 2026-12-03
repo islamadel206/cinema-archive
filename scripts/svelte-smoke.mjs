@@ -2569,6 +2569,18 @@ try {
     );
     const elapsedMs = Date.now() - startedAt;
     assert.ok(elapsedMs < 1000, `Cached year selection for ${year} should be immediate: ${elapsedMs}ms`);
+    const yearMotion = await page.evaluate(targetYear => {
+      const group = document.querySelector(`.archive-current-results:not([hidden]) [data-year-group="${targetYear}"]`);
+      const card = group?.querySelector('.poster-card');
+      return {
+        groupReady: !!group,
+        transition: card ? getComputedStyle(card).transitionProperty : '',
+        groupLayout: group ? getComputedStyle(group).display : ''
+      };
+    }, year);
+    assert.ok(yearMotion.groupReady && yearMotion.transition.includes('opacity') &&
+      yearMotion.transition.includes('transform') && yearMotion.transition.includes('display'),
+      `Year navigation must fade the cached poster group instead of snapping: ${JSON.stringify(yearMotion)}`);
     return elapsedMs;
   };
 
@@ -2630,9 +2642,12 @@ try {
     assert.ok(modeElapsedMs < 1000,
       `Switching to ${sectionLabel} with year ${preservedYear} selected must be instant: ${modeElapsedMs}ms`);
     const sectionRetention = await page.evaluate(({ previousMode, targetMode }) => {
+      const stage = document.querySelector('.archive-section-stage');
       const wrappers = [...document.querySelectorAll('.archive-current-results[data-archive-mode]')];
       const active = document.querySelector('.archive-current-results:not([hidden])[data-archive-mode]');
       const previous = previousMode ? window.__archiveGridSnapshots?.[previousMode] : null;
+      const previousStyle = previous?.wrapper ? getComputedStyle(previous.wrapper) : null;
+      const activeStyle = active ? getComputedStyle(active) : null;
       const previousUnchanged = previousMode === targetMode || !previous || (
         previous.wrapper.isConnected && previous.card.isConnected && previous.wrapper.hidden &&
         previous.wrapper.querySelector(`.poster-card[data-record-id="${previous.cardId}"]`) === previous.card &&
@@ -2643,14 +2658,21 @@ try {
         activeMode: active?.dataset.archiveMode || '',
         allModesMounted: ['series','movie','netflix-series','netflix-movie','popularity-series','popularity-movie']
           .every(mode => wrappers.some(wrapper => wrapper.dataset.archiveMode === mode)),
+        stageReady: !!stage && wrappers.every(wrapper => wrapper.parentElement === stage),
+        activeTransition: activeStyle?.transitionProperty || '',
+        inactiveTransition: previousStyle?.transitionProperty || '',
+        previousAbsoluteLayer: previousStyle?.position === 'absolute',
         previousUnchanged
       };
     }, { previousMode, targetMode });
     assert.equal(sectionRetention.wrapperCount, 6,
       'Every archive section grid must stay mounted during section navigation.');
     assert.ok(sectionRetention.allModesMounted && sectionRetention.activeMode === targetMode &&
-      sectionRetention.previousUnchanged,
-      `Section navigation must only hide/show existing grids: ${JSON.stringify(sectionRetention)}`);
+      sectionRetention.stageReady && sectionRetention.activeTransition.includes('opacity') &&
+      sectionRetention.activeTransition.includes('transform') &&
+      sectionRetention.inactiveTransition.includes('opacity') &&
+      sectionRetention.previousAbsoluteLayer && sectionRetention.previousUnchanged,
+      `Section navigation must cross-fade retained grids without remounting them: ${JSON.stringify(sectionRetention)}`);
 
     if (targetMode.startsWith('popularity-')) {
       const audit = await page.evaluate(target => {
