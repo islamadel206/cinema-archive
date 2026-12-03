@@ -45,9 +45,48 @@
   let relatedReady = $state(false);
   let relatedWarmTimer = 0;
   let relatedIdleHandle: number | null = null;
+  let shareStatus = $state('');
+  let shareStatusTimer = 0;
 
   const story = $derived(verifiedStory(entry || undefined));
   const storyNeedsReview = $derived(entry?.plot?.qualityReviewRequired === true);
+
+  function storyMethodLabel(value?: string): string {
+    const provider = String(value || '').trim().toLowerCase();
+    if (provider === 'source-verified editorial') return 'صياغة تحريرية بمراجعة المصدر';
+    if (provider === 'official-source editorial') return 'صياغة تحريرية من مصدر رسمي';
+    if (provider === 'google translate') return 'ترجمة آلية · Google Translate';
+    if (provider === 'mymemory') return 'ترجمة آلية · MyMemory';
+    if (provider === 'wikipedia (arabic)') return 'النص من ويكيبيديا العربية';
+    if (provider === 'other / legacy') return 'طريقة الإعداد غير محددة في السجل القديم';
+    return 'طريقة إعداد النص غير مسجلة';
+  }
+
+  function formatStoryDate(value?: number): string {
+    const timestamp = Number(value || 0);
+    if (!Number.isFinite(timestamp) || timestamp <= 0) return '';
+    return new Date(timestamp).toLocaleDateString('ar-EG', {
+      day: 'numeric', month: 'long', year: 'numeric'
+    });
+  }
+
+  async function copyWorkLink(): Promise<void> {
+    const url = new URL(window.location.href);
+    url.searchParams.set('work', record.uid);
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard API unavailable');
+      await navigator.clipboard.writeText(url.href);
+      shareStatus = 'تم نسخ رابط العمل';
+    } catch {
+      shareStatus = 'تعذّر النسخ التلقائي؛ يمكنك نسخ الرابط من شريط العنوان.';
+    }
+    window.clearTimeout(shareStatusTimer);
+    shareStatusTimer = window.setTimeout(() => {
+      shareStatus = '';
+      shareStatusTimer = 0;
+    }, 2600);
+  }
+
   function normalizeIdentityTitle(value: unknown): string {
     return String(value || '').normalize('NFKD')
       .replace(/[\u0300-\u036f]/g, '')
@@ -385,6 +424,7 @@
       synopsisRequestId++;
       if (relatedWarmTimer) window.clearTimeout(relatedWarmTimer);
       if (relatedIdleHandle !== null) idleWindow.cancelIdleCallback?.(relatedIdleHandle);
+      if (shareStatusTimer) window.clearTimeout(shareStatusTimer);
       if (dialog.open) dialog.close();
     };
   });
@@ -468,9 +508,8 @@
         {/if}
         <div class="synopsis-external-links detail-links">
           <a class="synopsis-watch" href={imdbUrl} target="_blank" rel="noopener noreferrer">فتح صفحة IMDb ↗</a>
-          {#if entry?.plot?.sourceUrl}
-            <a href={entry.plot.sourceUrl} target="_blank" rel="noopener noreferrer">مصدر القصة ↗</a>
-          {/if}
+          <button type="button" onclick={copyWorkLink} aria-label="نسخ رابط صفحة العمل">نسخ رابط العمل ↗</button>
+          {#if shareStatus}<span class="story-share-status" role="status" aria-live="polite">{shareStatus}</span>{/if}
         </div>
       </div>
     </section>
@@ -624,6 +663,18 @@
             <button class="detail-retry-action" type="button" onclick={() => void loadSynopsisDetails()}>
               إعادة المحاولة
             </button>
+          {/if}
+        </div>
+      {/if}
+      {#if entry?.plot?.sourceUrl}
+        <div class="story-provenance" aria-label="مصدر القصة وطريقة إعدادها">
+          <span class="story-provenance-label">مصدر القصة</span>
+          <a href={entry.plot.sourceUrl} target="_blank" rel="noopener noreferrer">
+            {entry.plot.source || 'المصدر الأصلي'} ↗
+          </a>
+          <span>{storyMethodLabel(entry.plot.translationProvider)}</span>
+          {#if entry.plot.t}
+            <time>{'آخر تحديث: ' + formatStoryDate(entry.plot.t)}</time>
           {/if}
         </div>
       {/if}
