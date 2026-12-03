@@ -6,6 +6,7 @@ const workflow = await readFile(new URL('../.github/workflows/add-work.yml', imp
 const publisher = await readFile(new URL('./publish-pages.sh', import.meta.url), 'utf8');
 const ratingsBuilder = await readFile(new URL('./build-ratings.mjs', import.meta.url), 'utf8');
 const ratingsWorkflow = await readFile(new URL('../.github/workflows/ratings.yml', import.meta.url), 'utf8');
+const catalogBuilder = await readFile(new URL('./build-catalog.mjs', import.meta.url), 'utf8');
 const helper = source.indexOf('function findTargetDuplicate(');
 const idLookup = source.indexOf('const imdbDuplicate = findTargetDuplicate(targetRecords, { imdbId }, posterManifest);');
 const networkLookup = source.indexOf("const payload = await fetchJson('https://v3-cinemeta.strem.io/meta/' + kind + '/' + imdbId + '.json');");
@@ -121,6 +122,10 @@ assert.ok(appSource.includes("https://api.imdbapi.dev/search/titles") &&
   appSource.includes('titleAliases: [...new Set(titleAliases)]') &&
   appSource.includes('a.titleAliases || []'),
   'When Cinemeta does not return an exact title/AKA match, the search must fall back to IMDb and rank verified aliases.');
+assert.ok(catalogBuilder.includes('record.titleAliases') &&
+  catalogBuilder.includes('record.searchAliases') &&
+  catalogBuilder.includes('...record.searchAliases'),
+  'IMDb-verified alternate names must survive the static catalog build and remain searchable after deployment.');
 assert.ok(appSource.includes("if (updates.status === 'completed')") &&
   appSource.includes('scheduleAddWorkToastDismiss(requestId, ADD_WORK_SUCCESS_NOTICE_MS)') &&
   appSource.includes("else if (updates.status === 'failed' && activeAddWorkToastId === requestId)") &&
