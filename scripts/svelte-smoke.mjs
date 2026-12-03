@@ -3065,7 +3065,12 @@ try {
 
   // Duplicate appearances share favorite and watched marks across the archive and Netflix.
   await search.fill('Peaky Blinders');
-  const archivePeaky = page.locator('.archive-current-results:not([hidden]) .poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"]').first();
+  await page.waitForFunction(() =>
+    document.querySelector('.results-heading h1')?.textContent?.trim() === 'نتائج البحث في كل المكتبة' &&
+    document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true',
+    null, { timeout: 10000 }
+  );
+  const archivePeaky = page.locator('.archive-current-results:not([hidden]) .poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"]:not([hidden])').first();
   await archivePeaky.waitFor({ state: 'attached', timeout: 8000 });
   await archivePeaky.locator('.favorite-action').click();
   await archivePeaky.locator('.watched-action').click();
@@ -3077,7 +3082,13 @@ try {
   assert.ok(linkedMarks.watched.includes('ca-netflix-series-2013-peaky-blinders'));
   await search.fill('');
   await page.getByRole('button', { name: /Netflix.*مسلسلات/ }).click();
-  const netflixPeaky = page.locator('.archive-current-results:not([hidden]) .poster-card[data-record-id="ca-netflix-series-2013-peaky-blinders"]').first();
+  await search.fill('Peaky Blinders');
+  await page.waitForFunction(() =>
+    document.querySelector('.results-heading h1')?.textContent?.trim() === 'نتائج البحث في كل المكتبة' &&
+    document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true',
+    null, { timeout: 10000 }
+  );
+  const netflixPeaky = page.locator('.archive-current-results:not([hidden]) .poster-card[data-record-id="ca-netflix-series-2013-peaky-blinders"]:not([hidden])').first();
   await netflixPeaky.waitFor({ state: 'attached', timeout: 10000 });
   assert.ok(await netflixPeaky.locator('.favorite-action.active').count());
   assert.ok(await netflixPeaky.locator('.watched-action.active').count());
@@ -3088,6 +3099,7 @@ try {
   assert.ok(!linkedMarks.favorites.includes('ca-archive-series-2013-peaky-blinders'));
   assert.ok(!linkedMarks.favorites.includes('ca-netflix-series-2013-peaky-blinders'));
   console.log('Duplicate archive / Netflix cards share one favorite and watched identity.');
+  await search.fill('');
 
   // Clearing watched marks from Netflix must remove the matching archive duplicate too.
   const clearNetflixWatched = page.locator('.watch-filters button[aria-label="حذف علامات المشاهدة للقسم الحالي"]');
