@@ -3037,6 +3037,7 @@
                 {prewarmYears}
                 {favorites}
                 {watched}
+                {workIdentityById}
                 onFavorite={toggleFavorite}
                 onWatched={toggleWatched}
                 onStory={openStory}
