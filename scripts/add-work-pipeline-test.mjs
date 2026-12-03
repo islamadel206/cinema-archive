@@ -131,6 +131,16 @@ assert.ok(openAddWorkSource.includes("const selectedYear = typeof year === 'numb
   openAddWorkSource.includes('if (selectedYear !== null) handleAddWorkQueryInput(String(selectedYear));'),
   'Opening Add Work from a selected archive year must prefill and automatically search that year; all-years view must remain blank.');
 
+const synopsisBuilderSource = await readFile(new URL('./build-synopsis-catalog.mjs', import.meta.url), 'utf8');
+assert.ok(synopsisBuilderSource.includes('function isTrustedOfficialStoryUrl(') &&
+  synopsisBuilderSource.includes('function parseOfficialSynopsisPage(') &&
+  synopsisBuilderSource.includes('function getOfficialSynopsisCandidates(') &&
+  synopsisBuilderSource.includes('function choosePlot(record, officialDiscovery,') &&
+  synopsisBuilderSource.includes('const officialDiscovery = curatedOfficialStory') &&
+  synopsisBuilderSource.includes('sourceTier: "official-original"') &&
+  synopsisBuilderSource.includes('translationProvider: "Official-source original Arabic"') &&
+  synopsisBuilderSource.includes('verified-official-narrative-candidate'),
+  'Synopsis acquisition must prefer identity-verified studio/platform sources, preserve provenance and use databases only as fallbacks.');
 assert.ok(appSource.includes("https://api.imdbapi.dev/search/titles") &&
   appSource.includes('hasExactCinemetaName') &&
   appSource.includes('titleAliases: [...new Set(titleAliases)]') &&
