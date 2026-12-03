@@ -5014,83 +5014,24 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
 }
 
 
-/* Smooth, low-motion navigation between the already-mounted archive sections. */
-.archive-section-stage {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-}
-.archive-current-results {
-  grid-area: 1 / 1;
-  position: relative;
-  z-index: 1;
-  min-width: 0;
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-  transition:
-    opacity 190ms ease,
-    transform 230ms cubic-bezier(.2, .72, .24, 1),
-    visibility 0s;
-}
-.archive-current-results[hidden] {
-  display: block !important;
-  position: absolute;
-  inset: 0 auto auto 0;
-  width: 100%;
-  z-index: 0;
-  opacity: 0;
-  transform: translate3d(0, 9px, 0);
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    opacity 190ms ease,
-    transform 230ms cubic-bezier(.2, .72, .24, 1),
-    visibility 0s linear 230ms;
-}
+/* Preserve mounted archive grids for instant reuse without animating poster visibility. */
+.archive-section-stage,
+.archive-current-results { min-width: 0; }
+.archive-current-results[hidden],
+.archive-year-group[hidden] { display: none !important; }
 
-/* Keep year groups in the grid's contents flow while their cards cross-fade. */
-.archive-year-group[hidden] {
-  display: contents !important;
-}
-.archive-year-group > .poster-card {
-  transition:
-    opacity 170ms ease,
-    transform 210ms cubic-bezier(.2, .72, .24, 1),
-    display 210ms allow-discrete;
-}
-.archive-year-group[hidden] > .poster-card {
-  display: none;
-  opacity: 0;
-  transform: translate3d(0, 7px, 0);
-  pointer-events: none;
-}
-@starting-style {
-  /* Only enable the entering state after the first deliberate year change.
-     The initial first-screen render therefore remains immediate and unchanged. */
-  .results-grid.animate-year-switch .archive-year-group:not([hidden]) > .poster-card {
-    opacity: 0;
-    transform: translate3d(0, 7px, 0);
-  }
-}
-
-/* Active navigation controls settle instead of snapping between color states. */
+/* Keep navigation feedback subtle; poster grids themselves remain unanimated. */
 .mode-tabs button,
 .sub-tabs button,
 .year-pill,
 .year-direction {
   transition:
-    color 160ms ease,
-    background-color 180ms ease,
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    transform 180ms ease;
+    color 140ms ease,
+    background-color 140ms ease,
+    border-color 140ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .archive-current-results,
-  .archive-current-results[hidden],
-  .archive-year-group > .poster-card,
   .mode-tabs button,
   .sub-tabs button,
   .year-pill,

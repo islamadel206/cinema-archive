@@ -2215,7 +2215,7 @@ try {
       outlineWidth: style?.outlineWidth,
       scrollBehavior: getComputedStyle(document.documentElement).scrollBehavior,
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
-      transitionProperty: getComputedStyle(document.querySelector('.archive-current-results:not([hidden])')).transitionProperty
+      transitionDuration: getComputedStyle(document.querySelector('.archive-current-results:not([hidden])')).transitionDuration
     };
   });
   assert.equal(accessibilityBasics.mainLandmarks, 1);
@@ -2227,8 +2227,8 @@ try {
     'Reduced-motion users must not be forced into smooth document scrolling.');
   assert.equal(accessibilityBasics.reducedMotion, true,
     'The reduced-motion fixture must be active for the accessibility baseline.');
-  assert.equal(accessibilityBasics.transitionProperty, 'none',
-    'Archive section transitions must be disabled for reduced-motion users.');
+  assert.equal(accessibilityBasics.transitionDuration, '0s',
+    'Archive result grids must not animate poster visibility, regardless of motion preference.');
 
   const cardAccessibility = await page.evaluate(() => {
     const firstCard = document.querySelector('.archive-current-results:not([hidden]) .poster-card');
@@ -2579,15 +2579,19 @@ try {
     const yearMotion = await page.evaluate(targetYear => {
       const group = document.querySelector(`.archive-current-results:not([hidden]) [data-year-group="${targetYear}"]`);
       const card = group?.querySelector('.poster-card');
+      const style = card ? getComputedStyle(card) : null;
       return {
         groupReady: !!group,
-        transition: card ? getComputedStyle(card).transitionProperty : '',
+        cardReady: !!card,
+        cardDisplay: style?.display || '',
+        cardOpacity: style?.opacity || '',
+        cardTransform: style?.transform || '',
         groupLayout: group ? getComputedStyle(group).display : ''
       };
     }, year);
-    assert.ok(yearMotion.groupReady && yearMotion.transition.includes('opacity') &&
-      yearMotion.transition.includes('transform') && yearMotion.transition.includes('display'),
-      `Year navigation must fade the cached poster group instead of snapping: ${JSON.stringify(yearMotion)}`);
+    assert.ok(yearMotion.groupReady && yearMotion.cardReady && yearMotion.cardDisplay !== 'none' &&
+      yearMotion.cardOpacity === '1' && yearMotion.cardTransform === 'none',
+      `A selected cached year must reveal normal, fully visible poster cards immediately: ${JSON.stringify(yearMotion)}`);
     return elapsedMs;
   };
 
@@ -2666,20 +2670,17 @@ try {
         allModesMounted: ['series','movie','netflix-series','netflix-movie','popularity-series','popularity-movie']
           .every(mode => wrappers.some(wrapper => wrapper.dataset.archiveMode === mode)),
         stageReady: !!stage && wrappers.every(wrapper => wrapper.parentElement === stage),
-        activeTransition: activeStyle?.transitionProperty || '',
-        inactiveTransition: previousStyle?.transitionProperty || '',
-        previousAbsoluteLayer: previousStyle?.position === 'absolute',
+        activeDisplay: activeStyle?.display || '',
+        inactiveDisplay: previousStyle?.display || '',
         previousUnchanged
       };
     }, { previousMode, targetMode });
     assert.equal(sectionRetention.wrapperCount, 6,
       'Every archive section grid must stay mounted during section navigation.');
     assert.ok(sectionRetention.allModesMounted && sectionRetention.activeMode === targetMode &&
-      sectionRetention.stageReady && sectionRetention.activeTransition.includes('opacity') &&
-      sectionRetention.activeTransition.includes('transform') &&
-      sectionRetention.inactiveTransition.includes('opacity') &&
-      sectionRetention.previousAbsoluteLayer && sectionRetention.previousUnchanged,
-      `Section navigation must cross-fade retained grids without remounting them: ${JSON.stringify(sectionRetention)}`);
+      sectionRetention.stageReady && sectionRetention.activeDisplay !== 'none' &&
+      sectionRetention.inactiveDisplay === 'none' && sectionRetention.previousUnchanged,
+      `Section navigation must show only the active retained grid without remounting cards or images: ${JSON.stringify(sectionRetention)}`);
 
     if (targetMode.startsWith('popularity-')) {
       const audit = await page.evaluate(target => {

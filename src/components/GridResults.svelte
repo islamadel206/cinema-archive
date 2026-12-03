@@ -7,7 +7,6 @@
     activeYear?: number | 'all';
     sectionActive?: boolean;
     retainHiddenYears?: boolean;
-    animateYearSwitch?: boolean;
     prewarmYears?: number[];
     favorites: string[];
     watched: string[];
@@ -18,7 +17,7 @@
 
   let {
     records, activeYear = 'all', sectionActive = true, retainHiddenYears = false,
-    animateYearSwitch = false, prewarmYears = [], favorites, watched, onFavorite, onWatched, onStory
+    prewarmYears = [], favorites, watched, onFavorite, onWatched, onStory
   }: Props = $props();
 
   // Keep off-year cards mounted so their already-loaded poster elements and
@@ -46,8 +45,7 @@
 
 </script>
 
-<div class="results-grid" class:animate-year-switch={animateYearSwitch}
-  data-result-count={visibleRecords.length}>
+<div class="results-grid" data-result-count={visibleRecords.length}>
   {#if retainHiddenYears}
     {#each yearGroups as group (group.year)}
       {@const groupActive = activeYear === 'all' || activeYear === group.year}
