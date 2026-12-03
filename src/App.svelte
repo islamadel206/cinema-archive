@@ -1402,15 +1402,27 @@
     return JSON.stringify([targetMode, yearGridContextKey(), selectedYear]);
   }
 
-  function rememberYearGridResults(key: string, response: FilterResponse): void {
+  function rememberYearGridResultSnapshot(
+    key: string,
+    snapshot: YearGridResultCacheEntry
+  ): void {
     if (!key) return;
     if (!yearGridResultsCache.has(key) && yearGridResultsCache.size >= YEAR_GRID_RESULT_CACHE_LIMIT) {
       const oldestKey = yearGridResultsCache.keys().next().value;
       if (oldestKey) yearGridResultsCache.delete(oldestKey);
     }
     yearGridResultsCache.set(key, {
-      ids: [...response.ids],
-      yearCounts: { ...response.yearCounts },
+      ids: [...snapshot.ids],
+      yearCounts: { ...snapshot.yearCounts },
+      totalBeforeYear: snapshot.totalBeforeYear,
+      total: snapshot.total
+    });
+  }
+
+  function rememberYearGridResults(key: string, response: FilterResponse): void {
+    rememberYearGridResultSnapshot(key, {
+      ids: response.ids,
+      yearCounts: response.yearCounts,
       totalBeforeYear: response.totalBeforeYear,
       total: response.total
     });
@@ -1783,6 +1795,15 @@
             totalBeforeYear = response.totalBeforeYear;
             totalResults = response.total;
           }
+          // Cache the exact view now on screen as well. A year can be selected
+          // while another request is already in flight; in that case the worker
+          // response began with the previous year but this final list is correct.
+          rememberYearGridResultSnapshot(yearGridResultsCacheKey(mode, year), {
+            ids: filteredIds,
+            yearCounts,
+            totalBeforeYear,
+            total: totalResults
+          });
           inFlightFilterContextKey = '';
           initialFilterReady = true;
           filterBusy = false;
