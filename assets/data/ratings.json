@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-02T21:16:20.538Z",
+ "generatedAt": "2026-12-03T15:33:06.233Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1096,6 +1096,11 @@
    "id": "tt36042156",
    "rating": 7,
    "votes": 60857
+  },
+  "ca-archive-movie-2026-evil-dead-burn": {
+   "id": "tt31170389",
+   "rating": 6.2,
+   "votes": 68614
   }
  }
 }
