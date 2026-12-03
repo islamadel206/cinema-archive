@@ -3121,7 +3121,7 @@ try {
   await page.getByRole('button', { name: /Netflix.*مسلسلات/ }).click();
   await search.fill('Peaky Blinders');
   await waitForVisibleSearchRecord('ca-netflix-series-2013-peaky-blinders', 'Peaky Blinders');
-  const netflixPeaky = page.locator('.archive-current-results:not([hidden]) .poster-card[data-record-id="ca-netflix-series-2013-peaky-blinders"]:not([hidden])').first();
+  const netflixPeaky = page.locator('.archive-current-results:not([hidden]) .poster-card[data-record-id="ca-netflix-series-2013-peaky-blinders]:visible').first();
   await netflixPeaky.waitFor({ state: 'attached', timeout: 10000 });
   await page.waitForFunction(() => {
     const visible = [...document.querySelectorAll(
