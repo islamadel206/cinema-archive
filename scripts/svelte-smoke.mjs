@@ -2365,8 +2365,8 @@ try {
     eager: document.querySelectorAll('.year-shelf .poster-card img[loading="eager"]').length,
     high: document.querySelectorAll('.year-shelf .poster-card img[fetchpriority="high"]').length
   }));
-  assert.ok(shelfPriority.eager <= 14 && shelfPriority.high <= 8,
-    `Only the first page-wide poster set may compete for urgent image bandwidth across all shelves: ${JSON.stringify(shelfPriority)}`);
+  assert.ok(shelfPriority.eager <= 32 && shelfPriority.high <= 8,
+    `Only a small scroll-ahead buffer may join the first page-wide poster set; urgent priority stays capped at eight: ${JSON.stringify(shelfPriority)}`);
   console.log('Per-year shelf numbering and page-wide image priority passed: ' +
     JSON.stringify({ shelves: shelfPosterSequences.slice(0, 4), shelfPriority }));
   await page.getByRole('button', { name: 'شبكة', exact: true }).click();
