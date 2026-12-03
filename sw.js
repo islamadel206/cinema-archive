@@ -236,19 +236,21 @@ async function cachePosterBatch(urls) {
   const unique = [...new Set(urls.filter(trustedPosterUrl))];
   let next = 0;
   let cached = 0;
-  const parallel = 2;
+  const failed = [];
+  const parallel = 4;
 
   await Promise.all(Array.from({ length: Math.min(parallel, unique.length) }, async () => {
     while (next < unique.length) {
       const url = unique[next++];
       if (await cacheLoadedPoster(url, true)) cached++;
+      else failed.push(url);
     }
   }));
 
   const cache = await caches.open(POSTER_CACHE);
   const metaCache = await caches.open(META_CACHE);
   await trimPosterCache(cache, metaCache);
-  return { total: unique.length, cached };
+  return { total: unique.length, cached, failed };
 }
 
 async function cacheAppAssetBatch(urls) {

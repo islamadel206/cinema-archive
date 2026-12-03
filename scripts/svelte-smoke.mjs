@@ -169,8 +169,20 @@ assert.ok(synopsisSource.includes("current.priority === 'low'") &&
 assert.ok(synopsisSource.includes("['slow-2g', '2g', '3g']") &&
   synopsisSource.includes("connection?.addEventListener('change', onNetworkChange)"),
   'Synopsis archive prefetch must pause on constrained networks and resume when conditions improve.');
-assert.ok(workerSource.includes('const parallel = 2;'),
-  'Poster archive warmup must use the shared low-priority concurrency budget.');
+assert.ok(workerSource.includes('const parallel = 4;') &&
+  workerSource.includes('const failed = [];') &&
+  workerSource.includes('failed.push(url);') &&
+  workerSource.includes('return { total: unique.length, cached, failed };'),
+  'Poster archive warmup must cache in small concurrent batches and report failed URLs for safe retries.');
+const posterSourceForTests = await readFile(resolve('src/lib/posters.ts'), 'utf8');
+const uncachedFilterPosition = posterSourceForTests.indexOf('jobs = jobs.filter(url => !cachedUrls.has(url));');
+const storageBudgetPosition = posterSourceForTests.indexOf('const warmupLimit = await posterWarmupLimit(jobs.length);');
+assert.ok(uncachedFilterPosition >= 0 && storageBudgetPosition > uncachedFilterPosition,
+  'Poster warmup must filter cached files before slicing to the available storage budget so later visits can resume.');
+assert.ok(posterSourceForTests.includes('storage.persist') &&
+  posterSourceForTests.includes('let retryJobs = [...new Set(failedJobs)]') &&
+  posterSourceForTests.includes('attempt < 2'),
+  'The personal archive should request persistent browser storage and retry temporarily failed posters.');
 assert.ok(workerSource.includes('DOCUMENT_REVALIDATE_AFTER_MS = 10 * 1000') &&
   workerSource.includes('isFreshCachedDocument(cached)') &&
   workerSource.includes('stampCachedDocument(response.clone())') &&

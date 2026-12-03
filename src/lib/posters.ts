@@ -324,6 +324,19 @@ export function observePosterResolution(target: HTMLElement, onVisible: () => vo
 }
 
 let warmed = false;
+let persistentStorageRequest: Promise<boolean> | null = null;
+
+async function requestPersistentArchiveStorage(): Promise<boolean> {
+  if (persistentStorageRequest) return persistentStorageRequest;
+  const storage = navigator.storage as (StorageManager & {
+    persist?: () => Promise<boolean>;
+  }) | undefined;
+  persistentStorageRequest = storage?.persist
+    ? storage.persist().catch(() => false)
+    : Promise.resolve(false);
+  return persistentStorageRequest;
+}
+
 type PosterNetworkConnection = EventTarget & {
   saveData?: boolean;
   effectiveType?: string;
@@ -337,6 +350,8 @@ const POSTER_WARMUP_MAX_BYTES = 128 * 1024 * 1024;
 const ESTIMATED_POSTER_BYTES = 96 * 1024;
 
 async function posterWarmupLimit(requested: number): Promise<number> {
+  // Protect this personal archive's offline data from routine browser eviction when supported.
+  await requestPersistentArchiveStorage();
   const storage = navigator.storage as (StorageManager & { estimate?: () => Promise<StorageEstimate> }) | undefined;
   if (!storage?.estimate) return Math.min(requested, 240);
   try {
@@ -400,30 +415,49 @@ function posterWarmupUrl(record: CatalogRecord): string {
   return deliveryUrl(source, retina ? 'retina' : 'card', 'webp') || source;
 }
 
+interface PosterBatchCacheResult {
+  total: number;
+  cached: number;
+  failed: string[];
+}
+
 async function cachePosterBatch(
   worker: ServiceWorker,
   urls: string[]
-): Promise<boolean> {
+): Promise<PosterBatchCacheResult | null> {
   return new Promise(resolve => {
     const channel = new MessageChannel();
     let settled = false;
-    const timeout = window.setTimeout(() => finish(false), 60000);
+    const timeout = window.setTimeout(() => finish(null), 60000);
 
-    const finish = (success: boolean) => {
+    const finish = (result: PosterBatchCacheResult | null) => {
       if (settled) return;
       settled = true;
       window.clearTimeout(timeout);
       channel.port1.close();
-      resolve(success);
+      resolve(result);
     };
 
-    channel.port1.onmessage = event => finish(event.data?.ok === true);
-    channel.port1.onmessageerror = () => finish(false);
+    channel.port1.onmessage = event => {
+      const data = event.data;
+      if (data?.ok !== true) {
+        finish(null);
+        return;
+      }
+      finish({
+        total: Number(data.total) || 0,
+        cached: Number(data.cached) || 0,
+        failed: Array.isArray(data.failed)
+          ? data.failed.filter((url: unknown): url is string => typeof url === 'string')
+          : []
+      });
+    };
+    channel.port1.onmessageerror = () => finish(null);
 
     try {
       worker.postMessage({ type: 'CACHE_POSTERS', urls }, [channel.port2]);
     } catch {
-      finish(false);
+      finish(null);
     }
   });
 }
@@ -477,22 +511,25 @@ export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void>
     let jobs = [...new Set(records.slice(14).map(posterWarmupUrl).filter(Boolean))];
     if (!jobs.length) return;
 
+    // Remove cached posters before applying the storage budget. Otherwise a
+    // partial warmup would select the same already-cached prefix on every visit.
+    const posterCache = await caches.open('cinema-poster-cache-v3');
+    const cachedUrls = new Set((await posterCache.keys()).map(request => request.url));
+    jobs = jobs.filter(url => !cachedUrls.has(url));
+    if (!jobs.length) return;
+
     // Keep background caching within the device's available storage budget.
     const warmupLimit = await posterWarmupLimit(jobs.length);
     if (warmupLimit <= 0) {
       warmed = false;
       return;
     }
+    // If storage is limited, the next visit resumes from the first uncached URL.
     jobs = jobs.slice(0, warmupLimit);
-
-    // Compare the exact responsive WebP URL selected by the visible <picture>.
-    const posterCache = await caches.open('cinema-poster-cache-v3');
-    const cachedUrls = new Set((await posterCache.keys()).map(request => request.url));
-    jobs = jobs.filter(url => !cachedUrls.has(url));
-    if (!jobs.length) return;
 
     // Keep the complete offline archive warm, but yield between small batches
     // whenever the visitor is actively scrolling through results.
+    const failedJobs: string[] = [];
     for (let offset = 0; offset < jobs.length; offset += 12) {
       await waitForScrollIdle();
       if (warmupIsRestricted(connection)) {
@@ -501,11 +538,34 @@ export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void>
         return;
       }
       const batch = jobs.slice(offset, offset + 12);
-      const success = await cachePosterBatch(activeWorker, batch);
-      if (!success) {
+      const result = await cachePosterBatch(activeWorker, batch);
+      if (!result) failedJobs.push(...batch);
+      else failedJobs.push(...result.failed);
+    }
+
+    // Retry temporary CDN/Worker failures twice. Successful items are already
+    // persisted, so a retry only receives the URLs that are still missing.
+    let retryJobs = [...new Set(failedJobs)];
+    for (let attempt = 0; attempt < 2 && retryJobs.length; attempt++) {
+      await waitForScrollIdle();
+      if (warmupIsRestricted(connection)) {
         warmed = false;
-        if (warmupIsRestricted(connection)) waitForWarmupResume(records, connection);
+        waitForWarmupResume(records, connection);
         return;
+      }
+      await new Promise(resolve => window.setTimeout(resolve, 900 * (attempt + 1)));
+      const pending = retryJobs;
+      retryJobs = [];
+      for (let offset = 0; offset < pending.length; offset += 12) {
+        if (warmupIsRestricted(connection)) {
+          warmed = false;
+          waitForWarmupResume(records, connection);
+          return;
+        }
+        const batch = pending.slice(offset, offset + 12);
+        const result = await cachePosterBatch(activeWorker, batch);
+        if (!result) retryJobs.push(...batch);
+        else retryJobs.push(...result.failed);
       }
     }
   } catch {
