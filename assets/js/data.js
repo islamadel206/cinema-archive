@@ -1382,3 +1382,5 @@ const POPULARITY_RECORDS=[
   popRecord("series","Babylon Berlin",2017,"جريمة، دراما، تاريخي","ألمانيا","talked","نقاشات جماهيرية",3,"بحث في نقاشات وترشيحات مجتمعات المشاهدة حول هذا العنوان","بحث نقاشات الجمهور حول العمل","https://www.reddit.com/search/?q=%22Babylon%20Berlin%22%20TV%20series%20recommendation&type=posts","دراما ألمانية واسعة الانتشار بين جمهور المسلسلات الدولية ومحبي الجريمة التاريخية.",401),
   popRecord("series","Deutschland 83",2015,"دراما، تجسس، إثارة","ألمانيا","rec","ترشيحات متكررة",2,"بحث في نقاشات وترشيحات مجتمعات المشاهدة حول هذا العنوان","بحث نقاشات الجمهور حول العمل","https://www.reddit.com/search/?q=%22Deutschland%2083%22%20TV%20series%20recommendation&type=posts","مسلسل تجسس ألماني يتكرر ترشيحه لمحبي الدراما الأوروبية والحرب الباردة.",402)
 ];
+
+// Story-quality refresh trigger: rebuild all saved synopsis records with the current editorial metadata filters.
