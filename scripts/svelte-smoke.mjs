@@ -859,6 +859,17 @@ try {
     JSON.stringify({ ...catalogIndependentStartup, fullCatalogBlocked: true }));
   releaseCatalogRequest();
 
+  // The catalog is deliberately released only after its HTML snapshot has
+  // painted. Wait for the worker request itself rather than assuming its
+  // startup has completed just because the already-rendered cards are present.
+  await page.waitForRequest(request => {
+    try {
+      return new URL(request.url()).pathname.includes('search.worker');
+    } catch {
+      return false;
+    }
+  }, { timeout: 10000 });
+
   await page.waitForFunction(() => document.querySelectorAll('.year-pill:not(.all-years)').length >= 8, null,
     { timeout: 20000 });
   await page.locator('.archive-current-results:not([hidden]) .poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
