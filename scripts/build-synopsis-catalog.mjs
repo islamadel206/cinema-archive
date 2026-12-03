@@ -12,7 +12,7 @@ const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CURATED_DETAILS_PATH = path.join(ROOT, "assets/data/synopsis-curated-overrides.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v5-checkpoint-v18-alternative-story-candidates-curated-official-cache-reuse";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v6-checkpoint-v19-global-story-quality-refresh";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -20,7 +20,7 @@ const REQUEST_TIMEOUT = 9000;
 const SUCCESS_TTL = 30 * 864e5;
 const RETRY_TTL = 3 * 864e5;
 const AWARDS_REFRESH_TTL = 90 * 864e5;
-const DATA_PIPELINE_VERSION = "2026-12-quality-v4";
+const DATA_PIPELINE_VERSION = "2026-12-quality-v5";
 const WIKIDATA_DETAILS_BATCH_SIZE = 24;
 const WIKIDATA_DETAILS_VERSION = 5;
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -73,9 +73,9 @@ const AR_ADDITIONAL_STORY_SIGNAL = /(يلتقي|تلتقي|ينضم|تنضم|ي�
 const EN_STRONG_STORY_SIGNAL = /\b(follows?|focuses? on|tells? the story|story of|is about|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? (?:to|with)|seeks? to|investigates?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|yearns? to|assumes? (?:the )?identity|takes? (?:on )?(?:the )?identity|adventures?|fights?|battles?|protects?|defends?|confronts?|pursues?|is hunted by|hunted by|escapes?|survives?|journey|mission|mystery|quest|returns? to|amasses?|pursues?|transports? (?:us )?to|dreams? of)\b/i;
 const AR_STRONG_STORY_SIGNAL = /(يتابع|تتابع|يتتبع|تتتبع|يتبع|تتبع|يركز|تركز|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يحاول|تحاول|يكتشف|تكتشف|يتورط|تتورط|يُجبر|تُجبر|يجبر|تجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|ينتقم|تنتقم|يتنازل|تتنازل|يلتقي|تلتقي|ينضم|تنضم|يضطر|تضطر|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يتعين عليه|يتعين عليها|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|يستعين|تستعين|يتلقى|تتلقى|يقود|تقود|ينقذ|تنقذ|يدخل|تدخل|يخرج|تخرج|يتعرض|تتعرض|يحصل على|تحصل على|يصبح|تصبح|يتحول|تتحول|يكتسب|تكتسب|يمتلك|تمتلك|يملك|تملك|يُكلف|تُكلف|يكلف|تكلف|يُرسل|تُرسل|يرسل|ترسل|يكتشف نفسه|تكتشف نفسها|ينطلق في|تنطلق في|يبدأ في|تبدأ في|يتعاون|تتعاون|يتعقب|تتعقب|يختار|تختار|يفقد|تفقد|يخسر|تخسر|يهرب|تهرب|ينجو|تنجو|يتحدى|تتحدى|يعمل على|تعمل على|يسعى إلى|تسعى إلى|يسعى وراء|تسعى وراء|يعثر على|تعثر على|تشتبه|يشتبه|يصارع|تصارع|يتولى|تتولى|يشارك|تشارك|يرافق|ترافق|يؤسس|تؤسس|يستكشف|تستكشف|يشرع في|تشرع في|تتشابك|تتقاطع|تجبره|يدفعه|تقوده|تدفعها|يحل|تحل|يحاولان|تبحث عن|يبحث عن)/i;
 const EN_METADATA_SENTENCE = /\b(?:is an? (?:american |british |canadian |french |german |japanese |south korean )?(?:television series|tv series|drama series|comedy series|miniseries)|is a film|is a movie|was created|created by|developed by|written by|directed by|produced by|starring|premiered|first aired|aired on|was released|was broadcast|debuted on|was renewed|was cancelled|was canceled|received positive reviews|the series stars|cast includes)\b/i;
-const AR_METADATA_SENTENCE = /((?:يُعد|يعتبر|يُعتبر|هو|هي)\s+(?:فيلم|مسلسل)|هو مسلسل(?: تلفزيوني)?|هي سلسلة تلفزيونية|فيلم(?: سينمائي)? أمريكي|مسلسل دراما|مسلسل كوميدي|من إنشاء|من تأليف|من إخراج|من بطولة|من إنتاج|المسلسل من|الفيلم من|عرض لأول مرة|عُرض لأول مرة|تم عرض (?:المسلسل|الفيلم)|أُصدر الفيلم|أعلنت .* تجديد|تم تجديد (?:المسلسل|العمل)|تلقى (?:المسلسل|الفيلم|العمل) مراجعات|حصل (?:المسلسل|الفيلم|العمل) على|الموسم الأول المكون من|الحلقات العشر|الحلقات التسع|قامت شركة .* بإنتاج|تولت شركة .* إنتاج|إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|نجاح\s+تجاري)/iu;
-const AR_STORY_METADATA_CUES = /(?:إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|نجاح\s+تجاري|نجاحًا\s+تجاريًا|نجاحا\s+تجاريا|حقق\s+(?:الفيلم|المسلسل|العمل)\s+.{0,70}(?:\d|مليون|مليار|دولار|يورو|جنيه)|حققت\s+(?:الفيلم|المسلسل|العمل)\s+.{0,70}(?:\d|مليون|مليار|دولار|يورو|جنيه))/iu;
-const AR_RELEASE_METADATA_CUES = /(?:عُرض\s+(?:الفيلم|الفلم|المسلسل|العمل|فيلم|مسلسل)?\s*لأول\s+مرة|عرض\s+(?:الفيلم|الفلم|المسلسل|العمل|فيلم|مسلسل)?\s*لأول\s+مرة|تم\s+عرض\s+.{1,70}\s+لأول\s+مرة|تم\s+عرض(?:ه)?(?:\s+(?:الفيلم|المسلسل|العمل|فيلم|مسلسل))?\s+(?:(?:أيضًا|عالميًا)\s+)?في\s+(?:مهرجان|دور\s+العرض|الولايات\s+المتحدة|المملكة\s+المتحدة|نتفليكس|Netflix)|تم\s+عرضه\s+(?:رقميًا|على)\s+(?:نتفليكس|Netflix)|(?:أُصدر|صدر|صدرت)\s+(?:الفيلم|الفلم|المسلسل|العمل|فيلم|مسلسل|الموسم|جميع\s+حلقات)\s+(?:في|على|بال)|تم\s+إصدار\s+.{1,70}\s+(?:في|على)\s+(?:نتفليكس|Netflix|Amazon|Prime|الولايات\s+المتحدة|المملكة\s+المتحدة|دور\s+العرض)|أصدرت\s+(?:شركة\s+)?(?:نتفليكس|Netflix|Sony|أمازون)\s+(?:الفيلم|المسلسل)|أصدرت\s+(?:الفيلم|المسلسل|العمل)\s+(?:في|على|باسم)|أُصدر\s+(?:الفيلم|المسلسل|العمل)\s+(?:في|على)|تم\s+إصداره\s+(?:لأول\s+مرة|في|على|بال)|صدر\s+(?:على|في)\s+الولايات\s+المتحدة\s+في\s+\d{1,2}|تم\s+طرح(?:ه)?\s+(?:في\s+دور\s+العرض|على\s+نتفليكس|في\s+الولايات\s+المتحدة)|بدأ\s+عرض\s+(?:الفيلم|المسلسل|العمل|فيلم|مسلسل)|العرض\s+الأول\s+(?:للفيلم|للمسلسل|للعمل)|قبل\s+العرض\s+الأول|صدر\s+في\s+دور\s+العرض)/iu;
+const AR_METADATA_SENTENCE = /((?:يُعد|يعتبر|يُعتبر|هو|هي)\s+(?:فيلم|مسلسل)|هو مسلسل(?: تلفزيوني)?|هي سلسلة تلفزيونية|فيلم(?: سينمائي)? أمريكي|مسلسل دراما|مسلسل كوميدي|من إنشاء|من تأليف|من إخراج|من بطولة|من إنتاج|أخرجه|أخرجته|كتبه|كتبته|ابتكره|ابتكرتها|أنشأه|أنشأتها|طورته|طورتها|المسلسل من|الفيلم من|عرض لأول مرة|عُرض لأول مرة|تم عرض (?:المسلسل|الفيلم)|أُصدر الفيلم|أعلنت .* تجديد|تم تجديد (?:المسلسل|العمل)|تلقى (?:المسلسل|الفيلم|العمل) مراجعات|حصل (?:المسلسل|الفيلم|العمل) على|الموسم الأول المكون من|الحلقات العشر|الحلقات التسع|قامت شركة .* بإنتاج|تولت شركة .* إنتاج|إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|نجاح\s+تجاري)/iu;
+const AR_STORY_METADATA_CUES = /(?:إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|الترشيحات|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|استقبال\s+جماهيري|ردود\s+الفعل\s+(?:الإيجابية|السلبية)|ردود\s+الفعل\s+من\s+النقاد|نجاح\s+تجاري|نجاحًا\s+تجاريًا|نجاحا\s+تجاريا|التجديد\s+المبكر|تم\s+تجديد|جدد(?:ت)?\s+(?:المسلسل|العمل|الفيلم)|فاز(?:ت)?\s+.{0,70}(?:بجائزة|جوائز)|حصل(?:ت)?\s+على\s+.{0,60}(?:جائزة|جوائز)|نال(?:ت)?\s+.{0,60}(?:جائزة|جوائز)|رُشح(?:ت)?\s+.{0,60}(?:جائزة|جوائز)|ترشح(?:ت)?\s+.{0,60}(?:جائزة|جوائز)|حصد(?:ت)?\s+.{0,60}(?:جائزة|جوائز)|يتشارك\s+استمرارية\s+الأحداث|كان\s+أول\s+مسلسلات|أنتجته\s+تلفزيون|الموسم\s+.{0,25}(?:يتكون|مكون)\s+من\s+\d+\s+حلقات|حقق\s+(?:الفيلم|المسلسل|العمل)\s+.{0,70}(?:\d|مليون|مليار|دولار|يورو|جنيه)|حققت\s+(?:الفيلم|المسلسل|العمل)\s+.{0,70}(?:\d|مليون|مليار|دولار|يورو|جنيه))/iu;
+const AR_RELEASE_METADATA_CUES = /(?:عُرض\s+(?:الفيلم|الفلم|المسلسل|العمل|فيلم|مسلسل)?\s*لأول\s+مرة|عرض\s+(?:الفيلم|الفلم|المسلسل|العمل|فيلم|مسلسل)?\s*لأول\s+مرة|تم\s+عرض\s+.{1,70}\s+لأول\s+مرة|بدأ\s+(?:بث|عرض)\s+(?:المسلسل|الفيلم|العمل)|بُث\s+(?:المسلسل|الفيلم|العمل)|تم\s+تجديد|التجديد\s+المبكر|في\s+\d{1,2}\s+\w+\s+\d{4}.{0,60}(?:تجديد|إطلاق|عرض|بث)|تم\s+عرض(?:ه)?(?:\s+(?:الفيلم|المسلسل|العمل|فيلم|مسلسل))?\s+(?:(?:أيضًا|عالميًا)\s+)?في\s+(?:مهرجان|دور\s+العرض|الولايات\s+المتحدة|المملكة\s+المتحدة|نتفليكس|Netflix)|تم\s+عرضه\s+(?:رقميًا|على)\s+(?:نتفليكس|Netflix)|(?:أُصدر|صدر|صدرت)\s+(?:الفيلم|الفلم|المسلسل|العمل|فيلم|مسلسل|الموسم|جميع\s+حلقات)\s+(?:في|على|بال)|تم\s+إصدار\s+.{1,70}\s+(?:في|على)\s+(?:نتفليكس|Netflix|Amazon|Prime|الولايات\s+المتحدة|المملكة\s+المتحدة|دور\s+العرض)|أصدرت\s+(?:شركة\s+)?(?:نتفليكس|Netflix|Sony|أمازون)\s+(?:الفيلم|المسلسل)|أصدرت\s+(?:الفيلم|المسلسل|العمل)\s+(?:في|على|باسم)|أُصدر\s+(?:الفيلم|المسلسل|العمل)\s+(?:في|على)|تم\s+إصداره\s+(?:لأول\s+مرة|في|على|بال)|صدر\s+(?:على|في)\s+الولايات\s+المتحدة\s+في\s+\d{1,2}|تم\s+طرح(?:ه)?\s+(?:في\s+دور\s+العرض|على\s+نتفليكس|في\s+الولايات\s+المتحدة)|بدأ\s+عرض\s+(?:الفيلم|المسلسل|العمل|فيلم|مسلسل)|العرض\s+الأول\s+(?:للفيلم|للمسلسل|للعمل)|قبل\s+العرض\s+الأول|صدر\s+في\s+دور\s+العرض)/iu;
 const AR_BIOGRAPHY_CUES = /(وُلِد|ولد في|ولدت في|من مواليد|توفي في|مسيرته الفنية|حياته المهنية|ممثلة أمريكية|ممثل أمريكي|مخرج أمريكي|مخرجة أمريكية|كاتب أمريكي|مغني أمريكي)/i;
 
 const CURATED_OFFICIAL_STORIES = [
@@ -3507,6 +3507,9 @@ function isIdentityBoundStory(entry, record) {
 function storyQualityReviewIssues(plot, record = null) {
   const text = String(plot?.text || "").replace(/\s+/g, " ").trim();
   const issues = [];
+  if (/([\u0600-\u06ff]{4,})\s+\1(?=[\s،,؛:.؟]|$)/u.test(text)) {
+    issues.push("repeated-word-translation-artifact");
+  }
   if (text.length < 120) issues.push("short-premise");
   if (text.length > 950) issues.push("long-premise");
   if (/\[\s*(?:تعديل|عدل|تحرير)(?=\s*(?:\||\]))|\[\s*edit(?=\s*(?:\||\]))/iu.test(text)) issues.push("wiki-edit-markup");
@@ -3555,9 +3558,23 @@ function isQualityReviewStory(entry, record) {
 }
 
 function repairLegacyStory(plot, record = null) {
+  // Rebuild a concise premise from the stored Arabic story, removing encyclopedic
+  // credits, renewal/reception notes, franchise trivia, English-title duplication,
+  // and machine-translation word echoes before the same strict narrative checks.
+  let sourceText = cleanWikipediaSourceText(String(plot?.text || ""), "ar");
+  sourceText = sourceText.replace(/\((?:بالإنجليزية|الإنجليزية|باللغة\s+الإنجليزية)\s*:[^)]*\)/giu, " ");
+  const englishTitle = String(record?.title || "").trim();
+  if (englishTitle.length >= 5 && /[a-z]/i.test(englishTitle) &&
+      englishTitle.split(/\s+/).filter(Boolean).every(part => part.length >= 2)) {
+    const escaped = englishTitle.replace(/[|\\{}()[\]^$+*?.-]/g, "\\function repairLegacyStory(plot, record = null) {
   // sanitizeArabicPlotText already removes edit markers, citations and non-plot
   // sentences; run it once so safe narrative sentences are not stripped twice.
-  let cleanedText = sanitizeArabicPlotText(String(plot?.text || ""), 950);
+  let cleanedText = sanitizeArabicPlotText(String(plot?.text || ""), 950);");
+    sourceText = sourceText.replace(new RegExp("(?<![\\p{L}])" + escaped + "(?![\\p{L}])", "giu"),
+      record?.kind === "series" ? "المسلسل" : "الفيلم");
+  }
+  sourceText = sourceText.replace(/([\u0600-\u06ff]{4,})\s+\1(?=[\s،,؛:.؟]|$)/gu, "$1");
+  let cleanedText = sanitizeArabicPlotText(sourceText, 950);
   const wordEnd = "(?=[\\s،,؛:.؟]|$)";
   if (record?.kind === "series") {
     cleanedText = cleanedText
@@ -3648,8 +3665,11 @@ function shareVerifiedStoriesAcrossDuplicateCatalogRecords(records, entriesByKey
   return updated;
 }
 
-function checkpointEntryNeedsRefresh(checkpoint, record, refreshMissing) {
+function checkpointEntryNeedsRefresh(checkpoint, record, refreshMissing, refreshStoryQuality = false) {
   if (!checkpointEntryIsCurrent(checkpoint, record)) return true;
+  // A full story-quality pass must revisit every existing plot, not just missing
+  // records or works with a curated override.
+  if (refreshStoryQuality) return true;
   if (!refreshMissing) return false;
   const entry = checkpoint.records[recordUid(record)];
   // A checkpoint confirms that a record was processed, not that its story exists.
@@ -3817,10 +3837,12 @@ async function buildRecord(record, previous) {
     previous?.plot?.quality === "curated-editorial-verified" &&
     previous?.plot?.sourceUrl === preferredOfficialStory.sourceUrl &&
     normalize(previous?.plot?.text) === normalize(preferredOfficialStory.text);
+  const forceStoryQualityRefresh = process.argv.includes("--refresh-story-quality");
   const forceOfficialStoryRefresh = process.argv.includes("--refresh-official-stories") &&
     !!preferredOfficialStory && !previousHasCurrentOfficialStory;
-  const forceMissingRefresh = (process.argv.includes("--refresh-missing-details") &&
-    (missingCoreDetails || missingPlot || creditReviewDue)) || forceOfficialStoryRefresh;
+  const forceMissingRefresh = forceStoryQualityRefresh ||
+    (process.argv.includes("--refresh-missing-details") &&
+      (missingCoreDetails || missingPlot || creditReviewDue)) || forceOfficialStoryRefresh;
   const hasSavedImdbId = !!savedImdbId(record, previous);
   const metadataNeedsRefresh = missingCoreDetails && hasSavedImdbId &&
     previous?.details?.wikidata?.schemaVersion !== WIKIDATA_DETAILS_VERSION;
@@ -3843,7 +3865,8 @@ async function buildRecord(record, previous) {
   );
   const tvmaze = await getTvmazeShow(record, trustedImdbId).catch(() => null);
   const resolvedImdbId = String(trustedImdbId || identity?.id || "");
-  const needsImdbPageDetails = (hasMissingRequiredDetails(record, previous) ||
+  const needsImdbPageDetails = (forceStoryQualityRefresh ||
+    hasMissingRequiredDetails(record, previous) ||
     hasWeakCreditDetails(record, previous) || missingPlot) &&
     /^tt\d{5,12}$/.test(resolvedImdbId);
   const [preloadedWikidata, tmdb, imdb] = await Promise.all([
@@ -4018,6 +4041,7 @@ async function buildRecord(record, previous) {
   if (curatedOfficialStory) translationProvider = "Official-source editorial";
 
   const preservingVerifiedPreviousStory = sameWork && isVerifiedStory(previous, record) &&
+    !forceStoryQualityRefresh &&
     (!curatedOfficialStory || previousHasCurrentOfficialStory);
   if (plot?.verified === true && !preservingVerifiedPreviousStory) {
     // Newly acquired and translated text receives the same length, language,
@@ -4298,9 +4322,37 @@ if (process.argv.includes("--check")) {
       !checkpointEntryIsCurrent(checkpointFixture, herIdentity) ||
       !checkpointEntryNeedsRefresh(checkpointFixture, herIdentity, true) ||
       checkpointEntryNeedsRefresh(checkpointFixture, herIdentity, false) ||
+      !checkpointEntryNeedsRefresh(checkpointFixture, herIdentity, false, true) ||
       checkpointEntryIsCurrent(checkpointFixture, { ...herIdentity, imdb_id: "tt0000001" }) ||
       checkpointIsCompatible(checkpointFixture, "different-catalog-digest")) {
     throw new Error("Synopsis checkpoint resume, missing-story retry and source-change protection checks failed.");
+  }
+  const pollutedArabicStory = [
+    "ديرديفل (الإنجليزية: Marvel's Daredevil) مسلسل تلفزيوني أمريكي ابتكره درو جودارد لمنصة نتفليكس.",
+    "تدور أحداث المسلسل حول محامٍ في نيويورك يدافع عن سكان حيه نهارًا، ويستخدم مهاراته القتالية ليلًا لمواجهة شبكة إجرامية تهدد المدينة.",
+    "ويتشارك استمرارية الأحداث مع أفلام عالم مارفل السينمائي.",
+    "في عام 2016 فاز المسلسل بجائزة كبرى عن إخراجه."
+  ].join(" ");
+  const cleanedFixtureStory = repairLegacyStory({
+    text: pollutedArabicStory,
+    verified: true, spoilerFree: true,
+    workTitle: "daredevil", workYear: 2015, workKind: "series",
+    sourceUrl: "https://example.com/daredevil"
+  }, { title: "Daredevil", year: 2015, kind: "series" });
+  if (cleanedFixtureStory.qualityReviewRequired ||
+      !cleanedFixtureStory.text.includes("تدور أحداث المسلسل") ||
+      /ابتكره|استمرارية الأحداث|بجائزة|Marvel's Daredevil/i.test(cleanedFixtureStory.text)) {
+    throw new Error("Arabic story cleanup must remove encyclopedia introductions, franchise trivia and awards while preserving the actual premise: " +
+      JSON.stringify(cleanedFixtureStory));
+  }
+  const repeatedArabicFixture = repairLegacyStory({
+    text: "يتابع المسلسل السياسي السياسي الذي يواجه صراعًا طويلًا مع خصومه، ويحاول حماية عائلته ومكانته وسط تحولات سياسية خطيرة.",
+    verified: true, spoilerFree: true,
+    workTitle: "fixture", workYear: 2015, workKind: "series",
+    sourceUrl: "https://example.com/fixture"
+  }, { title: "Fixture", year: 2015, kind: "series" });
+  if (repeatedArabicFixture.text.includes("السياسي السياسي")) {
+    throw new Error("Arabic translation cleanup must collapse repeated-word artifacts.");
   }
   const verifiedStoryFixture = {
     plot: {
@@ -5526,6 +5578,10 @@ console.log("MyMemory daily budget: " + myMemoryCharsUsed + "/" +
   (MYMEMORY_EMAIL ? 45000 : 4500) + " characters already used (UTC " + utcDay + ").");
 let reusedCount = 0;
 const refreshMissingStories = process.argv.includes("--refresh-missing-details");
+const refreshStoryQuality = process.argv.includes("--refresh-story-quality");
+if (refreshStoryQuality) {
+  console.log("Full story-quality refresh enabled: every saved story will be re-sourced, cleaned and quality-checked; verified old stories remain as safe fallbacks if providers fail.");
+}
 const sharedBeforeRun = shareVerifiedStoriesAcrossDuplicateCatalogRecords(targetRecords, previousRecords);
 for (const record of sharedBeforeRun) {
   const key = recordUid(record);
@@ -5537,7 +5593,7 @@ if (sharedBeforeRun.length) {
     " verified stories across duplicate archive/Netflix/popularity records with the exact same IMDb identity.");
 }
 const remainingRecords = targetRecords.filter(record =>
-  checkpointEntryNeedsRefresh(checkpoint, record, refreshMissingStories)
+  checkpointEntryNeedsRefresh(checkpoint, record, refreshMissingStories, refreshStoryQuality)
 );
 const batchCount = Math.ceil(remainingRecords.length / CHECKPOINT_BATCH_SIZE);
 const initiallyCompleted = targetRecords.length - remainingRecords.length;
