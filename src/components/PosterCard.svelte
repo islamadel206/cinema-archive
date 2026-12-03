@@ -127,13 +127,20 @@
     return resolutionTask;
   }
 
-  function onImageLoad(event: Event) {
+  async function onImageLoad(event: Event) {
     const image = event.currentTarget as HTMLImageElement;
     const displayedSource = image.currentSrc || image.src;
     imageFailed = false;
-    // load fires only after the image resource is available. Do not clear the
-    // ready flag and wait through a second decode() cycle for cached posters.
+    // Keep the current ready state while decoding runs. Cached posters are
+    // already available, so never flash them back to a loading state.
     if (image.complete && image.naturalWidth > 0) imageDecoded = true;
+    try {
+      await image.decode();
+    } catch {
+      // A usable naturalWidth remains sufficient when decode() is unsupported.
+    }
+    if (image.isConnected && (image.currentSrc || image.src) === displayedSource &&
+        image.complete && image.naturalWidth > 0) imageDecoded = true;
     cachePosterIfUncontrolled(displayedSource);
   }
 
@@ -204,7 +211,7 @@
           height="513"
           loading={sectionActive && visible && (index < 14 || stableLayout) ? 'eager' : 'lazy'}
           fetchpriority={sectionActive && visible ? (index < 8 ? 'high' : 'auto') : 'low'}
-          decoding={stableLayout ? 'sync' : 'async'}
+          decoding="async"
           referrerpolicy="strict-origin-when-cross-origin"
           onload={onImageLoad}
           onerror={onImageError}
