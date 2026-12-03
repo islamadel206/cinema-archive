@@ -5891,7 +5891,7 @@ if (process.argv.includes("--check")) {
   }
   const officialSourceFixture = getCuratedOfficialStory({
     title: "The Bodyguard", year: 2018, kind: "series"
-  });
+  }, "tt7493974");
   if (!officialSourceFixture || officialSourceFixture.source !== "World Productions" ||
       !officialSourceFixture.sourceUrl.startsWith("https://") ||
       getCuratedOfficialStory({ title: "The Bodyguard", year: 2017, kind: "series" }) ||
