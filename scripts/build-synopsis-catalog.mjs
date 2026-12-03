@@ -1123,6 +1123,17 @@ function cleanOfficialPageTitle(value) {
     .trim();
 }
 
+function officialPageHasWorkJsonLd(nodes) {
+  const workTypes = new Set([
+    "movie", "film", "tvseries", "tvminiseries", "tvepisode",
+    "creativework", "videoobject"
+  ]);
+  return (Array.isArray(nodes) ? nodes : []).some(node => {
+    const values = Array.isArray(node?.["@type"]) ? node["@type"] : [node?.["@type"]];
+    return values.some(value => workTypes.has(String(value || "").toLowerCase()));
+  });
+}
+
 function officialPageIdentity(node, pageTitles, record, imdbId) {
   const expectedId = String(imdbId || "").trim();
   const references = [
@@ -1163,7 +1174,11 @@ function parseOfficialSynopsisPage(html, record, imdbId, sourceUrl, discoverySou
   const nodes = officialPageJsonLdNodes(html);
   const matchedNodes = nodes.filter(node => officialPageIdentity(node, pageTitles, record, imdbId));
   const hasExactMetaTitle = pageTitles.some(value => exactTitle(cleanOfficialPageTitle(value), record));
-  if (!matchedNodes.length && !hasExactMetaTitle) return null;
+  const hasWorkJsonLd = officialPageHasWorkJsonLd(nodes);
+  // A matching tab/meta title may be used only when no structured work identity
+  // exists. Never let a generic page title override a conflicting IMDb ID,
+  // release year, or media-type declaration in the page's own work schema.
+  if (!matchedNodes.length && (hasWorkJsonLd || !hasExactMetaTitle)) return null;
 
   const descriptions = [
     ...matchedNodes.map(node => node.description || node.abstract || node.articleBody || ""),
@@ -5201,6 +5216,7 @@ if (process.argv.includes("--check")) {
   );
   const rejectedOfficialTitle = parseOfficialSynopsisPage(
     officialPageFixtureHtml.replace('"name":"Her"', '"name":"Different Work"')
+      .replace('<title>Her | Official Site</title>', '<title>Different Work | Official Site</title>')
       .replace('content="Her | Official Site"', 'content="Different Work | Official Site"'),
     herIdentity, "tt1798709", "https://www.netflix.com/title/999999"
   );
@@ -5223,23 +5239,7 @@ if (process.argv.includes("--check")) {
       rejectedOfficialImdbIdentity || rejectedOfficialType ||
       !isTrustedOfficialStoryUrl("https://press.hulu.com/shows/example/") ||
       isTrustedOfficialStoryUrl("https://example.com/her")) {
-    throw new Error("Official-source story parsing fixture diagnostics: " + JSON.stringify({
-      work: { title: herIdentity?.title, year: herIdentity?.year, kind: herIdentity?.kind, imdbId: savedImdbId(herIdentity, null) },
-      trustedNetFlix: isTrustedOfficialStoryUrl("https://www.netflix.com/title/999999"),
-      trustedHuluPress: isTrustedOfficialStoryUrl("https://press.hulu.com/shows/example/"),
-      untrusted: isTrustedOfficialStoryUrl("https://example.com/her"),
-      meta: officialPageMeta(officialPageFixtureHtml),
-      nodes: officialPageJsonLdNodes(officialPageFixtureHtml).map(node => ({
-        type: node["@type"], name: node.name, datePublished: node.datePublished,
-        linked: officialPageIdentity(node, ["Her | Official Site"], herIdentity, "tt1798709")
-      })),
-      fixture: officialPageFixture,
-      narrative: officialPageFixture ? isNarrativePlot(officialPageFixture.english) : false,
-      rejections: {
-        host: !!rejectedOfficialHost, title: !!rejectedOfficialTitle,
-        year: !!rejectedOfficialYear, imdb: !!rejectedOfficialImdbIdentity, type: !!rejectedOfficialType
-      }
-    }));
+    throw new Error("Official-source story parsing must verify the publisher domain, work title, IMDb identity, year, type and safe narrative premise.");
   }
   const officialSiteDiscoveryFixture = collectOfficialStorySiteCandidates(
     herIdentity,
