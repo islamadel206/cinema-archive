@@ -142,6 +142,16 @@ function collectTitleValues(details) {
     'akas', 'titleDisplay', 'alternateTitles', 'alternate_titles',
     'alternativeTitles', 'displayTitles', 'titles', 'aka'
   ]) add(details?.[key]);
+  const addAkaEdges = value => {
+    for (const edge of value?.edges || []) {
+      add(edge?.node?.displayableProperty?.value?.plainText);
+      add(edge?.node?.title);
+      add(edge?.node?.text);
+    }
+  };
+  addAkaEdges(details?.akas);
+  addAkaEdges(details?.title?.akas);
+
   return [...new Map(values.map(value => [normalize(value), value])).values()];
 }
 
@@ -202,6 +212,10 @@ function titlesMatch(submitted, knownTitles) {
 
 function verifiedImdbTitleDetails(payload, { imdbId, kind, year, title }) {
   const candidates = [
+    ...(Array.isArray(payload?.titles) ? payload.titles : []),
+    ...(Array.isArray(payload?.results) ? payload.results : []),
+    ...(Array.isArray(payload?.data?.titles) ? payload.data.titles : []),
+    ...(Array.isArray(payload?.data?.results) ? payload.data.results : []),
     payload?.title,
     payload?.data?.title,
     payload?.data,
@@ -543,14 +557,36 @@ async function main() {
 
   if (!metaPrimaryTitleMatches || metaYear !== year || !metaTypeValid || !metaIdentityMatches) {
     let imdbDetails;
+    const identityInput = { imdbId, kind, year, title };
+    const identityFailures = [];
     try {
       imdbDetails = await fetchJson('https://api.imdbapi.dev/titles/' + imdbId, 8000);
-    } catch {
-      throw new Error('تعذر حسم اختلاف الاسم أو السنة من IMDb الآن. لم نضف العمل حتى لا نربط بيانات غير صحيحة؛ أعد المحاولة بعد قليل.');
+      imdbIdentity = verifiedImdbTitleDetails(imdbDetails, identityInput);
+      if (!imdbIdentity) identityFailures.push('تفاصيل المعرف لم تطابق العنوان أو النوع أو السنة');
+    } catch (error) {
+      identityFailures.push(String(error?.message || error).slice(0, 180));
     }
-    imdbIdentity = verifiedImdbTitleDetails(imdbDetails, { imdbId, kind, year, title });
+
+    // Fallback for transient /titles/{id} failures: search IMDb by the submitted
+    // name, then select only the row whose permanent ID exactly matches the
+    // already selected work. Search ranking or title similarity never chooses
+    // an identity on its own.
     if (!imdbIdentity) {
-      throw new Error('لم يؤكد IMDb أن الاسم البديل يعود إلى نفس معرّف العمل والنوع والسنة؛ أوقفنا الإضافة لحماية المكتبة.');
+      try {
+        const searchUrl = new URL('https://api.imdbapi.dev/search/titles');
+        searchUrl.searchParams.set('query', title);
+        searchUrl.searchParams.set('limit', '12');
+        const searchPayload = await fetchJson(searchUrl.toString(), 9000);
+        imdbIdentity = verifiedImdbTitleDetails(searchPayload, identityInput);
+        if (!imdbIdentity) identityFailures.push('بحث IMDb لم يُرجع نفس المعرف مع الاسم والسنة والنوع المطلوبين');
+      } catch (error) {
+        identityFailures.push(String(error?.message || error).slice(0, 180));
+      }
+    }
+
+    if (!imdbIdentity) {
+      throw new Error('لم نتمكن من تأكيد تطابق الاسم مع معرّف IMDb المختار بعد فحص التفاصيل والبحث الاحتياطي. لم نضف أي سجل حتى لا تختلط الأعمال. ' +
+        identityFailures.join(' · '));
     }
     console.log('[ADD WORK] Resolved title variation using exact IMDb ID, type and year.');
   }
