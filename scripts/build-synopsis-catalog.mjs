@@ -3576,8 +3576,7 @@ async function preloadWikidataWikipediaTitles(records, previousRecords) {
     const key = recordUid(record);
     const old = previousRecords[key];
     if (isVerifiedStory(old, record) && !isWikipediaStorySource(old)) continue;
-    if (!old || old.title !== normalize(record.title) ||
-        Number(old.year) !== Number(record.year) || old.kind !== record.kind) continue;
+    if (!shouldLoadWikidataStorySitelinks(old, record)) continue;
     const imdbId = savedImdbId(record, old);
     const cached = (imdbId ? wikidataDetailsByImdb.get(imdbId) : null) ||
       old.details?.wikidata || null;
@@ -4044,11 +4043,23 @@ function hasMissingWikidataDetails(entry) {
 function shouldLookupWikidataDetails(record, entry, cached = entry?.details?.wikidata) {
   if (hasMissingWikidataDetails(entry) || hasWeakCreditDetails(record, entry) ||
       isWikipediaStorySource(entry)) return true;
-  const hasVerifiedWorkEntity = /^Q\d+$/.test(String(cached?.entityId || ""));
+  const hasVerifiedWorkEntity = /^Q\\d+$/.test(String(cached?.entityId || ""));
   // A missing story without a cached Wikidata entity still needs an exact
   // IMDb-to-QID lookup so its English/Arabic Wikipedia sitelinks can be checked.
   return !isVerifiedStory(entry, record) && !hasVerifiedWorkEntity;
 }
+
+function shouldLoadWikidataStorySitelinks(entry, record) {
+  // First-time additions have no synopsis entry yet, but may already have a
+  // Wikidata QID from IMDb matching. They need the same linked-source fallback
+  // discovery as existing catalog records.
+  return !entry || (
+    entry.title === normalize(record.title) &&
+    Number(entry.year) === Number(record.year) &&
+    entry.kind === record.kind
+  );
+}
+
 function mergeDetailsFields(freshFields, previousFields) {
   const previous = Array.isArray(previousFields) ? previousFields : [];
   const old = new Map(previous
@@ -5184,6 +5195,11 @@ if (process.argv.includes("--check")) {
     ...verifiedCompleteFixture,
     details: { fields: [{ label: "المدة / متوسط مدة الحلقة", value: "120 دقيقة" }] }
   };
+  const sitelinkLookupChecks = {
+    firstTimeAdditionCanLoadSitelinks: shouldLoadWikidataStorySitelinks(null, wikidataLookupRecord),
+    sameExistingWorkCanLoadSitelinks: shouldLoadWikidataStorySitelinks({ title: normalize(wikidataLookupRecord.title), year: wikidataLookupRecord.year, kind: wikidataLookupRecord.kind }, wikidataLookupRecord),
+    mismatchedPreviousWorkCannotLoadSitelinks: !shouldLoadWikidataStorySitelinks({ title: "another work", year: wikidataLookupRecord.year, kind: wikidataLookupRecord.kind }, wikidataLookupRecord)
+  };
   const sourcePriorityChecks = {
     wikipediaIsLastResort: storySourceRank({ source: "Wikipedia", sourceUrl: "https://en.wikipedia.org/wiki/Fixture" }) === 1,
     referenceDatabaseBeatsWikipedia: storySourceRank({ source: "TMDB", sourceUrl: "https://www.themoviedb.org/movie/123" }) > 1,
@@ -5198,7 +5214,8 @@ if (process.argv.includes("--check")) {
     { title: "The Drama", year: 2026, kind: "movie" }, null, null, null,
     { officialWebsite: "https://en.wikipedia.org/wiki/The_Drama_(film)" }
   );
-  if (Object.values(sourcePriorityChecks).some(value => !value) ||
+  if (Object.values(sitelinkLookupChecks).some(value => !value) ||
+      Object.values(sourcePriorityChecks).some(value => !value) ||
       wikidataOfficialWebsiteFixture.length !== 1 ||
       wikidataOfficialWebsiteFixture[0].discoverySource !== "Wikidata work official website" ||
       blockedWikipediaWebsiteFixture.length !== 0) {
