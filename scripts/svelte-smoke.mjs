@@ -1164,13 +1164,10 @@ try {
       return {
         year,
         firstRowIds: firstRow.map(card => card.getAttribute('data-record-id')).filter(Boolean),
-        secondRowIds: secondRow.map(card => card.getAttribute('data-record-id')).filter(Boolean),
-        firstRowUnready: firstRow.length > 0 && firstRow.every(card => card.dataset.posterReady !== 'true'),
-        secondRowUnready: secondRow.length > 0 && secondRow.every(card => card.dataset.posterReady !== 'true')
+        secondRowIds: secondRow.map(card => card.getAttribute('data-record-id')).filter(Boolean)
       };
     }).filter(item => item.year && item.year !== currentYear &&
-      item.firstRowIds.length && item.secondRowIds.length &&
-      item.firstRowUnready && item.secondRowUnready);
+      item.firstRowIds.length && item.secondRowIds.length);
     return candidates.sort((a, b) =>
       (b.firstRowIds.length + b.secondRowIds.length) -
       (a.firstRowIds.length + a.secondRowIds.length)
