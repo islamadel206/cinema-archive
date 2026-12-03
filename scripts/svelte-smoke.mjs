@@ -3097,7 +3097,7 @@ try {
   await netflixPeaky.waitFor({ state: 'attached', timeout: 10000 });
   assert.ok(await netflixPeaky.locator('.favorite-action.active').count());
   assert.ok(await netflixPeaky.locator('.watched-action.active').count());
-  await netflixPeaky.locator('.favorite-action').evaluate(button => button.click());
+  await netflixPeaky.locator('.favorite-action').click();
   await page.waitForFunction(ids => {
     const favorites = JSON.parse(localStorage.getItem('cinema-archive-favorites-v1') || '[]');
     return !ids.some(id => favorites.includes(id));
