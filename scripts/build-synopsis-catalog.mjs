@@ -1251,7 +1251,8 @@ function normalizeWikidataOfficialWebsiteUrl(value) {
     const host = url.hostname.toLowerCase();
     if (url.protocol !== "https:" || !host.includes(".") ||
         host === "localhost" || host.endsWith(".localhost") ||
-        host.startsWith("127.") || /^\\d+(?:\\.\\d+){3}$/.test(host) ||
+        host.endsWith(".local") || host.endsWith(".internal") ||
+        host.startsWith("127.") || /^\d+(?:\.\d+){3}$/.test(host) ||
         host.includes(":") || url.username || url.password || url.port) return "";
     url.hash = "";
     return url.href;
@@ -1472,7 +1473,7 @@ async function requestOfficialStoryPage(urlValue, allowWikidataOfficialWebsite =
       let finalAllowed = isTrustedOfficialStoryUrl(finalUrl);
       if (!finalAllowed && allowWikidataOfficialWebsite &&
           isWikidataOfficialWebsiteUrl(finalUrl)) {
-        const finalHost = new URL(finalUrl).hostname.toLowerCase().replace(/^www\\./, "");
+        const finalHost = new URL(finalUrl).hostname.toLowerCase().replace(/^www\./, "");
         const initialHost = url.hostname.toLowerCase().replace(/^www\\./, "");
         finalAllowed = finalHost === initialHost;
       }
@@ -5261,6 +5262,10 @@ if (process.argv.includes("--check")) {
     { title: "The Drama", year: 2026, kind: "movie" }, null, null, null,
     { officialWebsite: "https://a24films.com/films/the-drama" }
   );
+  const legacyHttpOfficialWebsiteFixture = collectOfficialStorySiteCandidates(
+    { title: "Banshee", year: 2013, kind: "series" }, null, null, null,
+    { officialWebsite: "http://www.cinemax.com/banshee" }
+  );
   const blockedWikipediaWebsiteFixture = collectOfficialStorySiteCandidates(
     { title: "The Drama", year: 2026, kind: "movie" }, null, null, null,
     { officialWebsite: "https://en.wikipedia.org/wiki/The_Drama_(film)" }
@@ -5270,6 +5275,8 @@ if (process.argv.includes("--check")) {
       Object.values(sourcePriorityChecks).some(value => !value) ||
       wikidataOfficialWebsiteFixture.length !== 1 ||
       wikidataOfficialWebsiteFixture[0].discoverySource !== "Wikidata work official website" ||
+      legacyHttpOfficialWebsiteFixture.length !== 1 ||
+      legacyHttpOfficialWebsiteFixture[0].url !== "https://www.cinemax.com/banshee" ||
       blockedWikipediaWebsiteFixture.length !== 0) {
     throw new Error("Synopsis source priority or official-site allowlist fixture failed: " +
       JSON.stringify({ sourcePriorityChecks, wikidataOfficialWebsiteFixture, blockedWikipediaWebsiteFixture }));
