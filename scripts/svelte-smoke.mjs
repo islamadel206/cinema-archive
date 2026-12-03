@@ -310,7 +310,22 @@ const personSearchFixture = [...creditedPeople.values()]
       const identity = record.workIdentity || `${record.kind}|${normalizeSearchAudit(record.title)}|${record.year}`;
       if (!works.has(identity)) works.set(identity, record.uid);
     }
-    const sourceRecord = [...person.records.values()].find(record => record.catalogSection === 'series');
+    // The dialog initially shows only the first five featured actors.
+    // Choose a real, visible actor button instead of a credit hidden behind
+    // the "show more" disclosure; the test below is about global search, not
+    // about expanding the cast list first.
+    const sourceRecord = [...person.records.values()].find(record => {
+      if (record.catalogSection !== 'series') return false;
+      const entry = synopsisShards.get(String(record.year))?.records?.[record.uid];
+      const cast = (entry?.details?.fields || []).find(field =>
+        String(field?.label || '').trim() === 'أبرز الممثلين'
+      );
+      const visibleCast = String(cast?.value || '').split(/[،,;|]/)
+        .map(name => name.replace(/\s+/g, ' ').trim())
+        .filter(Boolean)
+        .slice(0, 5);
+      return visibleCast.some(name => normalizeSearchAudit(name) === key);
+    });
     return { name: person.name, sourceRecord, expectedIds: [...works.values()] };
   })
   .filter(person => person.sourceRecord && person.expectedIds.length >= 2)
