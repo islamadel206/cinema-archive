@@ -1249,7 +1249,14 @@ function normalizeWikidataOfficialWebsiteUrl(value) {
     const url = new URL(String(value || "").trim());
     if (url.protocol === "http:") url.protocol = "https:";
     const host = url.hostname.toLowerCase();
-    if (url.protocol !== "https:" || !host.includes(".") ||
+    const referenceOnlyHosts = [
+      "wikipedia.org", "wikimedia.org", "wikidata.org", "imdb.com",
+      "themoviedb.org", "tvmaze.com", "fandom.com", "wikia.com"
+    ];
+    const isReferenceOnlyHost = referenceOnlyHosts.some(domain =>
+      host === domain || host.endsWith("." + domain)
+    );
+    if (url.protocol !== "https:" || !host.includes(".") || isReferenceOnlyHost ||
         host === "localhost" || host.endsWith(".localhost") ||
         host.endsWith(".local") || host.endsWith(".internal") ||
         host.startsWith("127.") || /^\d+(?:\.\d+){3}$/.test(host) ||
