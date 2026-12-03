@@ -12,7 +12,7 @@ const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CURATED_DETAILS_PATH = path.join(ROOT, "assets/data/synopsis-curated-overrides.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v6-checkpoint-v20-global-story-publication-cleanup";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v6-checkpoint-v21-official-story-sources-first";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -20,7 +20,7 @@ const REQUEST_TIMEOUT = 9000;
 const SUCCESS_TTL = 30 * 864e5;
 const RETRY_TTL = 3 * 864e5;
 const AWARDS_REFRESH_TTL = 90 * 864e5;
-const DATA_PIPELINE_VERSION = "2026-12-quality-v5";
+const DATA_PIPELINE_VERSION = "2026-12-quality-v6-official-original-story-first";
 const WIKIDATA_DETAILS_BATCH_SIZE = 24;
 const WIKIDATA_DETAILS_VERSION = 5;
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -60,6 +60,8 @@ let wikidataDetailsNextAt = 0;
 let wikidataApiNextAt = 0;
 let imdbPageNextAt = 0;
 const imdbPageMemo = new Map();
+const officialPageMemo = new Map();
+const officialPageNextAtByHost = new Map();
 const wikidataWikipediaPagesByUid = new Map();
 let wikipediaNextAt = 0;
 
@@ -986,6 +988,301 @@ function decodeHtml(value) {
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(Math.min(0x10ffff, parseInt(n, 16))))
     .replace(/\[[0-9]+\]/g, " ").replace(/\s+/g, " ").trim();
 }
+const OFFICIAL_STORY_HOSTS = new Set([
+  "netflix.com", "tudum.com", "primevideo.com", "amazonstudios.com",
+  "hulu.com", "hbo.com", "max.com", "hbomax.com",
+  "paramountplus.com", "paramount.com", "paramountpictures.com", "showtime.com", "cbs.com",
+  "peacocktv.com", "nbc.com", "abc.com", "fxnetworks.com", "amc.com", "amcplus.com", "starz.com",
+  "disneyplus.com", "disney.com", "tv.apple.com",
+  "sky.com", "bbc.com", "bbc.co.uk", "itv.com", "channel4.com",
+  "sonypictures.com", "sonyclassics.com", "sonyliv.com",
+  "20thcenturystudios.com", "searchlightpictures.com", "universalpictures.com",
+  "focusfeatures.com", "warnerbros.com", "wbd.com", "lionsgate.com",
+  "a24films.com", "neonrated.com", "studiocanal.com", "workingtitlefilms.com",
+  "legendary.com", "blumhouse.com", "newregency.com",
+  "hartswoodfilms.co.uk", "world-productions.com", "worldproductions.co.uk",
+  "redproductioncompany.com", "badwolf.com", "leftbankpictures.co.uk",
+  "drama-republic.com", "portocabo.com", "filmfactoryentertainment.com",
+  "movistarplus.es", "ufafiction.com", "criterion.com", "afi.com",
+  "annapurna.com", "annapurnapics.com", "mrcstudios.com", "bbcstudios.com"
+]);
+
+function isOfficialStoryHost(hostname) {
+  const host = String(hostname || "").toLowerCase().replace(/^www\./, "");
+  return [...OFFICIAL_STORY_HOSTS].some(domain => host === domain || host.endsWith("." + domain));
+}
+
+function isTrustedOfficialStoryUrl(value) {
+  try {
+    const url = new URL(String(value || "").trim());
+    return url.protocol === "https:" &&
+      !url.username && !url.password && !url.port && !url.hash &&
+      isOfficialStoryHost(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function officialStorySourceName(urlValue) {
+  let host = "";
+  try { host = new URL(urlValue).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
+  const labels = [
+    [/netflix\.com$|tudum\.com$/, "Netflix"],
+    [/primevideo\.com$|amazonstudios\.com$/, "Prime Video / Amazon Studios"],
+    [/hulu\.com$/, "Hulu"],
+    [/(?:hbo|hbomax|max)\.com$/, "HBO / Max"],
+    [/paramountplus\.com$|paramountpictures\.com$|paramount\.com$|showtime\.com$|cbs\.com$/, "Paramount"],
+    [/peacocktv\.com$|nbc\.com$/, "NBCUniversal"],
+    [/abc\.com$/, "ABC"],
+    [/fxnetworks\.com$/, "FX"],
+    [/amcplus\.com$|amc\.com$/, "AMC"],
+    [/starz\.com$/, "Starz"],
+    [/disneyplus\.com$|disney\.com$/, "Disney"],
+    [/tv\.apple\.com$/, "Apple TV+"],
+    [/(?:bbc\.com|bbc\.co\.uk|bbcstudios\.com)$/, "BBC"],
+    [/itv\.com$/, "ITV"],
+    [/channel4\.com$/, "Channel 4"],
+    [/sky\.com$/, "Sky"],
+    [/sonyliv\.com$/, "SonyLIV"],
+    [/(?:sonypictures\.com|sonyclassics\.com)$/, "Sony Pictures"],
+    [/20thcenturystudios\.com$/, "20th Century Studios"],
+    [/searchlightpictures\.com$/, "Searchlight Pictures"],
+    [/universalpictures\.com$|focusfeatures\.com$/, "Universal Pictures"],
+    [/warnerbros\.com$|wbd\.com$/, "Warner Bros."],
+    [/lionsgate\.com$/, "Lionsgate"],
+    [/a24films\.com$/, "A24"],
+    [/neonrated\.com$/, "NEON"],
+    [/studiocanal\.com$/, "StudioCanal"],
+    [/hartswoodfilms\.co\.uk$/, "Hartswood Films"],
+    [/world-productions\.com$|worldproductions\.co\.uk$/, "World Productions"],
+    [/redproductioncompany\.com$/, "Red Production Company"],
+    [/badwolf\.com$/, "Bad Wolf"],
+    [/leftbankpictures\.co\.uk$/, "Left Bank Pictures"],
+    [/drama-republic\.com$/, "Drama Republic"],
+    [/portocabo\.com$/, "Portocabo"],
+    [/filmfactoryentertainment\.com$/, "Film Factory"],
+    [/movistarplus\.es$/, "Movistar Plus+"],
+    [/criterion\.com$/, "The Criterion Collection"],
+    [/afi\.com$/, "American Film Institute"],
+    [/annapurna(?:pics)?\.com$/, "Annapurna Pictures"],
+    [/mrcstudios\.com$/, "MRC"],
+    [/legendary\.com$/, "Legendary"],
+    [/blumhouse\.com$/, "Blumhouse"],
+    [/newregency\.com$/, "New Regency"],
+    [/workingtitlefilms\.com$/, "Working Title Films"],
+    [/ufafiction\.com$/, "UFA Fiction"]
+  ];
+  return labels.find(([pattern]) => pattern.test(host))?.[1] || host || "Official production source";
+}
+
+function officialPageMeta(html) {
+  const output = {};
+  for (const tag of String(html || "").match(/<meta\b[^>]*>/gi) || []) {
+    const attributes = {};
+    for (const match of tag.matchAll(/([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)) {
+      attributes[String(match[1]).toLowerCase()] = match[2] ?? match[3] ?? match[4] ?? "";
+    }
+    const key = String(attributes.property || attributes.name || attributes.itemprop || "").toLowerCase();
+    const value = decodeHtml(attributes.content || "");
+    if (key && value && !output[key]) output[key] = value;
+  }
+  return output;
+}
+
+function officialPageJsonLdNodes(html) {
+  const nodes = [];
+  const visit = value => {
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+    if (!value || typeof value !== "object") return;
+    if (Array.isArray(value["@graph"])) value["@graph"].forEach(visit);
+    nodes.push(value);
+  };
+  for (const match of String(html || "").matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try { visit(JSON.parse(match[1])); } catch {}
+  }
+  return nodes;
+}
+
+function officialPageTypesMatch(node, record) {
+  const values = Array.isArray(node?.["@type"]) ? node["@type"] : [node?.["@type"]];
+  const types = values.map(value => String(value || "").toLowerCase()).filter(Boolean);
+  if (!types.length) return true;
+  const movieTypes = new Set(["movie", "film", "creativework", "videoobject"]);
+  const seriesTypes = new Set(["tvseries", "tvminiseries", "creativework", "videoobject"]);
+  const allowed = record.kind === "movie" ? movieTypes : seriesTypes;
+  return types.some(type => allowed.has(type));
+}
+
+function cleanOfficialPageTitle(value) {
+  return String(value || "").replace(/\s+/g, " ").trim()
+    .split(/\s*[|•–—]\s*/)[0]
+    .replace(/\s*-\s*(?:official\s+(?:site|website)|watch\s+online|streaming\s+now).*$/i, "")
+    .trim();
+}
+
+function officialPageIdentity(node, pageTitles, record, imdbId) {
+  const expectedId = String(imdbId || "").trim();
+  const references = [
+    node?.url, node?.["@id"], node?.mainEntityOfPage?.["@id"],
+    node?.mainEntityOfPage?.url, node?.sameAs, node?.identifier
+  ].flat(3).map(value => {
+    if (typeof value === "string") return value;
+    if (value && typeof value === "object") return String(value.value || value.propertyID || value.name || value["@id"] || "");
+    return "";
+  }).filter(Boolean);
+  const linkedIds = [...new Set(references.flatMap(value =>
+    [...String(value).matchAll(/(?:imdb\.com\/title\/)?(tt\d{5,12})/gi)].map(match => match[1])
+  ))];
+  if (expectedId && linkedIds.length && !linkedIds.includes(expectedId)) return false;
+
+  const names = [
+    node?.name, node?.headline, node?.alternativeHeadline,
+    ...(Array.isArray(node?.alternateName) ? node.alternateName : [node?.alternateName]),
+    ...(Array.isArray(pageTitles) ? pageTitles : [])
+  ].map(cleanOfficialPageTitle).filter(Boolean);
+  const titleMatches = names.some(name => exactTitle(name, record));
+  const imdbMatches = !!expectedId && linkedIds.includes(expectedId);
+  if (!titleMatches && !imdbMatches) return false;
+
+  const dateValues = [
+    node?.datePublished, node?.startDate, node?.dateCreated, node?.releaseDate
+  ].map(firstYear).filter(Number.isInteger);
+  if (dateValues.some(year => year !== Number(record.year))) return false;
+  if (!officialPageTypesMatch(node, record)) return false;
+  return true;
+}
+
+function parseOfficialSynopsisPage(html, record, imdbId, sourceUrl, discoverySource = "") {
+  if (!isTrustedOfficialStoryUrl(sourceUrl) || typeof html !== "string" || !html.trim()) return null;
+  const meta = officialPageMeta(html);
+  const htmlTitle = decodeHtml(String(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || ""));
+  const pageTitles = [meta["og:title"], meta["twitter:title"], meta["title"], htmlTitle].filter(Boolean);
+  const nodes = officialPageJsonLdNodes(html);
+  const matchedNodes = nodes.filter(node => officialPageIdentity(node, pageTitles, record, imdbId));
+  const hasExactMetaTitle = pageTitles.some(value => exactTitle(cleanOfficialPageTitle(value), record));
+  if (!matchedNodes.length && !hasExactMetaTitle) return null;
+
+  const descriptions = [
+    ...matchedNodes.map(node => node.description || node.abstract || node.articleBody || ""),
+    meta.description, meta["og:description"], meta["twitter:description"]
+  ].map(value => decodeHtml(value)).filter(Boolean);
+  const site = officialStorySourceName(sourceUrl);
+  for (const description of [...new Set(descriptions)]) {
+    if (/[\u0600-\u06ff]/.test(description)) {
+      const arabic = premiseOnly(removeNonPlotSentences(description, "ar"), 950, AR_SPOILER_CUES);
+      if (arabic.length >= 100 && isNarrativeArabicPlot(arabic)) {
+        return { arabic, source: site, url: sourceUrl, official: true, discoverySource };
+      }
+      continue;
+    }
+    const english = premiseOnly(removeNonPlotSentences(description), 1900, EN_SPOILER_CUES);
+    if (english.length >= 80 && isNarrativePlot(english)) {
+      return { english, source: site, url: sourceUrl, official: true, discoverySource };
+    }
+  }
+  return null;
+}
+
+async function requestOfficialStoryPage(urlValue) {
+  const url = new URL(urlValue);
+  if (!isTrustedOfficialStoryUrl(url.href)) return null;
+  const key = url.href;
+  if (officialPageMemo.has(key)) return officialPageMemo.get(key);
+  const job = (async () => {
+    const host = url.hostname.toLowerCase();
+    const wait = Math.max(0, Number(officialPageNextAtByHost.get(host) || 0) - Date.now());
+    officialPageNextAtByHost.set(host, Date.now() + wait + 160);
+    if (wait) await sleep(wait);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7500);
+    try {
+      const response = await fetch(key, {
+        signal: controller.signal,
+        redirect: "follow",
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; CinemaArchiveOfficialSynopsis/1.0; +https://github.com/islamadel206/cinema-archive)",
+          "Accept": "text/html,application/xhtml+xml;q=0.9"
+        }
+      });
+      const finalUrl = response.url || key;
+      if (!response.ok || !isTrustedOfficialStoryUrl(finalUrl)) return null;
+      const contentType = String(response.headers.get("content-type") || "").toLowerCase();
+      if (contentType && !/(?:text\/html|application\/xhtml\+xml)/.test(contentType)) return null;
+      const html = await response.text();
+      if (html.length < 300 || html.length > 3_000_000) return null;
+      return { html, url: finalUrl };
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  })();
+  officialPageMemo.set(key, job);
+  const result = await job;
+  if (!result) officialPageMemo.delete(key);
+  return result;
+}
+
+function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb) {
+  const discoveries = [
+    { url: tmdb?.detail?.homepage, discoverySource: "TMDB official homepage" },
+    { url: tvmaze?.show?.officialSite, discoverySource: "TVmaze officialSite" },
+    ...(Array.isArray(imdb?.officialSites) ? imdb.officialSites.map(url => ({
+      url, discoverySource: "IMDb official-sites link"
+    })) : [])
+  ];
+  const seen = new Set();
+  const output = [];
+  for (const item of discoveries) {
+    const value = String(item.url || "").trim();
+    if (!value || !isTrustedOfficialStoryUrl(value)) continue;
+    let normalized;
+    try {
+      const url = new URL(value);
+      url.hash = "";
+      normalized = url.href;
+    } catch { continue; }
+    if (seen.has(normalized)) continue;
+    seen.add(normalized);
+    output.push({ url: normalized, discoverySource: item.discoverySource });
+    if (output.length >= 3) break;
+  }
+  return output;
+}
+
+async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb) {
+  const discovered = collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb);
+  if (!discovered.length) {
+    return {
+      discovered,
+      candidates: [],
+      inspected: [{ source: "Official studio/platform", outcome: "no-verified-official-site-url" }]
+    };
+  }
+  const inspected = [];
+  const candidates = [];
+  const results = await Promise.all(discovered.map(async item => {
+    const page = await requestOfficialStoryPage(item.url).catch(() => null);
+    if (!page) return { item, outcome: "official-page-unavailable" };
+    const candidate = parseOfficialSynopsisPage(page.html, record, imdbId, page.url, item.discoverySource);
+    return { item, candidate, outcome: candidate ? "verified-official-premise" : "official-page-identity-or-premise-rejected" };
+  }));
+  for (const result of results) {
+    const site = result.candidate?.source || officialStorySourceName(result.item.url);
+    inspected.push({
+      source: site,
+      outcome: result.outcome,
+      discoverySource: result.item.discoverySource,
+      url: result.candidate?.url || result.item.url
+    });
+    if (result.candidate) candidates.push(result.candidate);
+  }
+  return { discovered, candidates, inspected };
+}
+
 function parseImdbTitlePage(html, record, imdbId, sourceUrl) {
   const validId = String(imdbId || "").trim();
   if (!/^tt\d{5,12}$/.test(validId)) return null;
@@ -1041,8 +1338,28 @@ function parseImdbTitlePage(html, record, imdbId, sourceUrl) {
     return [...block.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)]
       .map(item => decodeHtml(item[1])).filter(Boolean);
   };
+  const detailLinks = testId => {
+    const marker = 'data-testid="' + testId + '"';
+    const at = String(html || "").indexOf(marker);
+    if (at < 0) return [];
+    const start = String(html).lastIndexOf("<li", at);
+    const end = String(html).indexOf("</li>", at);
+    if (start < 0 || end < 0) return [];
+    const block = String(html).slice(start, end);
+    return [...block.matchAll(/<a\b[^>]*>/gi)]
+      .map(match => match[0].match(/\bhref=["']([^"']+)["']/i)?.[1] || "")
+      .map(href => {
+        try { return new URL(href, sourceUrl).href; } catch { return ""; }
+      })
+      .filter(Boolean);
+  };
   const directors = names(meta.director);
   const cast = names(meta.actor || meta.actors);
+  const officialSites = [...new Set([
+    ...detailLinks("title-details-officialsites"),
+    ...(Array.isArray(meta.sameAs) ? meta.sameAs : [meta.sameAs])
+  ].map(value => String(value || "").trim())
+    .filter(value => isTrustedOfficialStoryUrl(value)))].slice(0, 8);
   const countries = [...new Set([...names(meta.countryOfOrigin), ...detailBlock("title-details-origin")])].slice(0, 5);
   const languages = [...new Set([...names(meta.inLanguage), ...detailBlock("title-details-languages")])].slice(0, 5);
   const productionCompanies = names(meta.productionCompany);
@@ -1062,7 +1379,8 @@ function parseImdbTitlePage(html, record, imdbId, sourceUrl) {
     runtime: String(meta.duration || ""),
     countries,
     languages,
-    productionCompanies
+    productionCompanies,
+    officialSites
   };
 }
 
@@ -1409,30 +1727,38 @@ async function getTmdbWork(record, imdbId) {
   };
 }
 
-function choosePlot(record, identity, tvmaze, tmdb, imdb) {
-  const candidates = [];
+function choosePlot(record, officialDiscovery, identity, tvmaze, tmdb, imdb) {
+  // Original studio/platform/producer descriptions are deliberately first.
+  // IMDb and metadata services remain verified fallbacks, not substitutes.
+  const candidates = (officialDiscovery?.candidates || [])
+    .filter(item => item?.english)
+    .map(item => ({
+      text: item.english, source: item.source, url: item.url,
+      official: true, discoverySource: item.discoverySource
+    }));
   const imdbText = decodeHtml(imdb?.description || imdb?.meta?.description || "");
-  if (imdbText) candidates.push({
-    text: imdbText, source: "IMDb", url: imdb.url
+  if (imdbText) candidates.push({ text: imdbText, source: "IMDb", url: imdb.url });
+  const tmdbText = decodeHtml(tmdb?.detail?.overview || "");
+  if (tmdbText) candidates.push({ text: tmdbText, source: "TMDB", url: tmdb.url });
+  if (tvmaze?.show?.summary) candidates.push({
+    text: decodeHtml(tvmaze.show.summary), source: "TVmaze", url: tvmaze.url
   });
   const cinemetaText = decodeHtml(identity?.meta?.description || "");
   if (cinemetaText) candidates.push({
     text: cinemetaText, source: "Cinemeta", url: identity.url
   });
-  const tmdbText = decodeHtml(tmdb?.detail?.overview || "");
-  if (tmdbText) candidates.push({
-    text: tmdbText, source: "TMDB", url: tmdb.url
-  });
-  if (tvmaze?.show?.summary) candidates.push({
-    text: decodeHtml(tvmaze.show.summary), source: "TVmaze", url: tvmaze.url
-  });
-  const inspected = [];
+  const inspected = [...(officialDiscovery?.inspected || [])];
   const accepted = [];
+  const acceptedArabic = [];
   for (const candidate of candidates) {
     const cleaned = removeNonPlotSentences(candidate.text);
     const english = premiseOnly(cleaned, 1900, EN_SPOILER_CUES);
     if (isNarrativePlot(english)) {
-      inspected.push({ source: candidate.source, outcome: "narrative-candidate" });
+      inspected.push({
+        source: candidate.source,
+        outcome: candidate.official ? "verified-official-narrative-candidate" : "narrative-candidate",
+        ...(candidate.discoverySource ? { discoverySource: candidate.discoverySource } : {})
+      });
       accepted.push({ ...candidate, english });
       continue;
     }
@@ -1443,7 +1769,23 @@ function choosePlot(record, identity, tvmaze, tmdb, imdb) {
       cleanedLength: english.length
     });
   }
-  return { candidate: accepted[0] || null, candidates: accepted, inspected };
+  for (const candidate of (officialDiscovery?.candidates || []).filter(item => item?.arabic)) {
+    const arabic = sanitizeArabicPlotText(candidate.arabic, 950);
+    if (arabic.length >= 100 && isNarrativeArabicPlot(arabic)) {
+      acceptedArabic.push({ ...candidate, arabic });
+    } else {
+      inspected.push({
+        source: candidate.source,
+        outcome: "official-arabic-premise-rejected-by-narrative-quality"
+      });
+    }
+  }
+  return {
+    candidate: accepted[0] || acceptedArabic[0] || null,
+    candidates: accepted,
+    arabicCandidates: acceptedArabic,
+    inspected
+  };
 }
 
 async function fetchWikidataWikipediaCandidate(record, qid, articleTitle) {
@@ -3877,11 +4219,15 @@ async function buildRecord(record, previous) {
   const wikidata = preloadedWikidata ||
     (finalImdbId ? wikidataDetailsByImdb.get(finalImdbId) || null : null);
   const curatedOfficialStory = preferredOfficialStory;
+  const officialDiscovery = curatedOfficialStory
+    ? { discovered: [], candidates: [], inspected: [] }
+    : await getOfficialSynopsisCandidates(record, finalImdbId, tmdb, tvmaze, imdb);
   let plot = curatedOfficialStory ? {
     text: curatedOfficialStory.text,
     sourceUrl: curatedOfficialStory.sourceUrl,
     source: curatedOfficialStory.source,
     translationProvider: "Official-source editorial",
+    sourceTier: "official-original",
     translationChars: 0,
     t: now,
     spoilerFree: true,
@@ -3892,7 +4238,7 @@ async function buildRecord(record, previous) {
     workKind: record.kind,
     workId: finalImdbId || identity?.id || ""
   } : null;
-  const selection = choosePlot(record, identity, tvmaze, tmdb, imdb);
+  const selection = choosePlot(record, officialDiscovery, identity, tvmaze, tmdb, imdb);
   const inspectedSources = [...selection.inspected];
   let candidate = curatedOfficialStory
     ? { source: curatedOfficialStory.source, url: curatedOfficialStory.sourceUrl, english: "" }
@@ -3903,10 +4249,37 @@ async function buildRecord(record, previous) {
   });
   const englishCandidates = Array.isArray(selection.candidates)
     ? selection.candidates.slice()
-    : (selection.candidate ? [selection.candidate] : []);
+    : (selection.candidate?.english ? [selection.candidate] : []);
+  const officialArabicCandidates = Array.isArray(selection.arabicCandidates)
+    ? selection.arabicCandidates.slice()
+    : (selection.candidate?.arabic ? [selection.candidate] : []);
+  if (!plot) {
+    for (const sourceCandidate of officialArabicCandidates) {
+      const safeArabic = sanitizeArabicPlotText(sourceCandidate.arabic, 950);
+      if (safeArabic.length < 120 || !isNarrativeArabicPlot(safeArabic)) continue;
+      plot = {
+        text: safeArabic,
+        sourceUrl: sourceCandidate.url,
+        source: sourceCandidate.source,
+        sourceTier: "official-original",
+        translationProvider: "Official-source original Arabic",
+        translationChars: 0,
+        t: now,
+        spoilerFree: true,
+        quality: "official-source-original-premise",
+        verified: true,
+        workTitle: normalize(record.title),
+        workYear: Number(record.year),
+        workKind: record.kind,
+        workId: finalImdbId || identity?.id || ""
+      };
+      candidate = sourceCandidate;
+      break;
+    }
+  }
   const wikipediaLink = wikidataWikipediaPagesByUid.get(recordUid(record)) || null;
   let wikipediaLeadChecked = false;
-  if (!plot && !englishCandidates.length) {
+  if (!plot && !englishCandidates.length && !officialArabicCandidates.length) {
     const wikipediaCandidate = await getWikidataWikipediaCandidate(record);
     wikipediaLeadChecked = true;
     inspectedSources.push({
@@ -3921,7 +4294,8 @@ async function buildRecord(record, previous) {
   ) ? "source-text-rejected" : "no-source-candidate";
   let translationFailure = false;
   let translationQualityFailure = false;
-  let translationProvider = "";
+  let translationProvider = plot?.quality === "official-source-original-premise"
+    ? "Official-source original Arabic" : "";
   let translationChars = 0;
   let arabicCandidate = null;
   let successfulEnglishCandidate = null;
@@ -3945,6 +4319,7 @@ async function buildRecord(record, previous) {
       text: safeArabic,
       sourceUrl: sourceCandidate.url,
       source: sourceCandidate.source,
+      ...(sourceCandidate.official ? { sourceTier: "official-original" } : {}),
       translationProvider: translated.provider || "unknown",
       translationChars: candidateTranslationChars,
       t: now,
@@ -4087,6 +4462,13 @@ async function buildRecord(record, previous) {
       { source: "Cinemeta", available: !!identity?.meta?.description, identityVerified: !!identity?.id },
       { source: "TVmaze", available: !!tvmaze?.show?.summary, attempted: record.kind === "series" },
       { source: "TMDB", available: !!tmdb?.detail?.overview, configured: tmdbConfigured },
+      {
+        source: "Official studio/platform/producer",
+        available: officialDiscovery.candidates.length > 0,
+        attempted: officialDiscovery.discovered.length > 0,
+        discovered: officialDiscovery.discovered.length,
+        verifiedPremises: officialDiscovery.candidates.length
+      },
       { source: "Wikipedia", available: !!(wikipediaLink?.title && candidate?.source === "Wikipedia"), linked: !!wikipediaLink?.title },
       { source: "Wikipedia (Arabic)", available: !!arabicCandidate, linked: !!wikipediaLink?.arabicTitle },
       { source: "MyMemory", available: translationProvider === "MyMemory", attempted: translationChars > 0, emailConfigured: !!MYMEMORY_EMAIL },
@@ -4796,6 +5178,75 @@ if (process.argv.includes("--check")) {
       parseImdbTitlePage(imdbFixtureHtml, herIdentity, "tt0000000", "https://www.imdb.com/title/tt0000000/") ||
       parseImdbTitlePage(imdbFixtureHtml, { ...herIdentity, year: 2014 }, "tt1798709", "https://www.imdb.com/title/tt1798709/")) {
     throw new Error("IMDb JSON-LD metadata parser or exact work-identity checks failed.");
+  }
+  const officialPageFixtureHtml = '<title>Her | Official Site</title>' +
+    '<meta property="og:title" content="Her | Official Site">' +
+    '<meta property="og:description" content="The story follows a lonely man who develops an unexpected relationship with an advanced operating system while searching for a new connection in a changing city.">' +
+    '<script type="application/ld+json">' + JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "Movie",
+      "url": "https://www.netflix.com/title/999999",
+      "sameAs": ["https://www.imdb.com/title/tt1798709/"],
+      "name": "Her",
+      "datePublished": "2013-10-12",
+      "description": "The story follows a lonely man who develops an unexpected relationship with an advanced operating system while searching for a new connection in a changing city."
+    }) + '</script>';
+  const officialPageFixture = parseOfficialSynopsisPage(
+    officialPageFixtureHtml, herIdentity, "tt1798709",
+    "https://www.netflix.com/title/999999", "TMDB official homepage"
+  );
+  const rejectedOfficialHost = parseOfficialSynopsisPage(
+    officialPageFixtureHtml, herIdentity, "tt1798709",
+    "https://untrusted.example/her", "TMDB official homepage"
+  );
+  const rejectedOfficialTitle = parseOfficialSynopsisPage(
+    officialPageFixtureHtml.replace('"name":"Her"', '"name":"Different Work"')
+      .replace('content="Her | Official Site"', 'content="Different Work | Official Site"'),
+    herIdentity, "tt1798709", "https://www.netflix.com/title/999999"
+  );
+  const rejectedOfficialYear = parseOfficialSynopsisPage(
+    officialPageFixtureHtml.replace("2013-10-12", "2014-01-10"),
+    herIdentity, "tt1798709", "https://www.netflix.com/title/999999"
+  );
+  const rejectedOfficialImdbIdentity = parseOfficialSynopsisPage(
+    officialPageFixtureHtml.replaceAll("tt1798709", "tt0000002"),
+    herIdentity, "tt1798709", "https://www.netflix.com/title/999999"
+  );
+  const rejectedOfficialType = parseOfficialSynopsisPage(
+    officialPageFixtureHtml.replace('"@type":"Movie"', '"@type":"TVSeries"'),
+    herIdentity, "tt1798709", "https://www.netflix.com/title/999999"
+  );
+  if (!officialPageFixture || officialPageFixture.source !== "Netflix" ||
+      !officialPageFixture.english?.includes("lonely man") ||
+      !isNarrativePlot(officialPageFixture.english) ||
+      rejectedOfficialHost || rejectedOfficialTitle || rejectedOfficialYear ||
+      rejectedOfficialImdbIdentity || rejectedOfficialType ||
+      !isTrustedOfficialStoryUrl("https://press.hulu.com/shows/example/") ||
+      isTrustedOfficialStoryUrl("https://example.com/her")) {
+    throw new Error("Official-source story parsing must verify the publisher domain, work title, IMDb identity, year, type and safe narrative premise.");
+  }
+  const officialSiteDiscoveryFixture = collectOfficialStorySiteCandidates(
+    herIdentity,
+    { detail: { homepage: "https://www.netflix.com/title/999999" } },
+    { show: { officialSite: "https://untrusted.example/series" } },
+    { officialSites: ["https://www.sonypictures.com/movies/her", "https://untrusted.example/alias"] }
+  );
+  if (officialSiteDiscoveryFixture.length !== 2 ||
+      officialSiteDiscoveryFixture[0].discoverySource !== "TMDB official homepage" ||
+      officialSiteDiscoveryFixture[1].discoverySource !== "IMDb official-sites link") {
+    throw new Error("Official-source discovery must keep only allow-listed studio/platform URLs from verified metadata providers.");
+  }
+  const officialFirstSelectionFixture = choosePlot(
+    herIdentity,
+    { candidates: [officialPageFixture], inspected: [{ source: "Netflix", outcome: "verified-official-premise" }] },
+    { meta: { description: "A generic synopsis from a reference catalog." }, url: "https://example.com/reference" },
+    null,
+    null,
+    { description: "A reference-database synopsis.", url: "https://www.imdb.com/title/tt1798709/" }
+  );
+  if (officialFirstSelectionFixture.candidate?.source !== "Netflix" ||
+      officialFirstSelectionFixture.candidates[0]?.official !== true) {
+    throw new Error("An identity-verified original studio/platform premise must rank before IMDb and reference aggregators.");
   }
   const conflictingIdentity = { ...herIdentity, imdb_id: "tt0000002" };
   if (savedImdbId(conflictingIdentity, null) !== "") {
