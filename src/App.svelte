@@ -420,7 +420,8 @@
         meta?.originalTitle,
         meta?.originalTitleText?.text,
         ...(Array.isArray(meta?.akas) ? meta.akas.map((value: any) => value?.title || value?.name || value) : []),
-        ...(Array.isArray(meta?.titleDisplay) ? meta.titleDisplay.map((value: any) => value?.title || value?.name || value) : [])
+        ...(Array.isArray(meta?.titleDisplay) ? meta.titleDisplay.map((value: any) => value?.title || value?.name || value) : []),
+        ...(Array.isArray(meta?.aliases) ? meta.aliases.map((value: any) => value?.title || value?.name || value) : [])
       ].map(value => String(value || '').trim()).filter(value => value && normalizeAddWorkText(value) !== normalizeAddWorkText(title));
       results.push({
         id, title, year, kind, poster, genres,
