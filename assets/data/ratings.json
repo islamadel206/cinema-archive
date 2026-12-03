@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-03T16:22:43.605Z",
+ "generatedAt": "2026-12-03T16:42:05.330Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1101,6 +1101,11 @@
    "id": "tt23649128",
    "rating": 8,
    "votes": 72251
+  },
+  "ca-archive-movie-2026-ready-or-not-2-here-i-come": {
+   "id": "tt33978029",
+   "rating": 6.5,
+   "votes": 83979
   }
  }
 }
