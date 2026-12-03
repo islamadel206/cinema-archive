@@ -28,7 +28,7 @@
 
   let allLoadedCount = $state(INITIAL_GRID_BATCH_SIZE);
   let yearLoadedCounts = $state<Record<string, number>>({});
-  let loadSentinel: HTMLDivElement | undefined;
+  let loadSentinel = $state<HTMLDivElement | undefined>(undefined);
   let observerUnavailable = $state(false);
   let loadingMore = false;
 
