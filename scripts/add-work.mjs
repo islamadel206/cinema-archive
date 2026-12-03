@@ -278,7 +278,11 @@ function findTargetDuplicate(
     const existingImdbId = identityForRecord(record, posterManifest);
     if (imdbId && existingImdbId && existingImdbId !== imdbId) return false;
     const existingNames = [record.title, ...(Array.isArray(record.titleAliases) ? record.titleAliases : [])];
-    return incomingNames.some(name => titlesMatch(name, existingNames));
+    return incomingNames.some(name => existingNames.some(existingName =>
+      existingImdbId || !imdbId
+        ? titlesMatch(name, [existingName])
+        : normalize(name) === normalize(existingName)
+    ));
   }) || null;
 }
 
