@@ -2604,10 +2604,20 @@ try {
     if (subtabIndex !== null) {
       await page.locator('.sub-tabs button').nth(subtabIndex).click();
     }
+    const expectedYear = buttonIndex === 4
+      ? await page.evaluate(({ targetMode, year }) => {
+          const section = document.querySelector(`.archive-current-results[data-archive-mode="${targetMode}"]`);
+          const hasYear = [...(section?.querySelectorAll('.poster-card') || [])]
+            .some(card => card.getAttribute('data-record-year') === year);
+          return hasYear ? year : 'all';
+        }, { targetMode, year: preservedYear })
+      : preservedYear;
     await page.waitForFunction(({ year, buttonIndex, subtabIndex }) => {
       const activeMode = document.querySelector('.mode-tabs button.active');
       const activeSubtab = document.querySelector('.sub-tabs button.active');
-      const selectedYear = document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim();
+      const selectedYear = document.querySelector('.year-pill.all-years')?.getAttribute('aria-pressed') === 'true'
+        ? 'all'
+        : document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim();
       return !!activeMode &&
         (buttonIndex === 4 ? !!activeSubtab &&
           activeSubtab.textContent?.trim() === (subtabIndex === 0 ? 'أفلام' : 'مسلسلات')
@@ -2615,7 +2625,7 @@ try {
         selectedYear === year &&
         document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true' &&
         !document.querySelector('.results-loading-grid');
-    }, { year: preservedYear, buttonIndex, subtabIndex }, { timeout: 2000 });
+    }, { year: expectedYear, buttonIndex, subtabIndex }, { timeout: 2000 });
     const modeElapsedMs = Date.now() - startedAt;
     assert.ok(modeElapsedMs < 1000,
       `Switching to ${sectionLabel} with year ${preservedYear} selected must be instant: ${modeElapsedMs}ms`);
@@ -2642,10 +2652,32 @@ try {
       sectionRetention.previousUnchanged,
       `Section navigation must only hide/show existing grids: ${JSON.stringify(sectionRetention)}`);
 
+    if (targetMode.startsWith('popularity-')) {
+      const audit = await page.evaluate(target => {
+        const section = document.querySelector(`.archive-current-results[data-archive-mode="${target}"]`);
+        return {
+          titles: [...(section?.querySelectorAll('.poster-card h2') || [])]
+            .map(node => node.textContent?.trim() || ''),
+          years: [...document.querySelectorAll('.year-pill:not(.all-years)')].map(button => ({
+            year: button.querySelector('b')?.textContent?.trim() || '',
+            count: Number((button.querySelector('small')?.textContent || '').replace(/,/g, ''))
+          }))
+        };
+      }, targetMode);
+      assert.ok(audit.years.length > 0 && audit.years.every(item => item.count > 0),
+        `${sectionLabel} must not display empty year filters: ${JSON.stringify(audit.years)}`);
+      const restoredTitles = targetMode === 'popularity-movie'
+        ? ['Coherence', 'RRR', 'Train to Busan', 'The Invisible Guest', 'The Platform']
+        : ['My Name', 'Banshee', 'Kingdom', 'The Americans', 'Sacred Games', 'The Family Man'];
+      const missingRestoredTitles = restoredTitles.filter(title => !audit.titles.includes(title));
+      assert.deepEqual(missingRestoredTitles, [],
+        `Popularity works must remain visible even when the same title is also in the archive: ${missingRestoredTitles.join(', ')}`);
+    }
+
     const availableYears = await page.locator('.year-pill:not(.all-years)').evaluateAll((buttons, current) =>
       buttons.map(button => button.querySelector('b')?.textContent?.trim() || '')
         .filter(value => value && value !== current),
-      preservedYear
+      expectedYear
     );
     assert.ok(availableYears.length > 0, `${sectionLabel} must expose another selectable year.`);
     const nextYear = availableYears[0];

@@ -1514,21 +1514,29 @@
   const yearHeading = $derived(!isSearching && !favoritesOnly && year !== 'all'
     ? `${resultTitle} · ${year}`
     : resultTitle);
-  // Keep the year rail's item set stable while per-section counts refresh.
-  // The archive's curated range is 2013–2026; only the count labels change.
+  // Popularity is a curated cross-year collection, not a fixed 2013–2026 archive.
+  // Show only years that actually contain matching works; never offer empty years.
   const yearOptions = $derived.by(() => {
-    const values = Array.from({ length: 14 }, (_, index) => {
-      const value = 2013 + index;
-      return { year: value, count: Number(yearCounts[String(value)] || 0) };
-    });
-    // Preserve the curated 2013–2026 rail while making newly added archive years selectable.
+    const values = isPopularity
+      ? Object.entries(yearCounts)
+        .map(([key, count]) => ({ year: Number(key), count: Number(count) || 0 }))
+        .filter(item => Number.isInteger(item.year) && item.year >= 1900 &&
+          item.year <= 2200 && item.count > 0)
+      : Array.from({ length: 14 }, (_, index) => {
+        const value = 2013 + index;
+        return { year: value, count: Number(yearCounts[String(value)] || 0) };
+      });
+    // Keep archive years selectable beyond the curated rail; popularity years
+    // are already generated directly from their non-empty result counts.
     for (const [key, count] of Object.entries(yearCounts)) {
       const value = Number(key);
       if (!Number.isInteger(value) || value < 1900 || value > 2200 ||
           values.some(item => item.year === value)) continue;
+      if (isPopularity && !(Number(count) > 0)) continue;
       values.push({ year: value, count: Number(count) || 0 });
     }
-    if (typeof year === 'number' && !values.some(item => item.year === year)) values.push({ year, count: 0 });
+    if (!isPopularity && typeof year === 'number' &&
+        !values.some(item => item.year === year)) values.push({ year, count: 0 });
     values.sort((a, b) => sortDirection === 'desc' ? b.year - a.year : a.year - b.year);
     return values;
   });
@@ -1778,6 +1786,18 @@
           } else if (query.trim()) {
             yearGridBasesByMode = {};
             yearGridBaseFilterSignature = '';
+          }
+
+          // A year carried over from another section may not exist in the
+          // selected popularity collection. Fall back to all instead of showing
+          // an empty result page for a year with no matching works.
+          const popularityBase = nextSectionBases[mode];
+          if (!query.trim() && !favoritesOnly && mode.startsWith('popularity-') &&
+              typeof year === 'number' &&
+              !(Number(popularityBase?.yearCounts[String(year)] || 0) > 0)) {
+            year = 'all';
+            pendingScrollSequence = 0;
+            syncRoute();
           }
 
           const activeBase = !query.trim() && yearGridBaseFilterSignature === yearGridContextKey(false) &&
@@ -2201,7 +2221,9 @@
     const cachedBase = !query.trim() && yearGridBaseFilterSignature === yearGridContextKey(false)
       ? yearGridBasesByMode[mode] : null;
     if (cachedBase) {
-      applyYearGridBase(cachedBase, year);
+      const targetYear = next.startsWith('popularity-') && typeof year === 'number' &&
+        !(Number(cachedBase.yearCounts[String(year)] || 0) > 0) ? 'all' : year;
+      applyYearGridBase(cachedBase, targetYear);
       pendingYearRowWarmupMode = null;
       void scheduleYearRowWarmup(mode);
       return;

@@ -3,30 +3,7 @@ import type { CatalogRecord, FilterRequest, FilterResponse } from './types';
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 let records: CatalogRecord[] = [];
-const popularityAllowed = new Set<string>();
 const creditedPersonIds = new Map<string, Set<string>>();
-
-function preparePopularityExclusions(): void {
-  popularityAllowed.clear();
-  const archiveWorks = new Set<string>();
-  for (const record of records) {
-    if (record.catalogSection?.startsWith('popularity-')) continue;
-    const titles = [record.title, ...(record.searchAliases || [])];
-    for (const title of titles) {
-      archiveWorks.add(`${record.kind}|${normalize(title)}|${record.year}`);
-    }
-  }
-  for (const record of records) {
-    if (!record.catalogSection?.startsWith('popularity-')) continue;
-    const titles = [record.title, ...(record.searchAliases || [])];
-    const duplicate = titles.some(title =>
-      [-1, 0, 1].some(offset =>
-        archiveWorks.has(`${record.kind}|${normalize(title)}|${record.year + offset}`)
-      )
-    );
-    if (!duplicate) popularityAllowed.add(record.uid);
-  }
-}
 
 function normalize(value: unknown): string {
   const decoded = String(value ?? '')
@@ -132,8 +109,6 @@ function buildBase(
     if (request.favoritesOnly) {
       if (!favorites.has(record.uid)) return false;
     } else if (!recordMatchesMode(record, request.mode)) return false;
-    if (request.mode.startsWith('popularity') && !request.favoritesOnly &&
-      !popularityAllowed.has(record.uid)) return false;
     if (request.popularityCategory !== 'all' && request.mode.startsWith('popularity')
       && record.popCategory !== request.popularityCategory) return false;
     if (request.netflixOnly && ['series', 'movie'].includes(request.mode) && !record.netflixAvailable) return false;
@@ -194,8 +169,10 @@ ctx.onmessage = (event: MessageEvent) => {
     recordYearById.clear();
     creditedPersonIds.clear();
     for (const record of records) recordYearById.set(record.uid, record.year);
-    preparePopularityExclusions();
-    ctx.postMessage({ type: 'READY', count: records.length, popularityAvailable: popularityAllowed.size });
+    const popularityAvailable = records.filter(record =>
+      record.catalogSection?.startsWith('popularity-')
+    ).length;
+    ctx.postMessage({ type: 'READY', count: records.length, popularityAvailable });
   } else if (message?.type === 'PEOPLE_INDEX' && message.people && typeof message.people === 'object') {
     creditedPersonIds.clear();
     for (const [rawName, value] of Object.entries(message.people as Record<string, { ids?: unknown }>)) {
