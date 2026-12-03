@@ -10,6 +10,7 @@
     prewarmYears?: number[];
     favorites: string[];
     watched: string[];
+    workIdentityById: Record<string, string>;
     onFavorite: (record: CatalogRecord) => void;
     onWatched: (record: CatalogRecord) => void;
     onStory: (record: CatalogRecord) => void;
@@ -17,8 +18,21 @@
 
   let {
     records, activeYear = 'all', sectionActive = true, retainHiddenYears = false,
-    prewarmYears = [], favorites, watched, onFavorite, onWatched, onStory
+    prewarmYears = [], favorites, watched, workIdentityById,
+    onFavorite, onWatched, onStory
   }: Props = $props();
+
+  const favoriteIdentities = $derived(new Set(
+    favorites.map(id => workIdentityById[id] || id)
+  ));
+  const watchedIdentities = $derived(new Set(
+    watched.map(id => workIdentityById[id] || id)
+  ));
+  function workIdentity(record: CatalogRecord): string {
+    return workIdentityById[record.uid] ||
+      record.workIdentity ||
+      `${record.kind}|${record.title.toLowerCase()}|${record.year}`;
+  }
 
   // Keep every result card in the document from the start. Poster images remain
   // natively lazy-loaded and off-screen card rendering is contained by CSS.
@@ -73,8 +87,8 @@
             stableLayout={activeYear !== 'all' && cardActive}
             prewarm={prewarmYears.includes(group.year) && index < YEAR_PREWARM_BATCH_SIZE}
             position={activeYear === 'all' ? globalIndex + 1 : yearPosition}
-            favorite={favorites.includes(record.uid)}
-            watched={watched.includes(record.uid)}
+            favorite={favoriteIdentities.has(workIdentity(record))}
+            watched={watchedIdentities.has(workIdentity(record))}
             onFavorite={() => onFavorite(record)}
             onWatched={() => onWatched(record)}
             onStory={() => onStory(record)}
@@ -91,8 +105,8 @@
         visible={true}
         sectionActive={sectionActive}
         position={index + 1}
-        favorite={favorites.includes(record.uid)}
-        watched={watched.includes(record.uid)}
+        favorite={favoriteIdentities.has(workIdentity(record))}
+        watched={watchedIdentities.has(workIdentity(record))}
         onFavorite={() => onFavorite(record)}
         onWatched={() => onWatched(record)}
         onStory={() => onStory(record)}
