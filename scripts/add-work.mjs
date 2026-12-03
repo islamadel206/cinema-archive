@@ -177,6 +177,16 @@ function titlesMatch(submitted, knownTitles) {
     // A small spelling error is allowed only after IMDb ID, media type and year
     // have independently matched the selected work.
     const longest = Math.max(query.length, known.length);
+    if (query.length === known.length && query.length >= 8) {
+      let mismatches = [];
+      for (let index = 0; index < query.length; index++) {
+        if (query[index] !== known[index]) mismatches.push(index);
+        if (mismatches.length > 2) break;
+      }
+      if (mismatches.length === 2 && mismatches[1] === mismatches[0] + 1 &&
+          query[mismatches[0]] === known[mismatches[1]] &&
+          query[mismatches[1]] === known[mismatches[0]]) return true;
+    }
     if (Math.min(query.length, known.length) >= 8 &&
         1 - editDistance(query, known) / longest >= 0.9) return true;
 
