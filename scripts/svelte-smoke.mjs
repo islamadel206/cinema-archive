@@ -927,8 +927,8 @@ try {
   const yearRailAnchor = await page.locator('.year-rail').evaluate(element => getComputedStyle(element).overflowAnchor);
   assert.equal(yearRailAnchor, 'none',
     'Year count refreshes must not auto-adjust the horizontal scroll position of the RTL year rail.');
-  assert.ok(initial.cards >= 48 && initial.cards < Number(initial.records),
-    'The first grid batch must stay bounded while the result count still covers the complete catalog.');
+  assert.equal(initial.cards, Number(initial.records),
+    'Every result card must be mounted immediately so the scrollbar represents the complete archive.');
   assert.ok(initial.eagerPosters >= 14 && initial.highPriorityPosters >= 8,
     'All fourteen desktop first-screen posters must be eager, with the first eight prioritized.');
   assert.ok(initial.eagerPosters <= 96,
@@ -936,8 +936,8 @@ try {
     initial.eagerPosters);
   assert.ok(initial.optimizedWebpPosters >= 14 && initial.eagerOptimizedWebpPosters >= 14,
     'Every first-screen poster must advertise an explicitly WebP-transformed Worker source while retaining a direct CDN fallback.');
-  assert.ok(initial.cards <= 96,
-    'The initial grid plus a small year-prewarm buffer must not exceed the component budget: ' + initial.cards);
+  assert.ok(initial.cards <= Number(initial.records),
+    'The result grid must not create cards outside the complete filtered result set.');
 
   // A poster still outside the viewport must be promoted to eager loading
   // while it is in the scroll-ahead buffer, then decode before it is reached.
