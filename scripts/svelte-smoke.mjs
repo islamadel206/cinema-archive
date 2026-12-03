@@ -1981,7 +1981,15 @@ try {
   }, null, { timeout: 10000 });
 
   const initialPosterSequence = await page.evaluate(() => {
-    const cards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card')];
+    // CSS Grid may keep the year-grouped DOM while visual order is restored
+    // with each card's original rank; assert the actual left-to-right RTL rows.
+    const cards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card')]
+      .sort((a, b) => {
+        const first = a.getBoundingClientRect();
+        const second = b.getBoundingClientRect();
+        const rowDelta = Math.round(first.top) - Math.round(second.top);
+        return rowDelta || second.right - first.right;
+      });
     const rankElement = cards[0]?.querySelector('.poster-rank');
     const rankStyle = rankElement ? getComputedStyle(rankElement) : null;
     return {
