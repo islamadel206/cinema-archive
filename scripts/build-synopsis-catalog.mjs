@@ -12,7 +12,7 @@ const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CURATED_DETAILS_PATH = path.join(ROOT, "assets/data/synopsis-curated-overrides.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v7-checkpoint-v22-alias-aware-official-story-sources-first";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v8-checkpoint-v23-targeted-story-review-backfill";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -20,7 +20,7 @@ const REQUEST_TIMEOUT = 9000;
 const SUCCESS_TTL = 30 * 864e5;
 const RETRY_TTL = 3 * 864e5;
 const AWARDS_REFRESH_TTL = 90 * 864e5;
-const DATA_PIPELINE_VERSION = "2026-12-quality-v7-alias-aware-official-original-story-first";
+const DATA_PIPELINE_VERSION = "2026-12-quality-v8-arabic-story-signals-and-curated-official-review";
 const WIKIDATA_DETAILS_BATCH_SIZE = 24;
 const WIKIDATA_DETAILS_VERSION = 5;
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -34,6 +34,12 @@ const WIKIDATA_AWARDS_VERSION = 5;
 const AWARDS_DATA_VERSION = 5;
 const AWARDS_ONLY_REFRESH = process.argv.includes("--refresh-awards-only");
 const ONLY_UID = String(process.argv.find(argument => argument.startsWith("--only-uid="))?.slice("--only-uid=".length) || "").trim();
+const ONLY_UIDS = new Set([
+  ...(ONLY_UID ? [ONLY_UID] : []),
+  ...String(process.argv.find(argument => argument.startsWith("--only-uids="))?.slice("--only-uids=".length) || "")
+    .split(",").map(value => value.trim()).filter(Boolean)
+]);
+const HAS_TARGET_UIDS = ONLY_UIDS.size > 0;
 const now = Date.now();
 let tvmazeNextAt = 0;
 let awardDbNextAt = 0;
@@ -70,10 +76,10 @@ const EN_STORY_SIGNAL = /\b(follows?|cent(?:er|re)s? on|focuses? on|tells? the s
 const EN_ADDITIONAL_STORY_SIGNAL = /\b(?:spend(?:s|ing)?|solv(?:e|es|ed|ing)|commit(?:s|ted|ting)?|fall(?:s|en|ing)?|awaken(?:s|ed|ing)?|wake(?:s|d|ing)?|gain(?:s|ed|ing)?|grant(?:s|ed|ing)?|dedicat(?:e|es|ed|ing)|struck|is given|receives? (?:the )?(?:power|ability)|uses? (?:his|her|their|newfound) (?:power|powers|ability))\b/i;
 const EN_SPOILER_CUES = /\b(eventually|ultimately|in the end|by the end|in the finale|series finale|final battle|final confrontation|it is revealed|is revealed to be|reveals that|turns out to be|it turns out|discovers that|finds out that|learns that|uncovers (?:a|the) secret|the truth about|the killer is|the murderer is|the identity of the|is actually|secretly working|secretly|dies|is killed|gets killed|is murdered|is betrayed|sacrifices himself|sacrifices herself|ends with|ending with|the twist is|plot twist|is responsible for|following the murder of|after killing|his true identity|her true identity|(?:in|during|by|from) the (?:second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth) season|season (?:2|3|4|5|6|7|8|9|10|two|three|four|five|six|seven|eight|nine|ten))\b/i;
 const AR_SPOILER_CUES = /(في النهاية|في نهاية المطاف|في الختام|في الحلقة الأخيرة|في الموسم الأخير|في الموسم (?:الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع|العاشر)|خلال الموسم (?:الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع|العاشر)|الموسم (?:الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|التاسع|العاشر)|المعركة الأخيرة|المواجهة الأخيرة|النهاية الصادمة|يكشف في النهاية|تكشف في النهاية|يتضح أن|يتبين أن|تكشف الحقيقة|يُكشف أن|يتم الكشف عن|ثم يكتشف|ثم تكتشف|يكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|تكتشف(?:ون|ان|ت)?\s+(?:أن|ان|سرًا|سر|حقيقة|مفاجأة|خيانة|هويته|هويتها)|يموت|تَموت|يُقتل|تُقتل|يُغتال|تُغتال|يخون|تخون|ينتهي الأمر|تنتهي القصة|في الحقيقة هو|في الحقيقة هي|يتضح لاحقًا|يتبين لاحقًا|لاحقًا يكتشف|لاحقاً يكتشف)/i;
-const AR_STORY_SIGNAL = /(تدور(?:\s+أحداث)?|تتمحور|يركز|تركز|يتابع|يتتبع|يروي|تروي|يرصد|يتناول|يحكي|تحكي|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يبدأ|تبدأ|ينطلق|تنطلق|يقع|تقع أحداث|تجد|يجد|يحاول|تحاول|يكتشف|تكتشف|يعيش|تعيش|يعمل|تعمل|يتورط|تتورط|يُجبر|تُجبر|يجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|يعود|تعود|ينتقم|تنتقم|تتبع|تدور حول|تدور في|تروي قصة|يحكي قصة)/i;
+const AR_STORY_SIGNAL = /(تدور(?:\s+أحداث)?|تتمحور|يركز|تركز|يتابع|يتتبع|يروي|تروي|يرصد|يتناول|يحكي|تحكي|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يبدأ|تبدأ|ينطلق|تنطلق|يقع|تقع أحداث|تجد|يجد|يحاول|تحاول|يكتشف|تكتشف|يعيش|تعيش|يعمل|تعمل|يتورط|تتورط|يُجبر|تُجبر|يجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|يعود|تعود|ينتقم|تنتقم|تتبع|تدور حول|تدور في|تروي قصة|يحكي قصة|يتوقف|تتوقف|توقفوا|تم\s+اختطاف|يتم\s+اختطاف|اختطف|يختطف|تختطف|يحبس|تحبس|يتظاهر|تتظاهر|يراهن|راهنت|يتجول|يتنبأ|يغامر|يتسبب|يكشف|تكشف|يتسابق|تتسابق|يريد|تريد|يفضل|تفضل|يأتي|تأتي|يعثر|يعثرون|يجتمع|تجتمع|يتبادل|تتبادل|يظهر|تظهر|يسلط\s+الضوء|يستقل|تستقل|انضم|ينضم|يتم\s+تعيين|تم\s+تعيين|يتم\s+احتجاز|تم\s+احتجاز|يُحكم|يحكم|يُتهم|يُسحب|يتم\s+سحب|يشرع|تشرع|تتغير|يُرسل|ترسل|يُجند|يتولى|تمتد|يمتد|يتبع|تتبع|يُختطف|تُختطف|يجب\s+على|يجب\s+أن|يحضر|تحضر|يتشابك|تتشابك|يصور|تصور|يُكلّف|يكلف|يسلّم|يسلم|يعرض|يقترب|تقترب|يدرك|تدرك|يتحد|تتحد)/i;
 const AR_ADDITIONAL_STORY_SIGNAL = /(يلتقي|تلتقي|ينضم|تنضم|يضطر|تضطر|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يُكلف|يكلف|تُكلف|تكلف|يتعين عليه|يتعين عليها|يتوجب عليه|يتوجب عليها|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|يستعين|تستعين|يتلقى|تتلقى|يستقبل|تستقبل|يقود|تقود|ينقذ|تنقذ|يدخل|تدخل|يخرج|تخرج|يتعرض|تتعرض|يحصل على|تحصل على|يصبح|تصبح|يمتلك|تمتلك|يملك|تملك|يُرسل|ترسل|يعود|تعود|يكتسب|تكتسب|يكتشف نفسه|تكتشف نفسها|ينطلق في|تنطلق في|يبدأ في|تبدأ في|يتحول|تتحول|يواجه|تواجه|يتعاون|تتعاون|يتعقب|تتعقب|يختار|تختار|يفقد|تفقد|يخسر|تخسر|يهرب|تهرب|ينجو|تنجو|يواجه ماضيه|تواجه ماضيها|يتحدى|تتحدى|يعمل على|تعمل على|يسعى إلى|تسعى إلى|يسعى وراء|تسعى وراء|يعثر على|تعثر على|يشتبه|تشتبه|يصارع|تصارع|تتشابك|تتقاطع|تتغير حياته|تنقلب حياتها|تجبره|يدفعه|تقوده|تدفعها|يتولى|تتولى|يشارك|تشارك|يرافق|ترافق|يؤسس|تؤسس|يستكشف|تستكشف|يكتشف أن|تكتشف أن|يشرع في|تشرع في)/i;
 const EN_STRONG_STORY_SIGNAL = /\b(follows?|focuses? on|tells? the story|story of|is about|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? (?:to|with)|seeks? to|investigates?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|yearns? to|assumes? (?:the )?identity|takes? (?:on )?(?:the )?identity|adventures?|fights?|battles?|protects?|defends?|confronts?|pursues?|is hunted by|hunted by|escapes?|survives?|journey|mission|mystery|quest|returns? to|amasses?|pursues?|transports? (?:us )?to|dreams? of)\b/i;
-const AR_STRONG_STORY_SIGNAL = /(يتابع|تتابع|يتتبع|تتتبع|يتبع|تتبع|يركز|تركز|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يحاول|تحاول|يكتشف|تكتشف|يتورط|تتورط|يُجبر|تُجبر|يجبر|تجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|ينتقم|تنتقم|يتنازل|تتنازل|يلتقي|تلتقي|ينضم|تنضم|يضطر|تضطر|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يتعين عليه|يتعين عليها|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|يستعين|تستعين|يتلقى|تتلقى|يقود|تقود|ينقذ|تنقذ|يدخل|تدخل|يخرج|تخرج|يتعرض|تتعرض|يحصل على|تحصل على|يصبح|تصبح|يتحول|تتحول|يكتسب|تكتسب|يمتلك|تمتلك|يملك|تملك|يُكلف|تُكلف|يكلف|تكلف|يُرسل|تُرسل|يرسل|ترسل|يكتشف نفسه|تكتشف نفسها|ينطلق في|تنطلق في|يبدأ في|تبدأ في|يتعاون|تتعاون|يتعقب|تتعقب|يختار|تختار|يفقد|تفقد|يخسر|تخسر|يهرب|تهرب|ينجو|تنجو|يتحدى|تتحدى|يعمل على|تعمل على|يسعى إلى|تسعى إلى|يسعى وراء|تسعى وراء|يعثر على|تعثر على|تشتبه|يشتبه|يصارع|تصارع|يتولى|تتولى|يشارك|تشارك|يرافق|ترافق|يؤسس|تؤسس|يستكشف|تستكشف|يشرع في|تشرع في|تتشابك|تتقاطع|تجبره|يدفعه|تقوده|تدفعها|يحل|تحل|يحاولان|تبحث عن|يبحث عن)/i;
+const AR_STRONG_STORY_SIGNAL = /(يتابع|تتابع|يتتبع|تتتبع|يتبع|تتبع|يركز|تركز|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يحاول|تحاول|يكتشف|تكتشف|يتورط|تتورط|يُجبر|تُجبر|يجبر|تجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|ينتقم|تنتقم|يتنازل|تتنازل|يلتقي|تلتقي|ينضم|تنضم|يضطر|تضطر|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يتعين عليه|يتعين عليها|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|يستعين|تستعين|يتلقى|تتلقى|يقود|تقود|ينقذ|تنقذ|يدخل|تدخل|يخرج|تخرج|يتعرض|تتعرض|يحصل على|تحصل على|يصبح|تصبح|يتحول|تتحول|يكتسب|تكتسب|يمتلك|تمتلك|يملك|تملك|يُكلف|تُكلف|يكلف|تكلف|يُرسل|تُرسل|يرسل|ترسل|يكتشف نفسه|تكتشف نفسها|ينطلق في|تنطلق في|يبدأ في|تبدأ في|يتعاون|تتعاون|يتعقب|تتعقب|يختار|تختار|يفقد|تفقد|يخسر|تخسر|يهرب|تهرب|ينجو|تنجو|يتحدى|تتحدى|يعمل على|تعمل على|يسعى إلى|تسعى إلى|يسعى وراء|تسعى وراء|يعثر على|تعثر على|تشتبه|يشتبه|يصارع|تصارع|يتولى|تتولى|يشارك|تشارك|يرافق|ترافق|يؤسس|تؤسس|يستكشف|تستكشف|يشرع في|تشرع في|تتشابك|تتقاطع|تجبره|يدفعه|تقوده|تدفعها|يحل|تحل|يحاولان|تبحث عن|يبحث عن|يتوقف|تتوقف|توقفوا|تم\s+اختطاف|يتم\s+اختطاف|اختطف|يختطف|تختطف|يحبس|تحبس|يتظاهر|تتظاهر|يراهن|راهنت|يتجول|يتنبأ|يغامر|يتسبب|يكشف|تكشف|يتسابق|تتسابق|يريد|تريد|يفضل|تفضل|يأتي|تأتي|يعثر|يعثرون|يجتمع|تجتمع|يتبادل|تتبادل|يظهر|تظهر|انضم|ينضم|يتم\s+تعيين|تم\s+تعيين|يتم\s+احتجاز|تم\s+احتجاز|يُحكم|يحكم|يُتهم|يُسحب|يتم\s+سحب|يشرع|تشرع|يُرسل|ترسل|يُجند|يتولى|تمتد|يمتد|يُختطف|تُختطف|يجب\s+على|يجب\s+أن|يتعين\s+على|يتعين\s+عليه|يتعين\s+عليها|يحضر|تحضر|يتشابك|تتشابك|يصور|تصور|يسلّم|يسلم|يعرض|يقترب|تقترب|يدرك|تدرك|يتحد|تتحد)/i;
 const EN_METADATA_SENTENCE = /\b(?:is an? (?:american |british |canadian |french |german |japanese |south korean )?(?:television series|tv series|drama series|comedy series|miniseries)|is a film|is a movie|was created|created by|developed by|written by|directed by|produced by|starring|premiered|first aired|aired on|was released|was broadcast|debuted on|was renewed|was cancelled|was canceled|received positive reviews|the series stars|cast includes)\b/i;
 const AR_METADATA_SENTENCE = /((?:يُعد|يعتبر|يُعتبر|هو|هي)\s+(?:فيلم|مسلسل)|هو مسلسل(?: تلفزيوني)?|هي سلسلة تلفزيونية|فيلم(?: سينمائي)? أمريكي|مسلسل دراما|مسلسل كوميدي|من إنشاء|من تأليف|من إخراج|من بطولة|من إنتاج|أخرجه|أخرجته|كتبه|كتبته|ابتكره|ابتكرتها|أنشأه|أنشأتها|طورته|طورتها|المسلسل من|الفيلم من|عرض لأول مرة|عُرض لأول مرة|تم عرض (?:المسلسل|الفيلم)|أُصدر الفيلم|أعلنت .* تجديد|تم تجديد (?:المسلسل|العمل)|تلقى (?:المسلسل|الفيلم|العمل) مراجعات|حصل (?:المسلسل|الفيلم|العمل) على|الموسم الأول المكون من|الحلقات العشر|الحلقات التسع|قامت شركة .* بإنتاج|تولت شركة .* إنتاج|إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|نجاح\s+تجاري)/iu;
 const AR_STORY_METADATA_CUES = /(?:إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|الترشيحات|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|استقبال\s+جماهيري|ردود\s+الفعل\s+(?:الإيجابية|السلبية)|ردود\s+الفعل\s+من\s+النقاد|نجاح\s+تجاري|نجاحًا\s+تجاريًا|نجاحا\s+تجاريا|التجديد\s+المبكر|تم\s+تجديد|جدد(?:ت)?\s+(?:المسلسل|العمل|الفيلم)|فاز(?:ت)?\s+.{0,70}(?:بجائزة|جوائز)|حصل(?:ت)?\s+على\s+.{0,60}(?:جائزة|جوائز)|نال(?:ت)?\s+.{0,60}(?:جائزة|جوائز)|رُشح(?:ت)?\s+.{0,60}(?:جائزة|جوائز)|ترشح(?:ت)?\s+.{0,60}(?:جائزة|جوائز)|حصد(?:ت)?\s+.{0,60}(?:جائزة|جوائز)|يتشارك\s+استمرارية\s+الأحداث|كان\s+أول\s+مسلسلات|أنتجته\s+تلفزيون|الموسم\s+.{0,25}(?:يتكون|مكون)\s+من\s+\d+\s+حلقات|حقق\s+(?:الفيلم|المسلسل|العمل)\s+.{0,70}(?:\d|مليون|مليار|دولار|يورو|جنيه)|حققت\s+(?:الفيلم|المسلسل|العمل)\s+.{0,70}(?:\d|مليون|مليار|دولار|يورو|جنيه))/iu;
@@ -91,10 +97,10 @@ const CURATED_OFFICIAL_STORIES = [
     text: "تدور أحداث الفيلم في الساعات الأخيرة قبل كارثة كونية تهدد بإنهاء الحياة على الأرض، حيث يتجه جيمس إلى احتفال صاخب هربًا من مواجهة مصيره. وخلال طريقه يلتقي بالطفلة روز التي تبحث عن والدها، فيجد نفسه أمام مسؤولية لم يكن مستعدًا لها. ومع تصاعد الفوضى من حولهما، يضطر إلى إعادة النظر في اختياراته وما تبقى من إنسانيته، بينما يحاول مساعدتها في الوصول إلى عائلتها."
   },
   {
-    titles: ["The Bodyguard"],
+    titles: ["Bodyguard", "The Bodyguard"],
     year: 2018,
     kind: "series",
-    imdbId: "",
+    imdbId: "tt7493974",
     source: "World Productions",
     sourceUrl: "https://www.world-productions.com/productions/bodyguard",
     text: "يتابع المسلسل ديفيد باد، جنديًا سابقًا يعمل ضابط حماية متخصصًا في شرطة لندن بعد عودته من الخدمة العسكرية. يُكلَّف بتأمين وزيرة الداخلية جوليا مونتاغ، وهي سياسية تختلف مواقفها جذريًا عن قناعاته. ومع تزايد التهديدات الأمنية والضغوط السياسية، يجد نفسه ممزقًا بين واجبه المهني وموقفه الشخصي، وتصبح مهمته اختبارًا لثقته بنفسه وبمن يفترض أن يحميهم."
@@ -791,6 +797,96 @@ const CURATED_OFFICIAL_STORIES = [
     source: "Searchlight Pictures",
     sourceUrl: "https://www.searchlightpictures.com/ready-or-not-2-here-i-come",
     text: "بعد نجاتها من هجوم عنيف شنّته عائلة لو دوماس، تكتشف غريس أنها دخلت مرحلة جديدة من اللعبة المرعبة. هذه المرة تكون أختها المنفصلة فيث إلى جانبها، فيما تطارد العائلات المتنافسة الأختين للفوز بمقعد النفوذ الذي يتحكم في مصير اللعبة. تحاول غريس حماية أختها والبحث عن طريق للنجاة من المنافسة التي تتزايد مخاطرها."
+  },
+  {
+    titles: ["Bates Motel"],
+    year: 2013,
+    kind: "series",
+    imdbId: "tt2188671",
+    source: "Universal Pictures",
+    sourceUrl: "https://www.universalpicturesathome.com/tv/bates-motel-the-complete-series",
+    text: "تدور أحداث المسلسل حول نورما بيتس وابنها نورمان، اللذين ينتقلان إلى بلدة ساحلية هادئة ويبدآن حياة جديدة من خلال إدارة فندق صغير. ومع محاولة نورما حماية ابنها ومساعدته على التأقلم، تتكشف جوانب مضطربة في شخصيتهما وتظهر أسرار تجعل علاقتهما أكثر تعقيدًا، بينما تتحول الإقامة في البلدة إلى تجربة تهدد الاستقرار الذي بحثا عنه."
+  },
+  {
+    titles: ["Bron/Broen", "The Bridge"],
+    year: 2011,
+    kind: "series",
+    imdbId: "tt1733785",
+    source: "ZDF Studios",
+    sourceUrl: "https://www.zdf-studios.com/en/program-catalog/international/drama/series/crime-suspense/bron-broen",
+    text: "عندما تُعثر على جثة في منتصف جسر أوريسوند الذي يربط السويد بالدنمارك، تكتشف الشرطة أن القضية تتجاوز حدود البلدين. تضطر المحققة السويدية ساغا نورين إلى العمل مع المحقق الدنماركي مارتن رود، ويبدأ الاثنان تحقيقًا مشتركًا لكشف ملابسات الجريمة وتعقب سلسلة من الجرائم التي تقود إلى خصم يوجه رسائل إلى المجتمع عبر الإعلام."
+  },
+  {
+    titles: ["The Blacklist"],
+    year: 2013,
+    kind: "series",
+    imdbId: "tt2741602",
+    source: "Sony Pictures",
+    sourceUrl: "https://www.sonypictures.com/tv/theblacklistseason01",
+    text: "بعد عقود من ملاحقته بوصفه أحد أخطر الهاربين المطلوبين لدى مكتب التحقيقات الفيدرالي، يسلّم ريموند ريدينغتون نفسه بصورة مفاجئة ويعرض مساعدة المكتب في القبض على مجرمين يصعب الوصول إليهم. لكنه يشترط أن يتعامل حصريًا مع إليزابيث كين، محللة السلوك حديثة التخرج، فتجد نفسها في قلب شبكة من القضايا والأسرار التي تتجاوز ما توقعت."
+  },
+  {
+    titles: ["Dolemite Is My Name"],
+    year: 2019,
+    kind: "movie",
+    imdbId: "tt8526872",
+    source: "Netflix",
+    sourceUrl: "https://media.netflix.com/en/only-on-netflix/80182014",
+    text: "بعد سلسلة من الإخفاقات في عالم الكوميديا، يبتكر رودي راي مور شخصية دولمايت، مستلهمًا حكايات الشوارع في لوس أنجلوس ليصنع لنفسه حضورًا مختلفًا على المسرح. تتحول الشخصية إلى نجاح جماهيري، فيسعى مور إلى نقلها من العروض والتسجيلات إلى فيلم سينمائي، ويجمع حوله كاتبًا وممثلين وفنانين لإنجاز المشروع رغم محدودية الإمكانات والعقبات التي تواجه فريق العمل."
+  },
+  {
+    titles: ["Fate: The Winx Saga"],
+    year: 2021,
+    kind: "series",
+    imdbId: "tt8179402",
+    source: "Netflix",
+    sourceUrl: "https://media.netflix.com/en/only-on-netflix/80220679",
+    text: "تتابع القصة رحلة بلوم وخمس جنيات أخريات ينتقلن إلى مدرسة ألفيا السحرية في العالم الآخر، حيث يتعلمن السيطرة على قواهن واكتشاف قدراتهن. وبين الدراسة والعلاقات والتنافسات، تواجه الطالبات وحوشًا وتهديدات غامضة تستهدف عالمهن، فيما تحاول بلوم فهم ماضيها ومصدر قوتها."
+  },
+  {
+    titles: ["Gran Turismo"],
+    year: 2023,
+    kind: "movie",
+    imdbId: "tt4495098",
+    source: "Sony Pictures",
+    sourceUrl: "https://www.sonypictures.com/movies/granturismo",
+    text: "يروي الفيلم قصة لاعب ألعاب سباقات شاب يحوّل مهارته في Gran Turismo إلى فرصة لخوض سباقات السيارات الحقيقية. ينضم إلى برنامج تدريبي تنافسي يجمعه بسائق سباقات سابق ومدير تنفيذي في رياضة المحركات، ويواجه اختبارات قاسية على الحلبة بينما يحاول إثبات أن خبرته الافتراضية قادرة على الصمود في عالم السباقات الاحترافية."
+  },
+  {
+    titles: ["Landman"],
+    year: 2024,
+    kind: "series",
+    imdbId: "tt14186672",
+    source: "Paramount+",
+    sourceUrl: "https://www.paramountplus.com/shows/landman/",
+    text: "تدور أحداث المسلسل في مدن النفط المزدهرة بغرب تكساس، حيث يتقاطع طموح العمال في الحقول مع مصالح أصحاب الثروات والشركات الكبرى. يتابع العمل أشخاصًا يحاولون اقتناص فرصهم في طفرة اقتصادية ضخمة، بينما تؤثر قراراتهم ومصالحهم المتعارضة في العائلات والمجتمعات التي تعيش حول صناعة النفط."
+  },
+  {
+    titles: ["Avengers: Infinity War"],
+    year: 2018,
+    kind: "movie",
+    imdbId: "tt4154756",
+    source: "Disney",
+    sourceUrl: "https://movies.disney.com/avengers-infinity-war",
+    text: "تواجه مجموعة من الأبطال تهديدًا يقترب من الكون مع شروع ثانوس في جمع أحجار اللانهاية الستة واستخدام قوتها لفرض إرادته. يدرك المنتقمون وحلفاؤهم أن الخطر أكبر من قدرة أي بطل على مواجهته منفردًا، فيتحدون للدفاع عن الأرض ومنع ثانوس من إكمال مهمته، بينما تتوزع المواجهة بين أبطال الأرض وحلفائهم في أنحاء الكون."
+  },
+  {
+    titles: ["Elvis"],
+    year: 2022,
+    kind: "movie",
+    imdbId: "tt3704428",
+    source: "Apple TV",
+    sourceUrl: "https://tv.apple.com/eg/movie/elvis/umc.cmc.4wy1iau6azj038mml796s4nn5",
+    text: "يتتبع الفيلم صعود إلفيس بريسلي من بداياته إلى تحوله إلى نجم موسيقي عالمي، من خلال علاقته المعقدة بمديره العقيد توم باركر. وعلى امتداد سنوات طويلة، تتداخل طموحات الرجلين مع التحولات الثقافية في أمريكا، بينما تتسع شهرة إلفيس وتتغير حياته تحت تأثير العلاقة التي تجمعه بمديره وبالأشخاص الأقرب إليه."
+  },
+  {
+    titles: ["For All Mankind"],
+    year: 2019,
+    kind: "series",
+    imdbId: "tt7772588",
+    source: "Apple TV",
+    sourceUrl: "https://tv.apple.com/eg/show/for-all-mankind/umc.cmc.6wsi780sz5tdbqcf11k76mkp7",
+    text: "يتخيل المسلسل عالمًا لم ينتهِ فيه سباق الفضاء بعد وصول السوفييت إلى القمر أولًا. يتابع حياة رواد فضاء وكالة ناسا وعائلاتهم وهم يخوضون منافسة علمية وسياسية ممتدة، حيث تؤثر قراراتهم وتضحياتهم في مستقبل الرحلات الفضائية وفي حياتهم الخاصة، داخل تاريخ بديل يستمر فيه التنافس على استكشاف الفضاء."
   }
 ];
 
@@ -1027,7 +1123,7 @@ const OFFICIAL_STORY_HOSTS = new Set([
   "disneyplus.com", "disney.com", "disney.co.uk", "tv.apple.com",
   "sky.com", "bbc.com", "bbc.co.uk", "itv.com", "channel4.com",
   "sonypictures.com", "sonyclassics.com", "sonyliv.com",
-  "20thcenturystudios.com", "searchlightpictures.com", "universalpictures.com",
+  "20thcenturystudios.com", "searchlightpictures.com", "universalpictures.com", "universalpicturesathome.com", "zdf-studios.com",
   "focusfeatures.com", "warnerbros.com", "wbd.com", "lionsgate.com",
   "a24films.com", "neonrated.com", "studiocanal.com", "workingtitlefilms.com",
   "legendary.com", "blumhouse.com", "newregency.com",
@@ -1078,7 +1174,8 @@ function officialStorySourceName(urlValue) {
     [/(?:sonypictures\.com|sonyclassics\.com)$/, "Sony Pictures"],
     [/20thcenturystudios\.com$/, "20th Century Studios"],
     [/searchlightpictures\.com$/, "Searchlight Pictures"],
-    [/universalpictures\.com$|focusfeatures\.com$/, "Universal Pictures"],
+    [/universalpictures\.com$|universalpicturesathome\.com$|focusfeatures\.com$/, "Universal Pictures"],
+    [/zdf-studios\.com$/, "ZDF Studios"],
     [/warnerbros\.com$|wbd\.com$/, "Warner Bros."],
     [/lionsgate\.com$/, "Lionsgate"],
     [/a24films\.com$/, "A24"],
@@ -4566,15 +4663,18 @@ const uniqueRecords = [...new Map(records.map(record => [recordUid(record), reco
     const poster = posterManifest.posters[recordUid(record)];
     return poster ? { ...record, poster } : record;
   });
-const targetRecords = ONLY_UID
-  ? uniqueRecords.filter(record => recordUid(record) === ONLY_UID)
+const targetRecords = HAS_TARGET_UIDS
+  ? uniqueRecords.filter(record => ONLY_UIDS.has(recordUid(record)))
   : uniqueRecords;
-if (ONLY_UID && targetRecords.length !== 1) {
-  throw new Error("--only-uid must resolve to exactly one current catalog record: " + ONLY_UID);
+if (HAS_TARGET_UIDS && targetRecords.length !== ONLY_UIDS.size) {
+  const resolved = new Set(targetRecords.map(recordUid));
+  const missing = [...ONLY_UIDS].filter(uid => !resolved.has(uid));
+  throw new Error("Targeted synopsis UIDs must all resolve to current catalog records: " + missing.join(", "));
 }
-if (ONLY_UID) {
-  console.log("Incremental synopsis mode: processing only " + ONLY_UID +
-    "; the other " + (uniqueRecords.length - targetRecords.length) + " synopsis entries will be preserved unchanged.");
+if (HAS_TARGET_UIDS) {
+  console.log("Targeted synopsis mode: processing " + targetRecords.length +
+    " selected records; the other " + (uniqueRecords.length - targetRecords.length) +
+    " synopsis entries will be preserved unchanged.");
 }
 if (process.argv.includes("--check-wikidata-details")) {
   const catalogIds = uniqueRecords.map(record => savedImdbId(record, null))
@@ -5445,6 +5545,15 @@ if (process.argv.includes("--check")) {
   const curatedStoryFixtures = CURATED_OFFICIAL_STORIES.map(item =>
     getCuratedOfficialStory({ title: item.titles[0], year: item.year, kind: item.kind }, item.imdbId)
   );
+  const arabicNarrativeFixtures = [
+    "ريكس وساسكيا زوجان شابان يقضيان إجازة عندما يتوقفان عند محطة خدمة مزدحمة ويتم اختطاف ساسكيا. وبعد مرور ثلاث سنوات دون العثور عليها، يبدأ ريكس في تلقي رسائل من الخاطف تقوده إلى محاولة كشف ما حدث.",
+    "تدور أحداث المسلسل حول زوجين من جواسيس الاتحاد السوفيتي يعيشان متخفيين في إحدى ضواحي واشنطن خلال الحرب الباردة. وبينما يتظاهران بأنهما أسرة أمريكية عادية، يحاولان تنفيذ مهامهما السرية وإخفاء هويتهما عن الجيران وأطفالهما.",
+    "عندما تُعثر الشرطة على جثة فوق جسر يربط بلدين، تتعقد القضية وتتجاوز الحدود المحلية. تضطر محققة من أحد البلدين إلى التعاون مع شريك من البلد الآخر، ويبدأ الاثنان تحقيقًا مشتركًا لكشف الجريمة وتعقب المسؤول عنها.",
+    "يسيطر أب على حياة أبنائه الثلاثة البالغين، فيحبسهم داخل مجمع العائلة ويمنعهم من مغادرته أو معرفة العالم الخارجي. ومع فرضه قواعد غريبة على حياتهم، يحاول الأبناء فهم حدود الواقع الذي نشأوا فيه ومواجهة القيود التي تحاصرهم."
+  ];
+  if (arabicNarrativeFixtures.some(value => !isNarrativeArabicPlot(value))) {
+    throw new Error("Expanded Arabic narrative signals rejected a valid, spoiler-free premise.");
+  }
   const evilDeadBurnOfficialFixture = getCuratedOfficialStory(
     { title: "Evil Dead Burn", year: 2026, kind: "movie" }, "tt31170389"
   );
@@ -5469,12 +5578,24 @@ if (process.argv.includes("--check")) {
     year: 2026,
     kind: "movie"
   }, "tt9999999");
-  const unverifiedCuratedAliasFixture = getCuratedOfficialStory({
-    title: "Bodyguard",
-    titleAliases: ["The Bodyguard"],
+  const bodyguardAliasOfficialFixture = getCuratedOfficialStory({
+    title: "Body Guard",
+    titleAliases: ["Bodyguard"],
     year: 2018,
     kind: "series"
   }, "tt7493974");
+  const bodyguardAliasWithoutIdFixture = getCuratedOfficialStory({
+    title: "Body Guard",
+    titleAliases: ["Bodyguard"],
+    year: 2018,
+    kind: "series"
+  }, "");
+  const bodyguardAliasWrongIdFixture = getCuratedOfficialStory({
+    title: "Body Guard",
+    titleAliases: ["Bodyguard"],
+    year: 2018,
+    kind: "series"
+  }, "tt9999999");
   const signatureWithoutAliases = signature({
     title: "Ready or Not 2: Here I Come", year: 2026, kind: "movie", imdb_id: "tt33978029"
   });
@@ -5497,7 +5618,9 @@ if (process.argv.includes("--check")) {
       evilDeadBurnAliasOfficialFixture?.source !== "Apple TV" ||
       evilDeadBurnAliasOfficialFixture?.expectedImdbId !== "tt31170389" ||
       evilDeadBurnAliasWithoutIdFixture || evilDeadBurnAliasWrongIdFixture ||
-      unverifiedCuratedAliasFixture ||
+      bodyguardAliasOfficialFixture?.source !== "World Productions" ||
+      bodyguardAliasOfficialFixture?.expectedImdbId !== "tt7493974" ||
+      bodyguardAliasWithoutIdFixture || bodyguardAliasWrongIdFixture ||
       signatureWithoutAliases === signatureWithAliases ||
       signatureWithReorderedAliases !== signatureWithSortedAliases) {
     throw new Error("Recent additions must use their identity-matched original Apple TV and Searchlight Pictures story sources.");
@@ -5768,7 +5891,7 @@ if (process.argv.includes("--check")) {
   }
   const officialSourceFixture = getCuratedOfficialStory({
     title: "The Bodyguard", year: 2018, kind: "series"
-  });
+  }, "tt7493974");
   if (!officialSourceFixture || officialSourceFixture.source !== "World Productions" ||
       !officialSourceFixture.sourceUrl.startsWith("https://") ||
       getCuratedOfficialStory({ title: "The Bodyguard", year: 2017, kind: "series" }) ||
@@ -6030,12 +6153,12 @@ const buildInputDigest = createHash("sha256")
 let checkpoint = null;
 if (!AWARDS_ONLY_REFRESH) {
   let storedCheckpoint = null;
-  if (!ONLY_UID) {
+  if (!HAS_TARGET_UIDS) {
     try {
       storedCheckpoint = JSON.parse(await readFile(CHECKPOINT_PATH, "utf8"));
     } catch {}
   }
-  if (ONLY_UID) {
+  if (HAS_TARGET_UIDS) {
     checkpoint = {
       schemaVersion: CHECKPOINT_SCHEMA_VERSION,
       pipelineVersion: CHECKPOINT_PIPELINE_VERSION,
@@ -6157,7 +6280,7 @@ const remainingRecords = targetRecords.filter(record =>
 );
 const batchCount = Math.ceil(remainingRecords.length / CHECKPOINT_BATCH_SIZE);
 const initiallyCompleted = targetRecords.length - remainingRecords.length;
-console.log((ONLY_UID ? "Starting one-work catalog build: " : "Starting resumable catalog build: ") +
+console.log((HAS_TARGET_UIDS ? "Starting targeted catalog build: " : "Starting resumable catalog build: ") +
   targetRecords.length + " selected records · " +
   initiallyCompleted + " restored from checkpoint · " + remainingRecords.length +
   " remaining · batches of " + CHECKPOINT_BATCH_SIZE + ".");
@@ -6282,7 +6405,7 @@ const sourceRecordsByUid = new Map(uniqueRecords.map(record => [recordUid(record
 const catalogEntriesByUid = new Map(entries);
 let curatedOverrideCount = 0;
 for (const [key, patch] of Object.entries(curatedOverrides.records)) {
-  if (ONLY_UID && key !== ONLY_UID) continue;
+  if (HAS_TARGET_UIDS && !ONLY_UIDS.has(key)) continue;
   const record = sourceRecordsByUid.get(key);
   const entry = catalogEntriesByUid.get(key);
   if (!record || !entry || !entry.details) {
@@ -6465,6 +6588,6 @@ console.log("Missing-data audit after backfill: " + JSON.stringify({
   reviewRequired: coverageAfterBuild.reviewRequired
 }));
 await rm(CHECKPOINT_PATH, { force: true });
-console.log(ONLY_UID
-  ? "Incremental synopsis update complete; all unrelated catalog entries were preserved."
+console.log(HAS_TARGET_UIDS
+  ? "Targeted synopsis update complete; all unrelated catalog entries were preserved."
   : "Catalog and story audit written; checkpoint removed after final integrity checks.");

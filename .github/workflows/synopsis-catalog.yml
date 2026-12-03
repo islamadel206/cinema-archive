@@ -27,7 +27,12 @@ on:
         type: number
         default: 0
       only_uid:
-        description: Optional catalog UID to refresh one synopsis without running the full catalog backfill
+        description: Optional legacy single catalog UID to refresh
+        required: false
+        type: string
+        default: ""
+      only_uids:
+        description: Comma-separated catalog UIDs to refresh together without rebuilding unrelated entries
         required: false
         type: string
         default: ""
@@ -65,29 +70,44 @@ jobs:
         id: synopsis-target
         env:
           INPUT_ONLY_UID: ${{ inputs.only_uid || '' }}
+          INPUT_ONLY_UIDS: ${{ inputs.only_uids || '' }}
           EVENT_NAME: ${{ github.event_name }}
           COMMIT_SUBJECT: ${{ github.event.head_commit.message || '' }}
         shell: bash
         run: |
-          uid="$INPUT_ONLY_UID"
-          if [[ -z "$uid" && "$EVENT_NAME" == "push" ]]; then
+          uids="$INPUT_ONLY_UIDS"
+          if [[ -z "$uids" && -n "$INPUT_ONLY_UID" ]]; then
+            uids="$INPUT_ONLY_UID"
+          fi
+          if [[ -z "$uids" && "$EVENT_NAME" == "push" ]]; then
             if [[ "$COMMIT_SUBJECT" =~ story-only:([[:alnum:]-]+) ]]; then
-              uid="${BASH_REMATCH[1]}"
+              uids="${BASH_REMATCH[1]}"
             fi
           fi
-          if [[ -n "$uid" && ! "$uid" =~ ^ca-[[:alnum:]-]{3,180}$ ]]; then
-            echo "::error::Invalid targeted synopsis UID."
+          if [[ -n "$uids" && ! "$uids" =~ ^ca-[[:alnum:]-]{3,180}(,ca-[[:alnum:]-]{3,180})*$ ]]; then
+            echo "::error::Invalid targeted synopsis UID list."
             exit 1
           fi
-          echo "only_uid=$uid" >> "$GITHUB_OUTPUT"
-          if [[ -n "$uid" ]]; then
-            echo "Targeted synopsis refresh: $uid"
+          normalized=""
+          declare -A seen=()
+          if [[ -n "$uids" ]]; then
+            IFS=',' read -r -a uid_array <<< "$uids"
+            for uid in "${uid_array[@]}"; do
+              if [[ -z "${seen[$uid]:-}" ]]; then
+                seen["$uid"]=1
+                normalized="${normalized:+$normalized,}$uid"
+              fi
+            done
+          fi
+          echo "only_uids=$normalized" >> "$GITHUB_OUTPUT"
+          if [[ -n "$normalized" ]]; then
+            echo "Targeted synopsis refresh: $normalized"
           else
             echo "Full synopsis backfill selected."
           fi
       - name: Validate source and catalog parser
         env:
-          TARGET_UID: ${{ steps.synopsis-target.outputs.only_uid }}
+          TARGET_UIDS: ${{ steps.synopsis-target.outputs.only_uids }}
         run: |
           node --check assets/js/data.js
           node --check scripts/build-synopsis-catalog.mjs
@@ -96,8 +116,8 @@ jobs:
           # The pre-refresh audit is diagnostic only. The strict gate runs after
           # the full quality pass has cleaned and re-evaluated the saved stories.
           node scripts/audit-synopsis-quality.mjs
-          if [ -n "$TARGET_UID" ]; then
-            node scripts/build-synopsis-catalog.mjs --check "--only-uid=$TARGET_UID"
+          if [ -n "$TARGET_UIDS" ]; then
+            node scripts/build-synopsis-catalog.mjs --check "--only-uids=$TARGET_UIDS"
           else
             node scripts/build-synopsis-catalog.mjs --check --only-uid=ca-archive-series-2013-peaky-blinders
           fi
@@ -118,12 +138,12 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
           SYNOPSIS_BATCH_SIZE: "50"
-          SYNOPSIS_ONLY_UID: ${{ steps.synopsis-target.outputs.only_uid }}
+          SYNOPSIS_ONLY_UIDS: ${{ steps.synopsis-target.outputs.only_uids }}
         run: |
           if [ -z "$TMDB_API_KEY" ]; then echo "::warning::TMDB_API_KEY is not configured; the pipeline will use verified IMDb, Cinemeta, TVmaze and Wikidata/Wikipedia fallbacks."; fi
-          if [ -n "$SYNOPSIS_ONLY_UID" ]; then
-            echo "Running targeted synopsis refresh for $SYNOPSIS_ONLY_UID; all other catalog entries will be preserved unchanged."
-            node scripts/build-synopsis-catalog.mjs "--only-uid=$SYNOPSIS_ONLY_UID" --refresh-official-stories
+          if [ -n "$SYNOPSIS_ONLY_UIDS" ]; then
+            echo "Running targeted synopsis refresh for $SYNOPSIS_ONLY_UIDS; all other catalog entries will be preserved unchanged."
+            node scripts/build-synopsis-catalog.mjs "--only-uids=$SYNOPSIS_ONLY_UIDS" --refresh-official-stories --refresh-story-quality
           else
             echo "Running full-catalog synopsis refresh: prefer verified original studio/platform/network/producer pages first, use IMDb/TMDB/TVmaze as fallbacks, keep Wikipedia as last resort, and reject spoilers or identity mismatches."
             node scripts/build-synopsis-catalog.mjs --refresh-missing-details --refresh-official-stories --refresh-story-quality
@@ -131,9 +151,9 @@ jobs:
       - name: Enforce synopsis quality after the catalog refresh
         if: github.event_name != 'pull_request'
         env:
-          SYNOPSIS_ONLY_UID: ${{ steps.synopsis-target.outputs.only_uid }}
+          SYNOPSIS_ONLY_UIDS: ${{ steps.synopsis-target.outputs.only_uids }}
         run: |
-          if [ -n "$SYNOPSIS_ONLY_UID" ]; then
+          if [ -n "$SYNOPSIS_ONLY_UIDS" ]; then
             node scripts/audit-synopsis-quality.mjs
           else
             node scripts/audit-synopsis-quality.mjs --strict-verified
@@ -143,7 +163,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SYNOPSIS_RETRY_ATTEMPT: ${{ inputs.retry_attempt || 0 }}
-          SYNOPSIS_ONLY_UID: ${{ steps.synopsis-target.outputs.only_uid }}
+          SYNOPSIS_ONLY_UIDS: ${{ steps.synopsis-target.outputs.only_uids }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -166,8 +186,8 @@ jobs:
             local next_attempt=$((retry_attempt + 1))
             echo "::warning title=Newer catalog changes detected::Discarding this stale generated snapshot and starting a fresh refresh from the latest main (retry $next_attempt/2)."
             printf '%s\n' "$conflicted_paths"
-            if [ -n "$SYNOPSIS_ONLY_UID" ]; then
-              gh workflow run synopsis-catalog.yml --ref main -f retry_attempt="$next_attempt" -f only_uid="$SYNOPSIS_ONLY_UID"
+            if [ -n "$SYNOPSIS_ONLY_UIDS" ]; then
+              gh workflow run synopsis-catalog.yml --ref main -f retry_attempt="$next_attempt" -f only_uids="$SYNOPSIS_ONLY_UIDS"
             else
               gh workflow run synopsis-catalog.yml --ref main -f retry_attempt="$next_attempt"
             fi
