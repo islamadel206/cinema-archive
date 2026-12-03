@@ -2424,27 +2424,28 @@ try {
     const grid = section?.querySelector('.results-grid');
     const expected = Number(document.querySelector('.result-count b')?.textContent || 0);
     const rendered = grid?.querySelectorAll('.poster-card:not([hidden])').length || 0;
-    return expected > 0 && rendered >= 48 && rendered < expected &&
-      !!grid?.querySelector('.grid-load-sentinel');
-  }, null, { timeout: 7000 });
-  const firstProgressiveBatch = await page.evaluate(() => {
+    return expected > 0 && rendered === expected &&
+      Number(grid?.getAttribute('data-rendered-count') || 0) === expected;
+  }, null, { timeout: 10000 });
+  const completeGridAtOpen = await page.evaluate(() => {
     const section = document.querySelector('.archive-current-results:not([hidden])');
     const grid = section?.querySelector('.results-grid');
     return {
       count: Number(document.querySelector('.result-count b')?.textContent || 0),
       rendered: grid?.querySelectorAll('.poster-card:not([hidden])').length || 0,
-      sentinel: !!grid?.querySelector('.grid-load-sentinel')
+      hasLoadSentinel: !!grid?.querySelector('.grid-load-sentinel'),
+      scrollHeight: document.documentElement.scrollHeight,
+      viewportHeight: window.innerHeight
     };
   });
-  assert.ok(firstProgressiveBatch.rendered < firstProgressiveBatch.count && firstProgressiveBatch.sentinel,
-    'The grid must append the next cards on approach instead of creating the whole archive at once.');
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await page.waitForFunction(previous => {
-    const section = document.querySelector('.archive-current-results:not([hidden])');
-    const grid = section?.querySelector('.results-grid');
-    return (grid?.querySelectorAll('.poster-card:not([hidden])').length || 0) > previous;
-  }, firstProgressiveBatch.rendered, { timeout: 5000 });
-  console.log('Progressive grid mounting passed: ' + JSON.stringify(firstProgressiveBatch));
+  assert.equal(completeGridAtOpen.rendered, completeGridAtOpen.count,
+    'Every result card must exist before the visitor starts scrolling.');
+  assert.equal(completeGridAtOpen.hasLoadSentinel, false,
+    'The complete grid must not depend on a scroll-triggered load sentinel.');
+  assert.ok(completeGridAtOpen.scrollHeight > completeGridAtOpen.viewportHeight,
+    'The full result list must contribute its complete scroll height immediately.');
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  console.log('Full-height archive grid passed: ' + JSON.stringify(completeGridAtOpen));
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.waitForFunction(() => window.scrollY === 0);
   assert.equal(initial.title, 'أرشيف المسلسلات');
@@ -2629,9 +2630,10 @@ try {
   });
   assert.equal(endingDiagnostics.resultsFooter, false);
   assert.equal(endingDiagnostics.siteFooter, false);
-  assert.equal(endingDiagnostics.gridSentinelPresent,
-    endingDiagnostics.renderedCount < endingDiagnostics.resultCount,
-    'The active grid sentinel should exist only while additional results remain.');
+  assert.equal(endingDiagnostics.gridSentinelPresent, false,
+    'A complete archive grid must not wait for scroll-triggered batches.');
+  assert.equal(endingDiagnostics.renderedCount, endingDiagnostics.resultCount,
+    'Every active archive result must already be represented in the page scroll.');
   assert.ok(endingDiagnostics.archivePaddingBottom <= 6,
     `Only a small page-end margin should remain: ${JSON.stringify(endingDiagnostics)}`);
   assert.equal(endingDiagnostics.logoStroke, 'rgb(200, 166, 109)',
@@ -2980,27 +2982,13 @@ try {
   assert.equal(await page.locator('.year-row').evaluate(element => getComputedStyle(element).display), 'none');
   await search.fill('');
   await page.locator('.year-pill.all-years').click();
-  // Restore every card by approaching the sentinel in controlled batches.
-  for (let attempt = 0; attempt < 30; attempt++) {
-    const state = await page.evaluate(() => {
-      const section = document.querySelector('.archive-current-results:not([hidden])');
-      const grid = section?.querySelector('.results-grid');
-      return {
-        rendered: grid?.querySelectorAll('.poster-card:not([hidden])').length || 0,
-        expected: Number(document.querySelector('.result-count b')?.textContent || 0),
-        hasMore: !!grid?.querySelector('.grid-load-sentinel')
-      };
-    });
-    if (state.expected > 0 && state.rendered >= state.expected) break;
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await page.waitForTimeout(100);
-  }
+  // All matching results must already be present; scrolling never requests another page.
   await page.waitForFunction(() => {
     const section = document.querySelector('.archive-current-results:not([hidden])');
     const grid = section?.querySelector('.results-grid');
     const rendered = grid?.querySelectorAll('.poster-card:not([hidden])').length || 0;
     const expected = Number(document.querySelector('.result-count b')?.textContent || 0);
-    return expected > 0 && rendered >= expected;
+    return expected > 0 && rendered === expected;
   }, null, { timeout: 10000 });
   console.log('Section tabs, global search, and year-filter independence passed.');
 
