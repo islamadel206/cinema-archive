@@ -2368,6 +2368,12 @@
     favoritesOnly = false;
     pendingScrollSequence = 0;
     document.getElementById('archive-view')?.style.removeProperty('--year-scroll-spacer');
+    // A person search leaves the detail dialog and replaces the selected-work
+    // history entry; otherwise a later Back action could reopen the stale work.
+    const route = new URL(location.href);
+    route.searchParams.delete('work');
+    if (route.href !== location.href) history.replaceState(history.state, '', route);
+    workRoutePushed = false;
     activeRecord = null;
     runFilter();
     scrollToTop();
