@@ -1200,11 +1200,32 @@ try {
       if (card) card.dataset.posterReady = 'true';
     }
   });
+  await page.waitForTimeout(300);
+  const firstRowReleaseDiagnostic = await page.evaluate(({ year, firstRowIds, secondRowIds }) => {
+    const activeCards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card')];
+    const stateFor = id => {
+      const card = activeCards.find(item => item.getAttribute('data-record-id') === id);
+      return card ? { id, ready: card.getAttribute('data-poster-ready'), connected: card.isConnected,
+        parentHidden: !!card.closest('[data-year-group]')?.hidden } : { id, missing: true };
+    };
+    const button = [...document.querySelectorAll('.year-pill:not(.all-years)')]
+      .find(item => item.querySelector('b')?.textContent?.trim() === year);
+    return {
+      heading: document.querySelector('.results-heading h1')?.textContent?.trim(),
+      selected: document.querySelector('.year-pill.active b')?.textContent?.trim(),
+      buttonBusy: button?.getAttribute('aria-busy'),
+      buttonText: button?.innerText,
+      error: document.querySelector('.year-preparation-note')?.textContent?.trim() || '',
+      firstRow: firstRowIds.map(stateFor),
+      secondRow: secondRowIds.map(stateFor)
+    };
+  }, { year: targetYear, firstRowIds: targetRowInfo.firstRowIds, secondRowIds: targetRowInfo.secondRowIds });
+  console.log('First-row release diagnostic: ' + JSON.stringify(firstRowReleaseDiagnostic));
   await page.waitForFunction(year => {
     const heading = document.querySelector('.results-heading h1')?.textContent?.trim() || '';
     const selected = document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim();
     return heading.includes(year) && selected === year;
-  }, targetYear, { timeout: 20000 });
+  }, targetYear, { timeout: 5000 });
   const switchedWithPendingSecondRow = await page.evaluate(() => {
     const gate = window.__cinemaYearDecodeGate;
     const cards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card')];
