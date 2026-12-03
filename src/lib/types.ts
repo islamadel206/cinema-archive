@@ -16,6 +16,8 @@ export interface CatalogRecord {
   year: number;
   rank?: number;
   title: string;
+  /** IMDb-verified regional/original titles that resolve to the same IMDb identity. */
+  titleAliases?: string[];
   slugTitle?: string;
   premiere_date?: string;
   imdb_rating: number | null;
