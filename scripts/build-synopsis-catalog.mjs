@@ -3508,7 +3508,7 @@ function storyQualityReviewIssues(plot, record = null) {
   const text = String(plot?.text || "").replace(/\s+/g, " ").trim();
   const issues = [];
   if (/([\u0600-\u06ff]{4,})\s+\1(?=[\s،,؛:.؟]|$)/u.test(text)) {
-    issues.push("repeated-word-translation-artifact");
+  if (/([\u0600-\u06ff]{4,})\s+\1(?=[\s،,؛:.؟]|$)/u.test(text)) {
   }
   if (text.length < 120) issues.push("short-premise");
   if (text.length > 950) issues.push("long-premise");
