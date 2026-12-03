@@ -12,7 +12,7 @@ const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CURATED_DETAILS_PATH = path.join(ROOT, "assets/data/synopsis-curated-overrides.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v8-checkpoint-v23-targeted-story-review-backfill";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v9-checkpoint-v24-global-arabic-encyclopedia-lead-cleanup";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -20,7 +20,7 @@ const REQUEST_TIMEOUT = 9000;
 const SUCCESS_TTL = 30 * 864e5;
 const RETRY_TTL = 3 * 864e5;
 const AWARDS_REFRESH_TTL = 90 * 864e5;
-const DATA_PIPELINE_VERSION = "2026-12-quality-v8-arabic-story-signals-and-curated-official-review";
+const DATA_PIPELINE_VERSION = "2026-12-quality-v9-global-arabic-story-opening-cleanup";
 const WIKIDATA_DETAILS_BATCH_SIZE = 24;
 const WIKIDATA_DETAILS_VERSION = 5;
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -913,7 +913,7 @@ const CURATED_OFFICIAL_STORIES = [
     imdbId: "tt4643084",
     source: "Apple TV",
     sourceUrl: "https://tv.apple.com/us/season/season-1/umc.cmc.4qzffzlm90dp8fco4njh67xmc?showId=umc.cmc.q50u1ludptis2fu3d9j4i90i",
-    text: "يعمل هوارد سيلك في وظيفة روتينية داخل وكالة تجسس تابعة للأمم المتحدة في برلين، إلى أن يكتشف أن المؤسسة تخفي معبرًا إلى عالم موازٍ. ويجد نفسه أمام نسخة أخرى مطابقة منه، قادمة من ذلك العالم، فتتحول حياته إلى شبكة من الأسرار والاختبارات الأمنية. ومع تصاعد الشكوك، يحاول هوارد فهم طبيعة العبور ومعرفة من يمكنه الوثوق به."
+    text: "يعمل هوارد سيلك في وظيفة روتينية داخل وكالة تجسس تابعة للأمم المتحدة في برلين، إلى أن يظهر أمامه دليل على وجود معبر سري إلى عالم موازٍ. ويجد نفسه أمام نسخة أخرى مطابقة منه، قادمة من ذلك العالم، فتتحول حياته إلى شبكة من الأسرار والاختبارات الأمنية. ومع تصاعد الشكوك، يحاول هوارد فهم طبيعة العبور ومعرفة من يمكنه الوثوق به."
   },
   {
     titles: ["The Punisher"],
@@ -994,7 +994,7 @@ function getCuratedOfficialStory(record, imdbId = "") {
       item.titles.some(value => alternateTitles.has(normalize(value)));
   });
   if (!match) return null;
-  const text = sanitizeArabicPlotText(match.text, 2450);
+  const text = sanitizeArabicPlotText(match.text, 2450, record);
   if (text.length < 120 || !isNarrativeArabicPlot(text)) return null;
   return {
     text,
@@ -1670,6 +1670,54 @@ function cleanWikipediaSourceText(text, language = "en") {
   }
   return value.replace(/\s+/g, " ").trim();
 }
+
+function isArabicEncyclopediaLeadSentence(sentence) {
+  const value = String(sentence || "").replace(/\s+/g, " ").trim();
+  if (!value) return false;
+  return /^(?:(?:هذا|هذه)\s+)?(?:(?:هو|هي|إنه|إنها|أنت|يعد|يُعد|تعد|تُعد|يعتبر|يُعتبر)\s+)?(?:الفيلم|الفلم|مسلسل|المسلسل|فيلم|عمل|العمل|سلسلة|السلسلة|الجزء|التكملة|تتمة|الفصل|الدفعة)\b/iu.test(value) ||
+    /^(?:يعد|يُعد|تعد|تُعد|يعتبر|يُعتبر)\s+.{0,135}\b(?:فيلم|فلم|مسلسل|دراما|كوميديا|مقدمة|تكملة|تتمة|الجزء|الفصل|سلسلة|السلسلة|عرض\s+عرضي|عرض\s+فرعي)\b/iu.test(value) ||
+    /^(?:يشارك|شاركت|شارك|يضم|تضم|يتضمن|تتضمن|يؤدي|تؤدي|قام|قامت|أدى|أدت|أخرج|أخرجت|كتب|كتبت|من\s+إخراج|من\s+تأليف|من\s+إنتاج|تم\s+تطوير|تم\s+إنتاج|تم\s+تصوير|بدأ\s+التطوير|بدأ\s+العمل|في\s+عام\s+\d{4})\b/iu.test(value) ||
+    /(?:^|[،,:؛]\s*)(?:(?:هو|هي|إنه|إنها)\s+)?(?:فيلم|فلم|مسلسل|عمل\s+تلفزيوني)\b/iu.test(value.slice(0, 190));
+}
+
+const AR_OPENING_STORY_CUE = /(تدور(?:\s+أحداث)?|يتابع|تتابع|يتتبع|تتتبع|يتبع|تتبع|يركز|تركز|يروي|تروي|يحكي|تحكي|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|يعود|تعود|ينتقم|تنتقم|يلتقي|تلتقي|ينضم|تنضم|يضطر|تضطر|يقرر|تقرر|يستيقظ|تستيقظ|يجد|تجد|يُجبر|تُجبر|يجبر|تجبر|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|يتلقى|تتلقى|يقود|تقود|ينقذ|تنقذ|يدخل|تدخل|يخرج|تخرج|يتعرض|تتعرض|يصبح|تصبح|يمتلك|تمتلك|يتحول|تتحول|يكتسب|تكتسب|يهرب|تهرب|ينجو|تنجو|يعثر|تعثر|يظهر|تظهر|يشرع|تشرع|يبدأ|تبدأ|يرث|ترث|يستكشف|تستكشف|يتعاون|تتعاون|يتعقب|تتعقب|يختار|تختار|يفقد|تفقد|يخسر|تخسر|يعمل|تعمل|يعيش|تعيش|يريد|تريد|يفضل|تفضل|يأتي|تأتي|يستعين|تستعين|يُرسل|ترسل|يجب\s+على|يتعين\s+على|يتعين\s+عليه|يتعين\s+عليها|يتوجب\s+على|يحاول|تحاول|تتشابك|تتقاطع|يتم\s+اختطاف|تم\s+اختطاف|يتم\s+احتجاز|تم\s+احتجاز|يتم\s+سحب|يُسحب|يتنبأ|يغامر|يراهن|يتجول|يتبادل|تتبادل|يجتمع|تجتمع|يقترب|تقترب|يتحدى|تتحدى|يُكلّف|يكلف|يُجند|يتولى|تتولى|تُكلف|تكلف|يدرك|تدرك|يحل|تحل|يصور|تصور|يسلم|يُجبر|يُختطف|تُختطف)/iu;
+
+function stripArabicEncyclopediaLead(text, kind = "") {
+  let value = String(text || "").replace(/\s+/g, " ").trim();
+  if (!value) return "";
+  value = value
+    .replace(/^\s*[^.!؟]{1,90}\(\s*(?:بالإنجليزية|الإنجليزية|بالإسبانية|بالسويدية|بالفرنسية|بالألمانية|باليابانية|بالكورية|بالهندية|بالصينية)\s*:[^)]*\)\s*[،,:؛–—-]?\s*/iu, "")
+    .replace(/\s*\((?:بالإنجليزية|الإنجليزية|بالإسبانية|بالسويدية|بالفرنسية|بالألمانية|باليابانية|بالكورية|بالهندية|بالصينية)\s*:[^)]*\)/giu, " ")
+    .replace(/\b(?:مضاءة|حرفيًا|حرفيا)\s*\.?/giu, " ")
+    .replace(/\s+/g, " ").trim();
+  const sentences = value.match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [value];
+  const output = [];
+  let opening = true;
+  for (const raw of sentences) {
+    const sentence = raw.trim();
+    if (!sentence) continue;
+    if (opening && isArabicEncyclopediaLeadSentence(sentence)) {
+      const cue = AR_OPENING_STORY_CUE.exec(sentence);
+      if (cue && cue.index > 0 && cue.index < 240) {
+        let remaining = sentence.slice(cue.index)
+          .replace(/^[\s،,:؛–—-]+/u, "")
+          .replace(/^و(?=(?:تدور|يتابع|يتتبع|يتبع|يركز|يروي|يحكي|يسعى|يواجه|يخوض|يكافح|يبحث|يحمي|ينتقل|يسافر|يعود|يلتقي|ينضم|يضطر|يقرر|يستيقظ|يجد|يختفي|يلاحق|يطارد|يقود|ينقذ|يدخل|يخرج|يتعرض|يصبح|يتحول|يبدأ|يرث|يستكشف|يتعاون|يختار|يفقد|يخسر|يعمل|يعيش|يريد|يأتي|يعثر|يظهر|يشرع|يتحدى|يحاول))/u, "");
+        if (kind === "series") {
+          remaining = remaining.replace(/^(تدور\s+أحداث|تدور\s+القصة|يتبع|تتبع|يستعرض|يعرض|يتناول)\s+الفيلم\b/u, "$1 المسلسل");
+        } else if (kind === "movie") {
+          remaining = remaining.replace(/^(تدور\s+أحداث|تدور\s+القصة|يتبع|تتبع|يستعرض|يعرض|يتناول)\s+المسلسل\b/u, "$1 الفيلم");
+        }
+        if (remaining) output.push(remaining);
+      }
+      continue;
+    }
+    output.push(sentence);
+    opening = false;
+  }
+  return output.join(" ").replace(/\s+/g, " ").trim();
+}
+
+
 function removeNonPlotSentences(text, language = "en") {
   const cleaned = cleanWikipediaSourceText(text, language);
   const sentences = cleaned.match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [cleaned];
@@ -1682,6 +1730,8 @@ function removeNonPlotSentences(text, language = "en") {
       // Remove them even when a generic action verb appears in the same sentence.
       if (AR_STORY_METADATA_CUES.test(sentence)) return false;
       if (AR_RELEASE_METADATA_CUES.test(sentence) && !AR_STRONG_STORY_SIGNAL.test(sentence)) return false;
+      if (isArabicEncyclopediaLeadSentence(sentence) &&
+          !AR_OPENING_STORY_CUE.test(sentence)) return false;
       return !(AR_METADATA_SENTENCE.test(sentence) && !AR_STRONG_STORY_SIGNAL.test(sentence));
     }
     return !(EN_METADATA_SENTENCE.test(sentence) && !EN_STRONG_STORY_SIGNAL.test(sentence));
@@ -1727,12 +1777,13 @@ function premiseOnly(text, max = 1900, cue = EN_SPOILER_CUES) {
   }
   return safe.join(" ").replace(/\s+/g, " ").trim();
 }
-function sanitizeArabicPlotText(text, max = 2450) {
+function sanitizeArabicPlotText(text, max = 2450, record = null) {
   const cleaned = removeNonPlotSentences(
     cleanWikipediaSourceText(String(text || ""), "ar"),
     "ar"
   );
-  return premiseOnly(cleaned, max, AR_SPOILER_CUES);
+  const leadCleaned = stripArabicEncyclopediaLead(cleaned, record?.kind || "");
+  return premiseOnly(leadCleaned, max, AR_SPOILER_CUES);
 }
 
 function looksLikeCastOrBiography(text) {
@@ -1994,7 +2045,7 @@ function choosePlot(record, officialDiscovery, identity, tvmaze, tmdb, imdb) {
     });
   }
   for (const candidate of (officialDiscovery?.candidates || []).filter(item => item?.arabic)) {
-    const arabic = sanitizeArabicPlotText(candidate.arabic, 950);
+    const arabic = sanitizeArabicPlotText(candidate.arabic, 950, record);
     if (arabic.length >= 100 && isNarrativeArabicPlot(arabic)) {
       acceptedArabic.push({ ...candidate, arabic });
     } else {
@@ -4087,8 +4138,9 @@ function storyQualityReviewIssues(plot, record = null) {
   if (/^\s*(?:ملخص\s+(?:المؤامرة|القصة|الحبكة|الأحداث)|مؤامرة|المؤامرة|الفرضية|ملخص|الحبكة|القصة|الملخص|plot(?: summary| synopsis)?|synopsis|premise|story|summary|overview)\s*(?:[:：]|\[|$)/iu.test(text)) {
     issues.push("section-heading-or-encyclopedia-lead");
   }
-  if (/^(?:(?:يُعد|يعتبر|يُعتبر|هو|هي)\s+)?(?:فيلم|مسلسل|عمل\s+(?:سينمائي|تلفزيوني)|فيلم\s+سينمائي|مسلسل\s+تلفزيوني)(?=[\s،,؛:.؟]|$).{0,220}(?:من\s+إخراج|أخرجه|أخرجته|كتبه|كتبته|تأليف|بطولة|أنتجته|إنتاج|ابتكره|ابتكرتها|أنشأه|طورته)/iu.test(text) ||
-      /^[^.!؟]{0,65}(?:هو\s+فيلم|هي\s+فيلم|هو\s+مسلسل|هي\s+مسلسل)(?=[\s،,؛:.؟]|$)/iu.test(text)) {
+  if (isArabicEncyclopediaLeadSentence(text) ||
+      /^(?:(?:يُعد|يعتبر|يُعتبر|هو|هي|إنه|إنها|أنت)\s+)?(?:فيلم|فلم|مسلسل|عمل\s+(?:سينمائي|تلفزيوني)|سلسلة\s+تلفزيونية)(?=[\s،,؛:.؟]|$)/iu.test(text) ||
+      /^[^.!؟]{0,140}(?:هو\s+فيلم|هي\s+فيلم|هو\s+مسلسل|هي\s+مسلسل)(?=[\s،,؛:.؟]|$)/iu.test(text)) {
     issues.push("encyclopedia-introduction");
   }
   if (AR_STORY_METADATA_CUES.test(text)) {
@@ -4141,7 +4193,7 @@ function repairLegacyStory(plot, record = null) {
     );
   }
   sourceText = sourceText.replace(/([\u0600-\u06ff]{4,})\s+\1(?=[\s،,؛:.؟]|$)/gu, "$1");
-  let cleanedText = sanitizeArabicPlotText(sourceText, 950);
+  let cleanedText = sanitizeArabicPlotText(sourceText, 950, record);
   const wordEnd = "(?=[\\s،,؛:.؟]|$)";
   if (record?.kind === "series") {
     cleanedText = cleanedText
@@ -4166,10 +4218,10 @@ function repairLegacyStory(plot, record = null) {
       qualityReviewIssues: []
     };
   }
-  const minimalReviewText = removeNonPlotSentences(
+  const minimalReviewText = stripArabicEncyclopediaLead(removeNonPlotSentences(
     cleanWikipediaSourceText(String(plot?.text || ""), "ar"),
     "ar"
-  );
+  ), record?.kind || "");
   return {
     ...repaired,
     text: minimalReviewText.trim() || String(plot?.text || "").trim(),
@@ -4481,7 +4533,7 @@ async function buildRecord(record, previous) {
     : (selection.candidate?.arabic ? [selection.candidate] : []);
   if (!plot) {
     for (const sourceCandidate of officialArabicCandidates) {
-      const safeArabic = sanitizeArabicPlotText(sourceCandidate.arabic, 950);
+      const safeArabic = sanitizeArabicPlotText(sourceCandidate.arabic, 950, record);
       if (safeArabic.length < 120 || !isNarrativeArabicPlot(safeArabic)) continue;
       plot = {
         text: safeArabic,
@@ -4536,7 +4588,7 @@ async function buildRecord(record, previous) {
       translationFailure = true;
       return false;
     }
-    const safeArabic = sanitizeArabicPlotText(translated?.acceptedText || "", 2450);
+    const safeArabic = sanitizeArabicPlotText(translated?.acceptedText || "", 2450, record);
     if (safeArabic.length < 90 || !isNarrativeArabicPlot(safeArabic)) {
       translationQualityFailure = true;
       return false;
@@ -4615,7 +4667,7 @@ async function buildRecord(record, previous) {
         : (wikipediaLink?.arabicTitle ? "arabic-lead-and-plot-section-rejected-or-unavailable" : "no-verified-arwiki-link")
     });
     if (arabicCandidate) {
-      const safeArabic = sanitizeArabicPlotText(arabicCandidate.arabic, 2450);
+      const safeArabic = sanitizeArabicPlotText(arabicCandidate.arabic, 2450, record);
       if (safeArabic.length >= 90 && isNarrativeArabicPlot(safeArabic)) {
         plot = {
           text: safeArabic,
@@ -4646,7 +4698,7 @@ async function buildRecord(record, previous) {
   if (plot?.verified === true && !preservingVerifiedPreviousStory) {
     // Newly acquired and translated text receives the same length, language,
     // heading and spoiler-cue checks as a legacy story before it is published.
-    const finalStoryText = sanitizeArabicPlotText(plot.text, 950);
+    const finalStoryText = sanitizeArabicPlotText(plot.text, 950, record);
     const reviewIssues = storyQualityReviewIssues({ text: finalStoryText }, record);
     if (finalStoryText.length >= 120 && !reviewIssues.length && isNarrativeArabicPlot(finalStoryText)) {
       plot = {
@@ -4955,6 +5007,61 @@ if (process.argv.includes("--check")) {
       /ابتكره|استمرارية الأحداث|بجائزة|Marvel's Daredevil|تم إصدار/i.test(cleanedFixtureStory.text)) {
     throw new Error("Arabic story cleanup must remove encyclopedia introductions, franchise trivia and awards while preserving the actual premise: " +
       JSON.stringify(cleanedFixtureStory));
+  }
+  const encyclopediaOpeningFixtures = [
+    {
+      title: "Fixture Drama 2026",
+      kind: "movie",
+      raw: "فيلم دراما لعام 2026، تدور أحداثه حول امرأة تعود إلى مدينتها الساحلية، وتواجه سرًا يهدد عائلتها، وتحاول حماية شقيقها من شبكة نفوذ محلية.",
+      startsWith: "تدور أحداثه"
+    },
+    {
+      title: "Fixture Thriller",
+      kind: "movie",
+      raw: "فيلم تشويق وإثارة تدور أحداثه في المستقبل، ويتتبع محققًا يحاول كشف مؤامرة تهدد المدينة، ويجد نفسه أمام قرارات صعبة.",
+      startsWith: "تدور أحداثه"
+    },
+    {
+      title: "Fixture Comedy Series",
+      kind: "series",
+      raw: "مسلسل كوميدي مدته نصف ساعة يتتبع أربعة أصدقاء يواجهون تحديات الحياة في بلدة صغيرة، ويحاولون الحفاظ على صداقتهم رغم الخلافات.",
+      startsWith: "يتتبع"
+    },
+    {
+      title: "Fixture Franchise Film",
+      kind: "movie",
+      raw: "يعد هذا الفيلم الجزء السادس في سلسلة طويلة، وتدور أحداثه حول طالبة ترث رؤى غامضة تساعدها على النجاة من خطر يلاحق عائلتها.",
+      startsWith: "تدور أحداثه"
+    },
+    {
+      title: "Fixture Wikipedia Cast Lead",
+      kind: "movie",
+      raw: "يضم الفيلم طاقمًا من الممثلين المعروفين. تدور أحداث الفيلم حول محقق يواجه شبكة من الجرائم ويحاول حماية الشهود.",
+      startsWith: "تدور أحداث الفيلم"
+    },
+    {
+      title: "Fixture Television Lead",
+      kind: "series",
+      raw: "أنت مسلسل تلفزيوني أمريكي من الإثارة النفسية يعتمد على روايات منشورة. تدور أحداث المسلسل حول مدير مكتبة يطور هوسًا بامرأة يلتقي بها.",
+      startsWith: "تدور أحداث المسلسل"
+    },
+    {
+      title: "Fixture Continuation Lead",
+      kind: "movie",
+      raw: "إنه التكملة المباشرة لفيلم سابق والجزء الرابع من السلسلة. يتتبع الفيلم عائلة تحاول النجاة من خطر جديد يهدد منزلها.",
+      startsWith: "يتتبع الفيلم"
+    }
+  ];
+  const normalizedOpenings = encyclopediaOpeningFixtures.map(fixture => ({
+    ...fixture,
+    cleaned: sanitizeArabicPlotText(fixture.raw, 950, fixture)
+  }));
+  const badOpenings = normalizedOpenings.filter(fixture =>
+    !fixture.cleaned.startsWith(fixture.startsWith) ||
+    /^(?:فيلم|الفيلم|مسلسل|المسلسل|هو فيلم|هي فيلم|يعد|يُعد|أنت مسلسل|إنه التكملة)/iu.test(fixture.cleaned)
+  );
+  if (badOpenings.length) {
+    throw new Error("Global Arabic story-opening normalization failed: " + JSON.stringify(badOpenings));
   }
   const repeatedArabicFixture = repairLegacyStory({
     text: "يتابع المسلسل السياسي السياسي الذي يواجه صراعًا طويلًا مع خصومه، ويحاول حماية عائلته ومكانته وسط تحولات سياسية خطيرة. ويتعاون مع حلفائه لبناء تحالفات جديدة، ويبحث عن طريقة لوقف شبكة النفوذ التي تهدد استقرار البلاد وتدفع المدينة إلى مواجهة مفتوحة.",
@@ -5962,7 +6069,7 @@ if (process.argv.includes("--check")) {
     }
     if (patch.plot) {
       const targetRecord = uniqueRecords.find(record => recordUid(record) === key);
-      const curatedText = sanitizeArabicPlotText(patch.plot.text, 950);
+      const curatedText = sanitizeArabicPlotText(patch.plot.text, 950, targetRecord);
       const issues = storyQualityReviewIssues({ text: curatedText }, targetRecord);
       if (curatedText.length < 120 || issues.length || !isNarrativeArabicPlot(curatedText)) {
         throw new Error("Curated story failed narrative/quality validation for " + key +
@@ -6511,7 +6618,7 @@ for (const [key, patch] of Object.entries(curatedOverrides.records)) {
   for (const [label, value] of Object.entries(patch.fields)) applyField(label, value);
   for (const field of patch.extraFields || []) applyField(field?.label, field?.value);
   if (patch.plot) {
-    const curatedText = sanitizeArabicPlotText(patch.plot.text, 950);
+    const curatedText = sanitizeArabicPlotText(patch.plot.text, 950, record);
     const qualityIssues = storyQualityReviewIssues({ text: curatedText }, record);
     if (curatedText.length < 120 || qualityIssues.length || !isNarrativeArabicPlot(curatedText)) {
       throw new Error("Curated story failed narrative/quality validation for " + key +
