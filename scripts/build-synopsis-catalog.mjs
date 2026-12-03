@@ -4134,7 +4134,6 @@ function storySourceRank(plot) {
   if (/cinemeta|strem/.test(source + " " + host)) return 2;
   return 3;
 }
-}
 
 function checkpointEntryIsCurrent(checkpoint, record) {
   const key = recordUid(record);
