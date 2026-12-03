@@ -206,9 +206,9 @@ function verifiedImdbTitleDetails(payload, { imdbId, kind, year, title }) {
   if (!details) return null;
 
   const sourceId = String(details.id || details.titleId || details.title_id || '').trim();
-  const typeValue = details.titleType?.id || details.titleType?.text ||
-    details.title_type?.id || details.title_type?.text ||
-    details.type?.id || details.type?.text || details.type || '';
+  const typeValue = details?.titleType?.id || details?.titleType?.text ||
+    details?.title_type?.id || details?.title_type?.text ||
+    details?.type?.id || details?.type?.text || details?.type || '';
   const sourceType = String(typeValue).toUpperCase().replace(/[ -]/g, '_');
   const allowedTypes = kind === 'movie'
     ? new Set(['MOVIE', 'TV_MOVIE'])
