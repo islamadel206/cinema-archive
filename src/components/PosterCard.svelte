@@ -226,7 +226,7 @@
           width="342"
           height="513"
           loading={sectionActive && ((visible && (index < 14 || stableLayout)) || prewarm) ? 'eager' : 'lazy'}
-          fetchpriority={sectionActive && visible ? (index < 8 ? 'high' : 'auto') : 'low'}
+          fetchpriority={sectionActive && visible && index < 8 ? 'high' : prewarm ? 'low' : sectionActive && visible ? 'auto' : 'low'}
           decoding="async"
           referrerpolicy="strict-origin-when-cross-origin"
           onload={onImageLoad}
