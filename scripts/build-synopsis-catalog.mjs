@@ -12,7 +12,7 @@ const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CURATED_DETAILS_PATH = path.join(ROOT, "assets/data/synopsis-curated-overrides.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v10-checkpoint-v25-title-first-arabic-introduction-cleanup";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v11-checkpoint-v26-wikidata-official-site-discovery";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -20,9 +20,9 @@ const REQUEST_TIMEOUT = 9000;
 const SUCCESS_TTL = 30 * 864e5;
 const RETRY_TTL = 3 * 864e5;
 const AWARDS_REFRESH_TTL = 90 * 864e5;
-const DATA_PIPELINE_VERSION = "2026-12-quality-v10-title-first-arabic-story-opening-cleanup";
+const DATA_PIPELINE_VERSION = "2026-12-quality-v11-title-first-arabic-story-official-source-upgrade";
 const WIKIDATA_DETAILS_BATCH_SIZE = 24;
-const WIKIDATA_DETAILS_VERSION = 5;
+const WIKIDATA_DETAILS_VERSION = 6;
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const AWARDDB_BASE = "https://awarddb.com/api/v1/";
 const OSCARBASE_BASE = "https://api.oscarbase.com/api/";
@@ -968,6 +968,15 @@ const CURATED_OFFICIAL_STORIES = [
     source: "Netflix",
     sourceUrl: "https://media.netflix.com/en/only-on-netflix/81059939",
     text: "يتابع المسلسل تشارلي ونيك، وهما طالبان يلتقيان في المدرسة الثانوية وتنشأ بينهما صداقة غير متوقعة تتحول تدريجيًا إلى مشاعر أعمق. ويحاول كل منهما فهم نفسه والتعامل مع ما يطرأ على علاقتهما، بينما يمر أصدقاؤهما بتجاربهم الخاصة في الصداقة والحب والقبول. ومع المناسبات المدرسية والاختيارات التي تقترب مع نهاية الدراسة، يتعلم الجميع كيف يساندون بعضهم عندما لا تسير الأمور كما خططوا."
+  },
+  {
+    titles: ["The Drama"],
+    year: 2026,
+    kind: "movie",
+    imdbId: "tt33071426",
+    source: "A24",
+    sourceUrl: "https://a24films.com/films/the-drama",
+    text: "يتابع الفيلم زوجين مخطوبين يستعدان لحفل زفافهما، لكن اعترافًا مفاجئًا يقلب أسبوع الزفاف رأسًا على عقب. ومع تصاعد التوتر، يجد الاثنان نفسيهما أمام أسئلة صعبة حول الثقة وما يعرفه كل منهما عن الآخر، ويحاولان تحديد ما إذا كان بوسعهما الاستمرار معًا حتى يوم الزفاف."
   }
 ];
 
@@ -1450,10 +1459,11 @@ async function requestOfficialStoryPage(urlValue) {
   return result;
 }
 
-function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb) {
+function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata = null) {
   const discoveries = [
     { url: tmdb?.detail?.homepage, discoverySource: "TMDB official homepage" },
     { url: tvmaze?.show?.officialSite, discoverySource: "TVmaze officialSite" },
+    { url: wikidata?.officialWebsite, discoverySource: "Wikidata work official website" },
     ...(Array.isArray(imdb?.officialSites) ? imdb.officialSites.map(url => ({
       url, discoverySource: "IMDb official-sites link"
     })) : [])
@@ -1477,8 +1487,8 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb) {
   return output;
 }
 
-async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb) {
-  const discovered = collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb);
+async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb, wikidata = null) {
+  const discovered = collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata);
   if (!discovered.length) {
     return {
       discovered,
@@ -2897,6 +2907,7 @@ PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 SELECT ?imdb ?work ?workLabel
   (SAMPLE(?releaseDateValue) AS ?releaseDate)
   (SAMPLE(?runtimeValue) AS ?runtime)
+  (SAMPLE(?officialWebsiteValue) AS ?officialWebsite)
   (GROUP_CONCAT(DISTINCT ?countryLabel; separator="|") AS ?countries)
   (GROUP_CONCAT(DISTINCT ?languageLabel; separator="|") AS ?languages)
   (GROUP_CONCAT(DISTINCT ?crewEntry; separator="|") AS ?crew)
@@ -2905,6 +2916,7 @@ WHERE {
   ?work wdt:P345 ?imdb .
   OPTIONAL { ?work wdt:P577 ?releaseDateValue . }
   OPTIONAL { ?work wdt:P2047 ?runtimeValue . }
+  OPTIONAL { ?work wdt:P856 ?officialWebsiteValue . }
   OPTIONAL { ?work wdt:P495 ?country . }
   OPTIONAL { ?work wdt:P364 ?language . }
   OPTIONAL {
@@ -2982,6 +2994,7 @@ function makeWikidataDetails(rows, imdbId, record) {
     title,
     releaseDate,
     runtime,
+    officialWebsite: wikidataDetailsValue(row, "officialWebsite"),
     countries: split("countries"),
     languages: split("languages"),
     directors: crew.directors,
@@ -3476,7 +3489,7 @@ async function preloadWikidataStoryEntitiesByTitle(records, previousRecords) {
   for (const record of records) {
     const key = recordUid(record);
     const old = previousRecords[key];
-    if (isVerifiedStory(old, record)) continue;
+    if (isVerifiedStory(old, record) && !isWikipediaStorySource(old)) continue;
     const imdbId = savedImdbId(record, old);
     const cached = (imdbId ? wikidataDetailsByImdb.get(imdbId) : null) ||
       old?.details?.wikidata || null;
@@ -3562,7 +3575,7 @@ async function preloadWikidataWikipediaTitles(records, previousRecords) {
   for (const record of records) {
     const key = recordUid(record);
     const old = previousRecords[key];
-    if (isVerifiedStory(old, record)) continue;
+    if (isVerifiedStory(old, record) && !isWikipediaStorySource(old)) continue;
     if (!old || old.title !== normalize(record.title) ||
         Number(old.year) !== Number(record.year) || old.kind !== record.kind) continue;
     const imdbId = savedImdbId(record, old);
@@ -4029,7 +4042,7 @@ function hasMissingWikidataDetails(entry) {
 }
 
 function shouldLookupWikidataDetails(record, entry, cached = entry?.details?.wikidata) {
-  if (hasMissingWikidataDetails(entry) || hasWeakCreditDetails(record, entry)) return true;
+  if (hasMissingWikidataDetails(entry) || hasWeakCreditDetails(record, entry) || isWikipediaStorySource(entry)) return true;
   const hasVerifiedWorkEntity = /^Q\d+$/.test(String(cached?.entityId || ""));
   // A missing story without a cached Wikidata entity still needs an exact
   // IMDb-to-QID lookup so its English/Arabic Wikipedia sitelinks can be checked.
@@ -4098,6 +4111,13 @@ function validReusable(entry, record) {
   return entry && entry.signature === signature(record) &&
     entry.details?.fields?.length && Array.isArray(entry.details.fields) &&
     entry.details.fields.every(field => typeof field?.label === "string" && typeof field?.value === "string");
+}
+
+function isWikipediaStorySource(entry) {
+  const source = String(entry?.plot?.source || "").toLowerCase();
+  let host = "";
+  try { host = new URL(String(entry?.plot?.sourceUrl || "")).hostname.toLowerCase(); } catch {}
+  return /wikipedia/.test(source) || /(?:^|\\.)wikipedia\\.org$/.test(host);
 }
 
 function checkpointEntryIsCurrent(checkpoint, record) {
@@ -4503,7 +4523,7 @@ async function buildRecord(record, previous) {
   const curatedOfficialStory = preferredOfficialStory;
   const officialDiscovery = curatedOfficialStory
     ? { discovered: [], candidates: [], inspected: [] }
-    : await getOfficialSynopsisCandidates(record, finalImdbId, tmdb, tvmaze, imdb);
+    : await getOfficialSynopsisCandidates(record, finalImdbId, tmdb, tvmaze, imdb, wikidata);
   let plot = curatedOfficialStory ? {
     text: curatedOfficialStory.text,
     sourceUrl: curatedOfficialStory.sourceUrl,
@@ -4750,6 +4770,12 @@ async function buildRecord(record, previous) {
         attempted: officialDiscovery.discovered.length > 0,
         discovered: officialDiscovery.discovered.length,
         verifiedPremises: officialDiscovery.candidates.length
+      },
+      {
+        source: "Wikidata work official website",
+        available: !!String(wikidata?.officialWebsite || "").trim(),
+        discovered: officialDiscovery.discovered.some(item => item.discoverySource === "Wikidata work official website"),
+        verifiedPremises: officialDiscovery.candidates.filter(item => item.discoverySource === "Wikidata work official website").length
       },
       { source: "Wikipedia", available: !!(wikipediaLink?.title && candidate?.source === "Wikipedia"), linked: !!wikipediaLink?.title },
       { source: "Wikipedia (Arabic)", available: !!arabicCandidate, linked: !!wikipediaLink?.arabicTitle },
