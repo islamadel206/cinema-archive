@@ -5216,6 +5216,7 @@ if (process.argv.includes("--check")) {
   );
   const rejectedOfficialTitle = parseOfficialSynopsisPage(
     officialPageFixtureHtml.replace('"name":"Her"', '"name":"Different Work"')
+      .replace('"sameAs":["https://www.imdb.com/title/tt1798709/"],', '')
       .replace('<title>Her | Official Site</title>', '<title>Different Work | Official Site</title>')
       .replace('content="Her | Official Site"', 'content="Different Work | Official Site"'),
     herIdentity, "tt1798709", "https://www.netflix.com/title/999999"
