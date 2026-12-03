@@ -230,6 +230,8 @@
   let favorites = $state<string[]>(restoreArray(FAVORITES_KEY));
   let watched = $state<string[]>(restoreArray(WATCHED_KEY));
   let mode = $state<CatalogMode>('series');
+  // Mount sections on first use, then retain them for instant subsequent switches.
+  let mountedArchiveModes = $state<CatalogMode[]>([mode]);
   let year = $state<YearSelection>('all');
   let query = $state('');
   let genres = $state<string[]>([]);
@@ -270,6 +272,13 @@
   let prewarmYears = $state<number[]>([]);
   let yearRowWarmupSequence = 0;
   let pendingYearRowWarmupMode: CatalogMode | null = null;
+
+  $effect(() => {
+    const selectedMode = mode;
+    if (!mountedArchiveModes.includes(selectedMode)) {
+      mountedArchiveModes = [...mountedArchiveModes, selectedMode];
+    }
+  });
   interface YearGridBase {
     ids: string[];
     yearCounts: Record<string, number>;
@@ -1483,8 +1492,8 @@
   const yearGridRecords = $derived(yearGridBaseActive && activeYearGridBase
     ? activeYearGridBase.ids.map(id => recordMap[id]).filter((record): record is CatalogRecord => !!record)
     : filteredRecords);
-  // Keep all six archive grids mounted once the worker has prepared their
-  // shared filter context. Section navigation then changes visibility only.
+  // Keep filter results cached for all six sections, but mount card components
+  // only when a section is first opened. Visited sections remain ready in memory.
   const allSectionGridsReady = $derived(
     viewMode === 'grid' && !favoritesOnly && !query.trim() &&
     yearGridBaseFilterSignature === yearGridContextKey(false) &&
@@ -2943,32 +2952,34 @@
     {:else if allSectionGridsReady}
       <div class="archive-section-stage" aria-live="off">
         {#each ARCHIVE_GRID_MODES as sectionMode (sectionMode)}
-          {@const sectionHasResults = sectionGridRecords[sectionMode].some(record =>
-            year === 'all' || record.year === year
-          )}
-          <div class="archive-current-results" data-archive-mode={sectionMode}
-            hidden={mode !== sectionMode} aria-hidden={mode !== sectionMode}
-            inert={mode !== sectionMode}>
-            <GridResults
-              records={sectionGridRecords[sectionMode]}
-              activeYear={year}
-              retainHiddenYears={true}
-              sectionActive={mode === sectionMode}
-              {prewarmYears}
-              {favorites}
-              {watched}
-              onFavorite={toggleFavorite}
-              onWatched={toggleWatched}
-              onStory={openStory}
-            />
-            {#if !sectionHasResults}
-              <div class="empty-state">
-                <b>لا توجد نتائج مطابقة</b>
-                <p>جرّب سنة أخرى أو غيّر التصنيفات أو امسح أحد الفلاتر.</p>
-                <button type="button" onclick={clearFilters}>مسح الفلاتر</button>
-              </div>
-            {/if}
-          </div>
+          {#if mountedArchiveModes.includes(sectionMode)}
+            {@const sectionHasResults = sectionGridRecords[sectionMode].some(record =>
+              year === 'all' || record.year === year
+            )}
+            <div class="archive-current-results" data-archive-mode={sectionMode}
+              hidden={mode !== sectionMode} aria-hidden={mode !== sectionMode}
+              inert={mode !== sectionMode}>
+              <GridResults
+                records={sectionGridRecords[sectionMode]}
+                activeYear={year}
+                retainHiddenYears={true}
+                sectionActive={mode === sectionMode}
+                {prewarmYears}
+                {favorites}
+                {watched}
+                onFavorite={toggleFavorite}
+                onWatched={toggleWatched}
+                onStory={openStory}
+              />
+              {#if !sectionHasResults}
+                <div class="empty-state">
+                  <b>لا توجد نتائج مطابقة</b>
+                  <p>جرّب سنة أخرى أو غيّر التصنيفات أو امسح أحد الفلاتر.</p>
+                  <button type="button" onclick={clearFilters}>مسح الفلاتر</button>
+                </div>
+              {/if}
+            </div>
+          {/if}
         {/each}
       </div>
     {:else if !filteredRecords.length}

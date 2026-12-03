@@ -11,9 +11,9 @@ export interface CatalogBootSnapshot {
 }
 
 /**
- * Read the complete default-section snapshot embedded in index.html.
- * It paints the full initial series grid immediately; the full catalog still
- * loads in parallel for every other section, search, and cross-section feature.
+ * Read the complete default-section data snapshot embedded in index.html.
+ * The page paints a bounded first batch and mounts more cards ahead of scrolling;
+ * every record remains available immediately to search and filters.
  * Deep links and persisted watched filters bypass it so their exact result set
  * is always produced by the authoritative search worker.
  */

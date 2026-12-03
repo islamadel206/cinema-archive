@@ -99,7 +99,7 @@
     const isVisible = visible;
     // Inactive section grids stay mounted without eagerly resolving their
     // missing posters or competing with the active section's first row.
-    if (!active || hasSource || settled) return;
+    if (!active || hasSource || settled || (!isVisible && !shouldPrewarm)) return;
     if (currentIndex < 16 || shouldPrewarm || !('IntersectionObserver' in window)) {
       void resolveWhenVisible(isVisible && currentIndex < 14 ? 'high' : 'low');
       return;

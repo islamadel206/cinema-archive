@@ -324,6 +324,27 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .shelf-placeholder div { width: clamp(142px, 12vw, 172px); flex: 0 0 clamp(142px, 12vw, 172px); aspect-ratio: 2/3; border-radius: 8px; background: #151922; }
 
 .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(164px, 1fr)); align-items: stretch; gap: 24px 17px; }
+.grid-load-sentinel {
+  grid-column: 1 / -1;
+  order: 2147483647;
+  height: 1px;
+  min-height: 1px;
+  pointer-events: none;
+}
+.grid-load-more-fallback {
+  grid-column: 1 / -1;
+  order: 2147483647;
+  justify-self: center;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid #756044;
+  border-radius: 8px;
+  background: #1b222d;
+  color: #dfc69c;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 800;
+}
 .archive-year-group { display: contents; }
 .archive-year-group[hidden] { display: none !important; }
 .poster-card {

@@ -6,6 +6,7 @@ const destination = resolve('dist/index.html');
 const catalogPath = resolve('dist/data/catalog.json');
 const buildInfoPath = resolve('dist/data/build-info.json');
 const workerConfigPath = resolve('assets/data/worker-config.json');
+const INITIAL_HTML_CARD_LIMIT = 56;
 let workerBase = '';
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -120,7 +121,7 @@ function renderBootView(series, years) {
     .map(item => `<button class="year-pill" type="button"><b>${item.year}</b><small>${item.count}</small></button>`)
     .join('');
 
-  const posters = series.records.map(renderPoster).join('');
+  const posters = series.records.slice(0, INITIAL_HTML_CARD_LIMIT).map(renderPoster).join('');
   return `<div class="boot-first-paint" aria-hidden="true">
     <header class="site-header">
       <a class="brand" tabindex="-1">

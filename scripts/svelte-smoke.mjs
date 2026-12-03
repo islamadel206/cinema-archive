@@ -86,13 +86,14 @@ assert.equal(Object.values(bootSeries.yearCounts).reduce((sum, count) => sum + c
 assert.ok(bootSeries.records.every(record =>
   publishedCatalog.records.some(full => full.uid === record.uid && full.title === record.title)),
   'Every boot record must be an unchanged record from the authoritative full catalog.');
-assert.equal((publishedHtml.match(/boot-poster-card/g) || []).length, bootSeries.records.length,
-  'The initial HTML must render the complete default section before application JavaScript runs.');
+const initialHtmlCardCount = Math.min(56, bootSeries.total);
+assert.equal((publishedHtml.match(/boot-poster-card/g) || []).length, initialHtmlCardCount,
+  'The initial HTML must render a substantial first batch while keeping the entire data snapshot inline.');
 assert.equal((publishedHtml.match(/loading="eager"/g) || []).length, 14,
   'Only the first fourteen static poster images should bypass native lazy loading.');
 assert.equal((publishedHtml.match(/loading="lazy"/g) || []).length,
-  bootSeries.records.length - 14,
-  'Every poster after the initial two rows must remain lazy until it approaches the viewport.');
+  initialHtmlCardCount - 14,
+  'Only the remaining cards in the initial HTML batch should use native lazy loading.');
 const startupHtmlBytes = Buffer.byteLength(publishedHtml);
 const startupHtmlGzipBytes = gzipSync(Buffer.from(publishedHtml)).byteLength;
 assert.ok(startupHtmlBytes < 2_000_000 && startupHtmlGzipBytes < 350_000,
@@ -543,13 +544,13 @@ try {
     hasBootJson: !!document.getElementById('cinema-boot-data')
   }));
   const noJsElapsedMs = Date.now() - noJsStart;
-  assert.ok(noJsFirstPaint.cards === bootSeries.total &&
+  assert.ok(noJsFirstPaint.cards === initialHtmlCardCount &&
     noJsFirstPaint.eagerImages === 14 &&
-    noJsFirstPaint.lazyImages === bootSeries.total - 14 &&
+    noJsFirstPaint.lazyImages === initialHtmlCardCount - 14 &&
     noJsFirstPaint.loadedImages >= 8 &&
     noJsFirstPaint.title === 'أرشيف المسلسلات' && noJsElapsedMs < 1000,
-    'The complete default section must arrive in HTML under one second while only the first fourteen images load eagerly: ' +
-    JSON.stringify({ ...noJsFirstPaint, expectedCards: bootSeries.total, elapsedMs: noJsElapsedMs }));
+    'The first result batch must arrive in HTML under one second while every catalog record remains in the inline data snapshot: ' +
+    JSON.stringify({ ...noJsFirstPaint, expectedCards: initialHtmlCardCount, totalRecords: bootSeries.total, elapsedMs: noJsElapsedMs }));
   console.log('Complete HTML-only first view under one second passed: ' +
     JSON.stringify({ ...noJsFirstPaint, elapsedMs: noJsElapsedMs }));
   await noJsContext.close();
@@ -835,14 +836,17 @@ try {
     loadedVisibleImages: [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card img')].filter(image => {
       const rect = image.getBoundingClientRect();
       return rect.bottom > 0 && rect.top < innerHeight && image.complete && image.naturalWidth > 0;
-    }).length
+    }).length,
+    mountedSections: document.querySelectorAll('.archive-current-results[data-archive-mode]').length
   }));
   assert.ok(catalogRequestHits === 1 && !catalogRequestReleased &&
-    catalogIndependentStartup.cards === bootSeries.total &&
+    catalogIndependentStartup.cards >= 48 &&
+    catalogIndependentStartup.cards < bootSeries.total &&
+    catalogIndependentStartup.mountedSections === 1 &&
     Number(catalogIndependentStartup.count) === bootSeries.total &&
     catalogIndependentStartup.loadedVisibleImages >= 8,
     'The entire default section and its full result count must appear while the full catalog network request is still blocked: ' +
-    JSON.stringify({ ...catalogIndependentStartup, expectedCards: bootSeries.total, catalogRequestHits, catalogRequestReleased }));
+    JSON.stringify({ ...catalogIndependentStartup, expectedCount: bootSeries.total, catalogRequestHits, catalogRequestReleased }));
   const startupTiming = await page.evaluate(() => ({
     posterDecoded: performance.getEntriesByName('cinema-first-poster-decoded')[0]?.startTime ?? null,
     appMounted: performance.getEntriesByName('cinema-app-mounted')[0]?.startTime ?? null
@@ -913,7 +917,8 @@ try {
   const yearRailAnchor = await page.locator('.year-rail').evaluate(element => getComputedStyle(element).overflowAnchor);
   assert.equal(yearRailAnchor, 'none',
     'Year count refreshes must not auto-adjust the horizontal scroll position of the RTL year rail.');
-  assert.ok(initial.cards > 48, 'The full result grid should mount all result cards immediately, not stop at the first 48.');
+  assert.ok(initial.cards >= 48 && initial.cards < Number(initial.records),
+    'The first grid batch must stay bounded while the result count still covers the complete catalog.');
   assert.ok(initial.eagerPosters >= 14 && initial.highPriorityPosters >= 8,
     'All fourteen desktop first-screen posters must be eager, with the first eight prioritized.');
   assert.ok(initial.eagerPosters <= 96,
@@ -921,8 +926,8 @@ try {
     initial.eagerPosters);
   assert.ok(initial.optimizedWebpPosters >= 14 && initial.eagerOptimizedWebpPosters >= 14,
     'Every first-screen poster must advertise an explicitly WebP-transformed Worker source while retaining a direct CDN fallback.');
-  assert.equal(initial.cards, Number(initial.records),
-    'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
+  assert.ok(initial.cards <= 96,
+    'The initial grid plus a small year-prewarm buffer must not exceed the component budget: ' + initial.cards);
 
   // A poster still outside the viewport must be promoted to eager loading
   // while it is in the scroll-ahead buffer, then decode before it is reached.
@@ -1109,7 +1114,7 @@ try {
     const count = Number(document.querySelector('.results-grid')?.getAttribute('data-result-count'));
     return !document.querySelector('.global-search input')?.value &&
       heading === 'أرشيف المسلسلات' && count === initialCount;
-  }, initial.cards, { timeout: 10000 });
+  }, Number(initial.records), { timeout: 10000 });
 
   for (const [role, fixture] of [
     ['مدير التصوير', cinematographerSearchFixture],
@@ -1151,7 +1156,7 @@ try {
       const count = Number(document.querySelector('.results-grid')?.getAttribute('data-result-count'));
       return !document.querySelector('.global-search input')?.value &&
         heading === 'أرشيف المسلسلات' && count === initialCount;
-    }, initial.cards, { timeout: 10000 });
+    }, Number(initial.records), { timeout: 10000 });
   }
   await page.locator('.global-search input').fill('');
   await page.waitForFunction(initialCount => {
@@ -1159,13 +1164,13 @@ try {
     const count = Number(document.querySelector('.results-grid')?.getAttribute('data-result-count'));
     return !document.querySelector('.global-search input')?.value &&
       heading === 'أرشيف المسلسلات' && count === initialCount;
-  }, initial.cards, { timeout: 10000 });
+  }, Number(initial.records), { timeout: 10000 });
 
   // Switching years must hide cards rather than unmount their already-loaded
   // image elements. Retain one decoded poster node, visit another year, then
   // return and assert it is the exact same DOM/image object.
   const retainedPosterSample = await page.evaluate(() => {
-    const image = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img')]
+    const image = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden]) img')]
       .find(candidate => candidate.complete && candidate.naturalWidth > 0);
     const card = image?.closest('.poster-card');
     if (!image || !card) throw new Error('No already-loaded poster is available for the year-retention test.');
@@ -1378,14 +1383,14 @@ try {
       cardHidden: !!card?.hidden,
       imageLoaded: !!image?.complete && image.naturalWidth > 0,
       totalCards: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card').length,
-      visibleCards: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card').length,
-      allVisibleCardsMatchYear: [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card')]
+      visibleCards: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card:not([hidden])').length,
+      allVisibleCardsMatchYear: [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card:not([hidden])')]
         .every(item => item.getAttribute('data-record-year') === document.querySelector('.year-pill[aria-pressed="true"]:not(.all-years) b')?.textContent?.trim())
     };
   });
   assert.ok(hiddenPosterState.cardConnected && hiddenPosterState.sameImage &&
-    hiddenPosterState.hidden && !hiddenPosterState.cardHidden && hiddenPosterState.imageLoaded &&
-    hiddenPosterState.totalCards === initial.cards && hiddenPosterState.visibleCards > 0 &&
+    (hiddenPosterState.hidden || hiddenPosterState.cardHidden) && hiddenPosterState.imageLoaded &&
+    hiddenPosterState.totalCards >= initial.cards && hiddenPosterState.visibleCards > 0 &&
     hiddenPosterState.allVisibleCardsMatchYear,
     'Year navigation must preserve the same loaded poster DOM/image nodes while hiding off-year cards: ' +
     JSON.stringify(hiddenPosterState));
@@ -1410,7 +1415,7 @@ try {
   }));
   assert.ok(restoredPosterState.cardConnected && restoredPosterState.sameImage &&
     restoredPosterState.visible && restoredPosterState.imageLoaded &&
-    restoredPosterState.totalCards === initial.cards,
+    restoredPosterState.totalCards >= initial.cards,
     'Returning to a year must reuse the exact same loaded poster DOM/image nodes: ' +
     JSON.stringify(restoredPosterState));
   console.log('Stable poster DOM across year navigation passed: ' +
@@ -2138,8 +2143,8 @@ try {
   // sequence; off-year cards stay mounted but are intentionally hidden.
   await page.locator('.year-pill.all-years').click();
   await page.waitForFunction(() => {
-    const cards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card')];
-    const visibleCards = document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card').length;
+    const cards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])')];
+    const visibleCards = document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card:not([hidden])').length;
     return document.querySelector('.year-pill.all-years')?.getAttribute('aria-pressed') === 'true' &&
       cards.length > 0 && visibleCards === cards.length &&
       document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true';
@@ -2148,7 +2153,7 @@ try {
   const initialPosterSequence = await page.evaluate(() => {
     // CSS Grid may keep the year-grouped DOM while visual order is restored
     // with each card's original rank; assert the actual left-to-right RTL rows.
-    const cards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card')]
+    const cards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])')]
       .sort((a, b) => {
         const first = a.getBoundingClientRect();
         const second = b.getBoundingClientRect();
@@ -2192,7 +2197,8 @@ try {
       watchedOverlays: document.querySelectorAll('.poster-watched').length
     };
   });
-  assert.equal(initialPosterSequence.cards, Number(initial.records));
+  assert.ok(initialPosterSequence.cards >= 48 && initialPosterSequence.cards <= Number(initial.records),
+    'Only cards mounted so far should participate in the visible rank sequence.');
   assert.ok(initialPosterSequence.badges.every(item =>
     item.badge === String(item.position) && /^\d+$/.test(item.badge) &&
     item.label === `الترتيب ${item.position}`
@@ -2221,7 +2227,7 @@ try {
   console.log('Continuous all-years poster numbering, refined glass badge contrast, and clean poster overlays passed.');
 
   const offscreenRendering = await page.evaluate(() => {
-    const card = document.querySelector('.archive-current-results:not([hidden]) .results-grid .poster-card');
+    const card = document.querySelector('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])');
     const style = card ? getComputedStyle(card) : null;
     return {
       contentVisibility: style?.contentVisibility,
@@ -2364,7 +2370,7 @@ try {
   console.log('Poster heading, link names, and touch-target accessibility passed: ' + JSON.stringify(cardAccessibility));
   console.log('Keyboard focus and reduced-motion checks passed.');
 
-  // Both display modes should mount their complete result sets before the user scrolls.
+  // Shelves retain their year rows; grid mode appends bounded batches ahead of scrolling.
   await page.getByRole('button', { name: 'رفوف', exact: true }).click();
   await page.locator('.year-shelf').first().waitFor({ state: 'attached', timeout: 7000 });
   await page.waitForFunction(() => {
@@ -2393,12 +2399,31 @@ try {
     JSON.stringify({ shelves: shelfPosterSequences.slice(0, 4), shelfPriority }));
   await page.getByRole('button', { name: 'شبكة', exact: true }).click();
   await page.waitForFunction(() => {
+    const section = document.querySelector('.archive-current-results:not([hidden])');
+    const grid = section?.querySelector('.results-grid');
     const expected = Number(document.querySelector('.result-count b')?.textContent || 0);
-    const rendered = document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card').length;
-    return expected > 0 && rendered === expected;
+    const rendered = grid?.querySelectorAll('.poster-card:not([hidden])').length || 0;
+    return expected > 0 && rendered >= 48 && rendered < expected &&
+      !!grid?.querySelector('.grid-load-sentinel');
   }, null, { timeout: 7000 });
-  assert.equal(await page.locator('.grid-sentinel').count(), 0,
-    'The grid must not use an infinite-scroll batch sentinel.');
+  const firstProgressiveBatch = await page.evaluate(() => {
+    const section = document.querySelector('.archive-current-results:not([hidden])');
+    const grid = section?.querySelector('.results-grid');
+    return {
+      count: Number(document.querySelector('.result-count b')?.textContent || 0),
+      rendered: grid?.querySelectorAll('.poster-card:not([hidden])').length || 0,
+      sentinel: !!grid?.querySelector('.grid-load-sentinel')
+    };
+  });
+  assert.ok(firstProgressiveBatch.rendered < firstProgressiveBatch.count && firstProgressiveBatch.sentinel,
+    'The grid must append the next cards on approach instead of creating the whole archive at once.');
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForFunction(previous => {
+    const section = document.querySelector('.archive-current-results:not([hidden])');
+    const grid = section?.querySelector('.results-grid');
+    return (grid?.querySelectorAll('.poster-card:not([hidden])').length || 0) > previous;
+  }, firstProgressiveBatch.rendered, { timeout: 5000 });
+  console.log('Progressive grid mounting passed: ' + JSON.stringify(firstProgressiveBatch));
   assert.equal(initial.title, 'أرشيف المسلسلات');
   const readableSizes = await page.evaluate(() => ({
     genre: Number.parseFloat(getComputedStyle(document.querySelector('.genre-chip')).fontSize),
@@ -2560,13 +2585,18 @@ try {
     `Year navigation must stay compact: ${JSON.stringify(yearNavBox)}`);
   const endingDiagnostics = await page.evaluate(() => {
     const nav = document.querySelector('.results-year-navigation');
-    const gridSentinelPresent = !!document.querySelector('.grid-sentinel');
+    const activeGrid = document.querySelector('.archive-current-results:not([hidden]) .results-grid');
+    const gridSentinelPresent = !!activeGrid?.querySelector('.grid-load-sentinel');
+    const renderedCount = activeGrid?.querySelectorAll('.poster-card:not([hidden])').length || 0;
+    const resultCount = Number(activeGrid?.getAttribute('data-result-count') || 0);
     const root = document.querySelector('.archive-shell');
     return {
       navBottom: nav?.getBoundingClientRect().bottom,
       documentBottom: document.documentElement.scrollHeight,
       archivePaddingBottom: Number.parseFloat(root ? getComputedStyle(root).paddingBottom : '0'),
       gridSentinelPresent,
+      renderedCount,
+      resultCount,
       resultsFooter: !!document.querySelector('.results-footer'),
       siteFooter: !!document.querySelector('.site-footer'),
       logoStroke: getComputedStyle(document.querySelector('.brand-mark svg')).stroke,
@@ -2576,7 +2606,9 @@ try {
   });
   assert.equal(endingDiagnostics.resultsFooter, false);
   assert.equal(endingDiagnostics.siteFooter, false);
-  assert.equal(endingDiagnostics.gridSentinelPresent, false);
+  assert.equal(endingDiagnostics.gridSentinelPresent,
+    endingDiagnostics.renderedCount < endingDiagnostics.resultCount,
+    'The active grid sentinel should exist only while additional results remain.');
   assert.ok(endingDiagnostics.archivePaddingBottom <= 6,
     `Only a small page-end margin should remain: ${JSON.stringify(endingDiagnostics)}`);
   assert.equal(endingDiagnostics.logoStroke, 'rgb(200, 166, 109)',
@@ -2721,6 +2753,9 @@ try {
     if (subtabIndex !== null) {
       await page.locator('.sub-tabs button').nth(subtabIndex).click();
     }
+    await page.waitForFunction(target => !!document.querySelector(
+      '.archive-current-results[data-archive-mode="' + target + '"]'
+    ), targetMode, { timeout: 2000 });
     const expectedYear = buttonIndex === 4
       ? await page.evaluate(({ targetMode, year }) => {
           const section = document.querySelector(`.archive-current-results[data-archive-mode="${targetMode}"]`);
@@ -2769,9 +2804,9 @@ try {
         previousUnchanged
       };
     }, { previousMode, targetMode });
-    assert.equal(sectionRetention.wrapperCount, 6,
-      'Every archive section grid must stay mounted during section navigation.');
-    assert.ok(sectionRetention.allModesMounted && sectionRetention.activeMode === targetMode &&
+      assert.ok(sectionRetention.wrapperCount >= 2 && sectionRetention.wrapperCount <= 6,
+      'Only visited sections should be mounted, and they must remain cached.');
+    assert.ok(sectionRetention.activeMode === targetMode &&
       sectionRetention.stageReady && sectionRetention.activeDisplay !== 'none' &&
       sectionRetention.inactiveDisplay === 'none' && sectionRetention.previousUnchanged,
       `Section navigation must show only the active retained grid without remounting cards or images: ${JSON.stringify(sectionRetention)}`);
@@ -2846,9 +2881,8 @@ try {
       inactiveHighPriorityImages: document.querySelectorAll('.archive-current-results[hidden] img[fetchpriority="high"]').length
     };
   });
-  assert.deepEqual(firstSwitchRetention.mountedModes,
-    ['movie','netflix-movie','netflix-series','popularity-movie','popularity-series','series'].sort(),
-    'All six independent archive grids must be mounted together.');
+  assert.deepEqual(firstSwitchRetention.mountedModes, ['movie','series'].sort(),
+    'The first section switch should mount only the newly selected section and retain the previous one.');
   assert.equal(firstSwitchRetention.activeMode, 'movie');
   assert.ok(firstSwitchRetention.retainedConnected && firstSwitchRetention.retainedHidden &&
     firstSwitchRetention.sameCard && firstSwitchRetention.sameImage,
@@ -2918,12 +2952,28 @@ try {
   assert.equal(await page.locator('.year-row').evaluate(element => getComputedStyle(element).display), 'none');
   await search.fill('');
   await page.locator('.year-pill.all-years').click();
-  // Filtering is asynchronous: wait until the full section has replaced the search results.
+  // Restore every card by approaching the sentinel in controlled batches.
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const state = await page.evaluate(() => {
+      const section = document.querySelector('.archive-current-results:not([hidden])');
+      const grid = section?.querySelector('.results-grid');
+      return {
+        rendered: grid?.querySelectorAll('.poster-card:not([hidden])').length || 0,
+        expected: Number(document.querySelector('.result-count b')?.textContent || 0),
+        hasMore: !!grid?.querySelector('.grid-load-sentinel')
+      };
+    });
+    if (state.expected > 0 && state.rendered >= state.expected) break;
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(100);
+  }
   await page.waitForFunction(() => {
-    const rendered = document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card').length;
+    const section = document.querySelector('.archive-current-results:not([hidden])');
+    const grid = section?.querySelector('.results-grid');
+    const rendered = grid?.querySelectorAll('.poster-card:not([hidden])').length || 0;
     const expected = Number(document.querySelector('.result-count b')?.textContent || 0);
-    return rendered > 48 && rendered === expected;
-  });
+    return expected > 0 && rendered >= expected;
+  }, null, { timeout: 10000 });
   console.log('Section tabs, global search, and year-filter independence passed.');
 
   // Favorites and watched use the exact legacy storage keys and values.
