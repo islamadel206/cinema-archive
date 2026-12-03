@@ -4042,7 +4042,9 @@ function hasMissingWikidataDetails(entry) {
 }
 
 function shouldLookupWikidataDetails(record, entry, cached = entry?.details?.wikidata) {
-  if (hasMissingWikidataDetails(entry) || hasWeakCreditDetails(record, entry) || isWikipediaStorySource(entry)) return true;
+  if (cached?.schemaVersion !== WIKIDATA_DETAILS_VERSION ||
+      hasMissingWikidataDetails(entry) || hasWeakCreditDetails(record, entry) ||
+      isWikipediaStorySource(entry)) return true;
   const hasVerifiedWorkEntity = /^Q\d+$/.test(String(cached?.entityId || ""));
   // A missing story without a cached Wikidata entity still needs an exact
   // IMDb-to-QID lookup so its English/Arabic Wikipedia sitelinks can be checked.
@@ -4117,7 +4119,21 @@ function isWikipediaStorySource(entry) {
   const source = String(entry?.plot?.source || "").toLowerCase();
   let host = "";
   try { host = new URL(String(entry?.plot?.sourceUrl || "")).hostname.toLowerCase(); } catch {}
-  return /wikipedia/.test(source) || /(?:^|\\.)wikipedia\\.org$/.test(host);
+  return /wikipedia/.test(source) || /(?:^|\.)wikipedia\.org$/.test(host);
+}
+
+function storySourceRank(plot) {
+  const source = String(plot?.source || "").toLowerCase();
+  const provider = String(plot?.translationProvider || "").toLowerCase();
+  let host = "";
+  try { host = new URL(String(plot?.sourceUrl || "")).hostname.toLowerCase(); } catch {}
+  if (/source-verified editorial|official-source editorial/.test(provider)) return 6;
+  if (plot?.sourceTier === "official-original" || isOfficialStoryHost(host)) return 5;
+  if (/wikipedia/.test(source) || /(?:^|\.)wikipedia\.org$/.test(host)) return 1;
+  if (/imdb|tmdb|tvmaze|themoviedb/.test(source + " " + host)) return 4;
+  if (/cinemeta|strem/.test(source + " " + host)) return 2;
+  return 3;
+}
 }
 
 function checkpointEntryIsCurrent(checkpoint, record) {
@@ -4716,9 +4732,11 @@ async function buildRecord(record, previous) {
 
   if (curatedOfficialStory) translationProvider = "Official-source editorial";
 
+  const refreshedStoryIsWeaker = plot?.verified === true &&
+    storySourceRank(plot) < storySourceRank(previous?.plot);
   const preservingVerifiedPreviousStory = sameWork && isVerifiedStory(previous, record) &&
-    !forceStoryQualityRefresh &&
-    (!curatedOfficialStory || previousHasCurrentOfficialStory);
+    (!forceStoryQualityRefresh || refreshedStoryIsWeaker) &&
+    (!curatedOfficialStory || previousHasCurrentOfficialStory || refreshedStoryIsWeaker);
   if (plot?.verified === true && !preservingVerifiedPreviousStory) {
     // Newly acquired and translated text receives the same length, language,
     // heading and spoiler-cue checks as a legacy story before it is published.
