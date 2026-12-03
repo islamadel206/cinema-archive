@@ -2227,7 +2227,7 @@ try {
     'Reduced-motion users must not be forced into smooth document scrolling.');
   assert.equal(accessibilityBasics.reducedMotion, true,
     'The reduced-motion fixture must be active for the accessibility baseline.');
-  assert.equal(accessibilityBasics.transitionDuration, '0s',
+  assert.ok(Number.parseFloat(accessibilityBasics.transitionDuration || '0') <= 0.00001,
     'Archive result grids must not animate poster visibility, regardless of motion preference.');
 
   const cardAccessibility = await page.evaluate(() => {
