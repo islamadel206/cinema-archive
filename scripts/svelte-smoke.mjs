@@ -1122,8 +1122,8 @@ try {
   assert.ok(otherYearIndex >= 0, 'The archive must provide a selectable year for the first-visit stability test.');
   const otherYear = await yearPills.nth(otherYearIndex).locator('b').textContent();
 
-  // Deliberately hold poster decoding for an unseen year. The year selector
-  // must update immediately from the cached base list without waiting for images.
+  // Deliberately hold poster decoding for an unseen year. The old grid must
+  // stay visible until every poster in the requested year is ready to paint.
   await page.evaluate(year => {
     const nativeDecode = HTMLImageElement.prototype.decode;
     const gate = { year: String(year), released: false, waiters: [] };
@@ -1138,34 +1138,35 @@ try {
     };
   }, targetYear);
   const previousHeading = await page.locator('.results-heading h1').innerText();
+  const previousSelectedYear = await page.locator('.year-pill.active b').innerText();
   const selectionStartedAt = Date.now();
   await yearPills.nth(otherYearIndex).click();
-  await page.waitForFunction(year => {
+  await page.waitForFunction(({ previousHeading, previousSelectedYear }) => {
     const heading = document.querySelector('.results-heading h1')?.textContent?.trim() || '';
-    const selected = document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim();
-    return heading.includes(year) && selected === year &&
+    const selected = document.querySelector('.year-pill.active b')?.textContent?.trim();
+    return heading === previousHeading && selected === previousSelectedYear &&
       (window.__cinemaYearDecodeGate?.waiters?.length || 0) > 0;
-  }, targetYear, { timeout: 10000 });
-  const stagedYearState = await page.evaluate(({ year, previousHeading, elapsedMs }) => ({
+  }, { previousHeading, previousSelectedYear }, { timeout: 10000 });
+  const stagedYearState = await page.evaluate(({ year, previousHeading, previousSelectedYear, elapsedMs }) => ({
     heading: document.querySelector('.results-heading h1')?.textContent?.trim(),
     previousHeading,
-    allYearsSelected: document.querySelector('.year-pill.all-years')?.getAttribute('aria-pressed') === 'true',
-    targetYearSelected: document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim() === year,
+    selectedYearPreserved: document.querySelector('.year-pill.active b')?.textContent?.trim() === previousSelectedYear,
+    targetYearSelected: document.querySelector('.year-pill.active b')?.textContent?.trim() === year,
     decodeWaiters: window.__cinemaYearDecodeGate?.waiters?.length || 0,
     elapsedMs
   }), {
     year: targetYear,
     previousHeading,
+    previousSelectedYear,
     elapsedMs: Date.now() - selectionStartedAt
   });
-  assert.ok(stagedYearState.targetYearSelected &&
-    !stagedYearState.allYearsSelected &&
-    stagedYearState.decodeWaiters > 0 &&
-    stagedYearState.heading?.includes(targetYear),
-    'The selected year must be displayed while its poster decodes are still deliberately held: ' +
+  assert.ok(stagedYearState.selectedYearPreserved &&
+    !stagedYearState.targetYearSelected && stagedYearState.decodeWaiters > 0 &&
+    stagedYearState.heading === previousHeading,
+    'The old year must remain fully visible while the requested year posters are decoding: ' +
     JSON.stringify(stagedYearState));
   assert.ok(stagedYearState.elapsedMs < 1000,
-    'A cached year switch should be effectively immediate and must not wait for image decoding: ' +
+    'Starting the year preparation must not block the browser interaction: ' +
     JSON.stringify(stagedYearState));
   await page.evaluate(() => {
     const gate = window.__cinemaYearDecodeGate;
@@ -1173,6 +1174,11 @@ try {
     gate.released = true;
     for (const release of gate.waiters.splice(0)) release();
   });
+  await page.waitForFunction(year => {
+    const heading = document.querySelector('.results-heading h1')?.textContent?.trim() || '';
+    const selected = document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim();
+    return heading.includes(year) && selected === year;
+  }, targetYear, { timeout: 20000 });
   const selectedYearPriority = await page.evaluate(() => {
     const visibleCards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card')];
     const firstFourteenImages = visibleCards.slice(0, 14)

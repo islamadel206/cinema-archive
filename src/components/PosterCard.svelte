@@ -34,6 +34,8 @@
   let bypassDelivery = $state(false);
   let alternateUsed = false;
   let recoveryUsed = false;
+  let decodedImageSource = '';
+  let decodeTask: Promise<void> | null = null;
   const initialPoster = $derived(posterSet(record));
   const initialRawSource = $derived(originalSourceUrl(record.poster?.u) || originalSourceUrl(record.poster_url));
   const initialRetinaSource = $derived(originalSourceUrl(record.poster?.f) || initialRawSource);
@@ -83,10 +85,7 @@
     const image = posterImage;
     const source = resolvedImageSource;
     if (!image || !source) return;
-    if (image.complete && image.naturalWidth > 0) {
-      imageFailed = false;
-      imageDecoded = true;
-    }
+    if (image.complete && image.naturalWidth > 0) void markImageDecoded(image);
   });
 
   $effect(() => {
@@ -118,6 +117,8 @@
           imageSource = found;
           imageFailed = false;
           imageDecoded = false;
+          decodedImageSource = '';
+          decodeTask = null;
         }
       } catch {
         // Keep the deterministic title placeholder if the metadata lookup fails.
@@ -128,25 +129,37 @@
     return resolutionTask;
   }
 
-  async function onImageLoad(event: Event) {
+  function markImageDecoded(image: HTMLImageElement): Promise<void> {
+    const displayedSource = image.currentSrc || image.src;
+    if (decodedImageSource === displayedSource && decodeTask) return decodeTask;
+    decodedImageSource = displayedSource;
+    decodeTask = (async () => {
+      try {
+        await image.decode();
+      } catch {
+        // A usable naturalWidth remains sufficient when decode() is unsupported.
+      }
+      if (image.isConnected && (image.currentSrc || image.src) === displayedSource &&
+          image.complete && image.naturalWidth > 0) {
+        imageFailed = false;
+        imageDecoded = true;
+      }
+    })();
+    return decodeTask;
+  }
+
+  function onImageLoad(event: Event) {
     const image = event.currentTarget as HTMLImageElement;
     const displayedSource = image.currentSrc || image.src;
     imageFailed = false;
-    // Keep the current ready state while decoding runs. Cached posters are
-    // already available, so never flash them back to a loading state.
-    if (image.complete && image.naturalWidth > 0) imageDecoded = true;
-    try {
-      await image.decode();
-    } catch {
-      // A usable naturalWidth remains sufficient when decode() is unsupported.
-    }
-    if (image.isConnected && (image.currentSrc || image.src) === displayedSource &&
-        image.complete && image.naturalWidth > 0) imageDecoded = true;
+    void markImageDecoded(image);
     cachePosterIfUncontrolled(displayedSource);
   }
 
   async function onImageError(event: Event) {
     imageDecoded = false;
+    decodedImageSource = '';
+    decodeTask = null;
     const directSource = rawSource || initialRawSource;
     const image = event.currentTarget as HTMLImageElement;
     const failedSource = image.currentSrc || image.src || '';

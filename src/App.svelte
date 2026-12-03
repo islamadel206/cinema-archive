@@ -265,6 +265,8 @@
   let synopsisWarmScheduled = false;
   let stopSynopsisPrefetch: (() => void) | null = null;
   let filterBusy = $state(false);
+  let preparingYear = $state<YearSelection | null>(null);
+  let yearPreparationError = $state('');
   interface YearGridBase {
     ids: string[];
     yearCounts: Record<string, number>;
@@ -2170,6 +2172,9 @@
 
   function setMode(next: CatalogMode) {
     if (mode === next) return;
+    yearScrollSequence++;
+    preparingYear = null;
+    yearPreparationError = '';
     clearWatchedArmed = false;
     window.clearTimeout(clearWatchedTimer);
     clearWatchedTimer = 0;
@@ -2200,7 +2205,90 @@
     runFilter();
   }
 
+  function waitForPosterCardReady(card: HTMLElement, image: HTMLImageElement): Promise<boolean> {
+    if (card.dataset.posterReady === 'true') return Promise.resolve(true);
+    return new Promise(resolve => {
+      let settled = false;
+      let timer = 0;
+      let observer: MutationObserver | null = null;
+      const finish = (ready: boolean) => {
+        if (settled) return;
+        settled = true;
+        observer?.disconnect();
+        image.removeEventListener('load', check);
+        image.removeEventListener('error', check);
+        window.clearTimeout(timer);
+        resolve(ready);
+      };
+      const check = () => {
+        if (card.dataset.posterReady === 'true') finish(true);
+        else if (!card.isConnected || !image.isConnected) finish(false);
+      };
+      observer = new MutationObserver(check);
+      observer.observe(card, { attributes: true, attributeFilter: ['data-poster-ready'] });
+      image.addEventListener('load', check);
+      image.addEventListener('error', check);
+      timer = window.setTimeout(() => finish(card.dataset.posterReady === 'true'), 25000);
+      check();
+    });
+  }
+
+  async function prepareYearPosters(targetMode: CatalogMode, targetYear: number): Promise<boolean> {
+    await tick();
+    const section = document.querySelector<HTMLElement>(
+      '.archive-current-results[data-archive-mode="' + targetMode + '"]'
+    );
+    const group = section?.querySelector<HTMLElement>('[data-year-group="' + targetYear + '"]');
+    if (!group) return true;
+
+    const pending: Promise<boolean>[] = [];
+    for (const card of group.querySelectorAll<HTMLElement>('.poster-card')) {
+      const image = card.querySelector<HTMLImageElement>('img');
+      if (!image) continue;
+      // Start this year's exact DOM image requests while the old year remains visible.
+      image.loading = 'eager';
+      image.fetchPriority = 'low';
+      if (card.dataset.posterReady !== 'true') pending.push(waitForPosterCardReady(card, image));
+    }
+    const ready = await Promise.all(pending);
+    return ready.every(Boolean);
+  }
+
+  async function commitCachedYearSelection(
+    next: YearSelection,
+    sequence: number,
+    targetMode: CatalogMode,
+    apply: () => void
+  ): Promise<void> {
+    yearPreparationError = '';
+    if (next === 'all') {
+      preparingYear = null;
+      apply();
+      void scrollToResults(sequence);
+      return;
+    }
+
+    preparingYear = next;
+    const context = yearGridContextKey(false);
+    let ready = false;
+    try {
+      ready = await prepareYearPosters(targetMode, next);
+    } catch {
+      ready = false;
+    }
+    if (sequence !== yearScrollSequence || mode !== targetMode || context !== yearGridContextKey(false)) return;
+    if (!ready) {
+      preparingYear = null;
+      yearPreparationError = 'تعذر تجهيز جميع بوسترات سنة ' + next + '. لم أبدّل الشبكة حتى لا تظهر الصور وهي تومض؛ جرّب اختيار السنة مرة أخرى.';
+      return;
+    }
+    apply();
+    preparingYear = null;
+    void scrollToResults(sequence);
+  }
+
   function selectYear(next: YearSelection) {
+    if (next === year && preparingYear === null) return;
     const sequence = ++yearScrollSequence;
     const view = document.getElementById('archive-view');
     view?.style.removeProperty('--year-scroll-spacer');
@@ -2210,19 +2298,20 @@
       view.style.minHeight = `${view.offsetHeight}px`;
       yearScrollReservation = true;
     }
+    const targetMode = mode;
     const cachedBase = !query.trim() && yearGridBaseFilterSignature === yearGridContextKey(false) &&
-      !favoritesOnly ? yearGridBasesByMode[mode] : null;
+      !favoritesOnly ? yearGridBasesByMode[targetMode] : null;
     if (cachedBase) {
-      applyYearGridBase(cachedBase, next);
-      void scrollToResults(sequence);
+      void commitCachedYearSelection(next, sequence, targetMode, () => applyYearGridBase(cachedBase, next));
       return;
     }
-    const cachedYearResults = yearGridResultsCache.get(yearGridResultsCacheKey(mode, next));
+    const cachedYearResults = yearGridResultsCache.get(yearGridResultsCacheKey(targetMode, next));
     if (cachedYearResults) {
-      applyCachedYearGridResults(cachedYearResults, next);
-      void scrollToResults(sequence);
+      void commitCachedYearSelection(next, sequence, targetMode, () => applyCachedYearGridResults(cachedYearResults, next));
       return;
     }
+    preparingYear = null;
+    yearPreparationError = '';
     year = next;
     pendingScrollSequence = sequence;
     if (filterBusy && inFlightFilterContextKey === sectionRequestKey()) {
@@ -2590,8 +2679,10 @@
         onclick={() => selectYear('all')}><b>الكل</b><small>{initialFilterReady ? formatCount(totalBeforeYear) : ''}</small></button>
       {#each yearOptions as item (item.year)}
         <button class:active={year === item.year}
+          class:preparing={preparingYear === item.year}
           class="year-pill" type="button" aria-pressed={year === item.year}
-          onclick={() => selectYear(item.year)}><b>{item.year}</b><small>{item.count}</small></button>
+          aria-busy={preparingYear === item.year}
+          onclick={() => selectYear(item.year)}><b>{item.year}</b><small>{preparingYear === item.year ? 'تجهيز…' : item.count}</small></button>
       {/each}
     </div>
     <button class="year-direction" type="button"
@@ -2724,6 +2815,9 @@
         {#if initialFilterReady}<b>{formatCount(totalResults)}</b><span>عمل</span>{:else}<b class="count-pending">0</b>{/if}
       </div>
     </div>
+    {#if yearPreparationError}
+      <p class="year-preparation-note" role="status">{yearPreparationError}</p>
+    {/if}
 
     {#if status === 'error'}
       <div class="empty-state">
