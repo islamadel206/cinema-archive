@@ -9,10 +9,11 @@ const DATA_PATH = path.join(ROOT, "assets/js/data.js");
 const POSTER_MANIFEST_PATH = path.join(ROOT, "assets/data/posters.json");
 const OUT_PATH = path.join(ROOT, "assets/data/synopsis-catalog.json");
 const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
+const OFFICIAL_SOURCE_AUDIT_PATH = path.join(ROOT, "assets/data/official-source-audit.json");
 const CURATED_DETAILS_PATH = path.join(ROOT, "assets/data/synopsis-curated-overrides.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v12-checkpoint-v27-linked-official-sites-and-new-work-sitelinks";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v13-checkpoint-v28-global-official-source-discovery";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -20,9 +21,9 @@ const REQUEST_TIMEOUT = 9000;
 const SUCCESS_TTL = 30 * 864e5;
 const RETRY_TTL = 3 * 864e5;
 const AWARDS_REFRESH_TTL = 90 * 864e5;
-const DATA_PIPELINE_VERSION = "2026-12-quality-v12-title-first-arabic-story-linked-official-source-discovery";
+const DATA_PIPELINE_VERSION = "2026-12-quality-v13-global-original-source-priority-and-search";
 const WIKIDATA_DETAILS_BATCH_SIZE = 24;
-const WIKIDATA_DETAILS_VERSION = 6;
+const WIKIDATA_DETAILS_VERSION = 7;
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const AWARDDB_BASE = "https://awarddb.com/api/v1/";
 const OSCARBASE_BASE = "https://api.oscarbase.com/api/";
@@ -70,6 +71,8 @@ const officialPageMemo = new Map();
 const officialPageNextAtByHost = new Map();
 const wikidataWikipediaPagesByUid = new Map();
 let wikipediaNextAt = 0;
+let officialSearchNextAt = 0;
+const officialSearchMemo = new Map();
 
 const NON_PLOT_SENTENCE = /\b(soundtrack|film score|original score|musical score|theme song|track listing|music supervisor|orchestral score|sound design)\b|\b(?:music|score) (?:for|in) the (?:film|movie|series)\b|\b(?:music|score|soundtrack) (?:was|is|has been) (?:composed|written|recorded|produced|released|performed|created|featured)\b|\b(?:composed|written|recorded|performed|produced) by [A-Z]\b|\b(album|soundtrack) (?:was|is|has been) released\b|\b(?:music|score) by [A-Z][\w-]+\b|\b(?:songs?) (?:were|are|was|is) (?:written|performed|recorded|released)\b/i;
 const EN_STORY_SIGNAL = /\b(follows?|cent(?:er|re)s? on|focuses? on|tells? the story|story of|story behind|is about|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? (?:to|with)|seeks? to|investigates?|investigation(?:s)?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|transports? (?:us )?to|yearns? to|assumes? (?:the )?identity|takes? (?:on )?(?:the )?identity|takes? place|revolves? around|depicts?|portrays?|chronicles?|explores?|adventures?|fights?|battles?|protects?|defends?|confronts?|confront|pursues?|is hunted by|hunted by|the lives? of|the adventures? of|unfolds?|returns? to|escapes?|survives?|journey|mission|mystery|quest|family|alongside|in order to|set in)\b/i;
@@ -1221,7 +1224,14 @@ const OFFICIAL_STORY_HOSTS = new Set([
   "redproductioncompany.com", "badwolf.com", "leftbankpictures.co.uk",
   "drama-republic.com", "portocabo.com", "filmfactoryentertainment.com",
   "movistarplus.es", "ufafiction.com", "criterion.com", "afi.com",
-  "annapurna.com", "annapurnapics.com", "mrcstudios.com", "bbcstudios.com"
+  "annapurna.com", "annapurnapics.com", "mrcstudios.com", "bbcstudios.com",
+  "bbcamerica.com", "nationalgeographic.com", "fox.com", "marvel.com", "cwtv.com",
+  "adultswim.com", "cartoonnetwork.com", "crunchyroll.com", "viz.com", "funimation.com",
+  "tv-tokyo.co.jp", "mbs.jp", "tbs.co.jp", "nhk.jp", "wowow.co.jp", "aniplex.co.jp",
+  "toei-animation.com", "toei-anim.co.jp", "mgm.com", "amazonmgmstudios.com",
+  "gaumont.com", "pathefilms.com", "miramax.com", "magnoliapictures.com",
+  "bleeckerstreetmedia.com", "ifcfilms.com", "koreanfilm.or.kr", "kofic.or.kr",
+  "screenireland.ie", "screenaustralia.gov.au", "skyshowtime.com"
 ]);
 
 function isOfficialStoryHost(hostname) {
@@ -1416,6 +1426,48 @@ function officialPageIdentity(node, pageTitles, record, imdbId) {
   return true;
 }
 
+function officialPageHasConflictingWorkIdentity(nodes, record, imdbId, sourceUrl) {
+  const expectedId = String(imdbId || "").trim();
+  const canonicalPageUrl = String(sourceUrl || "").split("?")[0].replace(/\/$/, "");
+  const workTypes = new Set(["movie", "film", "tvseries", "tvminiseries", "tvepisode", "creativework", "videoobject"]);
+  return (Array.isArray(nodes) ? nodes : []).some(node => {
+    const types = Array.isArray(node?.["@type"]) ? node["@type"] : [node?.["@type"]];
+    if (!types.some(type => workTypes.has(String(type || "").toLowerCase()))) return false;
+    const references = [
+      node?.url, node?.["@id"], node?.mainEntityOfPage?.["@id"],
+      node?.mainEntityOfPage?.url, node?.sameAs, node?.identifier
+    ].flat(3).map(value => {
+      if (typeof value === "string") return value;
+      if (value && typeof value === "object") return String(value.value || value.propertyID || value.name || value["@id"] || "");
+      return "";
+    }).filter(Boolean);
+    const linkedIds = [...new Set(references.flatMap(value =>
+      [...String(value).matchAll(/(?:imdb\.com\/title\/)?(tt\d{5,12})/gi)].map(match => match[1])
+    ))];
+    const names = [
+      node?.name, node?.headline, node?.alternativeHeadline,
+      ...(Array.isArray(node?.alternateName) ? node.alternateName : [node?.alternateName])
+    ].map(cleanOfficialPageTitle).filter(Boolean);
+    const titleMatches = names.some(value => exactTitle(value, record));
+    let pointsToPage = false;
+    for (const reference of references) {
+      try {
+        const referencedUrl = new URL(reference, sourceUrl).href.split("?")[0].replace(/\/$/, "");
+        if (referencedUrl === canonicalPageUrl) { pointsToPage = true; break; }
+      } catch {}
+    }
+    // Recommendation/trailer schema elsewhere on a streaming page cannot veto
+    // the exact title page. Only identity data attached to this work may do so.
+    if (!titleMatches && !pointsToPage) return false;
+    if (expectedId && linkedIds.length && !linkedIds.includes(expectedId)) return true;
+    const years = [
+      node?.datePublished, node?.startDate, node?.dateCreated, node?.releaseDate
+    ].map(firstYear).filter(Number.isInteger);
+    if (titleMatches && years.some(year => year !== Number(record.year))) return true;
+    return titleMatches && !officialPageTypesMatch(node, record);
+  });
+}
+
 function parseOfficialSynopsisPage(html, record, imdbId, sourceUrl, discoverySource = "", allowWikidataOfficialWebsite = false) {
   const trustedSource = isTrustedOfficialStoryUrl(sourceUrl) ||
     (allowWikidataOfficialWebsite && isWikidataOfficialWebsiteUrl(sourceUrl));
@@ -1426,11 +1478,10 @@ function parseOfficialSynopsisPage(html, record, imdbId, sourceUrl, discoverySou
   const nodes = officialPageJsonLdNodes(html);
   const matchedNodes = nodes.filter(node => officialPageIdentity(node, pageTitles, record, imdbId));
   const hasExactMetaTitle = pageTitles.some(value => exactTitle(cleanOfficialPageTitle(value), record));
-  const hasWorkJsonLd = officialPageHasWorkJsonLd(nodes);
-  // A matching tab/meta title may be used only when no structured work identity
-  // exists. Never let a generic page title override a conflicting IMDb ID,
-  // release year, or media-type declaration in the page's own work schema.
-  if (!matchedNodes.length && (hasWorkJsonLd || !hasExactMetaTitle)) return null;
+  const hasConflictingIdentity = officialPageHasConflictingWorkIdentity(nodes, record, imdbId, sourceUrl);
+  // Exact official work titles can coexist with unrelated generic JSON-LD.
+  // Explicit page-bound identity conflicts still reject the candidate.
+  if (!matchedNodes.length && (!hasExactMetaTitle || hasConflictingIdentity)) return null;
 
   const descriptions = [
     ...matchedNodes.map(node => node.description || node.abstract || node.articleBody || ""),
@@ -1438,7 +1489,7 @@ function parseOfficialSynopsisPage(html, record, imdbId, sourceUrl, discoverySou
   ].map(value => decodeHtml(value)).filter(Boolean);
   const site = officialStorySourceName(sourceUrl);
   for (const description of [...new Set(descriptions)]) {
-    if (/[\u0600-\u06ff]/.test(description)) {
+    if (/[\\u0600-\\u06ff]/.test(description)) {
       const arabic = premiseOnly(removeNonPlotSentences(description, "ar"), 950, AR_SPOILER_CUES);
       if (arabic.length >= 100 && isNarrativeArabicPlot(arabic)) {
         return { arabic, source: site, url: sourceUrl, official: true, discoverySource };
@@ -1536,15 +1587,133 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
   return output;
 }
 
-async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb, wikidata = null) {
-  const discovered = collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata);
-  if (!discovered.length) {
-    return {
-      discovered,
-      candidates: [],
-      inspected: [{ source: "Official studio/platform", outcome: "no-verified-official-site-url" }]
-    };
+function officialSearchDomainForWork(record, entry) {
+  const network = normalize([
+    detailValue(entry, "الشبكة / منصة العرض"),
+    record?.network,
+    record?.streaming_service,
+    record?.platform
+  ].filter(Boolean).join(" "));
+  const matches = [
+    [/netflix|نتفليكس/, "netflix.com"],
+    [/hbo|home box office|max/, "hbo.com"],
+    [/amazon|prime video/, "primevideo.com"],
+    [/hulu/, "hulu.com"],
+    [/paramount|showtime/, "paramountplus.com"],
+    [/bbc/, "bbc.co.uk"],
+    [/fx networks|fx/, "fxnetworks.com"],
+    [/amc/, "amc.com"],
+    [/disney/, "disneyplus.com"],
+    [/apple tv/, "tv.apple.com"],
+    [/crunchyroll/, "crunchyroll.com"],
+    [/adult swim/, "adultswim.com"],
+    [/fox/, "fox.com"],
+    [/nhk/, "nhk.jp"],
+    [/channel 4/, "channel4.com"],
+    [/itv/, "itv.com"],
+    [/sky/, "sky.com"],
+    [/sonyliv/, "sonyliv.com"]
+  ];
+  return matches.find(([pattern]) => pattern.test(network))?.[1] || "";
+}
+
+function officialSearchResultUrl(value) {
+  const raw = decodeHtml(String(value || "").trim());
+  if (!raw) return "";
+  try {
+    const link = new URL(raw, "https://html.duckduckgo.com");
+    if (/(^|\.)duckduckgo\.com$/i.test(link.hostname) && link.pathname.startsWith("/l/")) {
+      const destination = link.searchParams.get("uddg");
+      return destination ? new URL(destination).href : "";
+    }
+    return link.href;
+  } catch {
+    return "";
   }
+}
+
+function parseOfficialSearchResults(html, record) {
+  const output = [];
+  const seen = new Set();
+  const expectedTitle = normalize(record?.originalTitle || record?.title);
+  for (const match of String(html || "").matchAll(/<a\b[^>]*class=["'][^"']*result__a[^"']*["'][^>]*>[\s\S]*?<\/a>/gi)) {
+    const anchor = match[0];
+    const href = anchor.match(/\bhref=["']([^"']+)["']/i)?.[1] || "";
+    const title = decodeHtml(anchor.replace(/^<a\b[^>]*>/i, "").replace(/<\/a>$/i, ""));
+    const url = officialSearchResultUrl(href);
+    if (!url || !isTrustedOfficialStoryUrl(url)) continue;
+    const resultTitle = normalize(cleanOfficialPageTitle(title));
+    if (expectedTitle.length < 4 ||
+        (!exactTitle(cleanOfficialPageTitle(title), record) && !resultTitle.includes(expectedTitle))) continue;
+    if (seen.has(url)) continue;
+    seen.add(url);
+    output.push({ url, discoverySource: "Official-source web search", searchTitle: title });
+    if (output.length >= 5) break;
+  }
+  return output;
+}
+
+async function requestOfficialSearchHtml(query) {
+  const key = String(query || "").trim();
+  if (!key) return null;
+  if (officialSearchMemo.has(key)) return officialSearchMemo.get(key);
+  const job = (async () => {
+    const wait = Math.max(0, officialSearchNextAt - Date.now());
+    officialSearchNextAt = Date.now() + wait + 450;
+    if (wait) await sleep(wait);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 9000);
+    try {
+      const params = new URLSearchParams({ q: key, kl: "us-en", kp: "1" });
+      const response = await fetch("https://html.duckduckgo.com/html/?" + params.toString(), {
+        signal: controller.signal,
+        redirect: "follow",
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; CinemaArchiveOfficialSourceDiscovery/1.0; +https://github.com/islamadel206/cinema-archive)",
+          "Accept": "text/html,application/xhtml+xml;q=0.9"
+        }
+      });
+      if (!response.ok) return null;
+      const html = await response.text();
+      return html.length >= 500 && html.length <= 2500000 ? html : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  })();
+  officialSearchMemo.set(key, job);
+  const result = await job;
+  if (!result) officialSearchMemo.delete(key);
+  return result;
+}
+
+async function discoverOfficialStoryPagesBySearch(record, previous = null) {
+  const title = String(record?.originalTitle || record?.title || "").trim();
+  const year = Number(record?.year);
+  if (!title || !Number.isInteger(year)) return [];
+  const kindLabel = record.kind === "series" ? "TV series" : "film";
+  const domain = officialSearchDomainForWork(record, previous);
+  const queries = [];
+  if (domain) queries.push('"' + title + '" ' + year + " " + kindLabel + " official synopsis site:" + domain);
+  queries.push('"' + title + '" ' + year + " " + kindLabel + " official synopsis");
+  const output = [];
+  const seen = new Set();
+  for (const query of queries) {
+    const html = await requestOfficialSearchHtml(query);
+    if (!html) continue;
+    for (const item of parseOfficialSearchResults(html, record)) {
+      if (seen.has(item.url)) continue;
+      seen.add(item.url);
+      output.push(item);
+      if (output.length >= 5) return output;
+    }
+    if (output.length) break;
+  }
+  return output;
+}
+
+async function inspectOfficialStoryPages(record, imdbId, discovered) {
   const inspected = [];
   const candidates = [];
   const results = await Promise.all(discovered.map(async item => {
@@ -1557,17 +1726,45 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
     return { item, candidate, outcome: candidate ? "verified-official-premise" : "official-page-identity-or-premise-rejected" };
   }));
   for (const result of results) {
-    const site = result.candidate?.source || officialStorySourceName(result.item.url);
     inspected.push({
-      source: site,
+      source: result.candidate?.source || officialStorySourceName(result.item.url),
       outcome: result.outcome,
       discoverySource: result.item.discoverySource,
       url: result.candidate?.url || result.item.url
     });
     if (result.candidate) candidates.push(result.candidate);
   }
-  return { discovered, candidates, inspected };
+  return { inspected, candidates };
 }
+
+async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb, wikidata = null, previous = null) {
+  const discovered = collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata);
+  const primary = await inspectOfficialStoryPages(record, imdbId, discovered);
+  const allDiscovered = discovered.slice();
+  const allInspected = primary.inspected.slice();
+  const allCandidates = primary.candidates.slice();
+
+  // Discover additional official sources only when provider links did not find
+  // a usable original synopsis and the current story is not already official.
+  if (!allCandidates.length && process.argv.includes("--discover-official-sources") &&
+      storySourceRank(previous?.plot) < 5) {
+    const searched = await discoverOfficialStoryPagesBySearch(record, previous).catch(() => []);
+    const known = new Set(allDiscovered.map(item => item.url));
+    const additional = searched.filter(item => !known.has(item.url));
+    if (additional.length) {
+      const inspectedSearch = await inspectOfficialStoryPages(record, imdbId, additional);
+      allDiscovered.push(...additional);
+      allInspected.push(...inspectedSearch.inspected);
+      allCandidates.push(...inspectedSearch.candidates);
+    }
+  }
+  if (!allDiscovered.length) {
+    allInspected.push({ source: "Official studio/platform", outcome: "no-verified-official-site-url" });
+  }
+  return { discovered: allDiscovered, candidates: allCandidates, inspected: allInspected };
+}
+
+
 
 function parseImdbTitlePage(html, record, imdbId, sourceUrl) {
   const validId = String(imdbId || "").trim();
@@ -3541,7 +3738,6 @@ async function preloadWikidataStoryEntitiesByTitle(records, previousRecords) {
   for (const record of records) {
     const key = recordUid(record);
     const old = previousRecords[key];
-    if (isVerifiedStory(old, record) && !isWikipediaStorySource(old)) continue;
     const imdbId = savedImdbId(record, old);
     const cached = (imdbId ? wikidataDetailsByImdb.get(imdbId) : null) ||
       old?.details?.wikidata || null;
@@ -3627,7 +3823,6 @@ async function preloadWikidataWikipediaTitles(records, previousRecords) {
   for (const record of records) {
     const key = recordUid(record);
     const old = previousRecords[key];
-    if (isVerifiedStory(old, record) && !isWikipediaStorySource(old)) continue;
     if (!shouldLoadWikidataStorySitelinks(old, record)) continue;
     const imdbId = savedImdbId(record, old);
     const cached = (imdbId ? wikidataDetailsByImdb.get(imdbId) : null) ||
@@ -4093,12 +4288,13 @@ function hasMissingWikidataDetails(entry) {
 }
 
 function shouldLookupWikidataDetails(record, entry, cached = entry?.details?.wikidata) {
+  // Story completeness is not source completeness. Refresh stale work entities
+  // and check official-website links even when an existing story is verified.
+  if (!cached || cached.schemaVersion !== WIKIDATA_DETAILS_VERSION ||
+      !/^Q\d+$/.test(String(cached.entityId || ""))) return true;
   if (hasMissingWikidataDetails(entry) || hasWeakCreditDetails(record, entry) ||
       isWikipediaStorySource(entry)) return true;
-  const hasVerifiedWorkEntity = /^Q\d+$/.test(String(cached?.entityId || ""));
-  // A missing story without a cached Wikidata entity still needs an exact
-  // IMDb-to-QID lookup so its English/Arabic Wikipedia sitelinks can be checked.
-  return !isVerifiedStory(entry, record) && !hasVerifiedWorkEntity;
+  return false;
 }
 
 function shouldLoadWikidataStorySitelinks(entry, record) {
@@ -4600,7 +4796,7 @@ async function buildRecord(record, previous) {
   const curatedOfficialStory = preferredOfficialStory;
   const officialDiscovery = curatedOfficialStory
     ? { discovered: [], candidates: [], inspected: [] }
-    : await getOfficialSynopsisCandidates(record, finalImdbId, tmdb, tvmaze, imdb, wikidata);
+    : await getOfficialSynopsisCandidates(record, finalImdbId, tmdb, tvmaze, imdb, wikidata, previous);
   let plot = curatedOfficialStory ? {
     text: curatedOfficialStory.text,
     sourceUrl: curatedOfficialStory.sourceUrl,
@@ -4855,6 +5051,12 @@ async function buildRecord(record, previous) {
         available: !!String(wikidata?.officialWebsite || "").trim(),
         discovered: officialDiscovery.discovered.some(item => item.discoverySource === "Wikidata work official website"),
         verifiedPremises: officialDiscovery.candidates.filter(item => item.discoverySource === "Wikidata work official website").length
+      },
+      {
+        source: "Official-source web search",
+        attempted: inspectedSources.some(item => item.discoverySource === "Official-source web search"),
+        discovered: officialDiscovery.discovered.filter(item => item.discoverySource === "Official-source web search").length,
+        verifiedPremises: officialDiscovery.candidates.filter(item => item.discoverySource === "Official-source web search").length
       },
       { source: "Wikipedia", available: !!(wikipediaLink?.title && candidate?.source === "Wikipedia"), linked: !!wikipediaLink?.title },
       { source: "Wikipedia (Arabic)", available: !!arabicCandidate, linked: !!wikipediaLink?.arabicTitle },
@@ -5288,11 +5490,44 @@ if (process.argv.includes("--check")) {
     throw new Error("Synopsis source priority or official-site allowlist fixture failed: " +
       JSON.stringify({ sourcePriorityChecks, wikidataOfficialWebsiteFixture, blockedWikipediaWebsiteFixture }));
   }
+  const officialSearchFixture = parseOfficialSearchResults(
+    '<a class="result__a" href="https://www.netflix.com/title/70178217">House of Cards | Netflix</a>' +
+    '<a class="result__a" href="https://en.wikipedia.org/wiki/House_of_Cards">House of Cards - Wikipedia</a>' +
+    '<a class="result__a" href="https://www.imdb.com/title/tt1856010/">House of Cards - IMDb</a>',
+    { title: "House of Cards", originalTitle: "House of Cards", year: 2013, kind: "series" }
+  );
+  if (officialSearchFixture.length !== 1 ||
+      officialSearchFixture[0].url !== "https://www.netflix.com/title/70178217") {
+    throw new Error("Official-source search must keep the platform page and reject encyclopedia/reference links.");
+  }
+  const genericSchemaOfficialPage = parseOfficialSynopsisPage(
+    '<html><head><title>House of Cards | Netflix</title>' +
+      '<meta property="og:title" content="House of Cards | Netflix">' +
+      '<meta property="og:description" content="A congressman works with his equally scheming wife to exact revenge on the people who betrayed him.">' +
+      '</head><body><script type="application/ld+json">{"@type":"VideoObject","name":"Recommended trailer"}</script></body></html>',
+    { title: "House of Cards", year: 2013, kind: "series" },
+    "tt1856010", "https://www.netflix.com/title/70178217", "TVmaze officialSite"
+  );
+  if (!genericSchemaOfficialPage?.english) {
+    throw new Error("Exact official work pages must not fail due to unrelated generic JSON-LD.");
+  }
   const legacyWikipediaStoryFixture = {
     ...verifiedCompleteFixture,
     plot: { ...verifiedCompleteFixture.plot, source: "Wikipedia", sourceUrl: "https://en.wikipedia.org/wiki/Fixture" },
     details: {
       ...verifiedCompleteFixture.details,
+      wikidata: { entityId: "Q123456", schemaVersion: WIKIDATA_DETAILS_VERSION - 1 }
+    }
+  };
+  const verifiedCompleteFreshQidFixture = {
+    ...verifiedCompleteFixture,
+    details: { ...completeDetailsFixture.details,
+      wikidata: { entityId: "Q123456", schemaVersion: WIKIDATA_DETAILS_VERSION }
+    }
+  };
+  const verifiedCompleteStaleQidFixture = {
+    ...verifiedCompleteFixture,
+    details: { ...completeDetailsFixture.details,
       wikidata: { entityId: "Q123456", schemaVersion: WIKIDATA_DETAILS_VERSION - 1 }
     }
   };
@@ -5302,6 +5537,8 @@ if (process.argv.includes("--check")) {
     missingStoryWithQid: shouldLookupWikidataDetails(wikidataLookupRecord, cachedQidFixture),
     verifiedStory: isVerifiedStory(verifiedCompleteFixture, wikidataLookupRecord),
     verifiedCompleteNeedsLookup: shouldLookupWikidataDetails(wikidataLookupRecord, verifiedCompleteFixture),
+    freshVerifiedQidSkipsLookup: !shouldLookupWikidataDetails(wikidataLookupRecord, verifiedCompleteFreshQidFixture),
+    staleVerifiedQidNeedsLookup: shouldLookupWikidataDetails(wikidataLookupRecord, verifiedCompleteStaleQidFixture),
     incompleteVerifiedNeedsLookup: shouldLookupWikidataDetails(wikidataLookupRecord, incompleteVerifiedFixture),
     weakVerifiedCreditsNeedLookup: shouldLookupWikidataDetails(wikidataLookupRecord, {
       ...verifiedCompleteFixture,
@@ -5316,7 +5553,9 @@ if (process.argv.includes("--check")) {
       !wikidataLookupChecks.missingStoryWithoutQid ||
       wikidataLookupChecks.missingStoryWithQid ||
       !wikidataLookupChecks.verifiedStory ||
-      wikidataLookupChecks.verifiedCompleteNeedsLookup ||
+      !wikidataLookupChecks.verifiedCompleteNeedsLookup ||
+      !wikidataLookupChecks.freshVerifiedQidSkipsLookup ||
+      !wikidataLookupChecks.staleVerifiedQidNeedsLookup ||
       !wikidataLookupChecks.incompleteVerifiedNeedsLookup ||
       !wikidataLookupChecks.weakVerifiedCreditsNeedLookup) {
     throw new Error("Wikidata story-identity discovery fixture failed: " + JSON.stringify(wikidataLookupChecks));
@@ -6903,6 +7142,54 @@ for (const record of targetRecords) {
 console.log("Normalized " + normalizedWikidataAwardEventIds +
   " Wikidata award event IDs with year-aware unique identifiers.");
 
+function buildOfficialSourceAudit(records, entriesByKey) {
+  const report = {
+    schemaVersion: 1, generatedAt: new Date(now).toISOString(), total: records.length,
+    originalOfficial: 0, sourceVerifiedEditorial: 0, officialOrIndustry: 0,
+    referenceDatabase: 0, aggregator: 0, encyclopediaFallback: 0, otherOrUnknown: 0,
+    discoveredOfficialPages: 0, verifiedOfficialPages: 0, searchVerifiedPages: 0,
+    recordsNeedingOriginalSource: [], recordsUsingWikipedia: []
+  };
+  for (const record of records) {
+    const uid = recordUid(record), entry = entriesByKey[uid], plot = entry?.plot || {};
+    const rank = storySourceRank(plot);
+    const checks = Array.isArray(entry?.storyAudit?.sourceChecks) ? entry.storyAudit.sourceChecks : [];
+    const direct = checks.find(item => item.source === "Official studio/platform/producer");
+    const linked = checks.find(item => item.source === "Wikidata work official website");
+    const search = checks.find(item => item.source === "Official-source web search");
+    report.discoveredOfficialPages += Math.max(0, Number(direct?.discovered) || 0) +
+      Math.max(0, Number(linked?.discovered) || 0) + Math.max(0, Number(search?.discovered) || 0);
+    report.verifiedOfficialPages += Math.max(0, Number(direct?.verifiedPremises) || 0) +
+      Math.max(0, Number(linked?.verifiedPremises) || 0) + Math.max(0, Number(search?.verifiedPremises) || 0);
+    report.searchVerifiedPages += Math.max(0, Number(search?.verifiedPremises) || 0);
+    if (rank === 6) report.sourceVerifiedEditorial++;
+    else if (rank === 5) report.originalOfficial++;
+    else if (rank === 4) report.referenceDatabase++;
+    else if (rank === 3) report.officialOrIndustry++;
+    else if (rank === 2) report.aggregator++;
+    else if (rank === 1) report.encyclopediaFallback++;
+    else report.otherOrUnknown++;
+    const row = {
+      uid, title: record.title, year: Number(record.year), kind: record.kind,
+      source: plot.source || "", sourceUrl: plot.sourceUrl || "", sourceRank: rank,
+      officialSource: rank >= 5,
+      officialPagesDiscovered: Math.max(0, Number(direct?.discovered) || 0) +
+        Math.max(0, Number(linked?.discovered) || 0) + Math.max(0, Number(search?.discovered) || 0),
+      officialPremisesVerified: Math.max(0, Number(direct?.verifiedPremises) || 0) +
+        Math.max(0, Number(linked?.verifiedPremises) || 0) + Math.max(0, Number(search?.verifiedPremises) || 0)
+    };
+    if (rank < 5) report.recordsNeedingOriginalSource.push(row);
+    if (rank === 1) report.recordsUsingWikipedia.push(row);
+  }
+  report.originalSourceVerified = report.originalOfficial + report.sourceVerifiedEditorial;
+  report.originalSourceCoveragePercent = Number(
+    (report.originalSourceVerified / Math.max(1, report.total) * 100).toFixed(2)
+  );
+  report.recordsNeedingOriginalSource.sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
+  report.recordsUsingWikipedia.sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
+  return report;
+}
+
 let plotCount = 0, detailsCount = 0, completeDetailsCount = 0, oscarCount = 0;
 let awardDbCount = 0, wikidataCount = 0, otherAwardCount = 0;
 for (const record of uniqueRecords) {
@@ -6916,6 +7203,7 @@ for (const record of uniqueRecords) {
   if (entry.awards?.other?.status === "available") otherAwardCount++;
 }
 const storyReport = buildStoryAuditSummary(uniqueRecords, baselineRecords, previousRecords, previous.generatedAt || null);
+const officialSourceReport = buildOfficialSourceAudit(uniqueRecords, previousRecords);
 const output = {
   schemaVersion: SCHEMA_VERSION,
   generatedAt: new Date(now).toISOString(),
@@ -6928,7 +7216,20 @@ const output = {
 await mkdir(path.dirname(OUT_PATH), { recursive: true });
 await writeFile(OUT_PATH, JSON.stringify(output));
 await writeFile(STORY_AUDIT_PATH, JSON.stringify(storyReport));
+await writeFile(OFFICIAL_SOURCE_AUDIT_PATH, JSON.stringify(officialSourceReport));
 console.log("Wrote " + OUT_PATH);
+console.log("OFFICIAL SOURCE AUDIT: " + JSON.stringify({
+  originalSourceVerified: officialSourceReport.originalSourceVerified,
+  total: officialSourceReport.total,
+  originalSourceCoveragePercent: officialSourceReport.originalSourceCoveragePercent,
+  originalOfficial: officialSourceReport.originalOfficial,
+  sourceVerifiedEditorial: officialSourceReport.sourceVerifiedEditorial,
+  wikipediaFallbacks: officialSourceReport.encyclopediaFallback,
+  referenceDatabase: officialSourceReport.referenceDatabase,
+  verifiedOfficialPages: officialSourceReport.verifiedOfficialPages,
+  searchVerifiedPages: officialSourceReport.searchVerifiedPages,
+  stillNeedsOriginalSource: officialSourceReport.recordsNeedingOriginalSource.length
+}));
 const coverageAfterBuild = catalogCoverage(uniqueRecords, Object.fromEntries(entries));
 console.log("Records: " + entries.length + " · verified stories: " + plotCount + " · detail rows: " + detailsCount + " · quality-passed details: " + completeDetailsCount + " · Oscar records: " + oscarCount + " · Wikidata records: " + wikidataCount + " · works with other awards: " + otherAwardCount + " · AwardDB full records: " + awardDbCount + " · reused in this run: " + reusedCount);
 console.log("STORY AUDIT: " + JSON.stringify({
@@ -6957,6 +7258,14 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     "| Updated existing stories | " + storyReport.delta.updatedStories + " |",
     "| Preserved existing stories | " + storyReport.delta.preservedStories + " |",
     "| Regressions | " + storyReport.delta.regressions + " |",
+    "", "### Original-source coverage", "",
+    "| Metric | Result |", "|---|---:|",
+    "| Official / source-verified stories | " + officialSourceReport.originalSourceVerified + " / " + officialSourceReport.total + " |",
+    "| Coverage | " + officialSourceReport.originalSourceCoveragePercent + "% |",
+    "| Wikipedia fallbacks | " + officialSourceReport.encyclopediaFallback + " |",
+    "| Official pages verified | " + officialSourceReport.verifiedOfficialPages + " |",
+    "| Verified via official-source search | " + officialSourceReport.searchVerifiedPages + " |",
+    "| Works still needing an original source | " + officialSourceReport.recordsNeedingOriginalSource.length + " |",
     "", "### Verified story providers", "",
     ...Object.entries(storyReport.translationProviders).map(([provider, count]) => "- " + provider + ": " + count),
     "", "### Quality-review reasons", "",
