@@ -1240,6 +1240,30 @@ function isTrustedOfficialStoryUrl(value) {
   }
 }
 
+// Wikidata P856 is attached to the exact work entity already matched through
+// IMDb ID, title, year and media type. It can therefore authorize a secure
+// official-site lookup outside the static studio-host allowlist. Upgrade legacy
+// HTTP links to HTTPS; never fetch local/IP hosts, custom ports or credentials.
+function normalizeWikidataOfficialWebsiteUrl(value) {
+  try {
+    const url = new URL(String(value || "").trim());
+    if (url.protocol === "http:") url.protocol = "https:";
+    const host = url.hostname.toLowerCase();
+    if (url.protocol !== "https:" || !host.includes(".") ||
+        host === "localhost" || host.endsWith(".localhost") ||
+        host.startsWith("127.") || /^\\d+(?:\\.\\d+){3}$/.test(host) ||
+        host.includes(":") || url.username || url.password || url.port) return "";
+    url.hash = "";
+    return url.href;
+  } catch {
+    return "";
+  }
+}
+
+function isWikidataOfficialWebsiteUrl(value) {
+  return !!normalizeWikidataOfficialWebsiteUrl(value);
+}
+
 function officialStorySourceName(urlValue) {
   let host = "";
   try { host = new URL(urlValue).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
@@ -1384,8 +1408,10 @@ function officialPageIdentity(node, pageTitles, record, imdbId) {
   return true;
 }
 
-function parseOfficialSynopsisPage(html, record, imdbId, sourceUrl, discoverySource = "") {
-  if (!isTrustedOfficialStoryUrl(sourceUrl) || typeof html !== "string" || !html.trim()) return null;
+function parseOfficialSynopsisPage(html, record, imdbId, sourceUrl, discoverySource = "", allowWikidataOfficialWebsite = false) {
+  const trustedSource = isTrustedOfficialStoryUrl(sourceUrl) ||
+    (allowWikidataOfficialWebsite && isWikidataOfficialWebsiteUrl(sourceUrl));
+  if (!trustedSource || typeof html !== "string" || !html.trim()) return null;
   const meta = officialPageMeta(html);
   const htmlTitle = decodeHtml(String(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || ""));
   const pageTitles = [meta["og:title"], meta["twitter:title"], meta["title"], htmlTitle].filter(Boolean);
@@ -1419,9 +1445,11 @@ function parseOfficialSynopsisPage(html, record, imdbId, sourceUrl, discoverySou
   return null;
 }
 
-async function requestOfficialStoryPage(urlValue) {
+async function requestOfficialStoryPage(urlValue, allowWikidataOfficialWebsite = false) {
   const url = new URL(urlValue);
-  if (!isTrustedOfficialStoryUrl(url.href)) return null;
+  const trustedSource = isTrustedOfficialStoryUrl(url.href) ||
+    (allowWikidataOfficialWebsite && isWikidataOfficialWebsiteUrl(url.href));
+  if (!trustedSource) return null;
   const key = url.href;
   if (officialPageMemo.has(key)) return officialPageMemo.get(key);
   const job = (async () => {
@@ -1441,7 +1469,14 @@ async function requestOfficialStoryPage(urlValue) {
         }
       });
       const finalUrl = response.url || key;
-      if (!response.ok || !isTrustedOfficialStoryUrl(finalUrl)) return null;
+      let finalAllowed = isTrustedOfficialStoryUrl(finalUrl);
+      if (!finalAllowed && allowWikidataOfficialWebsite &&
+          isWikidataOfficialWebsiteUrl(finalUrl)) {
+        const finalHost = new URL(finalUrl).hostname.toLowerCase().replace(/^www\\./, "");
+        const initialHost = url.hostname.toLowerCase().replace(/^www\\./, "");
+        finalAllowed = finalHost === initialHost;
+      }
+      if (!response.ok || !finalAllowed) return null;
       const contentType = String(response.headers.get("content-type") || "").toLowerCase();
       if (contentType && !/(?:text\/html|application\/xhtml\+xml)/.test(contentType)) return null;
       const html = await response.text();
@@ -1463,7 +1498,10 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
   const discoveries = [
     { url: tmdb?.detail?.homepage, discoverySource: "TMDB official homepage" },
     { url: tvmaze?.show?.officialSite, discoverySource: "TVmaze officialSite" },
-    { url: wikidata?.officialWebsite, discoverySource: "Wikidata work official website" },
+    ...(normalizeWikidataOfficialWebsiteUrl(wikidata?.officialWebsite)
+      ? [{ url: normalizeWikidataOfficialWebsiteUrl(wikidata?.officialWebsite),
+          discoverySource: "Wikidata work official website", wikidataLinked: true }]
+      : []),
     ...(Array.isArray(imdb?.officialSites) ? imdb.officialSites.map(url => ({
       url, discoverySource: "IMDb official-sites link"
     })) : [])
@@ -1472,12 +1510,15 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
   const output = [];
   for (const item of discoveries) {
     const value = String(item.url || "").trim();
-    if (!value || !isTrustedOfficialStoryUrl(value)) continue;
+    if (!value) continue;
     let normalized;
     try {
       const url = new URL(value);
       url.hash = "";
-      normalized = url.href;
+      normalized = item.wikidataLinked
+        ? normalizeWikidataOfficialWebsiteUrl(url.href)
+        : (isTrustedOfficialStoryUrl(url.href) ? url.href : "");
+      if (!normalized) continue;
     } catch { continue; }
     if (seen.has(normalized)) continue;
     seen.add(normalized);
@@ -1499,9 +1540,12 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
   const inspected = [];
   const candidates = [];
   const results = await Promise.all(discovered.map(async item => {
-    const page = await requestOfficialStoryPage(item.url).catch(() => null);
+    const allowWikidataOfficialWebsite = item.discoverySource === "Wikidata work official website";
+    const page = await requestOfficialStoryPage(item.url, allowWikidataOfficialWebsite).catch(() => null);
     if (!page) return { item, outcome: "official-page-unavailable" };
-    const candidate = parseOfficialSynopsisPage(page.html, record, imdbId, page.url, item.discoverySource);
+    const candidate = parseOfficialSynopsisPage(
+      page.html, record, imdbId, page.url, item.discoverySource, allowWikidataOfficialWebsite
+    );
     return { item, candidate, outcome: candidate ? "verified-official-premise" : "official-page-identity-or-premise-rejected" };
   }));
   for (const result of results) {
@@ -5195,6 +5239,13 @@ if (process.argv.includes("--check")) {
     ...verifiedCompleteFixture,
     details: { fields: [{ label: "المدة / متوسط مدة الحلقة", value: "120 دقيقة" }] }
   };
+  const officialWebsiteSecurityChecks = {
+    upgradesLegacyHttp: normalizeWikidataOfficialWebsiteUrl("http://www.cinemax.com/banshee") === "https://www.cinemax.com/banshee",
+    acceptsLinkedOfficialDomainOutsideAllowlist: !!normalizeWikidataOfficialWebsiteUrl("https://www.cinemax.com/banshee"),
+    rejectsLocalHost: !normalizeWikidataOfficialWebsiteUrl("https://localhost/private"),
+    rejectsIpAddress: !normalizeWikidataOfficialWebsiteUrl("https://127.0.0.1/private"),
+    rejectsCustomPort: !normalizeWikidataOfficialWebsiteUrl("https://cinemax.com:8443/banshee")
+  };
   const sitelinkLookupChecks = {
     firstTimeAdditionCanLoadSitelinks: shouldLoadWikidataStorySitelinks(null, wikidataLookupRecord),
     sameExistingWorkCanLoadSitelinks: shouldLoadWikidataStorySitelinks({ title: normalize(wikidataLookupRecord.title), year: wikidataLookupRecord.year, kind: wikidataLookupRecord.kind }, wikidataLookupRecord),
@@ -5214,7 +5265,8 @@ if (process.argv.includes("--check")) {
     { title: "The Drama", year: 2026, kind: "movie" }, null, null, null,
     { officialWebsite: "https://en.wikipedia.org/wiki/The_Drama_(film)" }
   );
-  if (Object.values(sitelinkLookupChecks).some(value => !value) ||
+  if (Object.values(officialWebsiteSecurityChecks).some(value => !value) ||
+      Object.values(sitelinkLookupChecks).some(value => !value) ||
       Object.values(sourcePriorityChecks).some(value => !value) ||
       wikidataOfficialWebsiteFixture.length !== 1 ||
       wikidataOfficialWebsiteFixture[0].discoverySource !== "Wikidata work official website" ||
