@@ -7,9 +7,9 @@ const publisher = await readFile(new URL('./publish-pages.sh', import.meta.url),
 const ratingsBuilder = await readFile(new URL('./build-ratings.mjs', import.meta.url), 'utf8');
 const ratingsWorkflow = await readFile(new URL('../.github/workflows/ratings.yml', import.meta.url), 'utf8');
 const helper = source.indexOf('function findTargetDuplicate(');
-const idLookup = source.indexOf('const imdbDuplicate = findTargetDuplicate(targetRecords, { imdbId });');
+const idLookup = source.indexOf('const imdbDuplicate = findTargetDuplicate(targetRecords, { imdbId }, posterManifest);');
 const networkLookup = source.indexOf("const payload = await fetchJson('https://v3-cinemeta.strem.io/meta/' + kind + '/' + imdbId + '.json');");
-const titleLookup = source.indexOf('const duplicate = findTargetDuplicate(targetRecords, { year, imdbId, title: metaTitle });');
+const titleLookup = source.indexOf('const duplicate = findTargetDuplicate(targetRecords, {');
 
 assert.ok(helper >= 0 && idLookup > helper,
   'The destination-list duplicate helper must exist before the exact IMDb lookup.');
@@ -33,13 +33,22 @@ assert.ok(source.includes('function releaseYear(meta)') &&
   source.includes('The original release date must determine the archive year automatically.'),
   'The original premiere year must be derived consistently and covered by a regression fixture.');
 assert.ok(source.includes('function matchesVerifiedImdbTitle(') &&
+  source.includes('function verifiedImdbTitleDetails(') &&
   source.includes("https://api.imdbapi.dev/titles/") &&
-  source.includes('details.originalTitle') &&
+  source.includes('details?.originalTitle') &&
+  source.includes('details?.titleType?.id') &&
+  source.includes('sourceId === imdbId') &&
+  source.includes('titlesMatch(title, names)') &&
   source.includes("kind: 'movie', year: 2026, title: 'Ready or Not: Here I Come'") &&
-  source.includes('exact IMDb ID, media type, release year and submitted title'),
-  'Alternate/original titles must be accepted only when IMDb confirms the exact ID, type, year and submitted title.');
-assert.ok(source.includes('already_present: true'),
-  'Existing-work no-op results must be distinguishable by the status API.');
+  source.includes("canonicalTitle") &&
+  source.includes("titleAliases: canonicalAliases"),
+  'Title aliases must resolve to a canonical IMDb title only after exact ID, type and year verification.');
+assert.ok(source.includes('already_present: true') &&
+  source.includes('POSTER_MANIFEST_PATH') &&
+  source.includes('readPosterManifest()') &&
+  source.includes('identityForRecord(record, posterManifest)') &&
+  source.includes('titleAliases'),
+  'Old records must be matched by their poster-manifest IMDb identity and retain verified alternate titles.');
 assert.ok(ratingsBuilder.includes('const maxAttempts = onlyUid ? 1 : 3;') &&
   ratingsBuilder.includes('const timeoutMs = onlyUid ? 9000 : 20000;') &&
   ratingsBuilder.includes('if (attempt === maxAttempts) throw error;'),
