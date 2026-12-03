@@ -1711,8 +1711,8 @@
     void (async () => {
       try {
         // Start the full catalog request immediately in the background. The inline
-        // boot snapshot already paints the first screen, while row prewarming below
-        // delays broad poster-cache work until the visible and adjacent rows settle.
+        // boot snapshot already paints every result in the default series section;
+        // the full catalog then unlocks cross-section search and other collections.
         const loaded = await loadCatalog();
         if (disposed) return;
         records = loaded;

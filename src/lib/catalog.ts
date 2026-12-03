@@ -11,8 +11,9 @@ export interface CatalogBootSnapshot {
 }
 
 /**
- * Read the compact build-time snapshot embedded in index.html.
- * It contains only the first screen, not a replacement for the full catalog.
+ * Read the complete default-section snapshot embedded in index.html.
+ * It paints the full initial series grid immediately; the full catalog still
+ * loads in parallel for every other section, search, and cross-section feature.
  * Deep links and persisted watched filters bypass it so their exact result set
  * is always produced by the authoritative search worker.
  */

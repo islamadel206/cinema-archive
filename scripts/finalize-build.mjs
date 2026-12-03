@@ -87,8 +87,8 @@ function renderPoster(record, index) {
           sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw" />
         <img src="${escapeHtml(source)}"${responsiveSrcset}
           sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
-          alt="" width="342" height="513" loading="eager"
-          fetchpriority="${index < 8 ? 'high' : 'auto'}" decoding="async"
+          alt="" width="342" height="513" loading="${index < 14 ? 'eager' : 'lazy'}"
+          fetchpriority="${index < 8 ? 'high' : index < 14 ? 'auto' : 'low'}" decoding="async"
           referrerpolicy="strict-origin-when-cross-origin" />
       </picture>`
     : `<div class="poster-placeholder" aria-hidden="true"><b>${escapeHtml(initials)}</b><span>${escapeHtml(record.title)}</span></div>`;
@@ -222,7 +222,9 @@ async function finalize() {
     snapshots[mode] = {
       total: all.length,
       yearCounts,
-      records: sorted.slice(0, 14)
+      // Inline every default-section record so the first live render is complete.
+      // Other sections still use the authoritative full catalog + search worker.
+      records: mode === 'series' ? sorted : sorted.slice(0, 14)
     };
   }
 
@@ -235,8 +237,9 @@ async function finalize() {
     schemaVersion: 1,
     catalogVersion: buildInfo.catalogVersion || buildInfo.dataVersion,
     dataVersion: buildInfo.catalogVersion || buildInfo.dataVersion,
-    // Only the default first screen is inlined; all other sections and every
-    // search/filter operation continue to use the complete catalog + worker.
+    // The entire default series section is inlined to avoid a visible 14-card
+    // preview followed by a second full-grid insertion. Other modes/searches use
+    // the authoritative full catalog + worker after startup.
     modes: { series: defaultSnapshot }
   };
   const bootJson = JSON.stringify(bootPayload)

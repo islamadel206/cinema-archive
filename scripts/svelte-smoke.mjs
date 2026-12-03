@@ -74,8 +74,11 @@ assert.equal(bootPayload.catalogVersion, publishedBuildInfo.catalogVersion,
   'The inline first-screen snapshot must match the published catalog content hash.');
 assert.equal(bootPayload.dataVersion, publishedBuildInfo.catalogVersion,
   'The legacy first-screen version field must remain backward-compatible.');
-assert.ok(bootSeries && Array.isArray(bootSeries.records) && bootSeries.records.length === 14,
-  'The inline first-screen snapshot must contain exactly fourteen ranked series records.');
+assert.ok(bootSeries && Array.isArray(bootSeries.records) &&
+  bootSeries.records.length === bootSeries.total && bootSeries.records.length >= 100,
+  'The inline startup snapshot must contain every ranked result in the default series section.');
+assert.equal(new Set(bootSeries.records.map(record => record.uid)).size, bootSeries.records.length,
+  'The full default-section boot snapshot must not contain duplicate records.');
 assert.equal(bootSeries.total, publishedCatalog.records.filter(record => record.catalogSection === 'series').length,
   'The inline snapshot count must include the full series catalog, not only the preview records.');
 assert.equal(Object.values(bootSeries.yearCounts).reduce((sum, count) => sum + count, 0), bootSeries.total,
@@ -83,8 +86,21 @@ assert.equal(Object.values(bootSeries.yearCounts).reduce((sum, count) => sum + c
 assert.ok(bootSeries.records.every(record =>
   publishedCatalog.records.some(full => full.uid === record.uid && full.title === record.title)),
   'Every boot record must be an unchanged record from the authoritative full catalog.');
-assert.equal((publishedHtml.match(/boot-poster-card/g) || []).length, 14,
-  'The initial HTML must render all fourteen real poster cards before application JavaScript runs.');
+assert.equal((publishedHtml.match(/boot-poster-card/g) || []).length, bootSeries.records.length,
+  'The initial HTML must render the complete default section before application JavaScript runs.');
+assert.equal((publishedHtml.match(/loading="eager"/g) || []).length, 14,
+  'Only the first fourteen static poster images should bypass native lazy loading.');
+assert.equal((publishedHtml.match(/loading="lazy"/g) || []).length,
+  bootSeries.records.length - 14,
+  'Every poster after the initial two rows must remain lazy until it approaches the viewport.');
+const startupHtmlBytes = Buffer.byteLength(publishedHtml);
+const startupHtmlGzipBytes = gzipSync(Buffer.from(publishedHtml)).byteLength;
+assert.ok(startupHtmlBytes < 2_000_000 && startupHtmlGzipBytes < 350_000,
+  'The complete first-view HTML must remain compact enough to preserve the fast initial response: ' +
+  JSON.stringify({ startupHtmlBytes, startupHtmlGzipBytes }));
+console.log('Complete first-view HTML budget passed: ' + JSON.stringify({
+  startupHtmlBytes, startupHtmlGzipBytes, records: bootSeries.records.length
+}));
 assert.ok((publishedHtml.match(/rel="preload" as="image"/g) || []).length >= 6,
   'The initial HTML must preload the first visible poster images.');
 assert.ok((publishedHtml.match(/type="image\/webp"/g) || []).length >= 6 &&
@@ -518,6 +534,8 @@ try {
   ).length >= 8, null, { timeout: 1000 });
   const noJsFirstPaint = await noJsPage.evaluate(() => ({
     cards: document.querySelectorAll('.boot-poster-card').length,
+    eagerImages: document.querySelectorAll('.boot-poster-card img[loading="eager"]').length,
+    lazyImages: document.querySelectorAll('.boot-poster-card img[loading="lazy"]').length,
     loadedImages: [...document.querySelectorAll('.boot-poster-card img')].filter(image =>
       image.complete && image.naturalWidth > 0
     ).length,
@@ -525,11 +543,14 @@ try {
     hasBootJson: !!document.getElementById('cinema-boot-data')
   }));
   const noJsElapsedMs = Date.now() - noJsStart;
-  assert.ok(noJsFirstPaint.cards === 14 && noJsFirstPaint.loadedImages >= 8 &&
+  assert.ok(noJsFirstPaint.cards === bootSeries.total &&
+    noJsFirstPaint.eagerImages === 14 &&
+    noJsFirstPaint.lazyImages === bootSeries.total - 14 &&
+    noJsFirstPaint.loadedImages >= 8 &&
     noJsFirstPaint.title === 'أرشيف المسلسلات' && noJsElapsedMs < 1000,
-    'The first real poster screen must be delivered in HTML in under one second, without JavaScript: ' +
-    JSON.stringify({ ...noJsFirstPaint, elapsedMs: noJsElapsedMs }));
-  console.log('HTML-only first paint under one second passed: ' +
+    'The complete default section must arrive in HTML under one second while only the first fourteen images load eagerly: ' +
+    JSON.stringify({ ...noJsFirstPaint, expectedCards: bootSeries.total, elapsedMs: noJsElapsedMs }));
+  console.log('Complete HTML-only first view under one second passed: ' +
     JSON.stringify({ ...noJsFirstPaint, elapsedMs: noJsElapsedMs }));
   await noJsContext.close();
 
@@ -817,10 +838,11 @@ try {
     }).length
   }));
   assert.ok(catalogRequestHits === 1 && !catalogRequestReleased &&
-    catalogIndependentStartup.cards === 14 && Number(catalogIndependentStartup.count) > 100 &&
+    catalogIndependentStartup.cards === bootSeries.total &&
+    Number(catalogIndependentStartup.count) === bootSeries.total &&
     catalogIndependentStartup.loadedVisibleImages >= 8,
-    'The first fourteen posters and full result count must appear while the full catalog network request is still blocked: ' +
-    JSON.stringify({ ...catalogIndependentStartup, catalogRequestHits, catalogRequestReleased }));
+    'The entire default section and its full result count must appear while the full catalog network request is still blocked: ' +
+    JSON.stringify({ ...catalogIndependentStartup, expectedCards: bootSeries.total, catalogRequestHits, catalogRequestReleased }));
   const startupTiming = await page.evaluate(() => ({
     posterDecoded: performance.getEntriesByName('cinema-first-poster-decoded')[0]?.startTime ?? null,
     appMounted: performance.getEntriesByName('cinema-app-mounted')[0]?.startTime ?? null
