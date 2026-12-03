@@ -5052,6 +5052,24 @@ if (process.argv.includes("--check")) {
       kind: "movie",
       raw: "إنه التكملة المباشرة لفيلم سابق والجزء الرابع من السلسلة. يتتبع الفيلم عائلة تحاول النجاة من خطر جديد يهدد منزلها.",
       startsWith: "يتتبع الفيلم"
+    },
+    {
+      title: "Fixture Social Drama Series",
+      kind: "series",
+      raw: "اللوتس الأبيض عبارة عن دراما اجتماعية تدور أحداثها في منتجع استوائي حصري، ويتتبع المسلسل مآثر الضيوف والموظفين على مدار أسبوع.",
+      startsWith: "تدور أحداثها"
+    },
+    {
+      title: "Fixture Spin-off Series",
+      kind: "series",
+      raw: "إنه عرض عرضي لمسلسل سابق وأول عمل تلفزيوني موسع للامتياز. تدور أحداث المسلسل حول عائلة تعود إلى مدينتها لمواجهة أسرار قديمة.",
+      startsWith: "تدور أحداث المسلسل"
+    },
+    {
+      title: "Fixture Encyclopedia Introduction",
+      kind: "series",
+      raw: "يعد Bates Motel بمثابة مقدمة معاصرة للعمل الأصلي ويمنح المشاهدين صورة عن خلفية الشخصية. بعد وفاة زوجها، تشتري نورما فندقًا في بلدة ساحلية بحثًا عن بداية جديدة.",
+      startsWith: "بعد وفاة"
     }
   ];
   const normalizedOpenings = encyclopediaOpeningFixtures.map(fixture => ({
@@ -6027,10 +6045,21 @@ if (process.argv.includes("--check")) {
     throw new Error("New official-source editorial stories must match a catalog work and pass the Arabic narrative gate: " +
       JSON.stringify(officialStoryFixtures.filter(item => !item.curated).map(item => item.item.titles[0])));
   }
-  const lastWeekTonightFixture = officialStoryFixtures.find(({ item }) =>
+  const lastWeekTonightItem = CURATED_OFFICIAL_STORIES.find(item =>
     item.titles.includes("Last Week Tonight with John Oliver"));
-  if (!lastWeekTonightFixture?.record ||
-      lastWeekTonightFixture.item.imdbId !== "tt3530232" ||
+  const lastWeekTonightRecord = lastWeekTonightItem && uniqueRecords.find(record =>
+    Number(record.year) === lastWeekTonightItem.year &&
+    record.kind === lastWeekTonightItem.kind &&
+    lastWeekTonightItem.titles.some(title => normalize(title) === normalize(record.title)));
+  const lastWeekTonightFixture = {
+    item: lastWeekTonightItem,
+    record: lastWeekTonightRecord,
+    curated: lastWeekTonightRecord && lastWeekTonightItem
+      ? getCuratedOfficialStory(lastWeekTonightRecord, lastWeekTonightItem.imdbId)
+      : null
+  };
+  if (!lastWeekTonightFixture.record ||
+      lastWeekTonightFixture.item?.imdbId !== "tt3530232" ||
       lastWeekTonightFixture.curated?.source !== "HBO Max" ||
       lastWeekTonightFixture.curated?.sourceUrl !== "https://www.hbomax.com/show/f7ebcd02-6641-4ec5-a392-07e58196808f") {
     throw new Error("Last Week Tonight must resolve to the official HBO Max synopsis using its exact IMDb identity.");
