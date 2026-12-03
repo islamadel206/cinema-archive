@@ -5511,6 +5511,13 @@ if (process.argv.includes("--check")) {
   if (!genericSchemaOfficialPage?.english) {
     throw new Error("Exact official work pages must not fail due to unrelated generic JSON-LD.");
   }
+  const arabicScriptDetectionChecks = {
+    englishRemainsEnglish: !/[\u0600-\u06ff]/.test("The series follows a congressman and his wife."),
+    arabicIsDetected: /[\u0600-\u06ff]/.test("تدور أحداث المسلسل حول عائلة تواجه أسرارًا قديمة.")
+  };
+  if (Object.values(arabicScriptDetectionChecks).some(value => !value)) {
+    throw new Error("Arabic/Latin source-language detection regression: " + JSON.stringify(arabicScriptDetectionChecks));
+  }
   const legacyWikipediaStoryFixture = {
     ...verifiedCompleteFixture,
     plot: { ...verifiedCompleteFixture.plot, source: "Wikipedia", sourceUrl: "https://en.wikipedia.org/wiki/Fixture" },
