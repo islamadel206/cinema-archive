@@ -93,7 +93,12 @@ export interface SynopsisPlot {
   qualityReviewIssues?: string[];
   qualityReviewCheckedAt?: number;
   text?: string;
+  source?: string;
   sourceUrl?: string;
+  translationProvider?: string;
+  quality?: string;
+  /** Story source timestamp in Unix milliseconds. */
+  t?: number;
   workId?: string;
   workTitle?: string;
   workYear?: number;
