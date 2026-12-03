@@ -1014,6 +1014,7 @@ try {
     return input?.value === fixture.name &&
       heading === 'نتائج البحث في كل المكتبة' &&
       !document.querySelector('dialog.synopsis-dialog[open]') &&
+      !new URL(location.href).searchParams.has('work') &&
       Number(grid?.getAttribute('data-result-count')) === fixture.expectedIds.length;
   }, personSearchFixture, { timeout: 10000 });
   const actualPersonWorkIds = await page.locator('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])')
