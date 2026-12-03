@@ -5398,15 +5398,16 @@ if (process.argv.includes("--check")) {
   }
   const alternatePlotCandidatesFixture = choosePlot(
     { title: "Fixture Story", year: 2020, kind: "movie" },
+    { candidates: [], inspected: [] },
     { meta: { description: narrativeFixtures[0] }, url: "https://example.com/cinemeta" },
     { show: { summary: narrativeFixtures[1] }, url: "https://example.com/tvmaze" },
     { detail: { overview: narrativeFixtures[2] }, url: "https://example.com/tmdb" },
     null
   );
   if (alternatePlotCandidatesFixture.candidates?.length !== 3 ||
-      alternatePlotCandidatesFixture.candidate?.source !== "Cinemeta" ||
-      alternatePlotCandidatesFixture.candidates.map(item => item.source).join("|") !== "Cinemeta|TMDB|TVmaze") {
-    throw new Error("All validated narrative-provider alternatives must be retained in stable priority order.");
+      alternatePlotCandidatesFixture.candidate?.source !== "TMDB" ||
+      alternatePlotCandidatesFixture.candidates.map(item => item.source).join("|") !== "TMDB|TVmaze|Cinemeta") {
+    throw new Error("All validated fallback narrative providers must be retained after original official-source priority.");
   }
   const curatedStoryFixtures = CURATED_OFFICIAL_STORIES.map(item =>
     getCuratedOfficialStory({ title: item.titles[0], year: item.year, kind: item.kind }, item.imdbId)
