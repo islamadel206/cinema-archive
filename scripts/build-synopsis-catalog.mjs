@@ -1676,7 +1676,7 @@ async function requestOfficialSearchHtml(query) {
     officialSearchNextAt = Date.now() + wait + 450;
     if (wait) await sleep(wait);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 9000);
+    const timer = setTimeout(() => controller.abort(), 5000);
     try {
       const params = new URLSearchParams({ q: key, kl: "us-en", kp: "1" });
       const response = await fetch("https://html.duckduckgo.com/html/?" + params.toString(), {
