@@ -1084,9 +1084,21 @@ try {
 
   // A director, cast member, cinematographer, or screenwriter in a work's
   // detail card must launch a global search for every distinct credited work.
-  const personSourceCard = page.locator(
-    '.archive-current-results:not([hidden]) .poster-card[data-record-id="' + personSearchFixture.sourceRecord.uid + '"]'
-  );
+  // Find source records through the real global search first: the grid intentionally
+  // mounts only a bounded batch until the visitor scrolls or narrows the results.
+  const revealWorkBySearch = async record => {
+    const searchInput = page.locator('.global-search input');
+    await searchInput.fill(record.title);
+    await page.waitForFunction(uid => {
+      const active = document.querySelector('.archive-current-results:not([hidden])');
+      const card = active?.querySelector('.poster-card[data-record-id="' + uid + '"]');
+      return !!card && !card.hidden && !card.closest('[hidden]');
+    }, record.uid, { timeout: 10000 });
+    return page.locator(
+      '.archive-current-results:not([hidden]) .poster-card[data-record-id="' + record.uid + '"]'
+    );
+  };
+  const personSourceCard = await revealWorkBySearch(personSearchFixture.sourceRecord);
   await personSourceCard.locator('.story-action').click();
   const personSourceDialog = page.locator('dialog.synopsis-dialog[open]');
   await personSourceDialog.waitFor({ state: 'visible', timeout: 7000 });
@@ -1131,9 +1143,7 @@ try {
     ['مدير التصوير', cinematographerSearchFixture],
     ['كاتب السيناريو', screenwriterSearchFixture]
   ]) {
-    const sourceCard = page.locator(
-      '.archive-current-results:not([hidden]) .poster-card[data-record-id="' + fixture.sourceRecord.uid + '"]'
-    );
+    const sourceCard = await revealWorkBySearch(fixture.sourceRecord);
     await sourceCard.locator('.story-action').click();
     const sourceDialog = page.locator('dialog.synopsis-dialog[open]');
     await sourceDialog.waitFor({ state: 'visible', timeout: 7000 });
