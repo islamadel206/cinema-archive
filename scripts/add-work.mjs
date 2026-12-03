@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import path from 'node:path';
 
 const DATA_PATH = path.join(process.cwd(), 'assets/js/data.js');
+const POSTER_MANIFEST_PATH = path.join(process.cwd(), 'assets/data/posters.json');
 const GENRE_MAP = new Map([
   ['action','أكشن'], ['action & adventure','أكشن'], ['adventure','مغامرة'],
   ['animation','رسوم متحركة'], ['biography','سيرة ذاتية'], ['comedy','كوميديا'],
@@ -111,40 +112,174 @@ function releaseYear(meta) {
   return parseYear(meta?.released) ?? parseYear(meta?.releaseInfo) ?? parseYear(meta?.year);
 }
 
-function matchesVerifiedImdbTitle(payload, { imdbId, kind, year, title }) {
-  const nested = [payload?.title, payload?.data?.title, payload?.data]
-    .find(value => value && typeof value === 'object' && !Array.isArray(value));
-  const details = nested || payload;
-  if (!details || typeof details !== 'object') return false;
-
-  const sourceId = String(details.id || details.titleId || details.title_id || '').trim();
-  const sourceType = String(details.type || '').toUpperCase().replace(/[ -]/g, '_');
-  const allowedTypes = kind === 'movie'
-    ? new Set(['MOVIE', 'TV_MOVIE'])
-    : new Set(['TV_SERIES', 'TV_MINI_SERIES', 'SERIES']);
-  const sourceYear = Number(details.startYear ?? details.start_year ?? parseYear(details.year));
-  const sourceTitles = [
-    details.primaryTitle, details.originalTitle, details.title, details.name,
-    ...(Array.isArray(details.akas) ? details.akas.map(value =>
-      typeof value === 'string' ? value : value?.title || value?.name
-    ) : [])
-  ].map(value => String(value || '').trim()).filter(Boolean);
-
-  return sourceId === imdbId &&
-    allowedTypes.has(sourceType) &&
-    Number.isInteger(sourceYear) && sourceYear === Number(year) &&
-    sourceTitles.some(value => normalize(value) === normalize(title));
+function valueText(value) {
+  if (typeof value === 'string' || typeof value === 'number') return String(value).trim();
+  if (!value || typeof value !== 'object') return '';
+  return String(value.text || value.title || value.name || value.value || '').trim();
 }
 
-function findTargetDuplicate(records, { imdbId = '', year = null, title = '' } = {}) {
-  const byImdb = imdbId
-    ? records.find(record => String(record.imdb_id || '') === imdbId)
-    : null;
-  if (byImdb) return byImdb;
-  if (!title || !Number.isInteger(Number(year))) return null;
-  return records.find(record =>
-    Number(record.year) === Number(year) && normalize(record.title) === normalize(title)
-  ) || null;
+function collectTitleValues(details) {
+  const values = [];
+  const add = value => {
+    if (Array.isArray(value)) {
+      for (const item of value) add(item);
+      return;
+    }
+    if (value && typeof value === 'object' && Array.isArray(value.items)) {
+      add(value.items);
+      return;
+    }
+    const text = valueText(value);
+    if (text) values.push(text);
+  };
+  add(details?.primaryTitle);
+  add(details?.originalTitle);
+  add(details?.title);
+  add(details?.name);
+  add(details?.titleText);
+  add(details?.originalTitleText);
+  for (const key of [
+    'akas', 'titleDisplay', 'alternateTitles', 'alternate_titles',
+    'alternativeTitles', 'displayTitles', 'titles', 'aka'
+  ]) add(details?.[key]);
+  return [...new Map(values.map(value => [normalize(value), value])).values()];
+}
+
+function editDistance(left, right) {
+  const a = String(left || '');
+  const b = String(right || '');
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j++) {
+      current[j] = Math.min(
+        current[j - 1] + 1,
+        previous[j] + 1,
+        previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+    }
+    previous = current;
+  }
+  return previous[b.length];
+}
+
+function titlesMatch(submitted, knownTitles) {
+  const query = normalize(submitted);
+  if (!query) return false;
+  for (const raw of knownTitles || []) {
+    const known = normalize(raw);
+    if (!known) continue;
+    if (query === known || query.replace(/\s/g, '') === known.replace(/\s/g, '')) return true;
+
+    // A small spelling error is allowed only after IMDb ID, media type and year
+    // have independently matched the selected work.
+    const longest = Math.max(query.length, known.length);
+    if (Math.min(query.length, known.length) >= 8 &&
+        1 - editDistance(query, known) / longest >= 0.9) return true;
+
+    const a = [...new Set(query.split(' ').filter(word => word.length > 1))];
+    const b = [...new Set(known.split(' ').filter(word => word.length > 1))];
+    const smaller = a.length <= b.length ? a : b;
+    const larger = a.length <= b.length ? b : a;
+    if (smaller.length >= 3 && smaller.every(word => larger.includes(word)) &&
+        smaller.length / Math.max(1, larger.length) >= 0.8) return true;
+  }
+  return false;
+}
+
+function verifiedImdbTitleDetails(payload, { imdbId, kind, year, title }) {
+  const candidates = [
+    payload?.title,
+    payload?.data?.title,
+    payload?.data,
+    payload?.result?.title,
+    payload?.result,
+    payload?.item,
+    payload
+  ].filter(value => value && typeof value === 'object' && !Array.isArray(value));
+  const details = candidates.find(value =>
+    String(value.id || value.titleId || value.title_id || '').trim() === imdbId
+  ) || candidates[0];
+  if (!details) return null;
+
+  const sourceId = String(details.id || details.titleId || details.title_id || '').trim();
+  const typeValue = details.titleType?.id || details.titleType?.text ||
+    details.title_type?.id || details.title_type?.text ||
+    details.type?.id || details.type?.text || details.type || '';
+  const sourceType = String(typeValue).toUpperCase().replace(/[ -]/g, '_');
+  const allowedTypes = kind === 'movie'
+    ? new Set(['MOVIE', 'TV_MOVIE'])
+    : new Set(['TV_SERIES', 'TV_MINI_SERIES', 'SERIES', 'TV_SPECIAL']);
+  const yearValue = details.startYear ?? details.start_year ??
+    details.releaseYear?.year ?? details.releaseYear ??
+    details.year ?? details.releaseDate?.year;
+  const sourceYear = Number(yearValue);
+  const names = collectTitleValues(details);
+  const primaryTitle = valueText(details.primaryTitle) ||
+    valueText(details.titleText) || valueText(details.title) || valueText(details.name);
+  const originalTitle = valueText(details.originalTitle) ||
+    valueText(details.originalTitleText);
+  const identityVerified = sourceId === imdbId &&
+    allowedTypes.has(sourceType) &&
+    Number.isInteger(sourceYear) && sourceYear === Number(year);
+  if (!identityVerified || !titlesMatch(title, names)) return null;
+
+  const canonicalTitle = primaryTitle || originalTitle || names[0] || String(title || '').trim();
+  return {
+    id: sourceId,
+    kind,
+    year: sourceYear,
+    primaryTitle,
+    originalTitle,
+    canonicalTitle,
+    aliases: names.filter(value => normalize(value) !== normalize(canonicalTitle))
+  };
+}
+
+function matchesVerifiedImdbTitle(payload, identity) {
+  return !!verifiedImdbTitleDetails(payload, identity);
+}
+
+function readPosterManifest() {
+  return readFile(POSTER_MANIFEST_PATH, 'utf8').then(raw => {
+    const manifest = JSON.parse(raw);
+    if (manifest?.version !== 1 || !manifest.posters ||
+        typeof manifest.posters !== 'object' || Array.isArray(manifest.posters)) {
+      throw new Error('ملف هوية البوسترات غير صالح؛ أوقفنا المطابقة لتجنب تكرار الأعمال.');
+    }
+    return manifest;
+  });
+}
+
+function identityForRecord(record, posterManifest = null) {
+  return String(record?.imdb_id ||
+    posterManifest?.posters?.[uidFor(record)]?.id || '').trim();
+}
+
+function findTargetDuplicate(
+  records,
+  { imdbId = '', year = null, title = '', titleAliases = [] } = {},
+  posterManifest = null
+) {
+  if (imdbId) {
+    const byImdb = records.find(record =>
+      identityForRecord(record, posterManifest) === imdbId
+    );
+    if (byImdb) return byImdb;
+  }
+  const incomingNames = [title, ...(Array.isArray(titleAliases) ? titleAliases : [])]
+    .map(value => String(value || '').trim()).filter(Boolean);
+  if (!incomingNames.length || !Number.isInteger(Number(year))) return null;
+  return records.find(record => {
+    if (Number(record.year) !== Number(year)) return false;
+    const existingImdbId = identityForRecord(record, posterManifest);
+    if (imdbId && existingImdbId && existingImdbId !== imdbId) return false;
+    const existingNames = [record.title, ...(Array.isArray(record.titleAliases) ? record.titleAliases : [])];
+    return incomingNames.some(name => titlesMatch(name, existingNames));
+  }) || null;
 }
 
 function parseDate(value) {
@@ -195,6 +330,7 @@ async function writeOutputs(values) {
 async function checkOnly() {
   const source = await readFile(DATA_PATH, 'utf8');
   const data = parseData(source);
+  const posterManifest = await readPosterManifest();
   const total = ['SERIES','MOVIES','NETFLIX_SERIES','NETFLIX_MOVIES','POPULARITY_RECORDS']
     .reduce((sum, key) => sum + data[key].length, 0);
   if (total < 1200) throw new Error('عدد سجلات الأرشيف أقل من المتوقع: ' + total);
@@ -234,7 +370,7 @@ async function checkOnly() {
   if (justifiedCommunityRecord) {
     if (findTargetDuplicate(data.SERIES, {
       imdbId: 'tt1489428', year: 2010, title: 'Justified'
-    })) {
+    }, posterManifest)) {
       throw new Error('A popularity-only Justified record must not block adding the same series to the main archive.');
     }
     const promotedJustified = {
@@ -243,7 +379,7 @@ async function checkOnly() {
     const withMainArchiveCopy = [...data.SERIES, promotedJustified];
     if (findTargetDuplicate(withMainArchiveCopy, {
       imdbId: 'tt1489428', year: 2010, title: 'Justified'
-    }) !== promotedJustified) {
+    }, posterManifest) !== promotedJustified) {
       throw new Error('An existing Justified record in the main archive must still be detected as a duplicate.');
     }
   }
@@ -259,18 +395,62 @@ async function checkOnly() {
     type: 'MOVIE',
     primaryTitle: 'Ready or Not 2: Here I Come',
     originalTitle: 'Ready or Not: Here I Come',
-    startYear: 2026
+    startYear: 2026,
+    titleDisplay: [{ country: 'US', title: 'Ready or Not 2: Here I Come' }],
+    akas: [{ country: 'GB', title: 'Ready or Not: Here I Come' }]
   };
-  if (!matchesVerifiedImdbTitle(readyOrNotAliasFixture, {
+  const verifiedAlias = verifiedImdbTitleDetails(readyOrNotAliasFixture, {
     imdbId: 'tt33978029', kind: 'movie', year: 2026, title: 'Ready or Not: Here I Come'
-  }) || matchesVerifiedImdbTitle(readyOrNotAliasFixture, {
-    imdbId: 'tt00000000', kind: 'movie', year: 2026, title: 'Ready or Not: Here I Come'
-  }) || matchesVerifiedImdbTitle(readyOrNotAliasFixture, {
-    imdbId: 'tt33978029', kind: 'series', year: 2026, title: 'Ready or Not: Here I Come'
-  }) || matchesVerifiedImdbTitle(readyOrNotAliasFixture, {
-    imdbId: 'tt33978029', kind: 'movie', year: 2025, title: 'Ready or Not: Here I Come'
-  })) {
-    throw new Error('IMDb alternate-title matching must verify the exact ID, type, year and original title.');
+  });
+  if (!verifiedAlias || verifiedAlias.canonicalTitle !== 'Ready or Not 2: Here I Come' ||
+      !verifiedAlias.aliases.some(value => normalize(value) === normalize('Ready or Not: Here I Come')) ||
+      matchesVerifiedImdbTitle(readyOrNotAliasFixture, {
+        imdbId: 'tt00000000', kind: 'movie', year: 2026, title: 'Ready or Not: Here I Come'
+      }) || matchesVerifiedImdbTitle(readyOrNotAliasFixture, {
+        imdbId: 'tt33978029', kind: 'series', year: 2026, title: 'Ready or Not: Here I Come'
+      }) || matchesVerifiedImdbTitle(readyOrNotAliasFixture, {
+        imdbId: 'tt33978029', kind: 'movie', year: 2025, title: 'Ready or Not: Here I Come'
+      }) || matchesVerifiedImdbTitle(readyOrNotAliasFixture, {
+        imdbId: 'tt33978029', kind: 'movie', year: 2026, title: 'Completely Different Work'
+      })) {
+    throw new Error('IMDb title matching must normalize aliases and enforce the exact ID, type and year.');
+  }
+  const nestedImdbFixture = {
+    data: {
+      id: 'tt12345678',
+      titleType: { id: 'TV_SERIES', text: 'TV Series' },
+      startYear: 2020,
+      titleText: { text: 'The Example Show' },
+      originalTitleText: { text: 'The Example Show' },
+      titleDisplay: [{ title: 'The Example Show' }, { title: 'Le Spectacle Exemple' }]
+    }
+  };
+  if (!matchesVerifiedImdbTitle(nestedImdbFixture, {
+    imdbId: 'tt12345678', kind: 'series', year: 2020, title: 'Le Spectacle Exemple'
+  }) || !titlesMatch('The Exampel Show', ['The Example Show'])) {
+    throw new Error('Nested IMDb title payloads, regional aliases and small spelling differences must be recognized.');
+  }
+  const posterIdentityFixture = { year: 2010, rank: 1, title: 'Justified', kind: 'series' };
+  const posterIdentityManifest = {
+    version: 1,
+    posters: { [uidFor(posterIdentityFixture)]: { id: 'tt1489428' } }
+  };
+  if (findTargetDuplicate([posterIdentityFixture], {
+    imdbId: 'tt1489428', year: 2010, title: 'Justified'
+  }, posterIdentityManifest) !== posterIdentityFixture ||
+      findTargetDuplicate([posterIdentityFixture], {
+        imdbId: 'tt9999999', year: 2010, title: 'Justified'
+      }, posterIdentityManifest)) {
+    throw new Error('Poster-manifest IMDb identities must prevent alias duplicates without confusing another IMDb title.');
+  }
+  const aliasRecord = {
+    year: 2026, rank: 1, title: 'Ready or Not 2: Here I Come', kind: 'movie',
+    titleAliases: ['Ready or Not: Here I Come'], imdb_id: 'tt33978029'
+  };
+  if (findTargetDuplicate([aliasRecord], {
+    imdbId: 'tt33978029', year: 2026, title: 'Ready or Not: Here I Come'
+  }) !== aliasRecord || !titlesMatch('READY-OR-NOT: HERE I COME', aliasRecord.titleAliases)) {
+    throw new Error('Saved title aliases must resolve to the same canonical IMDb work.');
   }
   console.log('Add-work parser, target-collection duplicate checks and automatic premiere-year checks passed: ' + total + ' source records; movie and series insertion simulation OK.');
 }
@@ -294,6 +474,7 @@ async function main() {
   // matches are conclusive, so a duplicate click can finish without a network call.
   const source = await readFile(DATA_PATH, 'utf8');
   const data = parseData(source);
+  const posterManifest = await readPosterManifest();
   const listName = kind === 'movie' ? 'MOVIES' : 'SERIES';
   const targetRecords = data[listName];
   const markAlreadyPresent = async duplicate => {
@@ -315,7 +496,7 @@ async function main() {
     }
     console.log('[ADD WORK] Already present: ' + existingUid + '. No duplicate was created.');
   };
-  const imdbDuplicate = findTargetDuplicate(targetRecords, { imdbId });
+  const imdbDuplicate = findTargetDuplicate(targetRecords, { imdbId }, posterManifest);
   if (imdbDuplicate) return markAlreadyPresent(imdbDuplicate);
 
   const payload = await fetchJson('https://v3-cinemeta.strem.io/meta/' + kind + '/' + imdbId + '.json');
@@ -328,39 +509,48 @@ async function main() {
     : ['series','tvseries','tvminiseries'].includes(metaType);
   if (!validType) throw new Error('نوع العمل في المصدر لا يطابق النوع المحدد.');
   if (!metaTitle) throw new Error('مصدر Cinemeta لم يُرجع عنوانًا صالحًا للعمل المحدد.');
+  // Cinemeta may expose a different display title, media-type label or
+  // release-year variant. Resolve disagreements against the selected IMDb ID
+  // instead of rejecting a valid original/alternate title.
+  const metaAliases = collectTitleValues({
+    primaryTitle: metaTitle,
+    originalTitle: meta.originalTitle,
+    title: meta.title,
+    name: meta.name,
+    aliases: meta.aliases
+  });
   const metaYear = releaseYear(meta);
-  if (metaYear !== year) {
-    throw new Error('سنة المصدر (' + (metaYear || 'غير محددة') +
-      ') لا تطابق السنة المحددة (' + year + ').');
-  }
+  const metaTypeValid = kind === 'movie'
+    ? ['movie', 'feature'].includes(metaType)
+    : ['series','tvseries','tvminiseries'].includes(metaType);
+  const metaTitleMatches = titlesMatch(title, metaAliases);
+  let imdbIdentity = null;
 
-  // Cinemeta may expose IMDb's primary display title while the archive search
-  // result carries the original/AKA title. Accept the mismatch only when the
-  // exact IMDb ID, media type, release year and submitted title are confirmed
-  // independently by the IMDb title-details endpoint.
-  const metaAliases = [
-    meta.originalTitle, meta.original_title,
-    ...(Array.isArray(meta.aliases) ? meta.aliases.map(value =>
-      typeof value === 'string' ? value : value?.title || value?.name
-    ) : [])
-  ].map(value => String(value || '').trim()).filter(Boolean);
-  let titleMatches = normalize(metaTitle) === normalize(title) ||
-    metaAliases.some(value => normalize(value) === normalize(title));
-  if (!titleMatches) {
+  if (!metaTitleMatches || metaYear !== year || !metaTypeValid) {
     let imdbDetails;
     try {
       imdbDetails = await fetchJson('https://api.imdbapi.dev/titles/' + imdbId, 8000);
     } catch {
-      throw new Error('اسم العمل يختلف عن اسم Cinemeta، وتعذر تأكيد الاسم الأصلي من IMDb. أعد المحاولة بعد قليل.');
+      throw new Error('تعذر حسم اختلاف الاسم أو السنة من IMDb الآن. لم نضف العمل حتى لا نربط بيانات غير صحيحة؛ أعد المحاولة بعد قليل.');
     }
-    titleMatches = matchesVerifiedImdbTitle(imdbDetails, { imdbId, kind, year, title });
-    if (!titleMatches) {
-      throw new Error('اسم العمل لا يطابق العنوان الأساسي أو الأصلي المسجل لنفس معرّف IMDb؛ أوقفنا الإضافة لحماية المكتبة.');
+    imdbIdentity = verifiedImdbTitleDetails(imdbDetails, { imdbId, kind, year, title });
+    if (!imdbIdentity) {
+      throw new Error('لم يؤكد IMDb أن الاسم البديل يعود إلى نفس معرّف العمل والنوع والسنة؛ أوقفنا الإضافة لحماية المكتبة.');
     }
-    console.log('[ADD WORK] Verified submitted original/alternate title against the exact IMDb ID.');
+    console.log('[ADD WORK] Resolved title variation using exact IMDb ID, type and year.');
   }
 
-  const duplicate = findTargetDuplicate(targetRecords, { year, imdbId, title: metaTitle });
+  const canonicalTitle = String(imdbIdentity?.canonicalTitle || metaTitle || title).trim();
+  const canonicalAliases = [...new Map([
+    title, metaTitle, ...metaAliases, ...(imdbIdentity?.aliases || [])
+  ].map(value => String(value || '').trim()).filter(Boolean)
+    .map(value => [normalize(value), value])).values()]
+    .filter(value => normalize(value) !== normalize(canonicalTitle))
+    .slice(0, 20);
+
+  const duplicate = findTargetDuplicate(targetRecords, {
+    year, imdbId, title: canonicalTitle, titleAliases: canonicalAliases
+  }, posterManifest);
   if (duplicate) return markAlreadyPresent(duplicate);
 
   const rank = targetRecords
@@ -369,7 +559,8 @@ async function main() {
   const record = {
     year,
     rank,
-    title: metaTitle,
+    title: canonicalTitle,
+    ...(canonicalAliases.length ? { titleAliases: canonicalAliases } : {}),
     ...(parseDate(meta.released) ? { premiere_date: parseDate(meta.released) } : {}),
     imdb_rating: null,
     imdb_votes: '—',
