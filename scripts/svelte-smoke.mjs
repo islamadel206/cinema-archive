@@ -840,8 +840,7 @@ try {
     mountedSections: document.querySelectorAll('.archive-current-results[data-archive-mode]').length
   }));
   assert.ok(catalogRequestHits === 1 && !catalogRequestReleased &&
-    catalogIndependentStartup.cards >= 48 &&
-    catalogIndependentStartup.cards < bootSeries.total &&
+    catalogIndependentStartup.cards === bootSeries.total &&
     catalogIndependentStartup.mountedSections === 1 &&
     Number(catalogIndependentStartup.count) === bootSeries.total &&
     catalogIndependentStartup.loadedVisibleImages >= 8,
