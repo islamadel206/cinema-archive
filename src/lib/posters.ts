@@ -249,6 +249,44 @@ export function resolvePoster(
 let posterResolutionObserver: IntersectionObserver | null = null;
 const deferredPosterResolutions = new Map<Element, () => void>();
 
+let posterImageWarmupObserver: IntersectionObserver | null = null;
+const deferredPosterImageWarmups = new Map<Element, () => void>();
+
+/** Promote only posters approaching the viewport; the browser still controls decoding. */
+export function observePosterImageWarmup(target: HTMLElement, onNearViewport: () => void): () => void {
+  if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+    return () => {};
+  }
+
+  if (!posterImageWarmupObserver) {
+    posterImageWarmupObserver = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const warm = deferredPosterImageWarmups.get(entry.target);
+        deferredPosterImageWarmups.delete(entry.target);
+        posterImageWarmupObserver?.unobserve(entry.target);
+        warm?.();
+      }
+      if (deferredPosterImageWarmups.size === 0) {
+        posterImageWarmupObserver?.disconnect();
+        posterImageWarmupObserver = null;
+      }
+    }, { rootMargin: '1500px 600px' });
+  }
+
+  deferredPosterImageWarmups.set(target, onNearViewport);
+  posterImageWarmupObserver.observe(target);
+
+  return () => {
+    deferredPosterImageWarmups.delete(target);
+    posterImageWarmupObserver?.unobserve(target);
+    if (deferredPosterImageWarmups.size === 0) {
+      posterImageWarmupObserver?.disconnect();
+      posterImageWarmupObserver = null;
+    }
+  };
+}
+
 /** One shared observer keeps unresolved, off-screen poster cards inexpensive. */
 export function observePosterResolution(target: HTMLElement, onVisible: () => void): () => void {
   if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
@@ -409,11 +447,12 @@ export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void>
 
   warmed = true;
   clearWarmupResume(window);
-  let lastScrollAt = 0;
+  // Give the first visit's initial scroll a clear bandwidth window before quiet cache filling begins.
+  let lastScrollAt = Date.now();
   const noteScroll = () => { lastScrollAt = Date.now(); };
   window.addEventListener('scroll', noteScroll, { passive: true });
   const waitForScrollIdle = async () => {
-    const idleWindow = 900;
+    const idleWindow = 1100;
     while (Date.now() - lastScrollAt < idleWindow) {
       const remaining = idleWindow - (Date.now() - lastScrollAt);
       await new Promise(resolve => window.setTimeout(resolve, Math.min(200, remaining)));
@@ -454,14 +493,14 @@ export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void>
 
     // Keep the complete offline archive warm, but yield between small batches
     // whenever the visitor is actively scrolling through results.
-    for (let offset = 0; offset < jobs.length; offset += 24) {
+    for (let offset = 0; offset < jobs.length; offset += 12) {
       await waitForScrollIdle();
       if (warmupIsRestricted(connection)) {
         warmed = false;
         waitForWarmupResume(records, connection);
         return;
       }
-      const batch = jobs.slice(offset, offset + 24);
+      const batch = jobs.slice(offset, offset + 12);
       const success = await cachePosterBatch(activeWorker, batch);
       if (!success) {
         warmed = false;

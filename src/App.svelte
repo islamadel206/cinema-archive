@@ -2335,19 +2335,20 @@
       Math.abs(a - anchor) - Math.abs(b - anchor) || direction * (b - a)
     );
 
-    // Start the first two rows of every year in one pass. Requests stay low priority,
-    // while the selected year can promote its own row immediately on click.
-    prewarmYears = [...new Set([...prewarmYears, ...orderedYears])];
+    // Prime just the nearest year in the background. Warming every year's
+    // first twelve images at once competes with posters the visitor is scrolling toward.
+    const warmYears = orderedYears.slice(0, 1);
+    prewarmYears = warmYears;
     await tick();
     if (mode !== targetMode || sequence !== yearRowWarmupSequence) return;
-    for (const value of orderedYears) {
+    for (const value of warmYears) {
       void prepareYearPosters(targetMode, value, 'low');
     }
   }
 
   function hintYearPosters(targetYear: number): void {
     const targetMode = mode;
-    if (!prewarmYears.includes(targetYear)) prewarmYears = [...prewarmYears, targetYear];
+    prewarmYears = [targetYear];
     void prepareYearPosters(targetMode, targetYear, 'low');
   }
 

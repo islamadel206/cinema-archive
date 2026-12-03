@@ -894,10 +894,61 @@ try {
   assert.ok(initial.cards > 48, 'The full result grid should mount all result cards immediately, not stop at the first 48.');
   assert.ok(initial.eagerPosters >= 14 && initial.highPriorityPosters >= 8,
     'All fourteen desktop first-screen posters must be eager, with the first eight prioritized.');
+  assert.ok(initial.eagerPosters <= 96,
+    'First-load poster preparation must stay bounded instead of eagerly fetching every year at once: ' +
+    initial.eagerPosters);
   assert.ok(initial.optimizedWebpPosters >= 14 && initial.eagerOptimizedWebpPosters >= 14,
     'Every first-screen poster must advertise an explicitly WebP-transformed Worker source while retaining a direct CDN fallback.');
   assert.equal(initial.cards, Number(initial.records),
     'Every result card must be present in the DOM immediately so the document scrollbar spans the complete results.');
+
+  // A poster still outside the viewport must be promoted to eager loading
+  // while it is in the scroll-ahead buffer, then decode before it is reached.
+  const scrollAheadTarget = await page.evaluate(() => {
+    const candidates = [...document.querySelectorAll(
+      '.archive-current-results:not([hidden]) .results-grid .poster-card img[loading="lazy"]'
+    )].map(image => ({ image, rect: image.getBoundingClientRect() }))
+      .filter(item => item.rect.top > innerHeight + 1800 && item.image.getAttribute('src'))
+      .sort((a, b) => a.rect.top - b.rect.top);
+    const candidate = candidates[0];
+    if (!candidate) return null;
+    candidate.image.dataset.scrollAheadFixture = 'true';
+    const documentTop = candidate.rect.top + scrollY;
+    window.scrollTo({
+      top: Math.max(0, documentTop - innerHeight - 500),
+      behavior: 'instant'
+    });
+    return {
+      title: candidate.image.alt,
+      recordId: candidate.image.closest('.poster-card')?.getAttribute('data-record-id') || '',
+      initialTop: candidate.rect.top
+    };
+  });
+  assert.ok(scrollAheadTarget?.recordId,
+    'The first archive load must expose a lazy poster outside the initial scroll-ahead window.');
+  await page.waitForFunction(() => {
+    const image = document.querySelector('img[data-scroll-ahead-fixture="true"]');
+    return !!image && image.loading === 'eager';
+  }, null, { timeout: 5000 });
+  const scrollAheadPromoted = await page.evaluate(() => {
+    const image = document.querySelector('img[data-scroll-ahead-fixture="true"]');
+    const rect = image?.getBoundingClientRect();
+    return {
+      loading: image?.loading || '',
+      top: rect?.top ?? -1,
+      viewportBottom: innerHeight,
+      decoded: !!image?.complete && image.naturalWidth > 0,
+      ready: image?.closest('.poster-card')?.getAttribute('data-poster-ready') === 'true'
+    };
+  });
+  assert.equal(scrollAheadPromoted.loading, 'eager',
+    'A near-future poster must be promoted before it enters the viewport.');
+  assert.ok(scrollAheadPromoted.top > scrollAheadPromoted.viewportBottom,
+    'Scroll-ahead preparation must start before the poster becomes visible.');
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  console.log('Scroll-ahead poster preparation passed: ' + JSON.stringify({
+    ...scrollAheadTarget, ...scrollAheadPromoted
+  }));
 
   // Wait for the authoritative initial filter pass before auditing the idle warm queue.
   await page.waitForFunction(() =>

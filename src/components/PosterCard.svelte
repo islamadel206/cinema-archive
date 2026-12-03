@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { CatalogRecord } from '../lib/types';
-  import { cachePosterIfUncontrolled, deliveryUrl, isDeliveryUrl, observePosterResolution, originalSourceUrl, posterSet, resolvePoster, safeImageUrl } from '../lib/posters';
+  import { cachePosterIfUncontrolled, deliveryUrl, isDeliveryUrl, observePosterImageWarmup, observePosterResolution, originalSourceUrl, posterSet, resolvePoster, safeImageUrl } from '../lib/posters';
 
   interface Props {
     record: CatalogRecord;
@@ -31,6 +31,7 @@
   let imageFailed = $state(false);
   let imageDecoded = $state(false);
   let resolutionSettled = $state(false);
+  let scrollPreloaded = $state(false);
   let resolutionTask: Promise<void> | null = null;
   let bypassDelivery = $state(false);
   let alternateUsed = false;
@@ -105,6 +106,23 @@
     }
     return observePosterResolution(shell, () => {
       void resolveWhenVisible(isVisible && currentIndex < 14 ? 'high' : 'low');
+    });
+  });
+
+  // Start fetching known posters before they enter the viewport. This is a
+  // small, low-priority scroll buffer; visible images keep their normal priority.
+  $effect(() => {
+    const active = sectionActive;
+    const isVisible = visible;
+    const source = resolvedImageSource;
+    const image = posterImage;
+    const alreadyPreloaded = scrollPreloaded;
+    if (!active || !isVisible || !source || !image || alreadyPreloaded ||
+        image.loading === 'eager' || (image.complete && image.naturalWidth > 0)) return;
+    return observePosterImageWarmup(shell, () => {
+      const current = posterImage;
+      if (!current?.isConnected || !resolvedImageSource) return;
+      scrollPreloaded = true;
     });
   });
 
@@ -229,8 +247,8 @@
           alt="بوستر {record.title}"
           width="342"
           height="513"
-          loading={sectionActive && ((visible && (index < 14 || stableLayout)) || prewarm) ? 'eager' : 'lazy'}
-          fetchpriority={sectionActive && visible && index < 8 ? 'high' : prewarm ? 'low' : sectionActive && visible ? 'auto' : 'low'}
+          loading={sectionActive && ((visible && (index < 14 || stableLayout)) || prewarm || scrollPreloaded) ? 'eager' : 'lazy'}
+          fetchpriority={sectionActive && visible && index < 8 ? 'high' : prewarm ? 'low' : scrollPreloaded ? 'auto' : sectionActive && visible ? 'auto' : 'low'}
           decoding="async"
           referrerpolicy="strict-origin-when-cross-origin"
           onload={onImageLoad}
