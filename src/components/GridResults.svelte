@@ -29,26 +29,60 @@
   const positionById = $derived(
     new Map(visibleRecords.map((record, index) => [record.uid, index + 1]))
   );
+  const orderById = $derived(
+    new Map(records.map((record, index) => [record.uid, index]))
+  );
+  const yearGroups = $derived.by(() => {
+    const groups = new Map<number, CatalogRecord[]>();
+    for (const record of records) {
+      const group = groups.get(record.year) || [];
+      group.push(record);
+      groups.set(record.year, group);
+    }
+    return [...groups.entries()].map(([year, items]) => ({ year, records: items }));
+  });
 
 </script>
 
 <div class="results-grid" data-result-count={visibleRecords.length}>
-  {#each records as record, index (record.uid)}
-    {@const activeInYear = !retainHiddenYears || activeYear === 'all' || record.year === activeYear}
-    {@const visiblePosition = positionById.get(record.uid) ?? index + 1}
-    {@const posterIndex = activeInYear ? visiblePosition - 1 : 999999}
-    <PosterCard
-      {record}
-      index={posterIndex}
-      visible={activeInYear}
-      sectionActive={sectionActive}
-      stableLayout={retainHiddenYears && activeYear !== 'all' && activeInYear}
-      position={visiblePosition}
-      favorite={favorites.includes(record.uid)}
-      watched={watched.includes(record.uid)}
-      onFavorite={() => onFavorite(record)}
-      onWatched={() => onWatched(record)}
-      onStory={() => onStory(record)}
-    />
-  {/each}
+  {#if retainHiddenYears}
+    {#each yearGroups as group (group.year)}
+      {@const groupActive = activeYear === 'all' || activeYear === group.year}
+      <div class="archive-year-group" data-year-group={group.year} hidden={!groupActive}>
+        {#each group.records as record, index (record.uid)}
+          {@const visiblePosition = positionById.get(record.uid) ?? index + 1}
+          <PosterCard
+            {record}
+            index={activeYear === 'all' ? (orderById.get(record.uid) ?? index) : index}
+            gridOrder={orderById.get(record.uid) ?? index}
+            visible={groupActive}
+            sectionActive={sectionActive}
+            stableLayout={activeYear !== 'all' && groupActive}
+            position={visiblePosition}
+            favorite={favorites.includes(record.uid)}
+            watched={watched.includes(record.uid)}
+            onFavorite={() => onFavorite(record)}
+            onWatched={() => onWatched(record)}
+            onStory={() => onStory(record)}
+          />
+        {/each}
+      </div>
+    {/each}
+  {:else}
+    {#each records as record, index (record.uid)}
+      <PosterCard
+        {record}
+        index={index}
+        gridOrder={index}
+        visible={true}
+        sectionActive={sectionActive}
+        position={index + 1}
+        favorite={favorites.includes(record.uid)}
+        watched={watched.includes(record.uid)}
+        onFavorite={() => onFavorite(record)}
+        onWatched={() => onWatched(record)}
+        onStory={() => onStory(record)}
+      />
+    {/each}
+  {/if}
 </div>

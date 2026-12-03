@@ -11,6 +11,7 @@
     visible?: boolean;
     sectionActive?: boolean;
     stableLayout?: boolean;
+    gridOrder?: number;
     onFavorite: () => void;
     onWatched: () => void;
     onStory: () => void;
@@ -18,7 +19,7 @@
 
   let {
     record, favorite, watched, index = 0, position, visible = true,
-    sectionActive = true, stableLayout = false,
+    sectionActive = true, stableLayout = false, gridOrder = index,
     onFavorite, onWatched, onStory
   }: Props = $props();
   let shell: HTMLElement;
@@ -188,7 +189,7 @@
   }
 </script>
 
-<article class="poster-card" hidden={!visible} data-record-id={record.uid}
+<article class="poster-card" style:order={gridOrder} data-record-id={record.uid}
   data-record-year={record.year} data-poster-ready={posterReady ? 'true' : 'false'}
   data-year-stable={stableLayout ? 'true' : undefined}
   bind:this={shell}>

@@ -909,7 +909,7 @@ try {
   );
   assert.deepEqual(postWorkerYearOrder, preWorkerYearOrder,
     'The year rail must keep the same ordered year items while worker counts refresh.');
-  const nearestVisibleYear = await page.locator('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])').first()
+  const nearestVisibleYear = await page.locator('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card').first()
     .getAttribute('data-record-year');
   let warmedSynopsisMetrics = { cachedYearFiles: 0, cachedMiB: 0, nearestYearCached: false };
   for (let attempt = 0; attempt < 120; attempt++) {
@@ -942,7 +942,7 @@ try {
 
   // A story opened after the warmup should render its plot, technical facts and
   // awards from memory/cache without making another synopsis network request.
-  const warmedStoryCard = page.locator('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])').first();
+  const warmedStoryCard = page.locator('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card').first();
   const warmedStoryTitle = (await warmedStoryCard.locator('h2').innerText()).trim();
   const warmedStoryStartedAt = Date.now();
   await warmedStoryCard.locator('.story-action').click();
@@ -1017,7 +1017,7 @@ try {
       !new URL(location.href).searchParams.has('work') &&
       Number(grid?.getAttribute('data-result-count')) === fixture.expectedIds.length;
   }, personSearchFixture, { timeout: 10000 });
-  const actualPersonWorkIds = await page.locator('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])')
+  const actualPersonWorkIds = await page.locator('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card')
     .evaluateAll(cards => cards.map(card => card.getAttribute('data-record-id')).filter(Boolean));
   assert.deepEqual(
     [...actualPersonWorkIds].sort(),
@@ -1063,7 +1063,7 @@ try {
         !document.querySelector('dialog.synopsis-dialog[open]') &&
         Number(grid?.getAttribute('data-result-count')) === expected.expectedIds.length;
     }, fixture, { timeout: 10000 });
-    const actualIds = await page.locator('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])')
+    const actualIds = await page.locator('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card')
       .evaluateAll(cards => cards.map(card => card.getAttribute('data-record-id')).filter(Boolean));
     assert.deepEqual([...actualIds].sort(), [...fixture.expectedIds].sort(),
       `Clicking a ${role} credit must return every distinct matching work.`);
@@ -1174,7 +1174,7 @@ try {
     for (const release of gate.waiters.splice(0)) release();
   });
   const selectedYearPriority = await page.evaluate(() => {
-    const visibleCards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])')];
+    const visibleCards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card')];
     const firstFourteenImages = visibleCards.slice(0, 14)
       .map(card => card.querySelector('img')).filter(Boolean);
     const firstEightImages = visibleCards.slice(0, 8)
@@ -1186,7 +1186,7 @@ try {
       highPriorityImages: firstEightImages.filter(image => image.fetchPriority === 'high').length,
       expectedHighPriorityImages: firstEightImages.length,
       hiddenHighPriorityImages: document.querySelectorAll(
-        '.archive-current-results:not([hidden]) .results-grid .poster-card[hidden] img[fetchpriority="high"]'
+        '.archive-current-results:not([hidden]) .results-grid [data-year-group][hidden] img[fetchpriority="high"]'
       ).length,
       stableYearLayout: visibleCards.length > 0 && visibleCards.every(card => {
         const style = getComputedStyle(card);
@@ -1209,11 +1209,12 @@ try {
     return {
       cardConnected: !!card?.isConnected,
       sameImage: !!card && card.querySelector('img') === image,
-      hidden: !!card?.hidden,
+      hidden: !!card?.closest('[data-year-group]')?.hidden,
+      cardHidden: !!card?.hidden,
       imageLoaded: !!image?.complete && image.naturalWidth > 0,
       totalCards: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card').length,
-      visibleCards: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])').length,
-      allVisibleCardsMatchYear: [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])')]
+      visibleCards: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card').length,
+      allVisibleCardsMatchYear: [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card')]
         .every(item => item.getAttribute('data-record-year') === document.querySelector('.year-pill[aria-pressed="true"]:not(.all-years) b')?.textContent?.trim())
     };
   });
@@ -1236,7 +1237,9 @@ try {
   const restoredPosterState = await page.evaluate(() => ({
     cardConnected: !!window.__stableYearPosterCard?.isConnected,
     sameImage: window.__stableYearPosterCard?.querySelector('img') === window.__stableYearPosterImage,
-    visible: !!window.__stableYearPosterCard && !window.__stableYearPosterCard.hidden,
+    visible: !!window.__stableYearPosterCard &&
+      !window.__stableYearPosterCard.hidden &&
+      !window.__stableYearPosterCard.closest('[data-year-group]')?.hidden,
     imageLoaded: !!window.__stableYearPosterImage?.complete && window.__stableYearPosterImage.naturalWidth > 0,
     totalCards: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card').length
   }));
@@ -1250,7 +1253,7 @@ try {
 
   // Regression guard: in grid view the story action must synchronously mount
   // the story dialog and show the selected work title.
-  const lazyStoryAction = page.locator('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden]) .story-action').first();
+  const lazyStoryAction = page.locator('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card .story-action').first();
   const firstDetailClickAt = Date.now();
   await lazyStoryAction.click();
   const lazyStoryDialog = page.locator('dialog.synopsis-dialog[open]');
@@ -1971,7 +1974,7 @@ try {
   await page.locator('.year-pill.all-years').click();
   await page.waitForFunction(() => {
     const cards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card')];
-    const visibleCards = document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])').length;
+    const visibleCards = document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card').length;
     return document.querySelector('.year-pill.all-years')?.getAttribute('aria-pressed') === 'true' &&
       cards.length > 0 && visibleCards === cards.length &&
       document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true';
