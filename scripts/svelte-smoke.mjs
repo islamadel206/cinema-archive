@@ -966,10 +966,32 @@ try {
     warmedStoryMetrics.awardMetricCount === 3 && warmedStoryElapsedMs < 1000,
     'A warmed story must display its plot, core facts and award metrics promptly: ' +
     JSON.stringify({ ...warmedStoryMetrics, elapsedMs: warmedStoryElapsedMs }));
+  const storyProvenance = warmedDialog.locator('.story-provenance');
+  await storyProvenance.waitFor({ state: 'visible', timeout: 5000 });
+  const provenanceText = (await storyProvenance.innerText()).trim();
+  assert.match(provenanceText, /مصدر القصة/);
+  assert.match(provenanceText, /طريقة|ترجمة|صياغة|ويكيبيديا/);
+  const sharedWorkUid = await warmedStoryCard.getAttribute('data-record-id');
+  assert.ok(sharedWorkUid, 'The selected work must expose its stable catalog UID.');
+  await warmedDialog.getByRole('button', { name: 'نسخ رابط صفحة العمل' }).click();
+  await page.waitForFunction(uid => new URL(location.href).searchParams.get('work') === uid, sharedWorkUid);
   await warmedDialog.locator('.modal-close').click();
   await page.locator('dialog.synopsis-dialog[open]').waitFor({ state: 'detached', timeout: 5000 });
-  console.log('Warmed story, details and awards render passed: ' +
-    JSON.stringify({ ...warmedStoryMetrics, elapsedMs: warmedStoryElapsedMs }));
+  await page.waitForFunction(() => !new URL(location.href).searchParams.has('work'));
+  const directWorkUrl = new URL(page.url());
+  directWorkUrl.searchParams.set('work', sharedWorkUid);
+  const directWorkPage = await page.context().newPage();
+  await directWorkPage.goto(directWorkUrl.href, { waitUntil: 'domcontentloaded' });
+  const directWorkDialog = directWorkPage.locator('dialog.synopsis-dialog[open]');
+  await directWorkDialog.waitFor({ state: 'visible', timeout: 15000 });
+  assert.equal(
+    (await directWorkDialog.locator('.synopsis-panel h2').innerText()).trim(),
+    warmedStoryTitle,
+    'A standalone work URL must reopen the correct title after a fresh page load.'
+  );
+  await directWorkPage.close();
+  console.log('Warmed story, provenance, copy link and direct work URLs passed: ' +
+    JSON.stringify({ ...warmedStoryMetrics, elapsedMs: warmedStoryElapsedMs, provenance: provenanceText }));
 
   // A director, cast member, cinematographer, or screenwriter in a work's
   // detail card must launch a global search for every distinct credited work.
