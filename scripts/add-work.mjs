@@ -534,9 +534,11 @@ async function main() {
     ? ['movie', 'feature'].includes(metaType)
     : ['series','tvseries','tvminiseries'].includes(metaType);
   const metaTitleMatches = titlesMatch(title, metaAliases);
+  const sourceMetaId = String(meta.id || meta.imdb_id || '').trim();
+  const metaIdentityMatches = !sourceMetaId || sourceMetaId === imdbId;
   let imdbIdentity = null;
 
-  if (!metaTitleMatches || metaYear !== year || !metaTypeValid) {
+  if (!metaTitleMatches || metaYear !== year || !metaTypeValid || !metaIdentityMatches) {
     let imdbDetails;
     try {
       imdbDetails = await fetchJson('https://api.imdbapi.dev/titles/' + imdbId, 8000);
