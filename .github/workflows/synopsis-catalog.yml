@@ -54,7 +54,7 @@ jobs:
     # The add-work workflow already enriches a single work and commits it with
     # this marker. Do not launch the 1,200+ record backfill for that data-only push.
     # Scheduled, manual, PR and ordinary catalog changes retain the full path.
-    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[catalog-only:') }}
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[catalog-only:') || contains(github.event.head_commit.message, '[catalog-only:story-review]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -78,6 +78,10 @@ jobs:
           uids="$INPUT_ONLY_UIDS"
           if [[ -z "$uids" && -n "$INPUT_ONLY_UID" ]]; then
             uids="$INPUT_ONLY_UID"
+          fi
+          if [[ -z "$uids" && "$EVENT_NAME" == "push" && "$COMMIT_SUBJECT" == *"[catalog-only:story-review]"* ]]; then
+            uids="$(node -e 'const fs=require("node:fs"); const report=JSON.parse(fs.readFileSync("assets/data/synopsis-audit.json","utf8")); const ids=[...new Set((report.reviewRecords||[]).map(item=>String(item?.uid||"").trim()).filter(uid=>/^ca-[A-Za-z0-9-]{3,180}$/.test(uid)))]; if(!ids.length) process.exit(2); process.stdout.write(ids.join(","));')"
+            echo "Loaded $(awk -F, '{print NF}' <<< "$uids") review-required UIDs from the saved synopsis audit."
           fi
           if [[ -z "$uids" && "$EVENT_NAME" == "push" ]]; then
             if [[ "$COMMIT_SUBJECT" =~ story-only:([[:alnum:]-]+) ]]; then
