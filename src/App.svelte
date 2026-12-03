@@ -145,6 +145,25 @@
     window.location.replace(url.href);
   }
 
+  // Let the embedded first-screen snapshot paint before requesting the full archive.
+  // Deep links and personalized filters without a boot snapshot still load immediately.
+  function deferCatalogFetchUntilFirstPaint(): Promise<void> {
+    return new Promise(resolve => {
+      let settled = false;
+      let fallback = 0;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(fallback);
+        resolve();
+      };
+      fallback = window.setTimeout(finish, 420);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        window.setTimeout(finish, 90);
+      }));
+    });
+  }
+
   function clearPublishedCatalogRefreshQueue(): void {
     publishedCatalogRefreshPending = false;
     publishedCatalogRefreshObserver?.disconnect();
@@ -267,6 +286,9 @@
   let filterBusy = $state(false);
   let preparingYear = $state<YearSelection | null>(null);
   let yearPreparationError = $state('');
+  let prewarmYears = $state<number[]>([]);
+  let yearRowWarmupSequence = 0;
+  let pendingYearRowWarmupMode: CatalogMode | null = null;
   interface YearGridBase {
     ids: string[];
     yearCounts: Record<string, number>;
@@ -1699,6 +1721,8 @@
     let disposed = false;
     void (async () => {
       try {
+        if (initialBoot) await deferCatalogFetchUntilFirstPaint();
+        if (disposed) return;
         const loaded = await loadCatalog();
         if (disposed) return;
         records = loaded;
@@ -1776,6 +1800,10 @@
 
           const activeBase = !query.trim() && yearGridBaseFilterSignature === yearGridContextKey(false) &&
             !favoritesOnly ? yearGridBasesByMode[mode] : null;
+          if (pendingYearRowWarmupMode === mode && activeBase) {
+            pendingYearRowWarmupMode = null;
+            void scheduleYearRowWarmup(mode);
+          }
           if (activeBase) {
             filteredIds = idsForYear(activeBase, year);
             yearCounts = activeBase.yearCounts;
@@ -1854,7 +1882,9 @@
                 .filter((record): record is CatalogRecord => !!record);
             }
             requestAnimationFrame(() => requestAnimationFrame(() => {
-              void warmPosterCatalog(warmRecords);
+              void scheduleYearRowWarmup(mode).then(() => {
+                if (!disposed) void warmPosterCatalog(warmRecords);
+              });
             }));
           }
         };
@@ -2173,6 +2203,9 @@
   function setMode(next: CatalogMode) {
     if (mode === next) return;
     yearScrollSequence++;
+    yearRowWarmupSequence++;
+    pendingYearRowWarmupMode = next;
+    prewarmYears = [];
     preparingYear = null;
     yearPreparationError = '';
     clearWatchedArmed = false;
@@ -2187,6 +2220,8 @@
       ? yearGridBasesByMode[mode] : null;
     if (cachedBase) {
       applyYearGridBase(cachedBase, year);
+      pendingYearRowWarmupMode = null;
+      void scheduleYearRowWarmup(mode);
       return;
     }
     runFilter();
@@ -2205,7 +2240,7 @@
     runFilter();
   }
 
-  function waitForPosterCardReady(card: HTMLElement, image: HTMLImageElement): Promise<boolean> {
+  function waitForPosterCardReady(card: HTMLElement): Promise<boolean> {
     if (card.dataset.posterReady === 'true') return Promise.resolve(true);
     return new Promise(resolve => {
       let settled = false;
@@ -2215,25 +2250,26 @@
         if (settled) return;
         settled = true;
         observer?.disconnect();
-        image.removeEventListener('load', check);
-        image.removeEventListener('error', check);
         window.clearTimeout(timer);
         resolve(ready);
       };
       const check = () => {
         if (card.dataset.posterReady === 'true') finish(true);
-        else if (!card.isConnected || !image.isConnected) finish(false);
+        else if (!card.isConnected) finish(false);
       };
       observer = new MutationObserver(check);
       observer.observe(card, { attributes: true, attributeFilter: ['data-poster-ready'] });
-      image.addEventListener('load', check);
-      image.addEventListener('error', check);
+      // The image may still be resolving from its manifest when this waiter is attached.
       timer = window.setTimeout(() => finish(card.dataset.posterReady === 'true'), 25000);
       check();
     });
   }
 
-  async function prepareYearPosters(targetMode: CatalogMode, targetYear: number): Promise<boolean> {
+  async function prepareYearPosters(
+    targetMode: CatalogMode,
+    targetYear: number,
+    priority: 'low' | 'high' = 'high'
+  ): Promise<boolean> {
     await tick();
     const section = document.querySelector<HTMLElement>(
       '.archive-current-results[data-archive-mode="' + targetMode + '"]'
@@ -2241,17 +2277,81 @@
     const group = section?.querySelector<HTMLElement>('[data-year-group="' + targetYear + '"]');
     if (!group) return true;
 
+    const grid = group.closest<HTMLElement>('.results-grid');
+    const columns = Math.max(1, grid
+      ? getComputedStyle(grid).gridTemplateColumns.split(/\s+/).filter(Boolean).length
+      : 6);
+    const firstRow = [...group.querySelectorAll<HTMLElement>('.poster-card')].slice(0, columns);
+    if (!firstRow.length) return true;
+
     const pending: Promise<boolean>[] = [];
-    for (const card of group.querySelectorAll<HTMLElement>('.poster-card')) {
+    for (const card of firstRow) {
       const image = card.querySelector<HTMLImageElement>('img');
-      if (!image) continue;
-      // Start this year's exact DOM image requests while the old year remains visible.
-      image.loading = 'eager';
-      image.fetchPriority = 'low';
-      if (card.dataset.posterReady !== 'true') pending.push(waitForPosterCardReady(card, image));
+      if (image) {
+        // Promote only the requested first row; the rest stay background/lazy.
+        image.loading = 'eager';
+        image.fetchPriority = priority;
+      }
+      if (card.dataset.posterReady !== 'true') pending.push(waitForPosterCardReady(card));
     }
     const ready = await Promise.all(pending);
     return ready.every(Boolean);
+  }
+
+  function canWarmYearRowsInBackground(): boolean {
+    const connection = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }).connection;
+    return navigator.onLine && !connection?.saveData &&
+      !['slow-2g', '2g', '3g'].includes(connection?.effectiveType || '');
+  }
+
+  async function scheduleYearRowWarmup(targetMode: CatalogMode): Promise<void> {
+    const sequence = ++yearRowWarmupSequence;
+    if (!canWarmYearRowsInBackground() || query.trim() || favoritesOnly || viewMode !== 'grid') return;
+    await tick();
+    if (mode !== targetMode || sequence !== yearRowWarmupSequence) return;
+
+    const section = document.querySelector<HTMLElement>(
+      '.archive-current-results[data-archive-mode="' + targetMode + '"]'
+    );
+    const years = [...(section?.querySelectorAll<HTMLElement>('[data-year-group]') || [])]
+      .map(group => Number(group.dataset.yearGroup))
+      .filter(value => Number.isInteger(value));
+    if (!years.length) return;
+
+    const direction = sortDirection === 'desc' ? -1 : 1;
+    const anchor = typeof year === 'number' && years.includes(year)
+      ? year
+      : direction < 0 ? Math.max(...years) : Math.min(...years);
+    const orderedYears = years.sort((a, b) =>
+      Math.abs(a - anchor) - Math.abs(b - anchor) || direction * (b - a)
+    );
+    const nearbyYears = orderedYears.slice(0, 2);
+    prewarmYears = [...new Set([...prewarmYears, ...nearbyYears])];
+    await tick();
+
+    // Decode the active and adjacent year rows before starting the broad archive cache.
+    await Promise.race([
+      Promise.all(nearbyYears.map(value => prepareYearPosters(targetMode, value, 'low'))),
+      new Promise(resolve => window.setTimeout(resolve, 1400))
+    ]);
+
+    // Remaining years are admitted gradually, with image requests staying low priority.
+    void (async () => {
+      for (const value of orderedYears.slice(2)) {
+        if (sequence !== yearRowWarmupSequence || mode !== targetMode) return;
+        if (!prewarmYears.includes(value)) prewarmYears = [...prewarmYears, value];
+        await tick();
+        await new Promise(resolve => window.setTimeout(resolve, 140));
+      }
+    })();
+  }
+
+  function hintYearPosters(targetYear: number): void {
+    const targetMode = mode;
+    if (!prewarmYears.includes(targetYear)) prewarmYears = [...prewarmYears, targetYear];
+    void prepareYearPosters(targetMode, targetYear, 'low');
   }
 
   async function commitCachedYearSelection(
@@ -2276,10 +2376,14 @@
     } catch {
       ready = false;
     }
-    if (sequence !== yearScrollSequence || mode !== targetMode || context !== yearGridContextKey(false)) return;
+    if (sequence !== yearScrollSequence || mode !== targetMode) return;
+    if (context !== yearGridContextKey(false)) {
+      if (preparingYear === next) preparingYear = null;
+      return;
+    }
     if (!ready) {
       preparingYear = null;
-      yearPreparationError = 'تعذر تجهيز جميع بوسترات سنة ' + next + '. لم أبدّل الشبكة حتى لا تظهر الصور وهي تومض؛ جرّب اختيار السنة مرة أخرى.';
+      yearPreparationError = 'تعذر تجهيز الصف الأول من بوسترات سنة ' + next + '. لم أبدّل الشبكة قبل جاهزية الصور؛ جرّب اختيار السنة مرة أخرى.';
       return;
     }
     apply();
@@ -2299,6 +2403,7 @@
       yearScrollReservation = true;
     }
     const targetMode = mode;
+    if (typeof next === 'number') hintYearPosters(next);
     const cachedBase = !query.trim() && yearGridBaseFilterSignature === yearGridContextKey(false) &&
       !favoritesOnly ? yearGridBasesByMode[targetMode] : null;
     if (cachedBase) {
@@ -2682,7 +2787,9 @@
           class:preparing={preparingYear === item.year}
           class="year-pill" type="button" aria-pressed={year === item.year}
           aria-busy={preparingYear === item.year}
-          onclick={() => selectYear(item.year)}><b>{item.year}</b><small>{preparingYear === item.year ? 'تجهيز…' : item.count}</small></button>
+          onpointerenter={() => hintYearPosters(item.year)}
+           onfocus={() => hintYearPosters(item.year)}
+           onclick={() => selectYear(item.year)}><b>{item.year}</b><small>{preparingYear === item.year ? 'تجهيز…' : item.count}</small></button>
       {/each}
     </div>
     <button class="year-direction" type="button"
@@ -2847,6 +2954,7 @@
             activeYear={year}
             retainHiddenYears={true}
             sectionActive={mode === sectionMode}
+            {prewarmYears}
             {favorites}
             {watched}
             onFavorite={toggleFavorite}

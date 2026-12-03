@@ -7,6 +7,7 @@
     activeYear?: number | 'all';
     sectionActive?: boolean;
     retainHiddenYears?: boolean;
+    prewarmYears?: number[];
     favorites: string[];
     watched: string[];
     onFavorite: (record: CatalogRecord) => void;
@@ -16,7 +17,7 @@
 
   let {
     records, activeYear = 'all', sectionActive = true, retainHiddenYears = false,
-    favorites, watched, onFavorite, onWatched, onStory
+    prewarmYears = [], favorites, watched, onFavorite, onWatched, onStory
   }: Props = $props();
 
   // Keep off-year cards mounted so their already-loaded poster elements and
@@ -58,6 +59,7 @@
             visible={groupActive}
             sectionActive={sectionActive}
             stableLayout={activeYear !== 'all' && groupActive}
+            prewarm={prewarmYears.includes(group.year) && index < 12}
             position={visiblePosition}
             favorite={favorites.includes(record.uid)}
             watched={watched.includes(record.uid)}

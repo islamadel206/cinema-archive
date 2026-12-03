@@ -11,6 +11,7 @@
     visible?: boolean;
     sectionActive?: boolean;
     stableLayout?: boolean;
+    prewarm?: boolean;
     gridOrder?: number;
     onFavorite: () => void;
     onWatched: () => void;
@@ -19,7 +20,7 @@
 
   let {
     record, favorite, watched, index = 0, position, visible = true,
-    sectionActive = true, stableLayout = false, gridOrder = index,
+    sectionActive = true, stableLayout = false, prewarm = false, gridOrder = index,
     onFavorite, onWatched, onStory
   }: Props = $props();
   let shell: HTMLElement;
@@ -93,10 +94,11 @@
     const currentIndex = index;
     const hasSource = !!resolvedImageSource;
     const settled = resolutionSettled;
+    const shouldPrewarm = prewarm;
     // Inactive section grids stay mounted without eagerly resolving their
     // missing posters or competing with the active section's first row.
     if (!active || hasSource || settled) return;
-    if (currentIndex < 16 || !('IntersectionObserver' in window)) {
+    if (currentIndex < 16 || shouldPrewarm || !('IntersectionObserver' in window)) {
       void resolveWhenVisible();
       return;
     }
@@ -223,7 +225,7 @@
           alt="بوستر {record.title}"
           width="342"
           height="513"
-          loading={sectionActive && visible && (index < 14 || stableLayout) ? 'eager' : 'lazy'}
+          loading={sectionActive && ((visible && (index < 14 || stableLayout)) || prewarm) ? 'eager' : 'lazy'}
           fetchpriority={sectionActive && visible ? (index < 8 ? 'high' : 'auto') : 'low'}
           decoding="async"
           referrerpolicy="strict-origin-when-cross-origin"

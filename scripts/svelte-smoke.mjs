@@ -1123,7 +1123,7 @@ try {
   const otherYear = await yearPills.nth(otherYearIndex).locator('b').textContent();
 
   // Deliberately hold poster decoding for an unseen year. The old grid must
-  // stay visible until every poster in the requested year is ready to paint.
+  // stay visible until the requested year's first visible row is ready to paint.
   await page.evaluate(year => {
     const nativeDecode = HTMLImageElement.prototype.decode;
     const gate = { year: String(year), released: false, waiters: [] };
