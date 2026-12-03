@@ -2445,6 +2445,8 @@ try {
     return (grid?.querySelectorAll('.poster-card:not([hidden])').length || 0) > previous;
   }, firstProgressiveBatch.rendered, { timeout: 5000 });
   console.log('Progressive grid mounting passed: ' + JSON.stringify(firstProgressiveBatch));
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.waitForFunction(() => window.scrollY === 0);
   assert.equal(initial.title, 'أرشيف المسلسلات');
   const readableSizes = await page.evaluate(() => ({
     genre: Number.parseFloat(getComputedStyle(document.querySelector('.genre-chip')).fontSize),
