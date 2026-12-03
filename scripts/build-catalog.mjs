@@ -126,7 +126,11 @@ for (const [groupIndex, group] of sourceGroups.entries()) {
     if (record.genres?.includes('رعب نفسي') || psychologicalTitles.has(normalizedTitle)) record.genreTags.push('رعب نفسي');
     if (record.kind === 'series' && limitedTitles.has(normalizedTitle)) record.genreTags.push('مسلسلات قصيرة');
     record.genreTags = [...new Set(record.genreTags)];
-    record.searchAliases = [...new Set([record.title, ...(aliases[record.title] || [])])];
+    record.searchAliases = [...new Set([
+      record.title,
+      ...(Array.isArray(record.titleAliases) ? record.titleAliases : []),
+      ...(aliases[record.title] || [])
+    ].map(value => String(value || '').trim()).filter(Boolean))];
     const genreAliases = genreSearchTerms
       .filter(([label]) => record.genres?.includes(label) || record.genreTags.includes(label))
       .map(([, aliases]) => aliases);
