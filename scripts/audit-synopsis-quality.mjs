@@ -60,7 +60,7 @@ function inspect(entry, uid) {
   if (sourceReferenceArtifacts.test(text)) issues.push('source-reference-artifact');
   if (/(?:…|\.{3})\s*$/u.test(text)) issues.push('truncated-ending');
   if (spoilerCues.test(text)) issues.push('possible-ending-spoiler');
-  if (/(?:[\u0600-\u06ff]{4,})\s+\1(?=[\s،,؛:.؟]|$)/u.test(text)) issues.push('repeated-word-translation-artifact');
+  if (/(?:([\u0600-\u06ff]{4,})\s+\1(?=[\s،,؛:.؟]|$))/u.test(text)) issues.push('repeated-word-translation-artifact');
   if (wrongTypeLead(text, String(entry?.kind || ''))) issues.push('wrong-work-type-label');
   if (!identityMatches) issues.push('identity-mismatch');
   if (typeof plot.sourceUrl !== 'string' || !/^https:\/\//i.test(plot.sourceUrl)) issues.push('missing-or-invalid-source');
