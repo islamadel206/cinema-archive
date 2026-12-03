@@ -93,8 +93,9 @@ jobs:
           node --check scripts/build-synopsis-catalog.mjs
           node --check scripts/audit-synopsis-quality.mjs
           node scripts/build-synopsis-catalog.mjs --check
+          # The pre-refresh audit is diagnostic only. The strict gate runs after
+          # the full quality pass has cleaned and re-evaluated the saved stories.
           node scripts/audit-synopsis-quality.mjs
-          node scripts/audit-synopsis-quality.mjs --strict-verified
           if [ -n "$TARGET_UID" ]; then
             node scripts/build-synopsis-catalog.mjs --check "--only-uid=$TARGET_UID"
           else
@@ -124,8 +125,8 @@ jobs:
             echo "Running targeted synopsis refresh for $SYNOPSIS_ONLY_UID; all other catalog entries will be preserved unchanged."
             node scripts/build-synopsis-catalog.mjs "--only-uid=$SYNOPSIS_ONLY_UID" --refresh-official-stories
           else
-            echo "Running missing-details backfill and refreshing identity-matched official-source stories; stronger official plots replace older aggregator/translated versions."
-            node scripts/build-synopsis-catalog.mjs --refresh-missing-details --refresh-official-stories
+            echo "Running full-catalog story-quality refresh: re-source every work, remove encyclopedia/awards/release metadata, repair translation artifacts, and retain safe old text when providers fail."
+            node scripts/build-synopsis-catalog.mjs --refresh-missing-details --refresh-official-stories --refresh-story-quality
           fi
       - name: Enforce synopsis quality after the catalog refresh
         if: github.event_name != 'pull_request'
