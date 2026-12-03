@@ -3037,6 +3037,7 @@
                 {prewarmYears}
                 {favorites}
                 {watched}
+                {workIdentityById}
                 onFavorite={toggleFavorite}
                 onWatched={toggleWatched}
                 onStory={openStory}
@@ -3082,6 +3083,7 @@
           retainHiddenYears={yearGridBaseActive}
           {favorites}
           {watched}
+          {workIdentityById}
           onFavorite={toggleFavorite}
           onWatched={toggleWatched}
           onStory={openStory}
