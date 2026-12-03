@@ -9,6 +9,7 @@ on:
       - "assets/data/synopsis-curated-overrides.json"
       - "scripts/build-synopsis-catalog.mjs"
       - "scripts/audit-synopsis-quality.mjs"
+      - ".github/workflows/synopsis-catalog.yml"
   pull_request:
     paths:
       - "assets/js/data.js"
