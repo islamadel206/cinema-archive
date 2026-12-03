@@ -3005,6 +3005,20 @@ try {
   console.log('Section tabs, global search, and year-filter independence passed.');
 
   // Favorites and watched use the exact legacy storage keys and values.
+  const waitForVisibleSearchRecord = async (uid, title, maximumCount = Number(initial.records)) => {
+    await page.waitForFunction(({ uid, title, maximumCount }) => {
+      const input = document.querySelector('.global-search input');
+      const grid = document.querySelector('.archive-current-results:not([hidden]) .results-grid');
+      const count = Number(grid?.getAttribute('data-result-count') || 0);
+      const card = grid?.querySelector('.poster-card[data-record-id="' + uid + '"]');
+      return input?.value === title &&
+        document.querySelector('.results-heading h1')?.textContent?.trim() === 'نتائج البحث في كل المكتبة' &&
+        document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true' &&
+        count > 0 && count < maximumCount &&
+        !!card && !card.hidden && !card.closest('[hidden]');
+    }, { uid, title, maximumCount }, { timeout: 10000 });
+  };
+
   const recordId = await page.locator('.archive-current-results:not([hidden]) .poster-card').first().getAttribute('data-record-id');
   assert.ok(recordId, 'Every rendered poster needs a stable legacy-compatible record ID.');
   // Pin the card by ID: a positional locator could point at another record by the next action.
@@ -3065,11 +3079,7 @@ try {
 
   // Duplicate appearances share favorite and watched marks across the archive and Netflix.
   await search.fill('Peaky Blinders');
-  await page.waitForFunction(() =>
-    document.querySelector('.results-heading h1')?.textContent?.trim() === 'نتائج البحث في كل المكتبة' &&
-    document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true',
-    null, { timeout: 10000 }
-  );
+  await waitForVisibleSearchRecord('ca-archive-series-2013-peaky-blinders', 'Peaky Blinders');
   const archivePeaky = page.locator('.archive-current-results:not([hidden]) .poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"]:not([hidden])').first();
   await archivePeaky.waitFor({ state: 'attached', timeout: 8000 });
   await archivePeaky.locator('.favorite-action').click();
@@ -3083,11 +3093,7 @@ try {
   await search.fill('');
   await page.getByRole('button', { name: /Netflix.*مسلسلات/ }).click();
   await search.fill('Peaky Blinders');
-  await page.waitForFunction(() =>
-    document.querySelector('.results-heading h1')?.textContent?.trim() === 'نتائج البحث في كل المكتبة' &&
-    document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true',
-    null, { timeout: 10000 }
-  );
+  await waitForVisibleSearchRecord('ca-netflix-series-2013-peaky-blinders', 'Peaky Blinders');
   const netflixPeaky = page.locator('.archive-current-results:not([hidden]) .poster-card[data-record-id="ca-netflix-series-2013-peaky-blinders"]:not([hidden])').first();
   await netflixPeaky.waitFor({ state: 'attached', timeout: 10000 });
   assert.ok(await netflixPeaky.locator('.favorite-action.active').count());
