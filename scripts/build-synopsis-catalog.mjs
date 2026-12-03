@@ -5578,12 +5578,24 @@ if (process.argv.includes("--check")) {
     year: 2026,
     kind: "movie"
   }, "tt9999999");
-  const unverifiedCuratedAliasFixture = getCuratedOfficialStory({
-    title: "Bodyguard",
-    titleAliases: ["The Bodyguard"],
+  const bodyguardAliasOfficialFixture = getCuratedOfficialStory({
+    title: "Body Guard",
+    titleAliases: ["Bodyguard"],
     year: 2018,
     kind: "series"
   }, "tt7493974");
+  const bodyguardAliasWithoutIdFixture = getCuratedOfficialStory({
+    title: "Body Guard",
+    titleAliases: ["Bodyguard"],
+    year: 2018,
+    kind: "series"
+  }, "");
+  const bodyguardAliasWrongIdFixture = getCuratedOfficialStory({
+    title: "Body Guard",
+    titleAliases: ["Bodyguard"],
+    year: 2018,
+    kind: "series"
+  }, "tt9999999");
   const signatureWithoutAliases = signature({
     title: "Ready or Not 2: Here I Come", year: 2026, kind: "movie", imdb_id: "tt33978029"
   });
@@ -5606,7 +5618,9 @@ if (process.argv.includes("--check")) {
       evilDeadBurnAliasOfficialFixture?.source !== "Apple TV" ||
       evilDeadBurnAliasOfficialFixture?.expectedImdbId !== "tt31170389" ||
       evilDeadBurnAliasWithoutIdFixture || evilDeadBurnAliasWrongIdFixture ||
-      unverifiedCuratedAliasFixture ||
+      bodyguardAliasOfficialFixture?.source !== "World Productions" ||
+      bodyguardAliasOfficialFixture?.expectedImdbId !== "tt7493974" ||
+      bodyguardAliasWithoutIdFixture || bodyguardAliasWrongIdFixture ||
       signatureWithoutAliases === signatureWithAliases ||
       signatureWithReorderedAliases !== signatureWithSortedAliases) {
     throw new Error("Recent additions must use their identity-matched original Apple TV and Searchlight Pictures story sources.");
