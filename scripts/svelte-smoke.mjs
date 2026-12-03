@@ -3082,6 +3082,18 @@ try {
   await waitForVisibleSearchRecord('ca-archive-series-2013-peaky-blinders', 'Peaky Blinders');
   const archivePeaky = page.locator('.archive-current-results:not([hidden]) .poster-card[data-record-id="ca-archive-series-2013-peaky-blinders"]:not([hidden])').first();
   await archivePeaky.waitFor({ state: 'attached', timeout: 8000 });
+  const peakyTwinIds = ['ca-archive-series-2013-peaky-blinders', 'ca-netflix-series-2013-peaky-blinders'];
+  const previousPeakyMarks = await page.evaluate(ids => ({
+    favorites: JSON.parse(localStorage.getItem('cinema-archive-favorites-v1') || '[]').filter(id => ids.includes(id)),
+    watched: JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]').filter(id => ids.includes(id))
+  }), peakyTwinIds);
+  if (previousPeakyMarks.favorites.length) await archivePeaky.locator('.favorite-action').click();
+  if (previousPeakyMarks.watched.length) await archivePeaky.locator('.watched-action').click();
+  await page.waitForFunction(ids => {
+    const favorites = JSON.parse(localStorage.getItem('cinema-archive-favorites-v1') || '[]');
+    const watched = JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]');
+    return !ids.some(id => favorites.includes(id) || watched.includes(id));
+  }, peakyTwinIds, { timeout: 5000 });
   await archivePeaky.locator('.favorite-action').click();
   await archivePeaky.locator('.watched-action').click();
   let linkedMarks = await page.evaluate(() => ({
