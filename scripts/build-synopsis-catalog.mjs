@@ -1411,8 +1411,7 @@ function officialPageIdentity(node, pageTitles, record, imdbId) {
 
   const names = [
     node?.name, node?.headline, node?.alternativeHeadline,
-    ...(Array.isArray(node?.alternateName) ? node.alternateName : [node?.alternateName]),
-    ...(Array.isArray(pageTitles) ? pageTitles : [])
+    ...(Array.isArray(node?.alternateName) ? node.alternateName : [node?.alternateName])
   ].map(cleanOfficialPageTitle).filter(Boolean);
   const titleMatches = names.some(name => exactTitle(name, record));
   const imdbMatches = !!expectedId && linkedIds.includes(expectedId);
