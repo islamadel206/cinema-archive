@@ -76,7 +76,7 @@ publish() {
         [[ -z "$changed_path" ]] && continue
         fast_data_changed=$((fast_data_changed + 1))
         case "$changed_path" in
-          assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json)
+          assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json|assets/data/official-source-audit.json)
             fast_data_synopsis=true
             ;;
           assets/data/ratings.json)
@@ -101,7 +101,7 @@ publish() {
       catalog_only=true
       while IFS= read -r changed_path; do
         case "$changed_path" in
-          assets/js/data.js|assets/data/posters.json|assets/data/ratings.json|assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json|assets/data/synopsis-curated-overrides.json) ;;
+          assets/js/data.js|assets/data/posters.json|assets/data/ratings.json|assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json|assets/data/official-source-audit.json|assets/data/synopsis-curated-overrides.json) ;;
           *) catalog_only=false; break ;;
         esac
       done < <(git diff-tree --no-commit-id --name-only -r HEAD)
@@ -118,7 +118,7 @@ publish() {
       fi
       while IFS= read -r changed_path; do
         case "$changed_path" in
-          assets/js/data.js|assets/data/posters.json|assets/data/ratings.json|assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json|assets/data/synopsis-curated-overrides.json) ;;
+          assets/js/data.js|assets/data/posters.json|assets/data/ratings.json|assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json|assets/data/official-source-audit.json|assets/data/synopsis-curated-overrides.json) ;;
           *) catalog_only=false; break ;;
         esac
       done < <({ git diff --name-only HEAD; git ls-files --others --exclude-standard; } | sort -u)
