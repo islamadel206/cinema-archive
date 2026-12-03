@@ -231,7 +231,7 @@
   let watched = $state<string[]>(restoreArray(WATCHED_KEY));
   let mode = $state<CatalogMode>('series');
   // Mount sections on first use, then retain them for instant subsequent switches.
-  let mountedArchiveModes = $state<CatalogMode[]>([mode]);
+  let mountedArchiveModes = $state<CatalogMode[]>([]);
   let year = $state<YearSelection>('all');
   let query = $state('');
   let genres = $state<string[]>([]);
