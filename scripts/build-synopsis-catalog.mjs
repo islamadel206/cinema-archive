@@ -1589,21 +1589,25 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
 function officialSearchDomainForWork(record, entry) {
   const network = normalize([
     detailValue(entry, "الشبكة / منصة العرض"),
+    detailValue(entry, "شركة الإنتاج"),
     record?.network,
+    record?.productionCompany,
+    record?.production_company,
     record?.streaming_service,
-    record?.platform
+    record?.platform,
+    record?.netflix ? "Netflix" : ""
   ].filter(Boolean).join(" "));
   const matches = [
     [/netflix|نتفليكس/, "netflix.com"],
     [/hbo|home box office|max/, "hbo.com"],
-    [/amazon|prime video/, "primevideo.com"],
+    [/amazon|prime video|mgm/, "primevideo.com"],
     [/hulu/, "hulu.com"],
-    [/paramount|showtime/, "paramountplus.com"],
+    [/paramount|showtime/, "paramountpictures.com"],
     [/bbc/, "bbc.co.uk"],
     [/fx networks|fx/, "fxnetworks.com"],
     [/amc/, "amc.com"],
     [/disney/, "disneyplus.com"],
-    [/apple tv/, "tv.apple.com"],
+    [/apple tv|apple studios/, "tv.apple.com"],
     [/crunchyroll/, "crunchyroll.com"],
     [/adult swim/, "adultswim.com"],
     [/fox/, "fox.com"],
@@ -1611,7 +1615,18 @@ function officialSearchDomainForWork(record, entry) {
     [/channel 4/, "channel4.com"],
     [/itv/, "itv.com"],
     [/sky/, "sky.com"],
-    [/sonyliv/, "sonyliv.com"]
+    [/sonyliv/, "sonyliv.com"],
+    [/sony|columbia pictures|tristar/, "sonypictures.com"],
+    [/20th century|searchlight/, "20thcenturystudios.com"],
+    [/warner|new line/, "warnerbros.com"],
+    [/universal|focus features/, "universalpictures.com"],
+    [/lionsgate/, "lionsgate.com"],
+    [/a24/, "a24films.com"],
+    [/studiocanal/, "studiocanal.com"],
+    [/neon/, "neonrated.com"],
+    [/blumhouse/, "blumhouse.com"],
+    [/legendary/, "legendary.com"],
+    [/gaumont/, "gaumont.com"]
   ];
   return matches.find(([pattern]) => pattern.test(network))?.[1] || "";
 }
