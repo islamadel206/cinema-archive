@@ -23,6 +23,7 @@
     genres: string[];
     rating: number | null;
     votes: number | null;
+    titleAliases?: string[];
     tmdbId?: number;
     imdbId?: string;
     ratingSource?: 'IMDb';
@@ -383,24 +384,49 @@
   }
 
   function addWorkCandidates(payload: unknown, kind: 'movie' | 'series'): AddWorkCandidate[] {
-    const rows = Array.isArray((payload as { metas?: unknown[] })?.metas)
-      ? (payload as { metas: Record<string, unknown>[] }).metas : [];
-    const acceptedTypes = kind === 'movie'
-      ? new Set(['movie', 'feature'])
-      : new Set(['series', 'tvseries', 'tvminiseries']);
+    const root = payload as Record<string, any> | null;
+    const rows = Array.isArray(root?.metas) ? root.metas
+      : Array.isArray(root?.titles) ? root.titles
+      : Array.isArray(root?.results) ? root.results
+      : Array.isArray(root?.data?.titles) ? root.data.titles
+      : Array.isArray(root?.data?.results) ? root.data.results
+      : [];
     const results: AddWorkCandidate[] = [];
-    for (const meta of rows) {
-      const id = String(meta?.id || '').trim();
-      const title = String(meta?.name || meta?.title || '').trim();
-      const type = String(meta?.type || kind).toLowerCase();
-      const year = addWorkYear(meta?.released) ?? addWorkYear(meta?.releaseInfo) ?? addWorkYear(meta?.year);
+    for (const meta of rows as Record<string, any>[]) {
+      const id = String(meta?.id || meta?.titleId || meta?.title_id || '').trim();
+      const title = String(
+        meta?.name || meta?.primaryTitle || meta?.titleText?.text ||
+        meta?.title || meta?.originalTitle || meta?.originalTitleText?.text || ''
+      ).trim();
+      const rawType = String(
+        meta?.type?.id || meta?.titleType?.id || meta?.title_type?.id ||
+        meta?.type || meta?.titleType || kind
+      ).toLowerCase().replace(/[\s-]+/g, '_');
+      const normalizedType = rawType.replace(/_/g, '');
+      const itemKind = ['movie', 'feature', 'tvmovie'].includes(normalizedType)
+        ? 'movie'
+        : ['series', 'tvseries', 'tvminiseries', 'tvspecial'].includes(normalizedType)
+          ? 'series' : null;
+      const year = addWorkYear(meta?.released) ?? addWorkYear(meta?.releaseInfo) ??
+        addWorkYear(meta?.startYear) ?? addWorkYear(meta?.start_year) ?? addWorkYear(meta?.year);
       if (!/^tt\d{5,12}$/.test(id) || !title || !year ||
-          year < 1900 || year > 2200 || !acceptedTypes.has(type)) continue;
-      const poster = typeof meta?.poster === 'string' ? meta.poster : '';
+          year < 1900 || year > 2200 || itemKind !== kind) continue;
+      const image = meta?.primaryImage?.url || meta?.poster;
+      const poster = typeof image === 'string' ? image : '';
       const genres = Array.isArray(meta?.genres)
-        ? meta.genres.map(value => String(value || '').trim()).filter(Boolean).slice(0, 4)
+        ? meta.genres.map(value => String(value?.text || value || '').trim()).filter(Boolean).slice(0, 4)
         : [];
-      results.push({ id, title, year, kind, poster, genres, rating: null, votes: null });
+      const titleAliases = [
+        meta?.originalTitle,
+        meta?.originalTitleText?.text,
+        ...(Array.isArray(meta?.akas) ? meta.akas.map((value: any) => value?.title || value?.name || value) : []),
+        ...(Array.isArray(meta?.titleDisplay) ? meta.titleDisplay.map((value: any) => value?.title || value?.name || value) : [])
+      ].map(value => String(value || '').trim()).filter(value => value && normalizeAddWorkText(value) !== normalizeAddWorkText(title));
+      results.push({
+        id, title, year, kind, poster, genres,
+        titleAliases: [...new Set(titleAliases)].slice(0, 20),
+        rating: null, votes: null
+      });
     }
     return results;
   }
@@ -425,7 +451,48 @@
   ): Promise<AddWorkCandidate[]> {
     const target = 'https://v3-cinemeta.strem.io/catalog/' + kind +
       '/top/search=' + encodeURIComponent(searchText) + '.json';
-    return addWorkCandidates(await fetchAddWorkProxy(target, signal), kind);
+    let cinemetaResults: AddWorkCandidate[] = [];
+    let cinemetaError: unknown = null;
+    try {
+      cinemetaResults = addWorkCandidates(await fetchAddWorkProxy(target, signal), kind);
+    } catch (error) {
+      if (signal.aborted) throw error;
+      cinemetaError = error;
+    }
+    const normalizedQuery = normalizeAddWorkText(searchText);
+    const hasExactCinemetaName = cinemetaResults.some(item =>
+      [item.title, ...(item.titleAliases || [])]
+        .some(value => normalizeAddWorkText(value) === normalizedQuery)
+    );
+    // Cinemeta often indexes only one display name. When the query does not
+    // exactly match it, fall back to IMDb's title search so regional/original
+    // names can still resolve to the same stable IMDb ID.
+    if (!hasExactCinemetaName) {
+      const imdbTarget = new URL('https://api.imdbapi.dev/search/titles');
+      imdbTarget.searchParams.set('query', searchText);
+      imdbTarget.searchParams.set('limit', '12');
+      try {
+        const imdbResults = addWorkCandidates(await fetchAddWorkProxy(imdbTarget.toString(), signal), kind);
+        const merged = new Map<string, AddWorkCandidate>();
+        for (const item of [...cinemetaResults, ...imdbResults]) {
+          const key = kind + '|' + item.id;
+          const existing = merged.get(key);
+          merged.set(key, existing ? {
+            ...existing,
+            titleAliases: [...new Set([...(existing.titleAliases || []), item.title, ...(item.titleAliases || [])])]
+              .filter(value => normalizeAddWorkText(value) !== normalizeAddWorkText(existing.title))
+              .slice(0, 20)
+          } : item);
+        }
+        return [...merged.values()];
+      } catch (error) {
+        if (signal.aborted) throw error;
+        if (cinemetaResults.length) return cinemetaResults;
+        throw error;
+      }
+    }
+    if (!cinemetaResults.length && cinemetaError) throw cinemetaError;
+    return cinemetaResults;
   }
 
   async function addWorkRatings(candidates: AddWorkCandidate[], signal: AbortSignal): Promise<AddWorkCandidate[]> {
@@ -483,8 +550,10 @@
         return secondaryB - secondaryA;
       }
 
-      const aExact = normalizedQuery && normalizeAddWorkText(a.title) === normalizedQuery ? 0 : 1;
-      const bExact = normalizedQuery && normalizeAddWorkText(b.title) === normalizedQuery ? 0 : 1;
+      const aExact = normalizedQuery && [a.title, ...(a.titleAliases || [])]
+        .some(value => normalizeAddWorkText(value) === normalizedQuery) ? 0 : 1;
+      const bExact = normalizedQuery && [b.title, ...(b.titleAliases || [])]
+        .some(value => normalizeAddWorkText(value) === normalizedQuery) ? 0 : 1;
       return aExact - bExact || b.year - a.year || a.title.localeCompare(b.title);
     });
   }
