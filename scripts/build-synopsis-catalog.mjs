@@ -1742,11 +1742,13 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
   const allDiscovered = discovered.slice();
   const allInspected = primary.inspected.slice();
   const allCandidates = primary.candidates.slice();
+  let searchAttempted = false;
 
   // Discover additional official sources only when provider links did not find
   // a usable original synopsis and the current story is not already official.
   if (!allCandidates.length && process.argv.includes("--discover-official-sources") &&
       storySourceRank(previous?.plot) < 5) {
+    searchAttempted = true;
     const searched = await discoverOfficialStoryPagesBySearch(record, previous).catch(() => []);
     const known = new Set(allDiscovered.map(item => item.url));
     const additional = searched.filter(item => !known.has(item.url));
@@ -1755,12 +1757,21 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
       allDiscovered.push(...additional);
       allInspected.push(...inspectedSearch.inspected);
       allCandidates.push(...inspectedSearch.candidates);
+    } else {
+      allInspected.push({
+        source: "Official-source web search",
+        outcome: "no-trusted-official-search-results",
+        discoverySource: "Official-source web search"
+      });
     }
   }
   if (!allDiscovered.length) {
     allInspected.push({ source: "Official studio/platform", outcome: "no-verified-official-site-url" });
   }
-  return { discovered: allDiscovered, candidates: allCandidates, inspected: allInspected };
+  return {
+    discovered: allDiscovered, candidates: allCandidates,
+    inspected: allInspected, searchAttempted
+  };
 }
 
 
@@ -5053,7 +5064,7 @@ async function buildRecord(record, previous) {
       },
       {
         source: "Official-source web search",
-        attempted: inspectedSources.some(item => item.discoverySource === "Official-source web search"),
+        attempted: officialDiscovery.searchAttempted === true,
         discovered: officialDiscovery.discovered.filter(item => item.discoverySource === "Official-source web search").length,
         verifiedPremises: officialDiscovery.candidates.filter(item => item.discoverySource === "Official-source web search").length
       },
@@ -7153,8 +7164,8 @@ function buildOfficialSourceAudit(records, entriesByKey) {
     schemaVersion: 1, generatedAt: new Date(now).toISOString(), total: records.length,
     originalOfficial: 0, sourceVerifiedEditorial: 0, officialOrIndustry: 0,
     referenceDatabase: 0, aggregator: 0, encyclopediaFallback: 0, otherOrUnknown: 0,
-    discoveredOfficialPages: 0, verifiedOfficialPages: 0, searchVerifiedPages: 0,
-    recordsNeedingOriginalSource: [], recordsUsingWikipedia: []
+    discoveredOfficialPages: 0, verifiedOfficialPages: 0, searchAttempts: 0, searchVerifiedPages: 0,
+    records: [], recordsNeedingOriginalSource: [], recordsUsingWikipedia: []
   };
   for (const record of records) {
     const uid = recordUid(record), entry = entriesByKey[uid], plot = entry?.plot || {};
@@ -7167,6 +7178,7 @@ function buildOfficialSourceAudit(records, entriesByKey) {
       Math.max(0, Number(linked?.discovered) || 0) + Math.max(0, Number(search?.discovered) || 0);
     report.verifiedOfficialPages += Math.max(0, Number(direct?.verifiedPremises) || 0) +
       Math.max(0, Number(linked?.verifiedPremises) || 0) + Math.max(0, Number(search?.verifiedPremises) || 0);
+    if (search?.attempted === true) report.searchAttempts++;
     report.searchVerifiedPages += Math.max(0, Number(search?.verifiedPremises) || 0);
     if (rank === 6) report.sourceVerifiedEditorial++;
     else if (rank === 5) report.originalOfficial++;
@@ -7181,9 +7193,11 @@ function buildOfficialSourceAudit(records, entriesByKey) {
       officialSource: rank >= 5,
       officialPagesDiscovered: Math.max(0, Number(direct?.discovered) || 0) +
         Math.max(0, Number(linked?.discovered) || 0) + Math.max(0, Number(search?.discovered) || 0),
+      officialSearchAttempted: search?.attempted === true,
       officialPremisesVerified: Math.max(0, Number(direct?.verifiedPremises) || 0) +
         Math.max(0, Number(linked?.verifiedPremises) || 0) + Math.max(0, Number(search?.verifiedPremises) || 0)
     };
+    report.records.push(row);
     if (rank < 5) report.recordsNeedingOriginalSource.push(row);
     if (rank === 1) report.recordsUsingWikipedia.push(row);
   }
@@ -7191,8 +7205,10 @@ function buildOfficialSourceAudit(records, entriesByKey) {
   report.originalSourceCoveragePercent = Number(
     (report.originalSourceVerified / Math.max(1, report.total) * 100).toFixed(2)
   );
-  report.recordsNeedingOriginalSource.sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
-  report.recordsUsingWikipedia.sort((a, b) => a.year - b.year || a.title.localeCompare(b.title));
+  const sortByWork = (a, b) => a.year - b.year || a.title.localeCompare(b.title) || a.uid.localeCompare(b.uid);
+  report.records.sort(sortByWork);
+  report.recordsNeedingOriginalSource.sort(sortByWork);
+  report.recordsUsingWikipedia.sort(sortByWork);
   return report;
 }
 
@@ -7233,6 +7249,7 @@ console.log("OFFICIAL SOURCE AUDIT: " + JSON.stringify({
   wikipediaFallbacks: officialSourceReport.encyclopediaFallback,
   referenceDatabase: officialSourceReport.referenceDatabase,
   verifiedOfficialPages: officialSourceReport.verifiedOfficialPages,
+  searchAttempts: officialSourceReport.searchAttempts,
   searchVerifiedPages: officialSourceReport.searchVerifiedPages,
   stillNeedsOriginalSource: officialSourceReport.recordsNeedingOriginalSource.length
 }));
@@ -7270,6 +7287,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     "| Coverage | " + officialSourceReport.originalSourceCoveragePercent + "% |",
     "| Wikipedia fallbacks | " + officialSourceReport.encyclopediaFallback + " |",
     "| Official pages verified | " + officialSourceReport.verifiedOfficialPages + " |",
+    "| Official-source search attempts | " + officialSourceReport.searchAttempts + " |",
     "| Verified via official-source search | " + officialSourceReport.searchVerifiedPages + " |",
     "| Works still needing an original source | " + officialSourceReport.recordsNeedingOriginalSource.length + " |",
     "", "### Verified story providers", "",
