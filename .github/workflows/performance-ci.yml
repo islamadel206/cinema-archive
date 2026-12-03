@@ -107,6 +107,11 @@ jobs:
           path: public/data/missing-posters.json
           if-no-files-found: ignore
           retention-days: 30
+      - name: Restore Playwright browser cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Exercise the production build in Chromium

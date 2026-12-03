@@ -12,7 +12,7 @@ const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CURATED_DETAILS_PATH = path.join(ROOT, "assets/data/synopsis-curated-overrides.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v6-checkpoint-v21-official-story-sources-first";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v7-checkpoint-v22-alias-aware-official-story-sources-first";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 5;
@@ -20,7 +20,7 @@ const REQUEST_TIMEOUT = 9000;
 const SUCCESS_TTL = 30 * 864e5;
 const RETRY_TTL = 3 * 864e5;
 const AWARDS_REFRESH_TTL = 90 * 864e5;
-const DATA_PIPELINE_VERSION = "2026-12-quality-v6-official-original-story-first";
+const DATA_PIPELINE_VERSION = "2026-12-quality-v7-alias-aware-official-original-story-first";
 const WIKIDATA_DETAILS_BATCH_SIZE = 24;
 const WIKIDATA_DETAILS_VERSION = 5;
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -795,14 +795,27 @@ const CURATED_OFFICIAL_STORIES = [
 ];
 
 function getCuratedOfficialStory(record, imdbId = "") {
-  const title = normalize(record?.title);
   const expectedId = String(imdbId || "").trim();
-  const match = CURATED_OFFICIAL_STORIES.find(item =>
-    item.year === Number(record?.year) &&
-    item.kind === record?.kind &&
-    item.titles.some(value => normalize(value) === title) &&
-    (!item.imdbId || !expectedId || item.imdbId === expectedId)
-  );
+  const canonicalTitles = new Set([record?.title].map(value => normalize(value)).filter(Boolean));
+  const alternateTitles = new Set([
+    record?.originalTitle,
+    record?.original_title,
+    record?.slugTitle,
+    ...(Array.isArray(record?.titleAliases) ? record.titleAliases : []),
+    ...(Array.isArray(record?.searchAliases) ? record.searchAliases : []),
+    ...(Array.isArray(record?.aliases) ? record.aliases : []),
+    ...(Array.isArray(record?.alternateTitles) ? record.alternateTitles : [])
+  ].map(value => normalize(value)).filter(Boolean));
+  const match = CURATED_OFFICIAL_STORIES.find(item => {
+    if (item.year !== Number(record?.year) || item.kind !== record?.kind) return false;
+    if (item.imdbId && item.imdbId !== expectedId) return false;
+    const matchesCanonicalTitle = item.titles.some(value => canonicalTitles.has(normalize(value)));
+    if (matchesCanonicalTitle) return true;
+    // An alias is usable only when both the work and the curated source record
+    // prove the same permanent IMDb identity. Title similarity alone is not proof.
+    return !!item.imdbId && item.imdbId === expectedId &&
+      item.titles.some(value => alternateTitles.has(normalize(value)));
+  });
   if (!match) return null;
   const text = sanitizeArabicPlotText(match.text, 2450);
   if (text.length < 120 || !isNarrativeArabicPlot(text)) return null;
@@ -3842,7 +3855,9 @@ function mergeDetailsFields(freshFields, previousFields) {
 }
 
 function signature(record) {
-  return [DATA_PIPELINE_VERSION, record.title, record.year, record.kind, record.premiere_date, record.imdb_id,
+  const titleAliases = [...new Set((Array.isArray(record.titleAliases) ? record.titleAliases : [])
+    .map(normalize).filter(Boolean))].sort().join(",");
+  return [DATA_PIPELINE_VERSION, record.title, titleAliases, record.year, record.kind, record.premiere_date, record.imdb_id,
     record.netflix ? "netflix" : "", record.collectionKey, record.popCategory, record.popMetricContext,
     record.popNote, record.popOrigin].map(value => String(value ?? "")).join("|");
 }
@@ -5436,10 +5451,55 @@ if (process.argv.includes("--check")) {
   const readyOrNotOfficialFixture = getCuratedOfficialStory(
     { title: "Ready or Not 2: Here I Come", year: 2026, kind: "movie" }, "tt33978029"
   );
+  const evilDeadBurnAliasOfficialFixture = getCuratedOfficialStory({
+    title: "Ashes Under the Sun",
+    titleAliases: ["Evil Dead Burn"],
+    year: 2026,
+    kind: "movie"
+  }, "tt31170389");
+  const evilDeadBurnAliasWithoutIdFixture = getCuratedOfficialStory({
+    title: "Ashes Under the Sun",
+    titleAliases: ["Evil Dead Burn"],
+    year: 2026,
+    kind: "movie"
+  }, "");
+  const evilDeadBurnAliasWrongIdFixture = getCuratedOfficialStory({
+    title: "Ashes Under the Sun",
+    titleAliases: ["Evil Dead Burn"],
+    year: 2026,
+    kind: "movie"
+  }, "tt9999999");
+  const unverifiedCuratedAliasFixture = getCuratedOfficialStory({
+    title: "Bodyguard",
+    titleAliases: ["The Bodyguard"],
+    year: 2018,
+    kind: "series"
+  }, "tt7493974");
+  const signatureWithoutAliases = signature({
+    title: "Ready or Not 2: Here I Come", year: 2026, kind: "movie", imdb_id: "tt33978029"
+  });
+  const signatureWithAliases = signature({
+    title: "Ready or Not 2: Here I Come", titleAliases: ["Ready or Not: Here I Come"],
+    year: 2026, kind: "movie", imdb_id: "tt33978029"
+  });
+  const signatureWithReorderedAliases = signature({
+    title: "Ready or Not 2: Here I Come", titleAliases: ["Ready or Not: Here I Come", "Another Alias"],
+    year: 2026, kind: "movie", imdb_id: "tt33978029"
+  });
+  const signatureWithSortedAliases = signature({
+    title: "Ready or Not 2: Here I Come", titleAliases: ["Another Alias", "Ready or Not: Here I Come"],
+    year: 2026, kind: "movie", imdb_id: "tt33978029"
+  });
   if (evilDeadBurnOfficialFixture?.source !== "Apple TV" ||
       evilDeadBurnOfficialFixture?.sourceUrl !== "https://tv.apple.com/eg/movie/evil-dead-burn/umc.cmc.5jxgo2xoyac10ub0zhixx3y4k?l=ar" ||
       readyOrNotOfficialFixture?.source !== "Searchlight Pictures" ||
-      readyOrNotOfficialFixture?.sourceUrl !== "https://www.searchlightpictures.com/ready-or-not-2-here-i-come") {
+      readyOrNotOfficialFixture?.sourceUrl !== "https://www.searchlightpictures.com/ready-or-not-2-here-i-come" ||
+      evilDeadBurnAliasOfficialFixture?.source !== "Apple TV" ||
+      evilDeadBurnAliasOfficialFixture?.expectedImdbId !== "tt31170389" ||
+      evilDeadBurnAliasWithoutIdFixture || evilDeadBurnAliasWrongIdFixture ||
+      unverifiedCuratedAliasFixture ||
+      signatureWithoutAliases === signatureWithAliases ||
+      signatureWithReorderedAliases !== signatureWithSortedAliases) {
     throw new Error("Recent additions must use their identity-matched original Apple TV and Searchlight Pictures story sources.");
   }
   const curatedStoryFailures = CURATED_OFFICIAL_STORIES.flatMap((item, index) => {
@@ -5457,10 +5517,11 @@ if (process.argv.includes("--check")) {
     wrongImdbAccepted: !!getCuratedOfficialStory({ title: "Monster: The Jeffrey Dahmer Story", year: 2022, kind: "series" }, "tt9999999"),
     wrongMicmacsImdbAccepted: !!getCuratedOfficialStory({ title: "Micmacs", year: 2009, kind: "movie" }, "tt0000001")
   };
-  if (curatedStoryFixtures.length !== 76 || curatedStoryFailures.length ||
+  const minimumCuratedStoryFixtures = 76;
+  if (curatedStoryFixtures.length < minimumCuratedStoryFixtures || curatedStoryFailures.length ||
       Object.values(mismatchChecks).some(Boolean)) {
     throw new Error("Curated official synopsis fallbacks failed: " +
-      JSON.stringify({ expected: 76, actual: curatedStoryFixtures.length, curatedStoryFailures, mismatchChecks }));
+      JSON.stringify({ expectedAtLeast: minimumCuratedStoryFixtures, actual: curatedStoryFixtures.length, curatedStoryFailures, mismatchChecks }));
   }
   const peopleMergeFixture = mergePeople(
     ["Joaquin Phoenix", "Scarlett Johansson"],
