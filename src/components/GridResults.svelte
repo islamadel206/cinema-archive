@@ -23,7 +23,7 @@
   // Keep the first screen substantial, then add cards before they approach the
   // viewport. The catalog itself remains complete and searchable in memory.
   const INITIAL_GRID_BATCH_SIZE = 56;
-  const NEXT_GRID_BATCH_SIZE = 42;
+  const NEXT_GRID_BATCH_SIZE = 84;
   const YEAR_PREWARM_BATCH_SIZE = 12;
 
   let allLoadedCount = $state(INITIAL_GRID_BATCH_SIZE);
@@ -144,7 +144,7 @@
     const observer = new IntersectionObserver(entries => {
       if (!entries.some(entry => entry.isIntersecting)) return;
       requestAnimationFrame(loadMore);
-    }, { rootMargin: '2200px 0px' });
+    }, { rootMargin: '2800px 0px' });
     observer.observe(sentinel);
     return () => observer.disconnect();
   });
