@@ -1017,7 +1017,7 @@ try {
       !new URL(location.href).searchParams.has('work') &&
       Number(grid?.getAttribute('data-result-count')) === fixture.expectedIds.length;
   }, personSearchFixture, { timeout: 10000 });
-  const actualPersonWorkIds = await page.locator('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card')
+  const actualPersonWorkIds = await page.locator('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])')
     .evaluateAll(cards => cards.map(card => card.getAttribute('data-record-id')).filter(Boolean));
   assert.deepEqual(
     [...actualPersonWorkIds].sort(),
@@ -1063,7 +1063,7 @@ try {
         !document.querySelector('dialog.synopsis-dialog[open]') &&
         Number(grid?.getAttribute('data-result-count')) === expected.expectedIds.length;
     }, fixture, { timeout: 10000 });
-    const actualIds = await page.locator('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card')
+    const actualIds = await page.locator('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])')
       .evaluateAll(cards => cards.map(card => card.getAttribute('data-record-id')).filter(Boolean));
     assert.deepEqual([...actualIds].sort(), [...fixture.expectedIds].sort(),
       `Clicking a ${role} credit must return every distinct matching work.`);
@@ -1219,7 +1219,7 @@ try {
     };
   });
   assert.ok(hiddenPosterState.cardConnected && hiddenPosterState.sameImage &&
-    hiddenPosterState.hidden && hiddenPosterState.imageLoaded &&
+    hiddenPosterState.hidden && !hiddenPosterState.cardHidden && hiddenPosterState.imageLoaded &&
     hiddenPosterState.totalCards === initial.cards && hiddenPosterState.visibleCards > 0 &&
     hiddenPosterState.allVisibleCardsMatchYear,
     'Year navigation must preserve the same loaded poster DOM/image nodes while hiding off-year cards: ' +
