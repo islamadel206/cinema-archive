@@ -485,6 +485,43 @@ await withFetch(async () => {
 console.log('IMDb year discovery allowlist and query validation tests passed.');
 
 
+// IMDb title search is allowed only through a bounded title/alias query.
+const imdbTitleSearch = new URL('https://api.imdbapi.dev/search/titles');
+imdbTitleSearch.searchParams.set('query', 'Ready or Not: Here I Come');
+imdbTitleSearch.searchParams.set('limit', '12');
+const imdbTitleSearchRequest = new Request('https://cinema-archive.test/?url=' +
+  encodeURIComponent(imdbTitleSearch.toString()), {
+  method: 'GET',
+  headers: { Origin: origin, Accept: 'application/json' }
+});
+await withFetch(async (url, init) => {
+  assert.equal(url, imdbTitleSearch.toString());
+  assert.equal(init.method, 'GET');
+  return Response.json({ titles: [{ id: 'tt33978029', primaryTitle: 'Ready or Not 2: Here I Come' }] });
+}, async calls => {
+  const response = await worker.fetch(imdbTitleSearchRequest, {});
+  assert.equal(response.status, 200, 'The bounded IMDb title/AKA search must pass through the Worker.');
+  const body = await response.json();
+  assert.equal(body.titles[0].id, 'tt33978029');
+  assert.equal(calls.length, 1);
+});
+const rejectedImdbTitleSearch = new URL(imdbTitleSearch);
+rejectedImdbTitleSearch.searchParams.set('limit', '100');
+const rejectedImdbTitleSearchRequest = new Request('https://cinema-archive.test/?url=' +
+  encodeURIComponent(rejectedImdbTitleSearch.toString()), {
+  method: 'GET',
+  headers: { Origin: origin, Accept: 'application/json' }
+});
+await withFetch(async () => {
+  throw new Error('An unbounded or modified IMDb title query must never reach upstream.');
+}, async calls => {
+  const response = await worker.fetch(rejectedImdbTitleSearchRequest, {});
+  assert.equal(response.status, 403, 'IMDb title search must reject unbounded or unsupported query parameters.');
+  assert.equal(calls.length, 0);
+});
+console.log('IMDb title/alternate-name search allowlist and bounded query tests passed.');
+
+
 // TMDB year discovery keeps the Read Access Token exclusively inside the Worker.
 const tmdbYearUrl = 'https://cinema-archive.test/tmdb/year?year=2014&page=1';
 const tmdbYearRequest = new Request(tmdbYearUrl, {
