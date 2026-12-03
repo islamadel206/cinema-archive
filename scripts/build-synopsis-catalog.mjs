@@ -1531,7 +1531,7 @@ async function requestOfficialStoryPage(urlValue, allowWikidataOfficialWebsite =
       if (!finalAllowed && allowWikidataOfficialWebsite &&
           isWikidataOfficialWebsiteUrl(finalUrl)) {
         const finalHost = new URL(finalUrl).hostname.toLowerCase().replace(/^www\./, "");
-        const initialHost = url.hostname.toLowerCase().replace(/^www\\./, "");
+        const initialHost = url.hostname.toLowerCase().replace(/^www\./, "");
         finalAllowed = finalHost === initialHost;
       }
       if (!response.ok || !finalAllowed) return null;
