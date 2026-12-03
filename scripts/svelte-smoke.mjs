@@ -1104,7 +1104,7 @@ try {
   const targetRowInfo = await page.evaluate(currentYear => {
     const grid = document.querySelector('.archive-current-results:not([hidden]) .results-grid');
     if (!grid) return null;
-    const columns = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(/\\s+/).filter(Boolean).length);
+    const columns = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(/\s+/).filter(Boolean).length);
     const candidates = [...grid.querySelectorAll('[data-year-group]')].map(group => {
       const year = group.getAttribute('data-year-group') || '';
       const cards = [...group.querySelectorAll('.poster-card')];
