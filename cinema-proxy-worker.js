@@ -43,6 +43,16 @@ function allowedApiTarget(url) {
       ids.every(id => /^tt\d{5,12}$/.test(id));
   }
   if (url.hostname === "api.imdbapi.dev") {
+    if (url.pathname === "/search/titles") {
+      const allowedKeys = new Set(["query", "limit"]);
+      for (const key of url.searchParams.keys()) {
+        if (!allowedKeys.has(key)) return false;
+      }
+      const query = String(url.searchParams.get("query") || "").trim();
+      const limit = Number(url.searchParams.get("limit"));
+      return query.length >= 2 && query.length <= 120 &&
+        Number.isInteger(limit) && limit >= 1 && limit <= 12;
+    }
     if (url.pathname !== "/titles") return false;
     const allowedKeys = new Set([
       "types", "startYear", "endYear", "sortBy", "sortOrder", "limit", "minVoteCount"
