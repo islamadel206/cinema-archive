@@ -3566,12 +3566,11 @@ function repairLegacyStory(plot, record = null) {
   const englishTitle = String(record?.title || "").trim();
   if (englishTitle.length >= 5 && /[a-z]/i.test(englishTitle) &&
       englishTitle.split(/\s+/).filter(Boolean).every(part => part.length >= 2)) {
-    const escaped = englishTitle.replace(/[|\\{}()[\]^$+*?.-]/g, "\\function repairLegacyStory(plot, record = null) {
-  // sanitizeArabicPlotText already removes edit markers, citations and non-plot
-  // sentences; run it once so safe narrative sentences are not stripped twice.
-  let cleanedText = sanitizeArabicPlotText(String(plot?.text || ""), 950);");
-    sourceText = sourceText.replace(new RegExp("(?<![\\p{L}])" + escaped + "(?![\\p{L}])", "giu"),
-      record?.kind === "series" ? "المسلسل" : "الفيلم");
+    const escapedTitle = englishTitle.replace(/[.*+?^$|(){}[\]\\]/g, "\\$&");
+    sourceText = sourceText.replace(
+      new RegExp("(?<![\\p{L}])" + escapedTitle + "(?![\\p{L}])", "giu"),
+      record?.kind === "series" ? "المسلسل" : "الفيلم"
+    );
   }
   sourceText = sourceText.replace(/([\u0600-\u06ff]{4,})\s+\1(?=[\s،,؛:.؟]|$)/gu, "$1");
   let cleanedText = sanitizeArabicPlotText(sourceText, 950);
