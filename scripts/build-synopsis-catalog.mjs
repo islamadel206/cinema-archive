@@ -5503,7 +5503,7 @@ if (process.argv.includes("--check")) {
   const genericSchemaOfficialPage = parseOfficialSynopsisPage(
     '<html><head><title>House of Cards | Netflix</title>' +
       '<meta property="og:title" content="House of Cards | Netflix">' +
-      '<meta property="og:description" content="A congressman works with his equally scheming wife to exact revenge on the people who betrayed him.">' +
+      '<meta property="og:description" content="The series follows a congressman and his equally scheming wife as they work to exact revenge on the people who betrayed him.">' +
       '</head><body><script type="application/ld+json">{"@type":"VideoObject","name":"Recommended trailer"}</script></body></html>',
     { title: "House of Cards", year: 2013, kind: "series" },
     "tt1856010", "https://www.netflix.com/title/70178217", "TVmaze officialSite"
