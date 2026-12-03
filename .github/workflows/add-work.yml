@@ -88,7 +88,7 @@ jobs:
           AWARDDB_API_KEY: ${{ secrets.AWARDDB_API_KEY }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
-        run: node scripts/build-synopsis-catalog.mjs --only-uid=${{ steps.add.outputs.uid }}
+        run: node scripts/build-synopsis-catalog.mjs --only-uid=${{ steps.add.outputs.uid }} --discover-official-sources
 
       - name: Run focused checks for the changed catalog data
         if: steps.add.outputs.already_present != 'true'
