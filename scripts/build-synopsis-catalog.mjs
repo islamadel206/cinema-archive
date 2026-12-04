@@ -17,8 +17,18 @@ const CHECKPOINT_SCHEMA_VERSION = 1;
 const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v13-checkpoint-v32-expanded-major-studios";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
-const WORKERS = 8;
+const WORKERS = Math.max(8, Math.min(16, Number(process.env.SYNOPSIS_WORKERS) || 12));
 const REQUEST_TIMEOUT = 9000;
+const IMDB_PAGE_INTERVAL_MS = 250;
+const OFFICIAL_READER_INTERVAL_MS = Math.max(
+  100, Math.min(300, Number(process.env.OFFICIAL_READER_INTERVAL_MS) || 150)
+);
+const OFFICIAL_READER_TIMEOUT_MS = Math.max(
+  5000, Math.min(12000, Number(process.env.OFFICIAL_READER_TIMEOUT_MS) || 9000)
+);
+const OFFICIAL_READER_MAX_PER_WORK = Math.max(
+  1, Math.min(2, Number(process.env.OFFICIAL_READER_MAX_PER_WORK) || 1)
+);
 const SUCCESS_TTL = 30 * 864e5;
 const RETRY_TTL = 3 * 864e5;
 const AWARDS_REFRESH_TTL = 90 * 864e5;
@@ -1115,9 +1125,12 @@ async function requestJson(url, lane = "general") {
       wikidataApiNextAt = Date.now() + wait + 350;
       if (wait) await sleep(wait);
     }
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < (STORY_ONLY_MODE ? 1 : 2); attempt++) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+      const timer = setTimeout(
+        () => controller.abort(),
+        STORY_ONLY_MODE ? Math.min(6000, REQUEST_TIMEOUT) : REQUEST_TIMEOUT
+      );
       try {
         const response = await fetch(url, {
           signal: controller.signal,
@@ -1682,7 +1695,7 @@ async function requestOfficialStoryPage(urlValue, allowWikidataOfficialWebsite =
     officialPageNextAtByHost.set(host, Date.now() + wait + 160);
     if (wait) await sleep(wait);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 7500);
+    const timer = setTimeout(() => controller.abort(), 5500);
     try {
       const response = await fetch(key, {
         signal: controller.signal,
@@ -1859,10 +1872,10 @@ async function requestOfficialReaderContent(urlValue, allowWikidataOfficialWebsi
   if (!isTrustedOfficialStoryUrl(original.href) &&
       !(allowWikidataOfficialWebsite && isWikidataOfficialWebsiteUrl(original.href))) return null;
   const wait = Math.max(0, officialReaderNextAt - Date.now());
-  officialReaderNextAt = Date.now() + wait + 650;
+  officialReaderNextAt = Date.now() + wait + OFFICIAL_READER_INTERVAL_MS;
   if (wait) await sleep(wait);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 28000);
+  const timer = setTimeout(() => controller.abort(), OFFICIAL_READER_TIMEOUT_MS);
   try {
     const endpoint = "https://r.jina.ai/" + original.href;
     const response = await fetch(endpoint, {
@@ -1872,7 +1885,7 @@ async function requestOfficialReaderContent(urlValue, allowWikidataOfficialWebsi
         "Accept": "text/plain",
         "X-Engine": "auto",
         "X-Respond-With": "markdown",
-        "X-Timeout": "24",
+        "X-Timeout": "8",
         "X-No-Cache": "true"
       }
     });
@@ -2250,46 +2263,127 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
 async function inspectOfficialStoryPages(record, imdbId, discovered) {
   const inspected = [];
   const candidates = [];
-  const results = await Promise.all(discovered.map(async item => {
+
+  // Stage 1: fetch all candidate official pages directly in parallel. Do not
+  // send every blocked/metadata-only page through the slow reader fallback.
+  const pageResults = await Promise.all(discovered.map(async item => {
     const allowWikidataOfficialWebsite =
       item.discoverySource === "Wikidata work official website" ||
       item.discoverySource === "Wikidata-linked official rights-holder website" ||
       isWorkLinkedOfficialWebsite(item.url, record);
     const page = await requestOfficialStoryPage(item.url, allowWikidataOfficialWebsite).catch(() => null);
-    if (!page) {
-      const readerCandidate = await getOfficialReaderSynopsisCandidate(item, record).catch(() => null);
-      if (readerCandidate) return { item, candidate: readerCandidate, outcome: "verified-official-reader-premise" };
-      const snippetCandidate = item.discoverySource === "Official-source web search"
-        ? officialSearchSnippetCandidate(item, record) : null;
-      return {
-        item,
-        candidate: snippetCandidate,
-        outcome: snippetCandidate ? "verified-official-search-snippet" : "official-page-and-reader-unavailable"
-      };
-    }
+    if (!page) return { item, allowWikidataOfficialWebsite, page: null, outcome: "official-page-unavailable" };
+
     const candidate = parseOfficialSynopsisPage(
       page.html, record, imdbId, page.url, item.discoverySource, allowWikidataOfficialWebsite
     );
     if (candidate) return { item, candidate, outcome: "verified-official-premise" };
     if (officialPageExplicitlyConflicts(page.html, record, imdbId, page.url)) {
-      return { item, outcome: "official-page-identity-conflict-rejected" };
+      return { item, page, outcome: "official-page-identity-conflict-rejected" };
     }
-    const readerCandidate = await getOfficialReaderSynopsisCandidate(item, record).catch(() => null);
-    if (readerCandidate) return { item, candidate: readerCandidate, outcome: "verified-official-reader-premise" };
-    const snippetCandidate = item.discoverySource === "Official-source web search"
-      ? officialSearchSnippetCandidate(item, record) : null;
-    if (snippetCandidate) return { item, candidate: snippetCandidate, outcome: "verified-official-search-snippet" };
-    return { item, outcome: "official-page-or-reader-premise-rejected" };
+    return { item, allowWikidataOfficialWebsite, page, outcome: "official-page-premise-rejected" };
   }));
-  for (const result of results) {
-    inspected.push({
-      source: result.candidate?.source || officialStorySourceName(result.item.url),
-      outcome: result.outcome,
-      discoverySource: result.item.discoverySource,
-      url: result.candidate?.url || result.item.url
-    });
-    if (result.candidate) candidates.push(result.candidate);
+
+  const readerFallbacks = [];
+  for (const result of pageResults) {
+    if (result.candidate) {
+      inspected.push({
+        source: result.candidate.source,
+        outcome: result.outcome,
+        discoverySource: result.item.discoverySource,
+        url: result.candidate.url
+      });
+      candidates.push(result.candidate);
+      continue;
+    }
+
+    // Search excerpts are attached to validated official URLs and exact work
+    // titles. Use a narrative excerpt before spending time on a remote reader.
+    const snippetCandidate = result.item.discoverySource === "Official-source web search"
+      ? officialSearchSnippetCandidate(result.item, record) : null;
+    if (snippetCandidate) {
+      inspected.push({
+        source: snippetCandidate.source,
+        outcome: "verified-official-search-snippet",
+        discoverySource: result.item.discoverySource,
+        url: snippetCandidate.url
+      });
+      candidates.push(snippetCandidate);
+      continue;
+    }
+
+    // A direct page may expose a generic anti-bot or region page whose title
+    // looks conflicting. Still allow the independent reader to inspect it:
+    // the reader parser rechecks the exact work title, source host and premise
+    // before it can be accepted.
+    readerFallbacks.push(result);
   }
+
+  // Stage 2: at most one reader fallback per work by default. Prefer exact
+  // programme/title paths over generic studio homepages, regardless of which
+  // metadata provider supplied the URL.
+  const readerPriority = item => {
+    const source = String(item?.discoverySource || "");
+    const base = source === "Official-source web search" ? 120
+      : source === "TVmaze officialSite" ? 112
+      : source === "Wikidata work official website" ? 108
+      : source === "IMDb official-sites link" ? 104
+      : source === "TMDB official homepage" ? 100
+      : source === "Wikidata-linked official rights-holder website" ? 96 : 80;
+    let pathScore = 0;
+    try {
+      const url = new URL(String(item?.url || ""));
+      const segments = url.pathname.split("/").filter(Boolean);
+      pathScore = Math.min(segments.length, 4) * 12;
+      if (!segments.length) pathScore -= 35;
+      if (segments.length === 1 &&
+          /^(?:home|shows?|series|tv|browse|catalog|content|programmes?|movies?|films?)$/i.test(segments[0])) {
+        pathScore -= 25;
+      }
+      if (/(?:title|programmes?|series|movies?|films?|shows?)\/[^/]+/i.test(url.pathname)) {
+        pathScore += 12;
+      }
+    } catch {}
+    return base + pathScore;
+  };
+  readerFallbacks.sort((a, b) =>
+    readerPriority(b.item) - readerPriority(a.item)
+  );
+  const selectedReaders = readerFallbacks.slice(0, OFFICIAL_READER_MAX_PER_WORK);
+  const selectedUrls = new Set(selectedReaders.map(item => item.item.url));
+
+  for (const result of readerFallbacks) {
+    if (!selectedUrls.has(result.item.url)) {
+      inspected.push({
+        source: officialStorySourceName(result.item.url),
+        outcome: "official-reader-skipped-by-per-work-budget",
+        discoverySource: result.item.discoverySource,
+        url: result.item.url
+      });
+    }
+  }
+
+  const readerResults = await Promise.all(selectedReaders.map(async result => {
+    const readerCandidate = await getOfficialReaderSynopsisCandidate(result.item, record).catch(() => null);
+    return { result, readerCandidate };
+  }));
+  for (const { result, readerCandidate } of readerResults) {
+    const outcome = readerCandidate
+      ? "verified-official-reader-premise"
+      : (result.outcome === "official-page-unavailable"
+        ? "official-page-and-reader-unavailable"
+        : (result.outcome === "official-page-identity-conflict-rejected"
+          ? "official-page-identity-conflict-and-reader-rejected"
+          : "official-page-or-reader-premise-rejected"));
+    inspected.push({
+      source: readerCandidate?.source || officialStorySourceName(result.item.url),
+      outcome,
+      discoverySource: result.item.discoverySource,
+      url: readerCandidate?.url || result.item.url
+    });
+    if (readerCandidate) candidates.push(readerCandidate);
+  }
+
   return { inspected, candidates };
 }
 
@@ -2463,7 +2557,7 @@ async function getImdbTitleDetails(record, imdbId) {
   if (imdbPageMemo.has(url)) return imdbPageMemo.get(url);
   const job = (async () => {
     const wait = Math.max(0, imdbPageNextAt - Date.now());
-    imdbPageNextAt = Date.now() + wait + 350;
+    imdbPageNextAt = Date.now() + wait + IMDB_PAGE_INTERVAL_MS;
     if (wait) await sleep(wait);
     for (let attempt = 0; attempt < 2; attempt++) {
       const controller = new AbortController();
@@ -5569,10 +5663,16 @@ async function buildRecord(record, previous) {
   );
   const tvmaze = await getTvmazeShow(record, trustedImdbId, !STORY_ONLY_MODE).catch(() => null);
   const resolvedImdbId = String(trustedImdbId || identity?.id || "");
-  const needsImdbPageDetails = !STORY_ONLY_MODE && (forceStoryQualityRefresh ||
-    hasMissingRequiredDetails(record, previous) ||
-    hasWeakCreditDetails(record, previous) || missingPlot) &&
-    /^tt\d{5,12}$/.test(resolvedImdbId);
+  const validResolvedImdbId = /^tt\d{5,12}$/.test(resolvedImdbId);
+  // In story-only mode IMDb is read only to discover its official-sites links
+  // and original synopsis description. storyOnlyEntryPatch preserves every
+  // previously saved detail and award field unchanged.
+  const needsImdbPageDetails = validResolvedImdbId && (
+    (STORY_ONLY_MODE && forceOfficialStoryRefresh) ||
+    (!STORY_ONLY_MODE && (forceStoryQualityRefresh ||
+      hasMissingRequiredDetails(record, previous) ||
+      hasWeakCreditDetails(record, previous) || missingPlot))
+  );
   const [preloadedWikidata, tmdb, imdb] = await Promise.all([
     Promise.resolve(resolvedImdbId ? wikidataDetailsByImdb.get(resolvedImdbId) || null : null),
     getTmdbWork(record, resolvedImdbId, !STORY_ONLY_MODE).catch(() => null),
