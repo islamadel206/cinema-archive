@@ -13,8 +13,9 @@ const ALLOWED_PATHS = [
   "assets/data/official-source-audit.json"
 ];
 const BATCH_SIZE = Math.max(50, Math.min(200, Number(process.env.STORY_REFRESH_BATCH_SIZE) || 150));
+const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-batched-official-sources-v4-p272-p750-p449";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v5-checkpoint-branch";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -39,6 +40,31 @@ function command(program, args, options = {}) {
 
 async function readJson(filePath) {
   return JSON.parse(await readFile(filePath, "utf8"));
+}
+
+async function prepareCheckpointBranch() {
+  if (!BASE_SHA) throw new Error("BASE_SHA is required before preparing durable story checkpoints.");
+  await command("git", ["fetch", "origin", "+refs/heads/main:refs/remotes/origin/main"]);
+  const remoteBranch = await command("git", [
+    "ls-remote", "--heads", "origin", "refs/heads/" + CHECKPOINT_BRANCH
+  ], { capture: true });
+  if (remoteBranch.stdout.trim()) {
+    await command("git", [
+      "fetch", "origin",
+      "+refs/heads/" + CHECKPOINT_BRANCH + ":refs/remotes/origin/" + CHECKPOINT_BRANCH
+    ]);
+    await command("git", [
+      "checkout", "-B", CHECKPOINT_BRANCH, "refs/remotes/origin/" + CHECKPOINT_BRANCH
+    ]);
+    const merged = await command("git", ["merge", "--no-edit", "origin/main"], { allowFailure: true });
+    if (merged.code !== 0) {
+      throw new Error("Could not safely resume story checkpoints on top of the latest main branch.");
+    }
+    console.log("Resumed durable story checkpoints from origin/" + CHECKPOINT_BRANCH + ".");
+  } else {
+    await command("git", ["checkout", "-b", CHECKPOINT_BRANCH, BASE_SHA]);
+    console.log("Created durable story checkpoint branch from main baseline " + BASE_SHA + ".");
+  }
 }
 
 function validateUid(value) {
@@ -183,7 +209,7 @@ async function persistBatch(batch, batchNumber, batchCount, baselineCatalog, bas
       "commit", "--quiet", "-m",
       "chore: refresh official synopsis batch " + batchNumber + "/" + batchCount + " [story-refresh]"
     ]);
-    await command("git", ["push", "origin", "HEAD:main"]);
+    await command("git", ["push", "origin", "HEAD:refs/heads/" + CHECKPOINT_BRANCH]);
     commitSha = (await command("git", ["rev-parse", "HEAD"], { capture: true })).stdout.trim();
   } else if (staged.code !== 0) {
     throw new Error("Could not inspect staged story-data changes.");
@@ -191,7 +217,7 @@ async function persistBatch(batch, batchNumber, batchCount, baselineCatalog, bas
 
   const summary = summarizeAudit(currentAudit);
   console.log(
-    "PERSISTED STORY BATCH " + batchNumber + "/" + batchCount +
+    "PERSISTED CHECKPOINT BATCH " + batchNumber + "/" + batchCount +
     " · processed " + batch.length + " works" +
     " · story fields changed " + integrity.storyChanges +
     " · official-source coverage " + summary.verified + "/" + summary.total +
@@ -207,6 +233,9 @@ async function writeOutput(key, value) {
   if (outputPath) await appendFile(outputPath, key + "=" + String(value) + "\n");
 }
 
+const CHECK_ONLY = process.argv.includes("--check");
+if (!CHECK_ONLY) await prepareCheckpointBranch();
+
 const { audit, catalog, targets, skippedRecentlyAttempted } = await loadTargets();
 const current = summarizeAudit(audit);
 console.log(
@@ -217,7 +246,7 @@ console.log(
   (FORCE_REFRESH ? " · forced retry enabled." : ".")
 );
 
-if (process.argv.includes("--check")) {
+if (CHECK_ONLY) {
   console.log("Refresh target manifest is valid; no data was changed.");
   process.exit(0);
 }
@@ -226,9 +255,6 @@ if (!targets.length) {
   console.log("No eligible records need a retry. Recent failed attempts will not be repeated on every workflow run.");
   await writeOutput("batch_commits", 0);
   process.exit(0);
-}
-if (!BASE_SHA) {
-  throw new Error("BASE_SHA is required so each batch can be checked against the original catalog snapshot.");
 }
 
 await command("git", ["config", "user.name", "github-actions[bot]"]);
