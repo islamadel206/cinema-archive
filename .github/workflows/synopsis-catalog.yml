@@ -19,6 +19,7 @@ on:
       - "src/**"
       - "public/sw.js"
       - "scripts/build-synopsis-catalog.mjs"
+      - "scripts/refresh-official-stories.mjs"
       - "scripts/audit-synopsis-quality.mjs"
       - ".github/workflows/synopsis-catalog.yml"
   workflow_dispatch:
@@ -143,6 +144,8 @@ jobs:
         run: |
           node --check assets/js/data.js
           node --check scripts/build-synopsis-catalog.mjs
+          node --check scripts/refresh-official-stories.mjs
+          node scripts/refresh-official-stories.mjs --check
           node --check scripts/audit-synopsis-quality.mjs
           node scripts/build-synopsis-catalog.mjs --check
           # The pre-refresh audit is diagnostic only. The strict gate runs after
