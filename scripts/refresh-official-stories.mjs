@@ -16,7 +16,7 @@ const BATCH_SIZE = Math.max(25, Math.min(100, Number(process.env.STORY_REFRESH_B
 const PROGRESSIVE_PUBLISH_THRESHOLD = 0.90;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-batched-official-sources-v16-expanded-arabic-premise-signals-diagnostics";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v17-official-synopsis-hygiene-season-guard";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -81,6 +81,23 @@ function validateUid(value) {
   return uid;
 }
 
+function hasOfficialStoryHygieneIssue(entry) {
+  const text = String(entry?.plot?.text || "").replace(/\s+/g, " ").trim();
+  if (!text) return false;
+  if (/(?:شاهد المقطورات|شاهد المقطع الدعائي|تعرف على المزيد|تعرّف على المزيد|اعرف المزيد|watch trailers?|watch the trailer|learn more|discover more|Blu[ -]?Ray|\bDVD\b|\bNOW STREAMING\b|\bNOW ON DIGITAL\b|DISNEY\+)/iu.test(text)) return true;
+  if (/(?:تحتوي هذه الحلقة|هذه الحلقة|في هذه الحلقة|ملخص الحلقة|this episode features|episode synopsis)/iu.test(text)) return true;
+  const sentences = text.match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [text];
+  const seen = new Set();
+  for (const value of sentences) {
+    const key = String(value || "").toLowerCase()
+      .replace(/[\s،,.;:!?؟…"'“”‘’()\-–—]+/g, " ").trim();
+    if (!key) continue;
+    if (seen.has(key)) return true;
+    seen.add(key);
+  }
+  return false;
+}
+
 async function loadTargets() {
   const audit = await readJson(AUDIT_PATH);
   const catalog = await readJson(CATALOG_PATH);
@@ -96,6 +113,7 @@ async function loadTargets() {
   const targets = [];
   let skippedRecentlyAttempted = 0;
   let skippedOutsideFocus = 0;
+  let existingStoryHygieneTargets = 0;
   const now = Date.now();
 
   for (const row of sourceRows) {
@@ -125,11 +143,12 @@ async function loadTargets() {
       const match = String(item?.url || "").match(/^https:\/\/[^/]+(\/[^?#]*)?/i);
       return (match?.[1] || "").split("/").filter(Boolean).length >= 2;
     });
-    // v15 is deliberately targeted: retry only works where an identity-matched
-    // official premise already passed the English narrative gate but its Arabic
-    // translation failed, plus the few skipped reader URLs that are genuinely
-    // work-specific (not generic company homepages).
-    if (!hasOfficialTranslationQualityRejection && !hasWorkSpecificSkippedReader) {
+    const hasSavedStoryHygieneIssue = hasOfficialStoryHygieneIssue(record);
+    // v17 also repairs source-verified entries whose saved plot still contains
+    // trailer CTAs, distribution/genre banners, exact repeated sentences, or
+    // episode-card copy. Source rank remains unchanged unless the text is rebuilt.
+    if (!hasOfficialTranslationQualityRejection && !hasWorkSpecificSkippedReader &&
+        !hasSavedStoryHygieneIssue) {
       skippedOutsideFocus++;
       continue;
     }
@@ -144,6 +163,37 @@ async function loadTargets() {
       row,
       originalOrder: targets.length
     });
+    if (hasSavedStoryHygieneIssue) existingStoryHygieneTargets++;
+  }
+
+  // Also include previously source-verified records that the original-source
+  // queue omits but whose saved plot still has promotional or duplicate copy.
+  const auditedRows = new Map((Array.isArray(audit.records) ? audit.records : [])
+    .map(item => [String(item?.uid || ""), item]));
+  for (const [rawUid, record] of Object.entries(catalog.records)) {
+    const uid = validateUid(rawUid);
+    if (seen.has(uid) || !hasOfficialStoryHygieneIssue(record)) continue;
+    const auditRow = auditedRows.get(uid);
+    const sourceRank = Number(auditRow?.sourceRank || 0);
+    if (sourceRank < 5) continue;
+    const previousRefreshVersion = String(record?.storyAudit?.officialSourceRefreshVersion || "");
+    const attemptedAt = Number(record?.storyAudit?.officialSourceRefreshAttemptedAt || 0);
+    const attemptedRecently = attemptedAt > 0 && now >= attemptedAt &&
+      now - attemptedAt < RETRY_COOLDOWN_MS;
+    seen.add(uid);
+    if (!FORCE_REFRESH && attemptedRecently && previousRefreshVersion === REFRESH_VERSION) {
+      skippedRecentlyAttempted++;
+      continue;
+    }
+    const row = auditRow || {
+      uid,
+      title: record.title,
+      year: Number(record.year),
+      kind: record.kind,
+      sourceRank
+    };
+    targets.push({ uid, row, originalOrder: targets.length });
+    existingStoryHygieneTargets++;
   }
 
   // Work most likely to yield an already-discovered official synopsis first.
@@ -167,6 +217,7 @@ async function loadTargets() {
     audit, catalog, targets: targets.map(item => item.uid),
     skippedRecentlyAttempted,
     skippedOutsideFocus,
+    existingStoryHygieneTargets,
     priorityTargets: targets.filter(item =>
       Number(item.row?.officialPremisesVerified) > 0
     ).length
@@ -344,13 +395,14 @@ async function writeOutput(key, value) {
 const CHECK_ONLY = process.argv.includes("--check");
 if (!CHECK_ONLY) await prepareCheckpointBranch();
 
-const { audit, catalog, targets, skippedRecentlyAttempted, skippedOutsideFocus, priorityTargets } = await loadTargets();
+const { audit, catalog, targets, skippedRecentlyAttempted, skippedOutsideFocus, existingStoryHygieneTargets, priorityTargets } = await loadTargets();
 const current = summarizeAudit(audit);
 console.log(
   "Official story-only refresh · current coverage " + current.verified + "/" +
   current.total + " (" + current.percent + "%) · " +
   targets.length + " focused retry targets · " + skippedRecentlyAttempted +
-  " held for cooldown · " + skippedOutsideFocus + " outside this repair pass · " + priorityTargets +
+  " held for cooldown · " + skippedOutsideFocus + " outside this repair pass · " +
+  existingStoryHygieneTargets + " existing official-story hygiene repairs · " + priorityTargets +
   " with previously verified official premises prioritized · batch size " + BATCH_SIZE +
   (FORCE_REFRESH ? " · forced retry enabled." : ".")
 );

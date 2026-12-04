@@ -1009,6 +1009,24 @@ const CURATED_OFFICIAL_STORIES = [
     source: "A24",
     sourceUrl: "https://a24films.com/films/the-drama",
     text: "يستعد زوجان مخطوبان لحفل زفافهما، لكن اعترافًا صادمًا يقلب أسبوع الزفاف ويضع علاقتهما على المحك. وبينما يحاول كل منهما استيعاب ما كشفه الآخر، يواجهان أسئلة صعبة بشأن الثقة وما إذا كان بوسعهما المضي قدمًا معًا حتى موعد الزفاف."
+  },
+  {
+    titles: ["The Lion King"],
+    year: 2019,
+    kind: "movie",
+    imdbId: "tt6105098",
+    source: "Disney",
+    sourceUrl: "https://movies.disney.com/the-lion-king-2019",
+    text: "تدور أحداث القصة في سهول أفريقيا، حيث يولد سيمبا بوصفه الوريث المنتظر لعرش والده الملك موفاسا. يعتز الشبل بوالده ويتطلع إلى مصيره الملكي، لكن عمه سكار، الذي كان الوريث السابق للعرش، يضع خططًا خاصة به. ومع تصاعد الخطر داخل المملكة، يواجه سيمبا الطريق الصعب نحو تحمّل مسؤوليته بوصفه الملك المقبل."
+  },
+  {
+    titles: ["Deadloch"],
+    year: 2023,
+    kind: "series",
+    imdbId: "tt14671678",
+    source: "Prime Video / Amazon Studios",
+    sourceUrl: "https://www.primevideo.com/detail/0PSWNKLZU06NCWW1V2J4CVRBI5",
+    text: "تدور أحداث المسلسل حول محققتين مختلفتين تمامًا تضطران إلى العمل معًا بعد العثور على رجل مقتول في بلدة ديدلوش الساحلية الهادئة. وتحاولان كشف ملابسات الجريمة رغم اختلاف أساليبهما وشخصيتيهما."
   }
 ];
 
@@ -1673,6 +1691,15 @@ function officialPageHasConflictingWorkIdentity(nodes, record, imdbId, sourceUrl
   });
 }
 
+function isSeasonScopedOfficialSeriesPage(record, titleValue = "", urlValue = "") {
+  if (record?.kind !== "series") return false;
+  const title = String(titleValue || "");
+  const url = String(urlValue || "");
+  const titleSignal = /\b(?:season|series)\s*(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b|\bs\d{1,2}(?:\s*e\d{1,3})?\b|\bepisode\s+\d{1,3}\b|الموسم\s*[0-9٠-٩]+|الحلقة\s*[0-9٠-٩]+/iu;
+  const pathSignal = /\/(?:season|series)[/_-]?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)(?:\/|$)|\/s\d{1,2}(?:\/e\d{1,3})?(?:\/|$)|\/episode[/_-]?\d{1,3}(?:\/|$)/iu;
+  return titleSignal.test(title) || pathSignal.test(url);
+}
+
 function parseOfficialSynopsisPage(html, record, imdbId, sourceUrl, discoverySource = "", allowWikidataOfficialWebsite = false) {
   const trustedSource = isTrustedOfficialStoryUrl(sourceUrl) ||
     (allowWikidataOfficialWebsite && isWikidataOfficialWebsiteUrl(sourceUrl));
@@ -1683,6 +1710,7 @@ function parseOfficialSynopsisPage(html, record, imdbId, sourceUrl, discoverySou
     meta["og:title"], meta["twitter:title"], meta["title"], htmlTitle,
     ...officialPageHeadingTexts(html)
   ].filter(Boolean);
+  if (isSeasonScopedOfficialSeriesPage(record, pageTitles.join("\n"), sourceUrl)) return null;
   const nodes = officialPageJsonLdNodes(html);
   const matchedNodes = nodes.filter(node => officialPageIdentity(node, pageTitles, record, imdbId));
   const hasExactMetaTitle = pageTitles.some(value => exactTitle(cleanOfficialPageTitle(value), record));
@@ -1925,7 +1953,7 @@ function isOfficialReaderPageBoilerplate(value, heading = "") {
   const raw = String(value || "").trim();
   const section = String(heading || "").trim();
   const combined = section + "\n" + raw;
-  const uiNoise = /(?:you may also like|may also like|recommended for you|related titles|similar titles|more like this|trending now|now trending|popular on netflix|continue watching|watch now|قد يعجبك(?:\s+أيضًا|\s+أيضا)?|قد تعجبك|شاهد أيضًا|شاهد ايضا|الرائج\s+الآن|يتجه\s+الآن|الأكثر\s+مشاهدة|مقترح لك|مزيد من الأعمال المشابهة)/iu;
+  const uiNoise = /(?:you may also like|may also like|recommended for you|related titles|similar titles|more like this|trending now|now trending|popular on netflix|continue watching|watch now|watch trailers?|watch the trailer|learn more|discover more|see trailers?|قد يعجبك(?:\s+أيضًا|\s+أيضا)?|قد تعجبك|شاهد أيضًا|شاهد ايضا|شاهد المقطورات|شاهد المقطع الدعائي|تعرف على المزيد|تعرّف على المزيد|اعرف المزيد|الرائج\s+الآن|يتجه\s+الآن|الأكثر\s+مشاهدة|مقترح لك|مزيد من الأعمال المشابهة)/iu;
   const episodeHeading = /^(?:s\d{1,2}\s*e\d{1,3}\b|season(?:\s+\d+)?\b|episode(?:\s+\d+)?\b|episodes\b|الموسم(?:\s*[0-9٠-٩]+)?\b|الحلقة(?:\s*[0-9٠-٩]+)?\b|الحلقات\b)/iu;
   const creditsHeading = /^(?:cast|full cast|top cast|starring|credits|full credits|producers?|executive producers?|الممثلون|الممثلين|طاقم التمثيل|الاعتمادات|المنتجون|الطاقم)\s*[:：]?\s*$/iu;
   const episodePage = /\/s\d{1,2}\/e\d{1,3}\b|\/(?:season|episode)[/_-]\d+/iu;
@@ -1934,7 +1962,9 @@ function isOfficialReaderPageBoilerplate(value, heading = "") {
     creditsHeading.test(section) ||
     episodePage.test(raw) ||
     /\b(?:season|episode)\s+\d{1,2}\b/i.test(raw) ||
-    /(?:الموسم|الحلقة)\s*[0-9٠-٩]+/u.test(raw);
+    /(?:الموسم|الحلقة)\s*[0-9٠-٩]+/u.test(raw) ||
+    /^(?:this|the)\s+episode\b/i.test(raw) ||
+    /(?:تحتوي هذه الحلقة|هذه الحلقة|في هذه الحلقة|ملخص الحلقة|الحلقة رقم\s*[0-9٠-٩]+)/u.test(raw);
 }
 
 function parseOfficialReaderSynopsis(content, record, requestedUrl, allowWikidataOfficialWebsite = false, discoverySource = "") {
@@ -1951,10 +1981,13 @@ function parseOfficialReaderSynopsis(content, record, requestedUrl, allowWikidat
   if (!source || !officialReaderSourceMatches(requestedUrl, source, allowWikidataOfficialWebsite)) return null;
   const marker = raw.search(/^\s*Markdown Content:\s*$/im);
   let body = marker >= 0 ? raw.slice(marker).replace(/^\s*Markdown Content:\s*/im, "") : raw;
+  let pageTitle = title;
   if (!title) {
     const firstHeading = body.match(/^\s{0,3}#{1,3}\s+(.+?)\s*$/m)?.[1] || "";
     if (!exactTitle(cleanOfficialPageTitle(firstHeading), record)) return null;
+    pageTitle = firstHeading;
   } else if (!exactTitle(cleanOfficialPageTitle(title), record)) return null;
+  if (isSeasonScopedOfficialSeriesPage(record, pageTitle, source)) return null;
 
   const metadata = (title + "\n" + body.split("\n").slice(0, 24).join("\n")).slice(0, 4200);
   const releaseYears = [...metadata.matchAll(/^\s*(?:release year|release date|premiere date|first aired|first released|released|premiered)\s*[:：|–-]\s*[^\n]{0,80}?((?:19|20)\d{2})\b/gim)]
@@ -2890,24 +2923,74 @@ function stripArabicEncyclopediaLead(text, kind = "") {
 }
 
 
-function removeNonPlotSentences(text, language = "en") {
-  const cleaned = cleanWikipediaSourceText(text, language);
-  const sentences = cleaned.match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [cleaned];
-  return sentences.map(sentence => sentence.trim()).filter(sentence => {
-    if (!sentence) return false;
-    if (NON_PLOT_SENTENCE.test(sentence)) return false;
-    if (/(?:خطأ استشهاد|توجد علامات\s*<ref\b|<ref\b|<\/ref>|Cite error|citation error|\{\{\s*(?:efn|reflist|notelist)\b|المراجع لن تظهر بدون قالب)/iu.test(sentence)) return false;
-    if (language === "ar") {
-      // Box-office, award and critical-reception sentences are not plot.
-      // Remove them even when a generic action verb appears in the same sentence.
-      if (AR_STORY_METADATA_CUES.test(sentence)) return false;
-      if (AR_RELEASE_METADATA_CUES.test(sentence) && !AR_STRONG_STORY_SIGNAL.test(sentence)) return false;
-      if (isArabicEncyclopediaLeadSentence(sentence) &&
-          !AR_OPENING_STORY_CUE.test(sentence)) return false;
-      return !(AR_METADATA_SENTENCE.test(sentence) && !AR_STRONG_STORY_SIGNAL.test(sentence));
+function stripOfficialPageMarketingPreamble(text, language = "en") {
+  let value = String(text || "").replace(/\s+/g, " ").trim();
+  if (!value) return "";
+  if (language === "en") {
+    // Disney catalogue pages sometimes prepend format availability and a genre
+    // list to the actual logline. Keep the work-specific synopsis, not the sale copy.
+    value = value.replace(
+      /^\s*on\s+blu[ -]?ray\b[\s\S]{0,650}?(?=disney[’']s\s+(?:film|movie)\s+(?:journeys|takes|follows)\b)/iu,
+      ""
+    );
+    // Strip standalone physical/digital-release notices before a plot sentence.
+    value = value.replace(
+      /^\s*(?:now\s+on|available\s+now\s+on|available\s+on)\s+(?:digital|4k|blu[ -]?ray|dvd)[^.!?؟]{0,260}[.!?؟]\s*/iu,
+      ""
+    );
+  } else {
+    const hasDistributionPreamble = /(?:blu[ -]?ray|\bdvd\b|\bdigital\b|disney\+|يتم\s+الآن\s+بث|متوفر\s+الآن|متاح\s+الآن)/iu.test(value.slice(0, 650));
+    if (hasDistributionPreamble) {
+      const anchors = [
+        /disney\s+تقدم/iu,
+        /(?:تدور|يتابع|تتبع|ينطلق|تجد|يجد|يواجه|يولد|تولد|يستعد|يحاول|تحاول|عندما|بعد)\b/iu,
+        /في\s+(?:قصة|مغامرة)\b/iu
+      ];
+      const positions = anchors.map(pattern => {
+        const match = pattern.exec(value);
+        return match ? match.index : -1;
+      }).filter(index => index > 0 && index < 650);
+      if (positions.length) value = value.slice(Math.min(...positions));
     }
-    return !(EN_METADATA_SENTENCE.test(sentence) && !EN_STRONG_STORY_SIGNAL.test(sentence));
-  }).join(" ").replace(/\s+/g, " ").trim();
+  }
+  return value.trim();
+}
+
+function isOfficialPromotionalSentence(sentence, language = "en") {
+  const value = String(sentence || "").replace(/\s+/g, " ").trim();
+  if (!value) return false;
+  if (language === "ar") {
+    return /^(?:شاهد(?:وا)?\s+(?:المقطورات|المقطع\s+الدعائي|الإعلان|الإعلانات)|تعرف\s+على\s+المزيد|تعرّف\s+على\s+المزيد|اعرف\s+المزيد|اكتشف\s+المزيد|شاهد\s+الآن|متوفر\s+الآن|متاح\s+الآن|يتم\s+الآن\s+بث|يعرض\s+الآن)/iu.test(value);
+  }
+  return /^(?:watch\s+(?:the\s+)?trailers?|see\s+(?:the\s+)?trailers?|watch\s+now|learn\s+more|discover\s+more|explore\s+more|stream\s+now|now\s+streaming|available\s+now|on\s+(?:blu[ -]?ray|dvd|digital)\b)/iu.test(value);
+}
+
+function removeNonPlotSentences(text, language = "en") {
+  const base = cleanWikipediaSourceText(text, language);
+  const cleaned = stripOfficialPageMarketingPreamble(base, language);
+  const sentences = cleaned.match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [cleaned];
+  const seen = new Set();
+  const kept = [];
+  for (const raw of sentences) {
+    const sentence = raw.trim();
+    if (!sentence || isOfficialPromotionalSentence(sentence, language)) continue;
+    if (NON_PLOT_SENTENCE.test(sentence)) continue;
+    if (/(?:خطأ استشهاد|توجد علامات\s*<ref\b|<ref\b|<\/ref>|Cite error|citation error|\{\{\s*(?:efn|reflist|notelist)\b|المراجع لن تظهر بدون قالب)/iu.test(sentence)) continue;
+    if (language === "ar") {
+      if (AR_STORY_METADATA_CUES.test(sentence)) continue;
+      if (AR_RELEASE_METADATA_CUES.test(sentence) && !AR_STRONG_STORY_SIGNAL.test(sentence)) continue;
+      if (isArabicEncyclopediaLeadSentence(sentence) &&
+          !AR_OPENING_STORY_CUE.test(sentence)) continue;
+      if (AR_METADATA_SENTENCE.test(sentence) && !AR_STRONG_STORY_SIGNAL.test(sentence)) continue;
+    } else if (EN_METADATA_SENTENCE.test(sentence) && !EN_STRONG_STORY_SIGNAL.test(sentence)) {
+      continue;
+    }
+    const key = normalize(sentence);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    kept.push(sentence);
+  }
+  return kept.join(" ").replace(/\s+/g, " ").trim();
 }
 function premiseOnly(text, max = 1900, cue = EN_SPOILER_CUES) {
   const value = String(text || "").replace(/\s+/g, " ").replace(/\[[0-9]+\]/g, "").trim();
@@ -7757,6 +7840,50 @@ if (process.argv.includes("--check")) {
   ];
   if (arabicNarrativeFixtures.some(value => !isNarrativeArabicPlot(value))) {
     throw new Error("Expanded Arabic narrative signals rejected a valid, spoiler-free premise.");
+  }
+  const disneyMarketingEnglishFixture = removeNonPlotSentences(
+    "ON BLU-RAY, DVD & DIGITAL NOW STREAMING ON DISNEY+ Action, Adventure, Coming of Age, Drama, Family, Live Action, Musical Disney’s film journeys to the African savanna where a future king is born. Watch trailers and learn more."
+  );
+  if (/blu[ -]?ray|\bdvd\b|disney\+|action, adventure|watch trailers|learn more/i.test(disneyMarketingEnglishFixture) ||
+      !/^Disney’s film journeys/i.test(disneyMarketingEnglishFixture)) {
+    throw new Error("Disney format/genre preamble and trailer CTA were not removed cleanly: " + disneyMarketingEnglishFixture);
+  }
+  const disneyMarketingArabicFixture = removeNonPlotSentences(
+    "يتم الآن بث أقراص Blu-RAY وDVD وDigital على DISNEY+ Disney تقدم Pixar بكل فخر القصة المضحكة لكيفية لقاء وحشين غير متطابقين وأصبحا صديقين مدى الحياة. شاهد المقطورات وتعرف على المزيد.",
+    "ar"
+  );
+  if (/blu[ -]?ray|\bdvd\b|\bdigital\b|disney\+|شاهد المقطورات|تعرف على المزيد/i.test(disneyMarketingArabicFixture) ||
+      !/Disney\s+تقدم/i.test(disneyMarketingArabicFixture)) {
+    throw new Error("Arabic Disney format preamble and CTA were not removed cleanly: " + disneyMarketingArabicFixture);
+  }
+  const repeatedPremiseSentence = "تدور أحداث الفيلم حول شقيقين يواجهان خطرًا غير متوقع. تدور أحداث الفيلم حول شقيقين يواجهان خطرًا غير متوقع. ويحاولان العثور على طريق للنجاة.";
+  const deduplicatedPremise = removeNonPlotSentences(repeatedPremiseSentence, "ar");
+  if ((deduplicatedPremise.match(/تدور أحداث الفيلم حول شقيقين/g) || []).length !== 1) {
+    throw new Error("Exact repeated official synopsis sentence was not deduplicated.");
+  }
+  if (!isSeasonScopedOfficialSeriesPage(
+        { kind: "series" }, "Watch Deadloch Season 2 | Prime Video",
+        "https://www.primevideo.com/detail/0T05WJG92911EXADKNJJM69PG0/"
+      ) ||
+      isSeasonScopedOfficialSeriesPage(
+        { kind: "series" }, "Deadloch | Prime Video",
+        "https://www.primevideo.com/detail/0PSWNKLZU06NCWW1V2J4CVRBI5"
+      ) ||
+      isSeasonScopedOfficialSeriesPage({ kind: "movie" }, "Some Movie Season 2", "https://example.com/season-2")) {
+    throw new Error("Season-specific series-page identity guard failed.");
+  }
+  const lionKingCuratedFixture = getCuratedOfficialStory(
+    { title: "The Lion King", year: 2019, kind: "movie" }, "tt6105098"
+  );
+  const deadlochCuratedFixture = getCuratedOfficialStory(
+    { title: "Deadloch", year: 2023, kind: "series" }, "tt14671678"
+  );
+  if (lionKingCuratedFixture?.sourceUrl !== "https://movies.disney.com/the-lion-king-2019" ||
+      deadlochCuratedFixture?.sourceUrl !== "https://www.primevideo.com/detail/0PSWNKLZU06NCWW1V2J4CVRBI5" ||
+      !lionKingCuratedFixture || !deadlochCuratedFixture ||
+      !isNarrativeArabicPlot(lionKingCuratedFixture.text) ||
+      !isNarrativeArabicPlot(deadlochCuratedFixture.text)) {
+    throw new Error("Corrected Disney/Deadloch identity-bound official synopsis fixtures failed.");
   }
   const evilDeadBurnOfficialFixture = getCuratedOfficialStory(
     { title: "Evil Dead Burn", year: 2026, kind: "movie" }, "tt31170389"
