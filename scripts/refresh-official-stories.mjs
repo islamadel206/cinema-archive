@@ -16,7 +16,7 @@ const BATCH_SIZE = Math.max(25, Math.min(100, Number(process.env.STORY_REFRESH_B
 const PROGRESSIVE_PUBLISH_THRESHOLD = 0.90;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-batched-official-sources-v14-global-fallback-two-reader-checkpoints";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v15-explicit-english-translation-targeted-repair";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -95,6 +95,7 @@ async function loadTargets() {
   const seen = new Set();
   const targets = [];
   let skippedRecentlyAttempted = 0;
+  let skippedOutsideFocus = 0;
   const now = Date.now();
 
   for (const row of sourceRows) {
@@ -112,15 +113,26 @@ async function loadTargets() {
     const attemptedAt = Number(record?.storyAudit?.officialSourceRefreshAttemptedAt || 0);
     const attemptedRecently = attemptedAt > 0 && now >= attemptedAt &&
       now - attemptedAt < RETRY_COOLDOWN_MS;
-    const hasOfficialTranslationQualityRejection =
-      Array.isArray(record?.storyAudit?.inspectedSources) &&
-      record.storyAudit.inspectedSources.some(item =>
-        item?.outcome === "official-arabic-translation-rejected-by-quality-gate"
-      );
-    // v14 changes source discovery materially: it no longer lets a failed archive
-    // URL suppress the global official-source search, and it can inspect two
-    // independent official pages per work. Revisit unresolved records processed by
-    // earlier v8-v13 runs; throttle only repeats of this exact v14 pipeline.
+    const inspected = Array.isArray(record?.storyAudit?.inspectedSources)
+      ? record.storyAudit.inspectedSources : [];
+    const hasOfficialTranslationQualityRejection = inspected.some(item =>
+      item?.outcome === "official-arabic-translation-rejected-by-quality-gate" ||
+      item?.outcome === "editorial-arabic-translation-rejected-by-quality-gate" ||
+      item?.outcome === "official-arabic-translation-unavailable"
+    );
+    const hasWorkSpecificSkippedReader = inspected.some(item => {
+      if (item?.outcome !== "official-reader-skipped-by-per-work-budget") return false;
+      const match = String(item?.url || "").match(/^https:\/\/[^/]+(\/[^?#]*)?/i);
+      return (match?.[1] || "").split("/").filter(Boolean).length >= 2;
+    });
+    // v15 is deliberately targeted: retry only works where an identity-matched
+    // official premise already passed the English narrative gate but its Arabic
+    // translation failed, plus the few skipped reader URLs that are genuinely
+    // work-specific (not generic company homepages).
+    if (!hasOfficialTranslationQualityRejection && !hasWorkSpecificSkippedReader) {
+      skippedOutsideFocus++;
+      continue;
+    }
     const shouldSkipRecentAttempt = attemptedRecently &&
       previousRefreshVersion === REFRESH_VERSION;
     if (!FORCE_REFRESH && shouldSkipRecentAttempt) {
@@ -154,6 +166,7 @@ async function loadTargets() {
   return {
     audit, catalog, targets: targets.map(item => item.uid),
     skippedRecentlyAttempted,
+    skippedOutsideFocus,
     priorityTargets: targets.filter(item =>
       Number(item.row?.officialPremisesVerified) > 0
     ).length
@@ -336,8 +349,8 @@ const current = summarizeAudit(audit);
 console.log(
   "Official story-only refresh · current coverage " + current.verified + "/" +
   current.total + " (" + current.percent + "%) · " +
-  targets.length + " eligible targets · " + skippedRecentlyAttempted +
-  " held for cooldown · " + priorityTargets +
+  targets.length + " focused retry targets · " + skippedRecentlyAttempted +
+  " held for cooldown · " + skippedOutsideFocus + " outside this repair pass · " + priorityTargets +
   " with previously verified official premises prioritized · batch size " + BATCH_SIZE +
   (FORCE_REFRESH ? " · forced retry enabled." : ".")
 );

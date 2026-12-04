@@ -27,7 +27,7 @@ const OFFICIAL_READER_TIMEOUT_MS = Math.max(
   5000, Math.min(12000, Number(process.env.OFFICIAL_READER_TIMEOUT_MS) || 9000)
 );
 const OFFICIAL_READER_MAX_PER_WORK = Math.max(
-  1, Math.min(2, Number(process.env.OFFICIAL_READER_MAX_PER_WORK) || 2)
+  1, Math.min(3, Number(process.env.OFFICIAL_READER_MAX_PER_WORK) || 3)
 );
 const OFFICIAL_ARCHIVE_TIMEOUT_MS = Math.max(
   3500, Math.min(7000, Number(process.env.OFFICIAL_ARCHIVE_TIMEOUT_MS) || 5000)
@@ -3115,6 +3115,27 @@ async function translatePlot(text) {
   }
   return await translateWithMyMemory(text);
 }
+
+async function translateOfficialEnglishPlot(text) {
+  // Retry verified English studio copy with explicit source language and shorter
+  // chunks. This avoids auto-detection errors on titles, names and mixed-language
+  // premises without weakening the Arabic narrative-quality gate.
+  const chunks = splitTranslationText(text, 700).slice(0, 3);
+  if (!chunks.length) return null;
+  const translated = await Promise.all(chunks.map(async chunk => {
+    const params = new URLSearchParams({ client: "gtx", sl: "en", tl: "ar", dt: "t", q: chunk });
+    const result = await requestJson("https://translate.googleapis.com/translate_a/single?" + params.toString(), "translation");
+    if (!Array.isArray(result?.[0])) return null;
+    const value = result[0].map(part => Array.isArray(part) ? String(part[0] || "") : "").join("").trim();
+    return value && /[\u0600-\u06FF]/.test(value) ? value : null;
+  }));
+  if (!translated.every(Boolean)) return null;
+  const joined = translated.join(" ").replace(/\s+/g, " ").trim();
+  return /[\u0600-\u06FF]/.test(joined)
+    ? { text: joined, provider: "Google Translate (explicit English)", charsUsed: 0 }
+    : null;
+}
+
 async function translatePlotWithQualityFallback(
   text,
   primaryTranslator = translatePlot,
@@ -3141,9 +3162,29 @@ async function translatePlotWithQualityFallback(
     };
   }
 
-  // Google can return Arabic text that is not a valid spoiler-safe story.
-  // Retry that quality failure with the existing bounded MyMemory budget.
+  // A verified official English premise may be mistranslated when Google
+  // auto-detects language from names or short copy. Retry with source language
+  // forced to English and smaller chunks before consuming the MyMemory budget.
   if (primary?.provider === "Google Translate" && primary?.text) {
+    let explicitEnglish = null;
+    let explicitEnglishArabic = "";
+    if (options.officialSource === true) {
+      const translator = options.explicitEnglishTranslator || translateOfficialEnglishPlot;
+      explicitEnglish = await translator(text).catch(() => null);
+      explicitEnglishArabic = validatedArabic(explicitEnglish);
+    }
+    if (explicitEnglishArabic) {
+      return {
+        ...explicitEnglish,
+        acceptedText: explicitEnglishArabic,
+        charsUsed: 0,
+        qualityFallbackAttempted: true,
+        qualityFallbackAccepted: true,
+        explicitEnglishFallbackAttempted: true,
+        explicitEnglishFallbackAccepted: true
+      };
+    }
+
     const fallback = await fallbackTranslator(text).catch(() => null);
     const fallbackArabic = validatedArabic(fallback);
     return {
@@ -3154,7 +3195,11 @@ async function translatePlotWithQualityFallback(
         Math.max(0, Number(fallback?.charsUsed) || 0)
       ),
       qualityFallbackAttempted: true,
-      qualityFallbackAccepted: !!fallbackArabic
+      qualityFallbackAccepted: !!fallbackArabic,
+      ...(options.officialSource === true ? {
+        explicitEnglishFallbackAttempted: true,
+        explicitEnglishFallbackAccepted: false
+      } : {})
     };
   }
 
@@ -6101,7 +6146,9 @@ async function buildRecord(record, previous) {
         translatedChars: String(translated?.text || "").length,
         acceptedChars: safeArabic.length,
         qualityFallbackAttempted: translated?.qualityFallbackAttempted === true,
-        qualityFallbackAccepted: translated?.qualityFallbackAccepted === true
+        qualityFallbackAccepted: translated?.qualityFallbackAccepted === true,
+        explicitEnglishFallbackAttempted: translated?.explicitEnglishFallbackAttempted === true,
+        explicitEnglishFallbackAccepted: translated?.explicitEnglishFallbackAccepted === true
       });
       return false;
     }
@@ -7329,6 +7376,40 @@ if (process.argv.includes("--check")) {
       !isNarrativeArabicPlot(qualityFallbackFixture.acceptedText) ||
       qualityFallbackFixture.charsUsed !== 234) {
     throw new Error("MyMemory quality fallback failed to replace an invalid Google Arabic translation.");
+  }
+
+  let explicitEnglishCalls = 0;
+  let explicitEnglishMemoryCalls = 0;
+  const explicitEnglishFallbackFixture = await translatePlotWithQualityFallback(
+    "A young teacher moves to a coastal town and discovers a mystery.",
+    async () => ({
+      text: "هذه ترجمة عربية ركيكة لا تشرح حكاية العمل أو الشخصيات أو الصراع الذي يحرك الأحداث.",
+      provider: "Google Translate",
+      charsUsed: 0
+    }),
+    async () => {
+      explicitEnglishMemoryCalls++;
+      return { text: "نص عربي لا يجتاز شروط السرد.", provider: "MyMemory", charsUsed: 180 };
+    },
+    {
+      officialSource: true,
+      explicitEnglishTranslator: async () => {
+        explicitEnglishCalls++;
+        return {
+          text: qualityFallbackArabic,
+          provider: "Google Translate (explicit English)",
+          charsUsed: 0
+        };
+      }
+    }
+  );
+  if (explicitEnglishCalls !== 1 ||
+      explicitEnglishMemoryCalls !== 0 ||
+      explicitEnglishFallbackFixture.provider !== "Google Translate (explicit English)" ||
+      !isNarrativeOfficialArabicTranslation(explicitEnglishFallbackFixture.acceptedText) ||
+      explicitEnglishFallbackFixture.explicitEnglishFallbackAccepted !== true ||
+      explicitEnglishFallbackFixture.charsUsed !== 0) {
+    throw new Error("The explicit-English official translation fallback failed its strict Arabic narrative gate.");
   }
 
   let skippedFallbackCalls = 0;
