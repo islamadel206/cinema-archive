@@ -7102,9 +7102,9 @@ if (process.argv.includes("--check")) {
     { officialSites: ["https://www.sonypictures.com/movies/her", "https://untrusted.example/alias"] }
   );
   if (officialSiteDiscoveryFixture.length !== 2 ||
-      officialSiteDiscoveryFixture[0].discoverySource !== "TMDB official homepage" ||
-      officialSiteDiscoveryFixture[1].discoverySource !== "IMDb official-sites link") {
-    throw new Error("Official-source discovery must keep only allow-listed studio/platform URLs from verified metadata providers.");
+      officialSiteDiscoveryFixture[0].discoverySource !== "IMDb official-sites link" ||
+      officialSiteDiscoveryFixture[1].discoverySource !== "TMDB official homepage") {
+    throw new Error("Official-source discovery must prioritize title-specific IMDb official-sites links before generic TMDB homepages.");
   }
   const officialFirstSelectionFixture = choosePlot(
     herIdentity,
