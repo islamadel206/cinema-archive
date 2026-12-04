@@ -3,14 +3,14 @@ name: Build synopsis catalog
 on:
   push:
     branches: [main]
+    # A code-only pipeline change must not rebuild all 1,293 catalog entries.
+    # The scripts and workflow are validated on pull requests; full data refresh
+    # is reserved for actual catalog inputs, schedule, or explicit dispatch.
     paths:
       - "assets/js/data.js"
       - "assets/data/posters.json"
       - "assets/data/synopsis-curated-overrides.json"
       - "assets/data/synopsis-story-repair-baseline.json"
-      - "scripts/build-synopsis-catalog.mjs"
-      - "scripts/audit-synopsis-quality.mjs"
-      - ".github/workflows/synopsis-catalog.yml"
   pull_request:
     paths:
       - "assets/js/data.js"
