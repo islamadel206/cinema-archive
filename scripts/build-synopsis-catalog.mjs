@@ -5468,9 +5468,12 @@ function storySourceRank(plot) {
   const provider = String(plot?.translationProvider || "").toLowerCase();
   let host = "";
   try { host = new URL(String(plot?.sourceUrl || "")).hostname.toLowerCase(); } catch {}
+  // Rights-holder/platform/producer copy outranks institutional archive
+  // descriptions; editorial sources remain the verified secondary tier.
+  if (plot?.sourceTier === "official-original" ||
+      (isOfficialStoryHost(host) && !isEditorialStoryHost(host))) return 7;
   if (/source-verified editorial|official-source editorial/.test(provider) ||
       isEditorialStoryHost(host)) return 6;
-  if (plot?.sourceTier === "official-original" || isOfficialStoryHost(host)) return 5;
   if (/wikipedia/.test(source) || /(?:^|\.)wikipedia\.org$/.test(host)) return 1;
   if (/imdb|tmdb|tvmaze|themoviedb/.test(source + " " + host)) return 4;
   if (/cinemeta|strem/.test(source + " " + host)) return 2;
@@ -6493,7 +6496,7 @@ if (process.argv.includes("--check")) {
   if (!editorialHostFixturesPassed) {
     throw new Error("Institutional editorial host matching failed.");
   }
-  if (editorialSourceTierFixture !== 6 || originalSourceTierFixture !== 5) {
+  if (editorialSourceTierFixture !== 6 || originalSourceTierFixture !== 7) {
     throw new Error("Institutional archives must remain separate from rights-holder originals: " +
       JSON.stringify({ editorialSourceTierFixture, originalSourceTierFixture }));
   }
@@ -8730,15 +8733,17 @@ function buildOfficialSourceAudit(records, entriesByKey) {
     report.discoveredOfficialPages += Math.max(0, Number(direct?.discovered) || 0) +
       Math.max(0, Number(linked?.discovered) || 0) +
       Math.max(0, Number(companyLinked?.discovered) || 0) +
-      Math.max(0, Number(search?.discovered) || 0);
+      Math.max(0, Number(search?.discovered) || 0) +
+      Math.max(0, Number(archiveSearch?.discovered) || 0);
     report.verifiedOfficialPages += Math.max(0, Number(direct?.verifiedPremises) || 0) +
       Math.max(0, Number(linked?.verifiedPremises) || 0) +
       Math.max(0, Number(companyLinked?.verifiedPremises) || 0) +
-      Math.max(0, Number(search?.verifiedPremises) || 0);
+      Math.max(0, Number(search?.verifiedPremises) || 0) +
+      Math.max(0, Number(archiveSearch?.verifiedPremises) || 0);
     if (search?.attempted === true) report.searchAttempts++;
     report.searchVerifiedPages += Math.max(0, Number(search?.verifiedPremises) || 0);
-    if (rank === 6) report.sourceVerifiedEditorial++;
-    else if (rank === 5) report.originalOfficial++;
+    if (rank === 7) report.originalOfficial++;
+    else if (rank === 6) report.sourceVerifiedEditorial++;
     else if (rank === 4) report.referenceDatabase++;
     else if (rank === 3) report.officialOrIndustry++;
     else if (rank === 2) report.aggregator++;
@@ -8753,10 +8758,14 @@ function buildOfficialSourceAudit(records, entriesByKey) {
         Math.max(0, Number(companyLinked?.discovered) || 0) +
         Math.max(0, Number(search?.discovered) || 0),
       officialSearchAttempted: search?.attempted === true,
+      institutionalArchiveSearchAttempted: archiveSearch?.attempted === true,
+      institutionalArchivePagesDiscovered: Math.max(0, Number(archiveSearch?.discovered) || 0),
+      institutionalArchivePremisesVerified: Math.max(0, Number(archiveSearch?.verifiedPremises) || 0),
       officialPremisesVerified: Math.max(0, Number(direct?.verifiedPremises) || 0) +
         Math.max(0, Number(linked?.verifiedPremises) || 0) +
         Math.max(0, Number(companyLinked?.verifiedPremises) || 0) +
-        Math.max(0, Number(search?.verifiedPremises) || 0)
+        Math.max(0, Number(search?.verifiedPremises) || 0) +
+        Math.max(0, Number(archiveSearch?.verifiedPremises) || 0)
     };
     report.records.push(row);
     if (rank < 5) report.recordsNeedingOriginalSource.push(row);
