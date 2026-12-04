@@ -14,7 +14,7 @@ const CURATED_DETAILS_PATH = path.join(ROOT, "assets/data/synopsis-curated-overr
 const STORY_REPAIR_BASELINE_PATH = path.join(ROOT, "assets/data/synopsis-story-repair-baseline.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v13-checkpoint-v30-reader-synopsis-filtering";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v13-checkpoint-v31-expanded-official-distributors";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 8;
@@ -1253,6 +1253,7 @@ const OFFICIAL_STORY_HOSTS = new Set([
   "redproductioncompany.com", "badwolf.com", "leftbankpictures.co.uk",
   "drama-republic.com", "portocabo.com", "filmfactoryentertainment.com",
   "movistarplus.es", "ufafiction.com", "criterion.com", "afi.com",
+  "bfi.org.uk", "mubi.com", "janusfilms.com", "curzon.com",
   "annapurna.com", "annapurnapics.com", "mrcstudios.com", "bbcstudios.com",
   "bbcamerica.com", "nationalgeographic.com", "fox.com", "marvel.com", "cwtv.com",
   "adultswim.com", "cartoonnetwork.com", "crunchyroll.com", "viz.com", "funimation.com",
@@ -1352,6 +1353,10 @@ function officialStorySourceName(urlValue) {
     [/portocabo\.com$/, "Portocabo"],
     [/filmfactoryentertainment\.com$/, "Film Factory"],
     [/movistarplus\.es$/, "Movistar Plus+"],
+    [/bfi\.org\.uk$/, "BFI"],
+    [/mubi\.com$/, "MUBI"],
+    [/janusfilms\.com$/, "Janus Films"],
+    [/curzon\.com$/, "Curzon"],
     [/criterion\.com$/, "The Criterion Collection"],
     [/afi\.com$/, "American Film Institute"],
     [/annapurna(?:pics)?\.com$/, "Annapurna Pictures"],
@@ -1889,7 +1894,11 @@ function officialSearchDomainForWork(record, entry) {
     [/neon/, "neonrated.com"],
     [/blumhouse/, "blumhouse.com"],
     [/legendary/, "legendary.com"],
-    [/gaumont/, "gaumont.com"]
+    [/gaumont/, "gaumont.com"],
+    [/\bbfi\b/, "bfi.org.uk"],
+    [/mubi/, "mubi.com"],
+    [/janus/, "janusfilms.com"],
+    [/curzon/, "curzon.com"]
   ];
   return matches.find(([pattern]) => pattern.test(network))?.[1] || "";
 }
@@ -7345,6 +7354,15 @@ if (process.argv.includes("--check")) {
       readerNetflixCandidate ||
       /https?:|\]\s*\(/i.test(cleanedEpisodeLink)) {
     throw new Error("Official Reader must keep the title premise and reject episode cards, recommendation UI and dangling page links.");
+  }
+  const verifiedDistributorHosts = [
+    "https://www.bfi.org.uk/film/example",
+    "https://mubi.com/en/us/films/example",
+    "https://www.janusfilms.com/films/example",
+    "https://homecinema.curzon.com/film/example/"
+  ];
+  if (!verifiedDistributorHosts.every(url => isTrustedOfficialStoryUrl(url))) {
+    throw new Error("Verified film-distributor and cinema-platform domains must be accepted as official story sources.");
   }
   const storyOnlyPreviousFixture = {
     signature: "old-signature", title: "fixture work", year: 2020, kind: "movie",
