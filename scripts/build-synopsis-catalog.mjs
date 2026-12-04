@@ -7001,7 +7001,7 @@ if (process.argv.includes("--check")) {
   const afiArchivePageFixture = [
     "<html><head><title>Archive House</title>",
     '<meta property="og:title" content="Archive House">',
-    '<meta name="description" content="A young architect returns to a coastal town to restore the old family theatre, only to discover that the building's future is tied to a dispute between neighbours. As she works to save the theatre, she becomes involved in the lives of the people who have kept the town alive for generations.">',
+    '<meta name="description" content="A young architect returns to a coastal town to restore the old family theatre, only to discover that the building&#39;s future is tied to a dispute between neighbours. As she works to save the theatre, she becomes involved in the lives of the people who have kept the town alive for generations.">',
     "</head><body><h1>Archive House</h1></body></html>"
   ].join("");
   const afiArchiveCandidate = parseOfficialSynopsisPage(
