@@ -1318,6 +1318,39 @@ function isWikidataOfficialWebsiteUrl(value) {
   return !!normalizeWikidataOfficialWebsiteUrl(value);
 }
 
+function workLinkedOfficialWebsiteUrls(record) {
+  const linked = wikidataStoryEntityByUid.get(recordUid(record)) || {};
+  const values = [];
+  if (linked.officialWebsite) values.push(linked.officialWebsite);
+  for (const company of Array.isArray(linked.productionCompanyWebsites)
+    ? linked.productionCompanyWebsites : []) {
+    if (company?.url) values.push(company.url);
+  }
+  return values;
+}
+
+function isWorkLinkedOfficialWebsite(value, record) {
+  const candidate = normalizeWikidataOfficialWebsiteUrl(value);
+  if (!candidate || !record) return false;
+  let candidateHost = "";
+  try { candidateHost = new URL(candidate).hostname.toLowerCase().replace(/^www\\./, ""); }
+  catch { return false; }
+  return workLinkedOfficialWebsiteUrls(record).some(website => {
+    const normalized = normalizeWikidataOfficialWebsiteUrl(website);
+    if (!normalized) return false;
+    try {
+      const linkedHost = new URL(normalized).hostname.toLowerCase().replace(/^www\\./, "");
+      return candidateHost === linkedHost || candidateHost.endsWith("." + linkedHost);
+    } catch {
+      return false;
+    }
+  });
+}
+
+function isOfficialStoryUrlForWork(value, record) {
+  return isTrustedOfficialStoryUrl(value) || isWorkLinkedOfficialWebsite(value, record);
+}
+
 function officialStorySourceName(urlValue) {
   let host = "";
   try { host = new URL(urlValue).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
@@ -1839,7 +1872,10 @@ async function requestOfficialReaderContent(urlValue, allowWikidataOfficialWebsi
 }
 
 async function getOfficialReaderSynopsisCandidate(item, record) {
-  const allowWikidataOfficialWebsite = item.discoverySource === "Wikidata work official website";
+  const allowWikidataOfficialWebsite =
+    item.discoverySource === "Wikidata work official website" ||
+    item.discoverySource === "Wikidata-linked production company official website" ||
+    isWorkLinkedOfficialWebsite(item.url, record);
   const content = await requestOfficialReaderContent(item.url, allowWikidataOfficialWebsite);
   if (!content) return null;
   return parseOfficialReaderSynopsis(content, record, item.url, allowWikidataOfficialWebsite, item.discoverySource);
@@ -1852,6 +1888,14 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
     ...(normalizeWikidataOfficialWebsiteUrl(wikidata?.officialWebsite)
       ? [{ url: normalizeWikidataOfficialWebsiteUrl(wikidata?.officialWebsite),
           discoverySource: "Wikidata work official website", wikidataLinked: true }]
+      : []),
+    ...(Array.isArray(wikidata?.productionCompanyWebsites)
+      ? wikidata.productionCompanyWebsites.slice(0, 2).map(company => ({
+          url: company.url,
+          discoverySource: "Wikidata-linked production company official website",
+          companyQid: company.qid,
+          companyName: company.name
+        }))
       : []),
     ...(Array.isArray(imdb?.officialSites) ? imdb.officialSites.map(url => ({
       url, discoverySource: "IMDb official-sites link"
@@ -1874,7 +1918,7 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
     if (seen.has(normalized)) continue;
     seen.add(normalized);
     output.push({ url: normalized, discoverySource: item.discoverySource });
-    if (output.length >= 3) break;
+    if (output.length >= 5) break;
   }
   return output;
 }
@@ -1948,6 +1992,20 @@ function officialSearchDomainForWork(record, entry) {
   return matches.find(([pattern]) => pattern.test(network))?.[1] || "";
 }
 
+function officialSearchDomainsForWork(record, entry) {
+  const linked = wikidataStoryEntityByUid.get(recordUid(record)) || {};
+  const dynamic = [
+    ...(linked.officialWebsite ? [linked.officialWebsite] : []),
+    ...(Array.isArray(linked.productionCompanyWebsites)
+      ? linked.productionCompanyWebsites.map(item => item?.url) : [])
+  ].map(value => {
+    try { return new URL(normalizeWikidataOfficialWebsiteUrl(value)).hostname.toLowerCase().replace(/^www\\./, ""); }
+    catch { return ""; }
+  }).filter(Boolean);
+  const network = officialSearchDomainForWork(record, entry);
+  return [...new Set([...dynamic, network].filter(Boolean))].slice(0, 3);
+}
+
 function officialSearchResultUrl(value) {
   const raw = decodeHtml(String(value || "").trim());
   if (!raw) return "";
@@ -1976,7 +2034,7 @@ function parseOfficialSearchResults(html, record) {
     const snippet = decodeHtml(String(snippetValue || "")
       .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/i, "$1").trim());
     const url = officialSearchResultUrl(href);
-    if (!title || !url || !isTrustedOfficialStoryUrl(url)) return;
+    if (!title || !url || !isOfficialStoryUrlForWork(url, record)) return;
     const cleanedTitle = cleanOfficialPageTitle(title);
     const resultTitle = normalize(cleanedTitle);
     if (!expectedTitles.length ||
@@ -2017,7 +2075,7 @@ function parseOfficialSearchResults(html, record) {
 }
 
 function officialSearchSnippetCandidate(item, record) {
-  if (!item || !isTrustedOfficialStoryUrl(item.url) ||
+  if (!item || !isOfficialStoryUrlForWork(item.url, record) ||
       !exactTitle(cleanOfficialPageTitle(item.searchTitle), record)) return null;
   const raw = String(item.snippet || "")
     .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/i, "$1");
@@ -2113,19 +2171,18 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null) {
   const year = Number(record?.year);
   if (!titles.length || !Number.isInteger(year)) return [];
   const kindLabel = record.kind === "series" ? "TV series" : "film";
-  const domain = officialSearchDomainForWork(record, previous);
+  const domains = officialSearchDomainsForWork(record, previous);
   const output = [];
   const seen = new Set();
 
-  // Search the known producer/network domain first. Production libraries often
-  // label pages as "film", "story" or "project" rather than "official synopsis",
-  // so inspect more than one exact-title query before falling back to global search.
+  // Search only domains attached to this exact work (Wikidata P272 -> company
+  // entity -> P856), plus a known platform/studio domain. Every hit is checked
+  // against the linked host and exact work identity before it can be read.
   for (const title of titles) {
-    const queries = [];
-    if (domain) {
-      queries.push('"' + title + '" ' + year + " " + kindLabel + " official synopsis site:" + domain);
-      queries.push('"' + title + '" ' + year + " site:" + domain + " (story OR plot OR film OR series)");
-    } else {
+    const queries = domains.map(domain =>
+      '"' + title + '" ' + year + " " + kindLabel + " official synopsis site:" + domain
+    );
+    if (!domains.length) {
       queries.push('"' + title + '" ' + year + " " + kindLabel + " official synopsis");
     }
     for (const query of queries) {
@@ -2136,8 +2193,24 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null) {
         output.push(item);
         if (output.length >= 5) return output;
       }
+      if (output.length) break;
     }
     if (output.length) break;
+
+    // If exact synopsis wording yields no page, try the company's own project
+    // library vocabulary. Still use only the first linked official domain.
+    if (domains.length) {
+      const query = '"' + title + '" ' + year + " site:" + domains[0] +
+        " (story OR plot OR film OR series OR project)";
+      const candidates = await requestOfficialSearchResults(query, record);
+      for (const item of candidates) {
+        if (seen.has(item.url)) continue;
+        seen.add(item.url);
+        output.push(item);
+        if (output.length >= 5) return output;
+      }
+      if (output.length) break;
+    }
   }
   return output;
 }
@@ -2146,7 +2219,10 @@ async function inspectOfficialStoryPages(record, imdbId, discovered) {
   const inspected = [];
   const candidates = [];
   const results = await Promise.all(discovered.map(async item => {
-    const allowWikidataOfficialWebsite = item.discoverySource === "Wikidata work official website";
+    const allowWikidataOfficialWebsite =
+      item.discoverySource === "Wikidata work official website" ||
+      item.discoverySource === "Wikidata-linked production company official website" ||
+      isWorkLinkedOfficialWebsite(item.url, record);
     const page = await requestOfficialStoryPage(item.url, allowWikidataOfficialWebsite).catch(() => null);
     if (!page) {
       const readerCandidate = await getOfficialReaderSynopsisCandidate(item, record).catch(() => null);
@@ -4320,43 +4396,113 @@ async function preloadWikidataStoryEntitiesByTitle(records, previousRecords) {
 
 async function preloadWikidataOfficialWebsites(records, previousRecords) {
   const qidByUid = new Map();
-  const qids = new Set();
+  const cachedWebsiteByUid = new Map();
+  const workQids = new Set();
   for (const record of records) {
     const uid = recordUid(record);
     const old = previousRecords[uid];
     const cached = old?.details?.wikidata || null;
-    const cachedWebsite = normalizeWikidataOfficialWebsiteUrl(cached?.officialWebsite);
-    const storyEntity = wikidataStoryEntityByUid.get(uid);
-    if (cachedWebsite) {
-      wikidataStoryEntityByUid.set(uid, {
-        ...(storyEntity || {}), entityId: cached?.entityId || storyEntity?.entityId || "",
-        officialWebsite: cachedWebsite
-      });
+    const storyEntity = wikidataStoryEntityByUid.get(uid) || {};
+    const qid = String(cached?.entityId || storyEntity?.entityId || "").trim();
+    const cachedWebsite = normalizeWikidataOfficialWebsiteUrl(
+      cached?.officialWebsite || storyEntity?.officialWebsite
+    );
+    if (cachedWebsite) cachedWebsiteByUid.set(uid, cachedWebsite);
+    if (!/^Q\\d+$/.test(qid)) {
+      if (cachedWebsite || Object.keys(storyEntity).length) {
+        wikidataStoryEntityByUid.set(uid, {
+          ...storyEntity,
+          ...(cachedWebsite ? { officialWebsite: cachedWebsite } : {})
+        });
+      }
       continue;
     }
-    const qid = String(cached?.entityId || storyEntity?.entityId || "").trim();
-    if (!/^Q\d+$/.test(qid)) continue;
     qidByUid.set(uid, qid);
-    qids.add(qid);
+    workQids.add(qid);
   }
-  if (!qids.size) {
-    console.log("Wikidata official website lookup: no cached exact work entities need a P856 check.");
+
+  if (!workQids.size) {
+    console.log("Wikidata production-company lookup: no exact work QIDs are available.");
     return;
   }
-  const entities = await requestWikidataEntities([...qids], "claims|labels");
-  let linked = 0;
+
+  // P272 links the exact work entity to its production companies. P856 on those
+  // company entities supplies the official websites used only for this work.
+  const workEntities = await requestWikidataEntities([...workQids], "claims|labels");
+  const companyIdsByUid = new Map();
+  const uniqueCompanyIds = new Set();
+  let workWebsitesFound = 0;
   for (const [uid, qid] of qidByUid) {
-    const claims = entities[qid]?.claims?.P856 || [];
-    const values = claims.map(item => item?.mainsnak?.datavalue?.value)
+    const work = workEntities[qid] || {};
+    const workWebsiteValues = (work?.claims?.P856 || [])
+      .filter(item => item?.rank !== "deprecated")
+      .map(item => item?.mainsnak?.datavalue?.value)
       .filter(value => typeof value === "string");
-    const website = values.map(normalizeWikidataOfficialWebsiteUrl).find(Boolean) || "";
-    if (!website) continue;
-    const existing = wikidataStoryEntityByUid.get(uid) || {};
-    wikidataStoryEntityByUid.set(uid, { ...existing, entityId: qid, officialWebsite: website });
-    linked++;
+    const workWebsite = cachedWebsiteByUid.get(uid) ||
+      workWebsiteValues.map(normalizeWikidataOfficialWebsiteUrl).find(Boolean) || "";
+    if (workWebsite) {
+      const current = wikidataStoryEntityByUid.get(uid) || {};
+      wikidataStoryEntityByUid.set(uid, {
+        ...current, entityId: qid, officialWebsite: workWebsite
+      });
+      workWebsitesFound++;
+    }
+
+    const companyIds = wikidataClaimEntityIds(work, "P272").slice(0, 8);
+    companyIdsByUid.set(uid, companyIds);
+    for (const companyId of companyIds) uniqueCompanyIds.add(companyId);
   }
-  console.log("Wikidata official website lookup: " + qids.size +
-    " exact work entities checked · " + linked + " validated official websites found.");
+
+  if (!uniqueCompanyIds.size) {
+    console.log("Wikidata production-company lookup: " + workQids.size +
+      " exact work entities checked · no P272 production-company links found · " +
+      workWebsitesFound + " work-specific official websites retained.");
+    return;
+  }
+
+  const companyEntities = await requestWikidataEntities([...uniqueCompanyIds], "claims|labels");
+  const companyWebsiteByQid = new Map();
+  for (const companyId of uniqueCompanyIds) {
+    const entity = companyEntities[companyId] || {};
+    const websites = (entity?.claims?.P856 || [])
+      .filter(item => item?.rank !== "deprecated")
+      .map(item => item?.mainsnak?.datavalue?.value)
+      .filter(value => typeof value === "string")
+      .map(normalizeWikidataOfficialWebsiteUrl)
+      .filter(Boolean);
+    const labels = entity?.labels || {};
+    const name = String(
+      labels.en?.value || labels.mul?.value || Object.values(labels)[0]?.value || ""
+    ).trim();
+    const website = [...new Set(websites)][0] || "";
+    if (website) companyWebsiteByQid.set(companyId, { qid: companyId, name, url: website });
+  }
+
+  let linkedCompanies = 0;
+  let worksWithCompanySites = 0;
+  for (const [uid, qid] of qidByUid) {
+    const companySites = (companyIdsByUid.get(uid) || [])
+      .map(companyId => companyWebsiteByQid.get(companyId))
+      .filter(Boolean);
+    const uniqueSites = [...new Map(companySites.map(item => [item.url, item])).values()]
+      .slice(0, 5);
+    linkedCompanies += uniqueSites.length;
+    if (uniqueSites.length) worksWithCompanySites++;
+    const current = wikidataStoryEntityByUid.get(uid) || {};
+    const workWebsite = current.officialWebsite || cachedWebsiteByUid.get(uid) || "";
+    wikidataStoryEntityByUid.set(uid, {
+      ...current,
+      entityId: qid,
+      ...(workWebsite ? { officialWebsite: workWebsite } : {}),
+      productionCompanyWebsites: uniqueSites
+    });
+  }
+
+  console.log("Wikidata work official websites: " + workQids.size +
+    " exact works checked · " + workWebsitesFound + " work P856 sites found or cached.");
+  console.log("Wikidata P272 production-company discovery: " + uniqueCompanyIds.size +
+    " linked companies checked · " + linkedCompanies +
+    " verified company P856 websites attached to " + worksWithCompanySites + " works.");
 }
 
 async function preloadWikidataWikipediaTitles(records, previousRecords) {
@@ -5357,9 +5503,13 @@ async function buildRecord(record, previous) {
     needsImdbPageDetails ? getImdbTitleDetails(record, resolvedImdbId).catch(() => null) : Promise.resolve(null)
   ]);
   const finalImdbId = String(resolvedImdbId || tmdb?.imdbId || "");
-  const wikidata = preloadedWikidata ||
+  const wikidataBase = preloadedWikidata ||
     (finalImdbId ? wikidataDetailsByImdb.get(finalImdbId) || null : null) ||
-    previous?.details?.wikidata || wikidataStoryEntityByUid.get(recordUid(record)) || null;
+    previous?.details?.wikidata || {};
+  const wikidata = {
+    ...wikidataBase,
+    ...(wikidataStoryEntityByUid.get(recordUid(record)) || {})
+  };
   const curatedOfficialStory = preferredOfficialStory;
   const officialDiscovery = curatedOfficialStory
     ? { discovered: [], candidates: [], inspected: [] }
@@ -5629,6 +5779,12 @@ async function buildRecord(record, previous) {
         verifiedPremises: officialDiscovery.candidates.filter(item => item.discoverySource === "Wikidata work official website").length
       },
       {
+        source: "Wikidata-linked production company official website",
+        available: Array.isArray(wikidata?.productionCompanyWebsites) && wikidata.productionCompanyWebsites.length > 0,
+        discovered: officialDiscovery.discovered.some(item => item.discoverySource === "Wikidata-linked production company official website"),
+        verifiedPremises: officialDiscovery.candidates.filter(item => item.discoverySource === "Wikidata-linked production company official website").length
+      },
+      {
         source: "Official-source web search",
         attempted: officialDiscovery.searchAttempted === true,
         discovered: officialDiscovery.discovered.filter(item => item.discoverySource === "Official-source web search").length,
@@ -5856,6 +6012,24 @@ if (process.argv.includes("--check")) {
   );
   if (!herIdentity || savedImdbId(herIdentity, null) !== "tt1798709") {
     throw new Error("Poster-manifest IMDb identity lookup failed for Her (2013).");
+  }
+  const p272FixtureRecord = { title: "Linked Production Site Fixture", year: 2026, kind: "movie" };
+  const p272FixtureUid = recordUid(p272FixtureRecord);
+  const previousP272Fixture = wikidataStoryEntityByUid.get(p272FixtureUid);
+  wikidataStoryEntityByUid.set(p272FixtureUid, {
+    entityId: "Q999999999",
+    productionCompanyWebsites: [{ qid: "Q999999998", name: "Fixture Studio", url: "https://studio.example" }]
+  });
+  const p272TrustPassed =
+    isWorkLinkedOfficialWebsite("https://studio.example/catalog/fixture", p272FixtureRecord) &&
+    isOfficialStoryUrlForWork("https://press.studio.example/fixture", p272FixtureRecord) &&
+    !isOfficialStoryUrlForWork("https://unrelated.example/fixture", p272FixtureRecord) &&
+    !isWorkLinkedOfficialWebsite("http://studio.example/fixture", p272FixtureRecord) &&
+    !isWorkLinkedOfficialWebsite("https://studio.example:8443/fixture", p272FixtureRecord);
+  if (previousP272Fixture) wikidataStoryEntityByUid.set(p272FixtureUid, previousP272Fixture);
+  else wikidataStoryEntityByUid.delete(p272FixtureUid);
+  if (!p272TrustPassed) {
+    throw new Error("Wikidata P272/P856 official-company host scoping failed.");
   }
   const checkpointFixtureKey = recordUid(herIdentity);
   const checkpointFixture = {
@@ -8027,11 +8201,16 @@ function buildOfficialSourceAudit(records, entriesByKey) {
     const checks = Array.isArray(entry?.storyAudit?.sourceChecks) ? entry.storyAudit.sourceChecks : [];
     const direct = checks.find(item => item.source === "Official studio/platform/producer");
     const linked = checks.find(item => item.source === "Wikidata work official website");
+    const companyLinked = checks.find(item => item.source === "Wikidata-linked production company official website");
     const search = checks.find(item => item.source === "Official-source web search");
     report.discoveredOfficialPages += Math.max(0, Number(direct?.discovered) || 0) +
-      Math.max(0, Number(linked?.discovered) || 0) + Math.max(0, Number(search?.discovered) || 0);
+      Math.max(0, Number(linked?.discovered) || 0) +
+      Math.max(0, Number(companyLinked?.discovered) || 0) +
+      Math.max(0, Number(search?.discovered) || 0);
     report.verifiedOfficialPages += Math.max(0, Number(direct?.verifiedPremises) || 0) +
-      Math.max(0, Number(linked?.verifiedPremises) || 0) + Math.max(0, Number(search?.verifiedPremises) || 0);
+      Math.max(0, Number(linked?.verifiedPremises) || 0) +
+      Math.max(0, Number(companyLinked?.verifiedPremises) || 0) +
+      Math.max(0, Number(search?.verifiedPremises) || 0);
     if (search?.attempted === true) report.searchAttempts++;
     report.searchVerifiedPages += Math.max(0, Number(search?.verifiedPremises) || 0);
     if (rank === 6) report.sourceVerifiedEditorial++;
@@ -8046,10 +8225,14 @@ function buildOfficialSourceAudit(records, entriesByKey) {
       source: plot.source || "", sourceUrl: plot.sourceUrl || "", sourceRank: rank,
       officialSource: rank >= 5,
       officialPagesDiscovered: Math.max(0, Number(direct?.discovered) || 0) +
-        Math.max(0, Number(linked?.discovered) || 0) + Math.max(0, Number(search?.discovered) || 0),
+        Math.max(0, Number(linked?.discovered) || 0) +
+        Math.max(0, Number(companyLinked?.discovered) || 0) +
+        Math.max(0, Number(search?.discovered) || 0),
       officialSearchAttempted: search?.attempted === true,
       officialPremisesVerified: Math.max(0, Number(direct?.verifiedPremises) || 0) +
-        Math.max(0, Number(linked?.verifiedPremises) || 0) + Math.max(0, Number(search?.verifiedPremises) || 0)
+        Math.max(0, Number(linked?.verifiedPremises) || 0) +
+        Math.max(0, Number(companyLinked?.verifiedPremises) || 0) +
+        Math.max(0, Number(search?.verifiedPremises) || 0)
     };
     report.records.push(row);
     if (rank < 5) report.recordsNeedingOriginalSource.push(row);
