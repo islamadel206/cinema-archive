@@ -41,9 +41,18 @@ async function loadTargets() {
 }
 
 const { audit, targets, argument } = await loadTargets();
+const byKind = targets.reduce((counts, uid) => {
+  const row = records.find(item => String(item?.uid || "").trim() === uid);
+  const kind = String(row?.kind || "unknown");
+  counts[kind] = (counts[kind] || 0) + 1;
+  const rank = String(Number(row?.sourceRank));
+  counts["rank" + rank] = (counts["rank" + rank] || 0) + 1;
+  return counts;
+}, {});
 console.log(
   "Official story-only refresh: " + targets.length + " of " + Number(audit.total) +
-  " works are queued; source-verified stories will be left untouched."
+  " works are queued; source-verified stories will be left untouched. " +
+  "Target distribution: " + JSON.stringify(byKind)
 );
 
 if (process.argv.includes("--check")) {
