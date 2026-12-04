@@ -398,7 +398,7 @@ async function loadTargets() {
   const targets = [];
   let skippedRecentlyAttempted = 0;
   let skippedOutsideFocus = 0;
-  let skippedWithoutSavedSourceUrl = 0;
+  let skippedBySourceMode = 0;
   let existingStoryHygieneTargets = 0;
   const now = Date.now();
 
@@ -422,7 +422,7 @@ async function loadTargets() {
     const hasSavedOfficialSourceUrl = recordHasSavedOfficialSourceUrl(record);
     if ((REUSE_SAVED_OFFICIAL_SOURCES_ONLY && !hasSavedOfficialSourceUrl) ||
         (DISCOVER_NO_SAVED_OFFICIAL_URL && hasSavedOfficialSourceUrl)) {
-      skippedWithoutSavedSourceUrl++;
+      skippedBySourceMode++;
       continue;
     }
     const hasOfficialTranslationQualityRejection = inspected.some(item =>
@@ -494,7 +494,7 @@ async function loadTargets() {
     const hasSavedOfficialSourceUrl = recordHasSavedOfficialSourceUrl(record);
     if ((REUSE_SAVED_OFFICIAL_SOURCES_ONLY && !hasSavedOfficialSourceUrl) ||
         (DISCOVER_NO_SAVED_OFFICIAL_URL && hasSavedOfficialSourceUrl)) {
-      skippedWithoutSavedSourceUrl++;
+      skippedBySourceMode++;
       continue;
     }
     const previousRefreshVersion = String(record?.storyAudit?.officialSourceRefreshVersion || "");
@@ -539,7 +539,7 @@ async function loadTargets() {
     skippedRecentlyAttempted,
     skippedOutsideFocus,
     existingStoryHygieneTargets,
-    skippedWithoutSavedSourceUrl,
+    skippedBySourceMode,
     archiveSearchRepairTargets: targets.filter(item =>
       item.row?.institutionalArchiveSearchAttempted === true &&
       Math.max(0, Number(item.row?.institutionalArchivePagesDiscovered) || 0) === 0
@@ -700,14 +700,14 @@ async function writeOutput(key, value) {
 const CHECK_ONLY = process.argv.includes("--check");
 if (!CHECK_ONLY) await prepareCheckpointBranch();
 
-const { audit, catalog, targets, skippedRecentlyAttempted, skippedOutsideFocus, skippedWithoutSavedSourceUrl, existingStoryHygieneTargets, archiveSearchRepairTargets, priorityTargets } = await loadTargets();
+const { audit, catalog, targets, skippedRecentlyAttempted, skippedOutsideFocus, skippedBySourceMode, existingStoryHygieneTargets, archiveSearchRepairTargets, priorityTargets } = await loadTargets();
 const current = summarizeAudit(audit);
 console.log(
   "Official story-only refresh · current coverage " + current.verified + "/" +
   current.total + " (" + current.percent + "%) · " +
   targets.length + " focused retry targets · " + skippedRecentlyAttempted +
   " held for cooldown · " + skippedOutsideFocus + " outside this repair pass · " +
-  skippedWithoutSavedSourceUrl + " without a saved official URL" +
+  skippedBySourceMode + " excluded by source-mode target filter" +
   (REUSE_SAVED_OFFICIAL_SOURCES_ONLY
     ? " · saved-source reuse only (no new searches)"
     : (DISCOVER_NO_SAVED_OFFICIAL_URL
