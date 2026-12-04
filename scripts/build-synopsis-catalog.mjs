@@ -2479,7 +2479,9 @@ async function inspectOfficialStoryPages(record, imdbId, discovered) {
     if (snippetCandidate) {
       inspected.push({
         source: snippetCandidate.source,
-        outcome: "verified-official-search-snippet",
+        outcome: snippetCandidate.editorial
+          ? "verified-institutional-archive-search-snippet"
+          : "verified-official-search-snippet",
         discoverySource: result.item.discoverySource,
         url: snippetCandidate.url
       });
@@ -3223,7 +3225,10 @@ function officialSynopsisCandidateScore(candidate) {
   // Prefer fuller narrative descriptions while giving a modest advantage to
   // text extracted from the official page itself over a search-result excerpt.
   const pageBonus = /search/i.test(String(candidate?.discoverySource || "")) ? 0 : 140;
-  return Math.min(text.length, 1900) + Math.min(words, 160) * 1.5 + pageBonus;
+  const provenanceBonus = candidate?.official === true ? 2200
+    : candidate?.editorial === true ? 900 : 0;
+  return provenanceBonus + Math.min(text.length, 1900) +
+    Math.min(words, 160) * 1.5 + pageBonus;
 }
 
 function choosePlot(record, officialDiscovery, identity, tvmaze, tmdb, imdb) {
@@ -5495,7 +5500,7 @@ function storySourceRank(plot) {
   try { host = new URL(String(plot?.sourceUrl || "")).hostname.toLowerCase(); } catch {}
   // Rights-holder/platform/producer copy outranks institutional archive
   // descriptions; editorial sources remain the verified secondary tier.
-  if (plot?.sourceTier === "official-original" ||
+  if ((plot?.sourceTier === "official-original" && !isEditorialStoryHost(host)) ||
       (isOfficialStoryHost(host) && !isEditorialStoryHost(host))) return 7;
   if (/source-verified editorial|official-source editorial/.test(provider) ||
       isEditorialStoryHost(host)) return 6;
@@ -7379,6 +7384,32 @@ if (process.argv.includes("--check")) {
       officialSiteDiscoveryFixture[1].discoverySource !== "TMDB official homepage") {
     throw new Error("Official-source discovery must prioritize title-specific IMDb official-sites links before generic TMDB homepages.");
   }
+  const officialAboveEditorialSelectionFixture = choosePlot(
+    herIdentity,
+    { candidates: [
+      {
+        english: "A young woman returns to her hometown and is forced to confront a family mystery while trying to save the place where she grew up. Her search draws her into the lives of neighbours who know more than they are willing to admit.",
+        source: "Netflix",
+        url: "https://www.netflix.com/title/80100172",
+        official: true,
+        editorial: false,
+        discoverySource: "Wikidata work official website"
+      },
+      {
+        english: "An extensive institutional catalogue describes a young woman who returns to her hometown after many years away. As she tries to preserve the old family home, she meets former neighbours and begins to investigate a long-running mystery that connects several generations of the community. The story explores the personal consequences of displacement, secrecy, loyalty and the changing character of a small town, bringing together different perspectives on family, memory and belonging.",
+        source: "BFI",
+        url: "https://www.bfi.org.uk/films/example",
+        official: false,
+        editorial: true,
+        discoverySource: "Institutional archive search"
+      }
+    ] },
+    null, null, null, null
+  );
+  const officialAboveEditorialSelectionAccepted =
+    officialAboveEditorialSelectionFixture.candidate?.source === "Netflix" &&
+    officialAboveEditorialSelectionFixture.candidates[0]?.official === true &&
+    officialAboveEditorialSelectionFixture.candidates[1]?.editorial === true;
   const officialFirstSelectionFixture = choosePlot(
     herIdentity,
     { candidates: [officialPageFixture], inspected: [{ source: "Netflix", outcome: "verified-official-premise" }] },
@@ -7387,6 +7418,10 @@ if (process.argv.includes("--check")) {
     null,
     { description: "A reference-database synopsis.", url: "https://www.imdb.com/title/tt1798709/" }
   );
+  if (!officialAboveEditorialSelectionAccepted) {
+    throw new Error("Rights-holder synopsis must outrank a longer institutional archive synopsis: " +
+      JSON.stringify(officialAboveEditorialSelectionFixture));
+  }
   if (officialFirstSelectionFixture.candidate?.source !== "Netflix" ||
       officialFirstSelectionFixture.candidates[0]?.official !== true) {
     throw new Error("An identity-verified original studio/platform premise must rank before IMDb and reference aggregators.");
