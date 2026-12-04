@@ -2534,14 +2534,18 @@ async function inspectOfficialStoryPages(record, imdbId, discovered) {
   for (const { result, archivedCandidate, readerCandidate } of readerResults) {
     const candidate = archivedCandidate || readerCandidate;
     const outcome = archivedCandidate
-      ? "verified-official-archived-premise"
-      : (readerCandidate
-        ? "verified-official-reader-premise"
+      ? (archivedCandidate.editorial
+        ? "verified-institutional-archive-archived-premise"
+        : "verified-official-archived-premise")
+      : (readerCandidate?.editorial
+        ? "verified-institutional-archive-reader-premise"
+        : (readerCandidate
+          ? "verified-official-reader-premise"
         : (result.outcome === "official-page-unavailable"
           ? "official-page-and-reader-unavailable"
           : (result.outcome === "official-page-identity-conflict-rejected"
             ? "official-page-identity-conflict-and-reader-rejected"
-            : "official-page-or-reader-premise-rejected")));
+            : "official-page-or-reader-premise-rejected"))));
     inspected.push({
       source: candidate?.source || officialStorySourceName(result.item.url),
       outcome,
@@ -6017,9 +6021,11 @@ async function buildRecord(record, previous) {
           ? isNarrativeOfficialArabicTranslation(safeArabic)
           : isNarrativeArabicPlot(safeArabic))) {
       translationQualityFailure = true;
-      if (sourceCandidate.official) inspectedSources.push({
+      if (sourceCandidate.official || sourceCandidate.editorial) inspectedSources.push({
         source: sourceCandidate.source,
-        outcome: "official-arabic-translation-rejected-by-quality-gate",
+        outcome: sourceCandidate.editorial
+          ? "editorial-arabic-translation-rejected-by-quality-gate"
+          : "official-arabic-translation-rejected-by-quality-gate",
         provider: translated?.provider || null,
         translatedChars: String(translated?.text || "").length,
         acceptedChars: safeArabic.length,
