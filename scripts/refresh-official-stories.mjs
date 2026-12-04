@@ -12,10 +12,11 @@ const ALLOWED_PATHS = [
   "assets/data/synopsis-audit.json",
   "assets/data/official-source-audit.json"
 ];
-const BATCH_SIZE = Math.max(50, Math.min(200, Number(process.env.STORY_REFRESH_BATCH_SIZE) || 150));
+const BATCH_SIZE = Math.max(50, Math.min(150, Number(process.env.STORY_REFRESH_BATCH_SIZE) || 100));
+const PROGRESSIVE_PUBLISH_EVERY_BATCHES = 3;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-batched-official-sources-v7-arabic-quality-broad-search";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v8-fast-reader-priority-publish";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -109,10 +110,37 @@ async function loadTargets() {
       skippedRecentlyAttempted++;
       continue;
     }
-    targets.push(uid);
+    targets.push({
+      uid,
+      row,
+      originalOrder: targets.length
+    });
   }
 
-  return { audit, catalog, targets, skippedRecentlyAttempted };
+  // Work most likely to yield an already-discovered official synopsis first.
+  // This turns the first checkpoint into a meaningful coverage increase rather
+  // than spending the opening batch on low-probability catalogue pages.
+  const priority = item => {
+    const row = item.row || {};
+    const verifiedPremises = Math.max(0, Number(row.officialPremisesVerified) || 0);
+    const discoveredPages = Math.max(0, Number(row.officialPagesDiscovered) || 0);
+    const sourceRank = Math.max(0, Number(row.sourceRank) || 0);
+    const notSearched = row.officialSearchAttempted === true ? 0 : 1;
+    const recentWork = Number(row.year) >= 2015 ? 1 : 0;
+    return verifiedPremises * 10000 + discoveredPages * 250 +
+      notSearched * 20 + (sourceRank === 4 ? 5 : 0) + recentWork;
+  };
+  targets.sort((a, b) =>
+    priority(b) - priority(a) || a.originalOrder - b.originalOrder
+  );
+
+  return {
+    audit, catalog, targets: targets.map(item => item.uid),
+    skippedRecentlyAttempted,
+    priorityTargets: targets.filter(item =>
+      Number(item.row?.officialPremisesVerified) > 0
+    ).length
+  };
 }
 
 function summarizeAudit(audit) {
@@ -228,6 +256,39 @@ async function persistBatch(batch, batchNumber, batchCount, baselineCatalog, bas
   return { summary, commitSha };
 }
 
+async function publishProgressiveCheckpoint(batchNumber, batchCount, commitSha) {
+  // Publish after the first small batch, then every three batches. The final
+  // batch remains handled by the existing single final deploy step.
+  const shouldPublish = batchNumber === 1 ||
+    (batchNumber > 1 && (batchNumber - 1) % PROGRESSIVE_PUBLISH_EVERY_BATCHES === 0);
+  if (!shouldPublish || batchNumber === batchCount || !commitSha) return false;
+
+  await command("git", ["fetch", "origin", "main"]);
+  const fastForwardSafe = await command(
+    "git", ["merge-base", "--is-ancestor", "origin/main", "HEAD"],
+    { allowFailure: true }
+  );
+  if (fastForwardSafe.code !== 0) {
+    console.warn("Progressive publish skipped: main advanced independently; durable checkpoints remain on " + CHECKPOINT_BRANCH + ".");
+    return false;
+  }
+
+  await command("git", ["push", "origin", "HEAD:refs/heads/main"]);
+  const deployed = await command(
+    "gh", ["workflow", "run", "deploy-svelte.yml", "--ref", "main", "-f", "mode=fast-data"],
+    { allowFailure: true }
+  );
+  if (deployed.code !== 0) {
+    console.warn("Data checkpoint reached main, but the intermediate fast-data deployment could not be dispatched; final deployment will still run.");
+  } else {
+    console.log(
+      "PROGRESSIVE DATA PUBLISH · checkpoint after batch " + batchNumber + "/" + batchCount +
+      " is on main; fast-data deployment dispatched. Processing continues without rebuilding or rechecking completed works."
+    );
+  }
+  return true;
+}
+
 async function writeOutput(key, value) {
   const outputPath = process.env.GITHUB_OUTPUT;
   if (outputPath) await appendFile(outputPath, key + "=" + String(value) + "\n");
@@ -236,15 +297,20 @@ async function writeOutput(key, value) {
 const CHECK_ONLY = process.argv.includes("--check");
 if (!CHECK_ONLY) await prepareCheckpointBranch();
 
-const { audit, catalog, targets, skippedRecentlyAttempted } = await loadTargets();
+const { audit, catalog, targets, skippedRecentlyAttempted, priorityTargets } = await loadTargets();
 const current = summarizeAudit(audit);
 console.log(
   "Official story-only refresh · current coverage " + current.verified + "/" +
   current.total + " (" + current.percent + "%) · " +
   targets.length + " eligible targets · " + skippedRecentlyAttempted +
-  " recently attempted records held for cooldown · batch size " + BATCH_SIZE +
+  " held for cooldown · " + priorityTargets +
+  " with previously verified official premises prioritized · batch size " + BATCH_SIZE +
   (FORCE_REFRESH ? " · forced retry enabled." : ".")
 );
+
+if (process.env.GITHUB_STEP_SUMMARY) {
+  await appendFile(process.env.GITHUB_STEP_SUMMARY, "\n| Batch | Works processed | Original-source coverage | Still below original tier |\n|---:|---:|---:|---:|\n");
+}
 
 if (CHECK_ONLY) {
   console.log("Refresh target manifest is valid; no data was changed.");
@@ -271,6 +337,15 @@ for (let offset = 0; offset < targets.length; offset += BATCH_SIZE) {
   );
   latestSummary = result.summary;
   if (result.commitSha) committedBatches++;
+  await publishProgressiveCheckpoint(batchNumber, batchCount, result.commitSha);
+  const summaryPath = process.env.GITHUB_STEP_SUMMARY;
+  if (summaryPath) {
+    await appendFile(summaryPath,
+      "| " + batchNumber + " | " + batch.length + " | " +
+      result.summary.verified + "/" + result.summary.total + " (" +
+      result.summary.percent + "%) | " + result.summary.remaining + " |\\n"
+    );
+  }
 }
 
 const headSha = (await command("git", ["rev-parse", "HEAD"], { capture: true })).stdout.trim();

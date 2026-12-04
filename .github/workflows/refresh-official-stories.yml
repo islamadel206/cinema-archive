@@ -63,13 +63,18 @@ jobs:
           node scripts/refresh-official-stories.mjs --check
           node scripts/build-synopsis-catalog.mjs --check
 
-      - name: Refresh only stories below the original-source tier
+      - name: Refresh and progressively publish prioritized story batches
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
           BASE_SHA: ${{ steps.baseline.outputs.sha }}
           FORCE_STORY_REFRESH: ${{ inputs.force || false }}
-          STORY_REFRESH_BATCH_SIZE: 200
+          GH_TOKEN: ${{ github.token }}
+          STORY_REFRESH_BATCH_SIZE: 100
+          SYNOPSIS_WORKERS: 12
+          OFFICIAL_READER_MAX_PER_WORK: 1
+          OFFICIAL_READER_TIMEOUT_MS: 9000
+          OFFICIAL_READER_INTERVAL_MS: 150
         run: node scripts/refresh-official-stories.mjs
 
       - name: Prove cast, details and awards were not changed
