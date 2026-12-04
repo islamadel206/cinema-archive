@@ -1651,10 +1651,12 @@ function parseOfficialSearchResults(html, record) {
   const output = [];
   const seen = new Set();
   const expectedTitle = normalize(record?.originalTitle || record?.title);
-  const addResult = (titleValue, hrefValue) => {
+  const addResult = (titleValue, hrefValue, snippetValue = "") => {
     const title = decodeHtml(String(titleValue || "")
       .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/i, "$1").trim());
     const href = decodeHtml(String(hrefValue || "")
+      .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/i, "$1").trim());
+    const snippet = decodeHtml(String(snippetValue || "")
       .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/i, "$1").trim());
     const url = officialSearchResultUrl(href);
     if (!title || !url || !isTrustedOfficialStoryUrl(url)) return;
@@ -1664,28 +1666,72 @@ function parseOfficialSearchResults(html, record) {
         (!exactTitle(cleanedTitle, record) && !resultTitle.includes(expectedTitle))) return;
     if (seen.has(url)) return;
     seen.add(url);
-    output.push({ url, discoverySource: "Official-source web search", searchTitle: title });
+    output.push({
+      url, discoverySource: "Official-source web search",
+      searchTitle: title, ...(snippet ? { snippet } : {})
+    });
   };
 
-  // Bing's RSS endpoint is a compact, machine-readable search result feed.
-  // Keep the same exact-title and official-domain checks used for HTML results.
+  // Bing RSS exposes the source-page title, canonical URL and search excerpt.
+  // Keep the excerpt attached to its official URL for validated fallback use.
   for (const match of String(html || "").matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)) {
     const item = match[1];
     const title = item.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "";
     const link = item.match(/<link\b[^>]*>([\s\S]*?)<\/link>/i)?.[1] || "";
-    addResult(title, link);
+    const description = item.match(/<description\b[^>]*>([\s\S]*?)<\/description>/i)?.[1] || "";
+    addResult(title, link, description);
     if (output.length >= 5) return output;
   }
 
-  // DuckDuckGo remains a fallback and may return HTML even when RSS is blocked.
-  for (const match of String(html || "").matchAll(/<a\b[^>]*class=["'][^"']*result__a[^"']*["'][^>]*>[\s\S]*?<\/a>/gi)) {
+  // DuckDuckGo remains a fallback; capture its result snippet as well.
+  const source = String(html || "");
+  for (const match of source.matchAll(/<a\b[^>]*class=["'][^"']*result__a[^"']*["'][^>]*>[\s\S]*?<\/a>/gi)) {
     const anchor = match[0];
     const href = anchor.match(/\bhref=["']([^"']+)["']/i)?.[1] || "";
     const title = anchor.replace(/^<a\b[^>]*>/i, "").replace(/<\/a>$/i, "");
-    addResult(title, href);
+    const nextResult = source.indexOf('class="result__a"', match.index + anchor.length);
+    const blockEnd = nextResult >= 0 ? nextResult : Math.min(source.length, match.index + 2200);
+    const resultTail = source.slice(match.index + anchor.length, blockEnd);
+    const snippet = resultTail.match(/class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|span)>/i)?.[1] || "";
+    addResult(title, href, snippet);
     if (output.length >= 5) break;
   }
   return output;
+}
+
+function officialSearchSnippetCandidate(item, record) {
+  if (!item || !isTrustedOfficialStoryUrl(item.url) ||
+      !exactTitle(cleanOfficialPageTitle(item.searchTitle), record)) return null;
+  const raw = String(item.snippet || "")
+    .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/i, "$1");
+  if (!raw.trim()) return null;
+  const cleaned = removeNonPlotSentences(decodeHtml(raw));
+  const english = premiseOnly(cleaned, 1000, EN_SPOILER_CUES);
+  if (!isNarrativePlot(english)) return null;
+  return {
+    english,
+    source: officialStorySourceName(item.url),
+    url: item.url,
+    official: true,
+    discoverySource: item.discoverySource || "Official-source web search"
+  };
+}
+
+function officialPageExplicitlyConflicts(html, record, imdbId, sourceUrl) {
+  const meta = officialPageMeta(html);
+  const htmlTitle = decodeHtml(String(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || ""));
+  const pageTitles = [meta["og:title"], meta["twitter:title"], meta.title, htmlTitle].filter(Boolean);
+  const nodes = officialPageJsonLdNodes(html);
+  return officialPageHasConflictingWorkIdentity(nodes, record, imdbId, sourceUrl) ||
+    (pageTitles.some(value => exactTitle(cleanOfficialPageTitle(value), record)) &&
+      nodes.some(node => {
+        const types = Array.isArray(node?.["@type"]) ? node["@type"] : [node?.["@type"]];
+        return types.some(type => {
+          const name = String(type || "").toLowerCase();
+          return (record.kind === "movie" && ["tvseries", "tvminiseries", "tvepisode"].includes(name)) ||
+            (record.kind === "series" && ["movie", "film"].includes(name));
+        });
+      }));
 }
 
 async function requestOfficialSearchHtml(query, engine = "bing-rss") {
@@ -1773,11 +1819,32 @@ async function inspectOfficialStoryPages(record, imdbId, discovered) {
   const results = await Promise.all(discovered.map(async item => {
     const allowWikidataOfficialWebsite = item.discoverySource === "Wikidata work official website";
     const page = await requestOfficialStoryPage(item.url, allowWikidataOfficialWebsite).catch(() => null);
-    if (!page) return { item, outcome: "official-page-unavailable" };
+    if (!page) {
+      const snippetCandidate = item.discoverySource === "Official-source web search"
+        ? officialSearchSnippetCandidate(item, record) : null;
+      return {
+        item,
+        candidate: snippetCandidate,
+        outcome: snippetCandidate ? "verified-official-search-snippet" : "official-page-unavailable"
+      };
+    }
     const candidate = parseOfficialSynopsisPage(
       page.html, record, imdbId, page.url, item.discoverySource, allowWikidataOfficialWebsite
     );
-    return { item, candidate, outcome: candidate ? "verified-official-premise" : "official-page-identity-or-premise-rejected" };
+    if (candidate) return { item, candidate, outcome: "verified-official-premise" };
+
+    // Some legitimate studio pages render their synopsis with client-side code
+    // and expose no useful description metadata. Their search excerpt is still
+    // tied to the exact-title result and official URL. Never use it where the
+    // fetched page explicitly identifies a different work or media type.
+    if (item.discoverySource === "Official-source web search" &&
+        !officialPageExplicitlyConflicts(page.html, record, imdbId, page.url)) {
+      const snippetCandidate = officialSearchSnippetCandidate(item, record);
+      if (snippetCandidate) {
+        return { item, candidate: snippetCandidate, outcome: "verified-official-search-snippet" };
+      }
+    }
+    return { item, outcome: "official-page-identity-or-premise-rejected" };
   }));
   for (const result of results) {
     inspected.push({
@@ -6697,6 +6764,39 @@ if (process.argv.includes("--check")) {
   if (ddgFixtureResults.length !== 1 ||
       ddgFixtureResults[0].url !== "https://www.paramountglobalcontent.com/title/dexter") {
     throw new Error("Official-source HTML discovery must retain approved Paramount Global Content pages.");
+  }
+  const officialSearchSnippetFixture = [
+    "<rss><channel><item>",
+    "<title>The Revenant | 20th Century Studios</title>",
+    "<link>https://www.20thcenturystudios.com/movies/the-revenant</link>",
+    "<description><![CDATA[The Revenant follows frontiersman Hugh Glass as he fights for survival after a brutal bear attack and is left for dead by members of his hunting party. As he struggles across the unforgiving wilderness, Glass seeks to return to his family and confront the man who betrayed him.]]></description>",
+    "</item></channel></rss>"
+  ].join("");
+  const officialSearchSnippetResults = parseOfficialSearchResults(
+    officialSearchSnippetFixture, officialSearchFixtureRecord
+  );
+  const acceptedOfficialSnippet = officialSearchSnippetCandidate(
+    officialSearchSnippetResults[0], officialSearchFixtureRecord
+  );
+  if (officialSearchSnippetResults.length !== 1 ||
+      !officialSearchSnippetResults[0].snippet ||
+      !acceptedOfficialSnippet?.official ||
+      acceptedOfficialSnippet.source !== "20th Century Studios" ||
+      !acceptedOfficialSnippet.english.includes("Hugh Glass")) {
+    throw new Error("A long, narrative Bing RSS excerpt from an exact-title official studio page must pass the validated snippet fallback.");
+  }
+  const rejectedShortSnippet = officialSearchSnippetCandidate({
+    url: "https://www.20thcenturystudios.com/movies/the-revenant",
+    searchTitle: "The Revenant | 20th Century Studios",
+    snippet: "An official film page."
+  }, officialSearchFixtureRecord);
+  const rejectedUntrustedSnippet = officialSearchSnippetCandidate({
+    url: "https://untrusted-example.invalid/the-revenant",
+    searchTitle: "The Revenant",
+    snippet: officialSearchSnippetResults[0].snippet
+  }, officialSearchFixtureRecord);
+  if (rejectedShortSnippet || rejectedUntrustedSnippet) {
+    throw new Error("Search excerpts must be rejected when they are short or not attached to a trusted official URL.");
   }
   console.log("Synopsis catalog parser OK: " + uniqueRecords.length + " unique records.");
   console.log("Award summary check OK: AwardDB and OscarBase count official work-level award units.");
