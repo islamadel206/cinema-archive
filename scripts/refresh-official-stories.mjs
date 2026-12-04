@@ -33,11 +33,7 @@ async function loadTargets() {
     targets.push(uid);
   }
 
-  if (!targets.length) {
-    throw new Error("No records currently need an original or source-verified synopsis.");
-  }
-
-  const argument = "--only-uids=" + targets.join(",");
+  const argument = targets.length ? "--only-uids=" + targets.join(",") : "";
   if (argument.length > 180_000) {
     throw new Error("The targeted UID argument exceeds the safe process-argument size.");
   }
@@ -52,6 +48,11 @@ console.log(
 
 if (process.argv.includes("--check")) {
   console.log("Refresh target manifest is valid; no data was changed.");
+  process.exit(0);
+}
+
+if (!targets.length) {
+  console.log("No records currently need an original or source-verified synopsis.");
   process.exit(0);
 }
 
