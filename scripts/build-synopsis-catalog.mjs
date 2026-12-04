@@ -2313,8 +2313,8 @@ function officialSearchDomainsForWork(record, entry) {
     } catch { return ""; }
   };
 
-  // Search the exact work site and broadcaster/network before generic producer
-  // homepages so the three-domain query is not crowded by unrelated companies.
+  // Search the exact work site and broadcaster/network before production and
+  // distribution companies linked to this title.
   const workHost = getHost(linked.officialWebsite);
   const network = officialSearchDomainForWork(record, entry);
   const organizations = [
@@ -2327,28 +2327,19 @@ function officialSearchDomainsForWork(record, entry) {
     return score(b) - score(a);
   });
   const organizationHosts = organizations.map(item => getHost(item?.url)).filter(Boolean);
-  if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) {
-    const priorInspectedHosts = [
-      ...(Array.isArray(entry?.storyAudit?.inspectedSources)
-        ? entry.storyAudit.inspectedSources : []),
-      ...(entry?.plot?.sourceUrl ? [{ source: entry.plot.source, url: entry.plot.sourceUrl }] : [])
-    ].filter(item => {
-      const sourceName = String(item?.source || "");
-      return !/wikipedia|cinemeta|stremio|mymemory|google translate/i.test(sourceName) &&
-        !/^(?:imdb|tmdb|tvmaze)(?:\s|$)/i.test(sourceName);
-    }).map(item => getHost(item?.url)).filter(Boolean);
-    const previouslyLinkedHosts = [
-      linked.officialWebsite,
-      ...(Array.isArray(linked.linkedOfficialWebsites) ? linked.linkedOfficialWebsites.map(item => item?.url) : []),
-      ...(Array.isArray(linked.productionCompanyWebsites) ? linked.productionCompanyWebsites.map(item => item?.url) : [])
-    ].map(getHost).filter(Boolean);
-    const excluded = new Set([...priorInspectedHosts, ...previouslyLinkedHosts, network]);
-    const newTmdbHosts = (Array.isArray(linked.tmdbLinkedOfficialWebsites)
-      ? linked.tmdbLinkedOfficialWebsites : [])
-      .map(item => getHost(item?.url)).filter(host => host && !excluded.has(host));
-    return [...new Set(newTmdbHosts)].slice(0, 3);
-  }
-  return [...new Set([workHost, network, ...organizationHosts].filter(Boolean))].slice(0, 3);
+  const candidateHosts = [...new Set([workHost, network, ...organizationHosts].filter(Boolean))];
+  if (!DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) return candidateHosts.slice(0, 3);
+
+  // A previously inspected homepage must not blacklist its entire studio:
+  // search engines may still expose the title-specific page on that host.
+  // Suppress only domains whose scoped title search was already recorded.
+  const previouslySearchedHosts = new Set(
+    (Array.isArray(entry?.storyAudit?.searchedOfficialDomains)
+      ? entry.storyAudit.searchedOfficialDomains : [])
+      .map(value => String(value || "").trim().toLowerCase().replace(/^www\./, ""))
+      .filter(Boolean)
+  );
+  return candidateHosts.filter(host => !previouslySearchedHosts.has(host)).slice(0, 3);
 }
 function officialSearchResultUrl(value) {
   const raw = decodeHtml(String(value || "").trim());
@@ -2573,15 +2564,17 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
   // in Wikidata; parseOfficialSearchResults still enforces the trusted-host,
   // exact-title and URL checks before any page can be fetched.
   if (options.archives === true) {
-    const archives = DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
-      ? ["culture.gouv.fr", "dfi.dk", "eyefilm.nl"]
-      : [
-          "catalog.afi.com", "bfi.org.uk", "tcm.com", "filmportal.de",
-          "cineuropa.org", "festival-cannes.com", "screenaustralia.gov.au",
-          "screenireland.ie", "kofic.or.kr", "koreanfilm.or.kr",
-          "kmdb.or.kr", "europeanfilmgateway.eu", "culture.gouv.fr",
-          "dfi.dk", "eyefilm.nl"
-        ];
+    const archives = Array.isArray(options.domains) && options.domains.length
+      ? options.domains
+      : (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
+        ? ["culture.gouv.fr", "dfi.dk", "eyefilm.nl"]
+        : [
+            "catalog.afi.com", "bfi.org.uk", "tcm.com", "filmportal.de",
+            "cineuropa.org", "festival-cannes.com", "screenaustralia.gov.au",
+            "screenireland.ie", "kofic.or.kr", "koreanfilm.or.kr",
+            "kmdb.or.kr", "europeanfilmgateway.eu", "culture.gouv.fr",
+            "dfi.dk", "eyefilm.nl"
+          ]);
     const archiveQuery = [
       titleClause, String(year), kindLabel,
       "(synopsis OR plot OR story OR film database OR archive catalogue OR catalog)",
@@ -2611,9 +2604,7 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
     domainClause
   ].filter(Boolean).join(" ");
 
-  const primarySource = DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
-    ? "TMDB-linked official rights-holder website"
-    : "Official-source web search";
+  const primarySource = "Official-source web search";
   let candidates = await requestOfficialSearchResults(primaryQuery, record, primarySource);
   if (candidates.length || DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) return candidates.slice(0, 5);
 
@@ -2825,10 +2816,32 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
   const allCandidates = primary.candidates.slice();
   let searchAttempted = false;
   let archiveSearchAttempted = false;
+  let searchedOfficialDomains = [];
+  let searchedInstitutionalDomains = [];
+
+  const normalizeAuditedUrl = value => {
+    try {
+      const url = new URL(String(value || "").trim());
+      if (url.protocol !== "https:") return "";
+      url.hash = "";
+      return url.href;
+    } catch { return ""; }
+  };
+  const previouslyInspectedUrls = new Set([
+    ...(Array.isArray(previous?.storyAudit?.inspectedSources)
+      ? previous.storyAudit.inspectedSources.map(item => item?.url) : []),
+    previous?.plot?.sourceUrl
+  ].map(normalizeAuditedUrl).filter(Boolean));
 
   const inspectSearchResults = async searched => {
-    const known = new Set(allDiscovered.map(item => item.url));
-    const additional = searched.filter(item => !known.has(item.url));
+    const known = new Set(allDiscovered.map(item => normalizeAuditedUrl(item.url)).filter(Boolean));
+    const additional = [];
+    for (const item of searched) {
+      const url = normalizeAuditedUrl(item?.url);
+      if (!url || known.has(url) || previouslyInspectedUrls.has(url)) continue;
+      known.add(url);
+      additional.push(item);
+    }
     if (!additional.length) return 0;
     const inspectedSearch = await inspectOfficialStoryPages(record, imdbId, additional);
     allDiscovered.push(...additional);
@@ -2837,15 +2850,40 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
     return additional.length;
   };
 
-  // Search only unresolved ranks. Stop expanding the search tree as soon as
-  // a substantial premise from an original rights-holder has been verified.
-  // Institutional archives and unrestricted discovery are fallbacks, not
-  // mandatory duplicate searches for every unresolved title.
+  // Search only unresolved ranks. Search linked rights-holder domains once per
+  // work, and never fetch an exact URL that this work already had inspected.
   if (!reuseSavedOnly && process.argv.includes("--discover-official-sources") &&
       storySourceRank(previous?.plot) < 5) {
-    searchAttempted = true;
-    const searched = await discoverOfficialStoryPagesBySearch(record, previous).catch(() => []);
-    const discoveredCount = await inspectSearchResults(searched);
+    const officialDomains = DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
+      ? officialSearchDomainsForWork(record, previous)
+      : [];
+    let discoveredCount = 0;
+    let archiveCount = 0;
+    let broadCount = 0;
+
+    if (!DISCOVER_RIGHTSHOLDER_SOURCES_ONLY || officialDomains.length) {
+      searchAttempted = true;
+      searchedOfficialDomains = officialDomains;
+      const searched = await discoverOfficialStoryPagesBySearch(record, previous).catch(() => []);
+      discoveredCount = await inspectSearchResults(searched);
+      if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) {
+        allInspected.push({
+          source: "Official-source web search",
+          outcome: discoveredCount
+            ? "work-linked-official-domains-searched-with-results"
+            : "work-linked-official-domains-searched-no-results",
+          discoverySource: "Official-source web search",
+          searchedDomains: officialDomains
+        });
+      }
+    } else {
+      allInspected.push({
+        source: "Official-source web search",
+        outcome: "no-unsearched-work-linked-official-domains",
+        discoverySource: "Official-source web search",
+        searchedDomains: []
+      });
+    }
 
     const hasSubstantialOfficialPremise = () => allCandidates.some(item =>
       item.editorial !== true &&
@@ -2858,16 +2896,40 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
        String(item.arabic || "").trim().length >= 180)
     );
 
-    let archiveCount = 0;
-    if (!hasSubstantialOfficialPremise()) {
+    const previouslySearchedArchiveDomains = new Set(
+      (Array.isArray(previous?.storyAudit?.searchedInstitutionalDomains)
+        ? previous.storyAudit.searchedInstitutionalDomains : [])
+        .map(value => String(value || "").trim().toLowerCase().replace(/^www\./, ""))
+        .filter(Boolean)
+    );
+    const archiveDomains = DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
+      ? ["culture.gouv.fr", "dfi.dk", "eyefilm.nl"].filter(host => !previouslySearchedArchiveDomains.has(host))
+      : [];
+
+    if (!hasSubstantialOfficialPremise() &&
+        (!DISCOVER_RIGHTSHOLDER_SOURCES_ONLY || archiveDomains.length)) {
       archiveSearchAttempted = true;
+      searchedInstitutionalDomains = archiveDomains;
       const archiveResults = await discoverOfficialStoryPagesBySearch(
-        record, previous, { archives: true }
+        record,
+        previous,
+        DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
+          ? { archives: true, domains: archiveDomains }
+          : { archives: true }
       ).catch(() => []);
       archiveCount = await inspectSearchResults(archiveResults);
+      if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) {
+        allInspected.push({
+          source: "Institutional archive search",
+          outcome: archiveCount
+            ? "new-institutional-domains-searched-with-results"
+            : "new-institutional-domains-searched-no-results",
+          discoverySource: "Institutional archive search",
+          searchedDomains: archiveDomains
+        });
+      }
     }
 
-    let broadCount = 0;
     if (!DISCOVER_RIGHTSHOLDER_SOURCES_ONLY &&
         !hasSubstantialOfficialPremise() && !hasSubstantialInstitutionalPremise()) {
       const broad = await discoverOfficialStoryPagesBySearch(
@@ -2876,7 +2938,8 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
       broadCount = await inspectSearchResults(broad);
     }
 
-    if (!discoveredCount && !archiveCount && !broadCount) {
+    if ((searchAttempted || archiveSearchAttempted) &&
+        !discoveredCount && !archiveCount && !broadCount) {
       allInspected.push({
         source: "Official-source web search",
         outcome: "no-trusted-official-or-archive-search-results",
@@ -2889,10 +2952,10 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
   }
   return {
     discovered: allDiscovered, candidates: allCandidates,
-    inspected: allInspected, searchAttempted, archiveSearchAttempted
+    inspected: allInspected, searchAttempted, archiveSearchAttempted,
+    searchedOfficialDomains, searchedInstitutionalDomains
   };
 }
-
 
 
 function parseImdbTitlePage(html, record, imdbId, sourceUrl) {
@@ -6781,6 +6844,18 @@ async function buildRecord(record, previous) {
     candidateSource: candidate?.source || arabicCandidate?.source || null,
     translationProvider: translationProvider || null,
     translationChars,
+    searchedOfficialDomains: [...new Set([
+      ...(Array.isArray(previous?.storyAudit?.searchedOfficialDomains)
+        ? previous.storyAudit.searchedOfficialDomains : []),
+      ...(Array.isArray(officialDiscovery.searchedOfficialDomains)
+        ? officialDiscovery.searchedOfficialDomains : [])
+    ])],
+    searchedInstitutionalDomains: [...new Set([
+      ...(Array.isArray(previous?.storyAudit?.searchedInstitutionalDomains)
+        ? previous.storyAudit.searchedInstitutionalDomains : []),
+      ...(Array.isArray(officialDiscovery.searchedInstitutionalDomains)
+        ? officialDiscovery.searchedInstitutionalDomains : [])
+    ])],
     sourceChecks: [
       { source: "IMDb", available: !!(imdb?.description || imdb?.meta?.description), attempted: needsImdbPageDetails },
       { source: "Cinemeta", available: !!identity?.meta?.description, identityVerified: !!identity?.id },
@@ -6814,6 +6889,8 @@ async function buildRecord(record, previous) {
       {
         source: "Official-source web search",
         attempted: officialDiscovery.searchAttempted === true,
+        searchedDomains: Array.isArray(officialDiscovery.searchedOfficialDomains)
+          ? officialDiscovery.searchedOfficialDomains : [],
         discovered: officialDiscovery.discovered.filter(item => item.discoverySource === "Official-source web search").length,
         verifiedPremises: officialDiscovery.candidates.filter(item => item.discoverySource === "Official-source web search").length
       },
@@ -7121,22 +7198,32 @@ if (process.argv.includes("--check")) {
         { tmdbLinkedOfficialWebsites: [{ name: "TMDB Fixture Network", url: "https://tmdb-linked.example/", role: "broadcast network" }] }
       ).some(item => item.url === "https://tmdb-linked.example/" &&
         item.discoverySource === "TMDB-linked official rights-holder website");
+  const wikidataLinkedCandidateFixture = DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
+    ? officialSearchDomainsForWork(p272FixtureRecord, null).includes("studio.example")
+    : true;
 
-  const previouslyInspectedTmdbDomainsFixture = officialSearchDomainsForWork(
+  // A previously inspected homepage must not block a new title-specific search
+  // on that studio. Only a recorded scoped-domain search suppresses repetition.
+  const genericHomepageInspectionFixture = officialSearchDomainsForWork(
     p272FixtureRecord,
     { storyAudit: { inspectedSources: [{
-      source: "TMDB-linked official rights-holder website",
+      source: "Fixture Studio",
       outcome: "official-page-premise-rejected",
-      url: "https://tmdb-linked.example/previous-title-page"
+      url: "https://studio.example/"
     }] } }
   );
+  const previouslySearchedTmdbDomainsFixture = officialSearchDomainsForWork(
+    p272FixtureRecord,
+    { storyAudit: { searchedOfficialDomains: ["tmdb-linked.example"] } }
+  );
   if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY &&
-      previouslyInspectedTmdbDomainsFixture.includes("tmdb-linked.example")) {
-    throw new Error("New-source discovery must not search a rights-holder host already inspected for the same work.");
+      (!genericHomepageInspectionFixture.includes("studio.example") ||
+       previouslySearchedTmdbDomainsFixture.includes("tmdb-linked.example"))) {
+    throw new Error("Rightsholder search must reuse linked studios after homepage inspection but suppress already searched domains.");
   }
   if (previousP272Fixture) wikidataStoryEntityByUid.set(p272FixtureUid, previousP272Fixture);
   else wikidataStoryEntityByUid.delete(p272FixtureUid);
-  if (!p272TrustPassed || !tmdbLinkedCandidateFixture) {
+  if (!p272TrustPassed || !tmdbLinkedCandidateFixture || !wikidataLinkedCandidateFixture) {
     throw new Error("Wikidata/TMDB-linked rights-holder URLs must be identity-bound, scoped and discoverable.");
   }
   const waybackCaptureMatchingFixture =
