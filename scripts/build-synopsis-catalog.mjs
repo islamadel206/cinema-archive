@@ -29,6 +29,12 @@ const OFFICIAL_READER_TIMEOUT_MS = Math.max(
 const OFFICIAL_READER_MAX_PER_WORK = Math.max(
   1, Math.min(2, Number(process.env.OFFICIAL_READER_MAX_PER_WORK) || 1)
 );
+const OFFICIAL_ARCHIVE_TIMEOUT_MS = Math.max(
+  3500, Math.min(7000, Number(process.env.OFFICIAL_ARCHIVE_TIMEOUT_MS) || 5000)
+);
+const OFFICIAL_ARCHIVE_INTERVAL_MS = Math.max(
+  150, Math.min(600, Number(process.env.OFFICIAL_ARCHIVE_INTERVAL_MS) || 250)
+);
 const SUCCESS_TTL = 30 * 864e5;
 const RETRY_TTL = 3 * 864e5;
 const AWARDS_REFRESH_TTL = 90 * 864e5;
@@ -81,6 +87,8 @@ let imdbPageNextAt = 0;
 const imdbPageMemo = new Map();
 const officialPageMemo = new Map();
 const officialPageNextAtByHost = new Map();
+const officialArchiveMemo = new Map();
+let officialArchiveNextAt = 0;
 const wikidataWikipediaPagesByUid = new Map();
 let wikipediaNextAt = 0;
 const OFFICIAL_SEARCH_INTERVAL_MS = Math.max(
@@ -1758,6 +1766,106 @@ async function requestOfficialStoryPage(urlValue, allowWikidataOfficialWebsite =
 }
 
 
+
+async function requestWaybackOfficialSynopsis(item, record, imdbId, allowWikidataOfficialWebsite = false) {
+  let original;
+  try { original = new URL(String(item?.url || "").trim()); } catch { return null; }
+  const trusted = isTrustedOfficialStoryUrl(original.href) ||
+    (allowWikidataOfficialWebsite && isWikidataOfficialWebsiteUrl(original.href));
+  if (!trusted) return null;
+
+  // Do not spend archive lookups on generic roots such as netflix.com or
+  // studio homepages. A work-specific route is required before querying CDX.
+  const segments = original.pathname.split("/").filter(Boolean);
+  if (segments.length < 2) return null;
+
+  const key = original.href;
+  if (officialArchiveMemo.has(key)) return officialArchiveMemo.get(key);
+  const job = (async () => {
+    const wait = Math.max(0, officialArchiveNextAt - Date.now());
+    officialArchiveNextAt = Date.now() + wait + OFFICIAL_ARCHIVE_INTERVAL_MS;
+    if (wait) await sleep(wait);
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), OFFICIAL_ARCHIVE_TIMEOUT_MS);
+    try {
+      const cdx = new URL("https://web.archive.org/cdx/search/cdx");
+      cdx.searchParams.set("url", original.href);
+      cdx.searchParams.set("output", "json");
+      cdx.searchParams.set("fl", "timestamp,original");
+      cdx.searchParams.set("collapse", "urlkey");
+      cdx.searchParams.set("limit", "1");
+      cdx.searchParams.append("filter", "statuscode:200");
+      cdx.searchParams.append("filter", "mimetype:text/html");
+      const indexResponse = await fetch(cdx.href, {
+        signal: controller.signal,
+        redirect: "follow",
+        headers: { "Accept": "application/json,text/plain;q=0.9" }
+      });
+      if (!indexResponse.ok) return null;
+      const indexText = await indexResponse.text();
+      if (indexText.length > 12000) return null;
+      let rows;
+      try { rows = JSON.parse(indexText); } catch { return null; }
+      if (!Array.isArray(rows) || rows.length < 2 || !Array.isArray(rows[1])) return null;
+      const [timestamp, capturedUrl] = rows[1].map(value => String(value || ""));
+      if (!/^\\d{14}$/.test(timestamp)) return null;
+
+      let captured;
+      try { captured = new URL(capturedUrl); } catch { return null; }
+      const sameHost = captured.hostname.toLowerCase().replace(/^www\\./, "") ===
+        original.hostname.toLowerCase().replace(/^www\\./, "");
+      const trimSlash = value => value.length > 1 ? value.replace(/\\/+$/, "") : value;
+      const samePath = trimSlash(captured.pathname) === trimSlash(original.pathname);
+      if (!sameHost || !samePath || captured.search !== original.search) return null;
+
+      const snapshotUrl = "https://web.archive.org/web/" + timestamp + "id_/" + captured.href;
+      const snapshotController = new AbortController();
+      const snapshotTimer = setTimeout(() => snapshotController.abort(), OFFICIAL_ARCHIVE_TIMEOUT_MS);
+      try {
+        const response = await fetch(snapshotUrl, {
+          signal: snapshotController.signal,
+          redirect: "follow",
+          headers: {
+            "User-Agent": "Mozilla/5.0 (compatible; CinemaArchiveArchivedSynopsis/1.0; +https://github.com/islamadel206/cinema-archive)",
+            "Accept": "text/html,application/xhtml+xml;q=0.9"
+          }
+        });
+        if (!response.ok) return null;
+        const contentType = String(response.headers.get("content-type") || "").toLowerCase();
+        if (contentType && !/(?:text\\/html|application\\/xhtml\\+xml)/.test(contentType)) return null;
+        const html = await response.text();
+        if (html.length < 300 || html.length > 3_000_000) return null;
+
+        // Parse using the original trusted URL, not web.archive.org, so identity,
+        // title, year and media-type validation still bind to the source publisher.
+        const candidate = parseOfficialSynopsisPage(
+          html,
+          record,
+          imdbId,
+          original.href,
+          "Wayback archived official page",
+          allowWikidataOfficialWebsite
+        );
+        return candidate
+          ? { ...candidate, archiveSnapshotUrl: snapshotUrl, archiveSnapshotAt: timestamp }
+          : null;
+      } finally {
+        clearTimeout(snapshotTimer);
+      }
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  })();
+  officialArchiveMemo.set(key, job);
+  const result = await job;
+  if (!result) officialArchiveMemo.delete(key);
+  return result;
+}
+
+
 function officialReaderSourceMatches(originalUrl, reportedUrl, allowWikidataOfficialWebsite = false) {
   try {
     const original = new URL(String(originalUrl || ""));
@@ -2408,24 +2516,42 @@ async function inspectOfficialStoryPages(record, imdbId, discovered) {
   }
 
   const readerResults = await Promise.all(selectedReaders.map(async result => {
-    const readerCandidate = await getOfficialReaderSynopsisCandidate(result.item, record).catch(() => null);
-    return { result, readerCandidate };
+    const allowWikidataOfficialWebsite =
+      result.item.discoverySource === "Wikidata work official website" ||
+      result.item.discoverySource === "Wikidata-linked official rights-holder website" ||
+      isWorkLinkedOfficialWebsite(result.item.url, record);
+    const archivedCandidate = await requestWaybackOfficialSynopsis(
+      result.item, record, imdbId, allowWikidataOfficialWebsite
+    ).catch(() => null);
+    const readerCandidate = archivedCandidate
+      ? null
+      : await getOfficialReaderSynopsisCandidate(result.item, record).catch(() => null);
+    return { result, archivedCandidate, readerCandidate };
   }));
-  for (const { result, readerCandidate } of readerResults) {
-    const outcome = readerCandidate
-      ? "verified-official-reader-premise"
-      : (result.outcome === "official-page-unavailable"
-        ? "official-page-and-reader-unavailable"
-        : (result.outcome === "official-page-identity-conflict-rejected"
-          ? "official-page-identity-conflict-and-reader-rejected"
-          : "official-page-or-reader-premise-rejected"));
+  for (const { result, archivedCandidate, readerCandidate } of readerResults) {
+    const candidate = archivedCandidate || readerCandidate;
+    const outcome = archivedCandidate
+      ? "verified-official-archived-premise"
+      : (readerCandidate
+        ? "verified-official-reader-premise"
+        : (result.outcome === "official-page-unavailable"
+          ? "official-page-and-reader-unavailable"
+          : (result.outcome === "official-page-identity-conflict-rejected"
+            ? "official-page-identity-conflict-and-reader-rejected"
+            : "official-page-or-reader-premise-rejected")));
     inspected.push({
-      source: readerCandidate?.source || officialStorySourceName(result.item.url),
+      source: candidate?.source || officialStorySourceName(result.item.url),
       outcome,
-      discoverySource: result.item.discoverySource,
-      url: readerCandidate?.url || result.item.url
+      discoverySource: archivedCandidate
+        ? "Wayback archived official page"
+        : result.item.discoverySource,
+      url: candidate?.url || result.item.url,
+      ...(archivedCandidate?.archiveSnapshotUrl ? {
+        archiveSnapshotUrl: archivedCandidate.archiveSnapshotUrl,
+        archiveSnapshotAt: archivedCandidate.archiveSnapshotAt
+      } : {})
     });
-    if (readerCandidate) candidates.push(readerCandidate);
+    if (candidate) candidates.push(candidate);
   }
 
   return { inspected, candidates };
@@ -5816,6 +5942,10 @@ async function buildRecord(record, previous) {
         translationProvider: sourceCandidate.editorial
           ? "Source-verified editorial" : "Official-source original Arabic",
         ...(sourceCandidate.editorial ? { translationEngine: "Original Arabic archive text" } : {}),
+        ...(sourceCandidate.archiveSnapshotUrl ? {
+          archiveSnapshotUrl: sourceCandidate.archiveSnapshotUrl,
+          archiveSnapshotAt: sourceCandidate.archiveSnapshotAt
+        } : {}),
         translationChars: 0,
         t: now,
         spoilerFree: true,
@@ -5897,6 +6027,10 @@ async function buildRecord(record, previous) {
       translationProvider: sourceCandidate.editorial
         ? "Source-verified editorial" : (translated.provider || "unknown"),
       ...(sourceCandidate.editorial ? { translationEngine: translated.provider || "unknown" } : {}),
+      ...(sourceCandidate.archiveSnapshotUrl ? {
+        archiveSnapshotUrl: sourceCandidate.archiveSnapshotUrl,
+        archiveSnapshotAt: sourceCandidate.archiveSnapshotAt
+      } : {}),
       translationChars: candidateTranslationChars,
       t: now,
       spoilerFree: true,
