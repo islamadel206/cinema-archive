@@ -2296,7 +2296,7 @@ function officialSearchDomainsForWork(record, entry) {
       ...(Array.isArray(entry?.storyAudit?.inspectedSources)
         ? entry.storyAudit.inspectedSources : []),
       ...(entry?.plot?.sourceUrl ? [{ source: entry.plot.source, url: entry.plot.sourceUrl }] : [])
-    ].filter(item => !/wikipedia|cinemeta|stremio|\\b(?:imdb|tmdb|tvmaze)\\b|mymemory|google translate/i
+    ].filter(item => !/wikipedia|cinemeta|stremio|\b(?:imdb|tmdb|tvmaze)\b|mymemory|google translate/i
       .test(String(item?.source || "")))
       .map(item => getHost(item?.url)).filter(Boolean);
     const previouslyLinkedHosts = [
