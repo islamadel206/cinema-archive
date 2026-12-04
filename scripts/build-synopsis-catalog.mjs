@@ -2187,7 +2187,7 @@ function officialSearchResultUrl(value) {
   }
 }
 
-function parseOfficialSearchResults(html, record) {
+function parseOfficialSearchResults(html, record, discoverySource = "Official-source web search") {
   const output = [];
   const seen = new Set();
   const expectedTitles = workTitleVariants(record)
@@ -2208,7 +2208,7 @@ function parseOfficialSearchResults(html, record) {
     if (seen.has(url)) return;
     seen.add(url);
     output.push({
-      url, discoverySource: "Official-source web search",
+      url, discoverySource,
       searchTitle: title, ...(snippet ? { snippet } : {})
     });
   };
@@ -2320,7 +2320,7 @@ async function requestOfficialSearchHtml(query, engine = "bing-rss") {
   return result;
 }
 
-async function requestOfficialSearchResults(query, record) {
+async function requestOfficialSearchResults(query, record, discoverySource = "Official-source web search") {
   // Combine independent search indexes instead of stopping at the first
   // exact-title URL: a result can identify the right studio page while still
   // pointing to a cast, news or season article with no usable synopsis.
@@ -2333,7 +2333,7 @@ async function requestOfficialSearchResults(query, record) {
   );
   for (const html of engineResults) {
     if (!html) continue;
-    for (const candidate of parseOfficialSearchResults(html, record)) {
+    for (const candidate of parseOfficialSearchResults(html, record, discoverySource)) {
       if (seen.has(candidate.url)) continue;
       seen.add(candidate.url);
       output.push(candidate);
@@ -2378,7 +2378,7 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
       "(synopsis OR plot OR story OR film database OR archive catalogue OR catalog)",
       "(" + archives.map(domain => "site:" + domain).join(" OR ") + ")"
     ].join(" ");
-    return (await requestOfficialSearchResults(archiveQuery, record)).slice(0, 5);
+    return (await requestOfficialSearchResults(archiveQuery, record, "Institutional archive search")).slice(0, 5);
   }
 
   if (options.broad === true) {
@@ -2431,7 +2431,8 @@ async function inspectOfficialStoryPages(record, imdbId, discovered) {
     const candidate = parseOfficialSynopsisPage(
       page.html, record, imdbId, page.url, item.discoverySource, allowWikidataOfficialWebsite
     );
-    if (candidate) return { item, candidate, outcome: "verified-official-premise" };
+    if (candidate) return { item, candidate, outcome: candidate.editorial
+      ? "verified-institutional-archive-premise" : "verified-official-premise" };
     if (officialPageExplicitlyConflicts(page.html, record, imdbId, page.url)) {
       return { item, page, outcome: "official-page-identity-conflict-rejected" };
     }
@@ -2453,7 +2454,7 @@ async function inspectOfficialStoryPages(record, imdbId, discovered) {
 
     // Search excerpts are attached to validated official URLs and exact work
     // titles. Use a narrative excerpt before spending time on a remote reader.
-    const snippetCandidate = result.item.discoverySource === "Official-source web search"
+    const snippetCandidate = /search/i.test(String(result.item.discoverySource || ""))
       ? officialSearchSnippetCandidate(result.item, record) : null;
     if (snippetCandidate) {
       inspected.push({
@@ -2478,7 +2479,7 @@ async function inspectOfficialStoryPages(record, imdbId, discovered) {
   // metadata provider supplied the URL.
   const readerPriority = item => {
     const source = String(item?.discoverySource || "");
-    const base = source === "Official-source web search" ? 120
+    const base = /search/i.test(source) ? 120
       : source === "TVmaze officialSite" ? 112
       : source === "Wikidata work official website" ? 108
       : source === "IMDb official-sites link" ? 104
@@ -6892,6 +6893,26 @@ if (process.argv.includes("--check")) {
     "", "https://www.netflix.com/title/80002479",
     "Wikidata work official website"
   );
+  const afiArchivePageFixture = [
+    "<html><head><title>Archive House</title>",
+    '<meta property="og:title" content="Archive House">',
+    '<meta name="description" content="A young architect returns to a coastal town to restore the old family theatre, only to discover that the building's future is tied to a dispute between neighbours. As she works to save the theatre, she becomes involved in the lives of the people who have kept the town alive for generations.">',
+    "</head><body><h1>Archive House</h1></body></html>"
+  ].join("");
+  const afiArchiveCandidate = parseOfficialSynopsisPage(
+    afiArchivePageFixture,
+    { title: "Archive House", year: 1948, kind: "movie" },
+    "", "https://catalog.afi.com/Film/12345-archive-house",
+    "Institutional archive search"
+  );
+  const afiArchiveTierValid = afiArchiveCandidate?.editorial === true &&
+    afiArchiveCandidate?.official === false &&
+    afiArchiveCandidate?.source === "AFI Catalog" &&
+    storySourceRank({
+      source: afiArchiveCandidate.source,
+      sourceUrl: afiArchiveCandidate.url,
+      translationProvider: "Source-verified editorial"
+    }) === 6;
   const primeVideoOfficialPageFixture = [
     "<html><head><title>Prime Video: Hannibal Season 1</title></head>",
     "<main><h1>Hannibal</h1>",
@@ -6931,7 +6952,8 @@ if (process.argv.includes("--check")) {
   const officialArabicTranslationSettingOnlyRejected = !isNarrativeOfficialArabicTranslation(
     "تقع أحداث المسلسل في مدينة ساحلية تحيط بها الجبال والبحار، وتنتشر فيها المباني القديمة والشوارع الضيقة، ويعيش السكان في مجتمع تحكمه عادات وتقاليد راسخة."
   );
-  if (!netflixBodyCandidate?.official ||
+  if (!afiArchiveTierValid ||
+if (!netflixBodyCandidate?.official ||
       !netflixBodyCandidate.english.includes("Tommy Shelby") ||
       /Episode 1|missing crate of guns/.test(netflixBodyCandidate.english) ||
       !primeVideoBodyCandidate?.official ||
@@ -6945,6 +6967,8 @@ if (process.argv.includes("--check")) {
       !officialArabicTranslationMetadataRejected ||
       !officialArabicTranslationSettingOnlyRejected) {
     throw new Error("Official-page body synopsis fixtures failed: " + JSON.stringify({
+      afiArchiveCandidate,
+      afiArchiveTierValid,
       netflix: netflixBodyCandidate,
       primeVideo: primeVideoBodyCandidate,
       metadataOnlyOfficialRejected,
