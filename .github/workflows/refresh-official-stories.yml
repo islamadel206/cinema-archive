@@ -23,7 +23,7 @@ permissions:
 
 concurrency:
   group: cinema-official-story-refresh-v3
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   refresh:
@@ -34,8 +34,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          echo "Stopping the superseded full-catalog build that was triggered by the source-pipeline code change."
-          gh run cancel 47330666810 --repo islamadel206/cinema-archive || true
           stale_runs=$(gh run list --repo islamadel206/cinema-archive --workflow refresh-official-stories.yml --branch main --limit 50 --json databaseId,status --jq ".[] | select(.databaseId < ${GITHUB_RUN_ID} and .status != \"completed\") | .databaseId")
           if [[ -n "$stale_runs" ]]; then
             while IFS= read -r stale_run; do
