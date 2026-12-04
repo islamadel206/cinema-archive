@@ -72,9 +72,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           STORY_REFRESH_BATCH_SIZE: 40
           SYNOPSIS_WORKERS: 12
+          OFFICIAL_SEARCH_INTERVAL_MS: 160
           OFFICIAL_READER_MAX_PER_WORK: 1
           OFFICIAL_READER_TIMEOUT_MS: 9000
           OFFICIAL_READER_INTERVAL_MS: 150
+          OFFICIAL_ARCHIVE_TIMEOUT_MS: 5000
+          OFFICIAL_ARCHIVE_INTERVAL_MS: 250
         run: node scripts/refresh-official-stories.mjs
 
       - name: Prove cast, details and awards were not changed
