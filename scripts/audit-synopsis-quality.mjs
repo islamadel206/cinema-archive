@@ -89,6 +89,10 @@ function inspect(entry, uid) {
   if (/(?:([\u0600-\u06ff]{4,})\s+\1(?=[\s،,؛:.؟]|$))/u.test(text)) issues.push('repeated-word-translation-artifact');
   if (wrongTypeLead(text, String(entry?.kind || ''))) issues.push('wrong-work-type-label');
   if (!identityMatches) issues.push('identity-mismatch');
+  if (normalize(entry?.title) === 'the haunting of bly manor' &&
+      /(?:سبايك\\s+لي|فيتنام|أطباء\\s+بيطريين|رفات\\s+قائد\\s+فرقتهم|الكنز\\s+المدفون)/u.test(text)) {
+    issues.push('work-title-content-mismatch');
+  }
   if (typeof plot.sourceUrl !== 'string' || !/^https:\/\//i.test(plot.sourceUrl)) issues.push('missing-or-invalid-source');
   if (plot.verified === true && plot.qualityReviewRequired !== true &&
       (!entry?.title || !Number.isInteger(Number(entry?.year)) || !entry?.kind)) {
