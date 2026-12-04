@@ -3089,7 +3089,7 @@ function isNarrativeOfficialArabicPlot(text) {
 // This gate remains stricter than a language/length check: it rejects boilerplate,
 // biography, release metadata, awards/reception, spoilers and setting-only text.
 const AR_OFFICIAL_TRANSLATION_ACTION_SIGNAL = /(يتداخل|تتداخل|يتقاطع|تتقاطع|يتشابك|تتشابك|ينشأ|تنشأ|يتغير|تتغير|يتحول|تتحول|ينقلب|تنقلب|يستعد|تستعد|يعاني|تعاني|يتمكن|تتمكن|يرتبط|ترتبط|يتعلق|تتعلق|يُدفع|تُدفع|يدفع|تدفع|يختار|تختار|يقرر|تقرر|يصل|تصل|يتجه|تتجه|يجد|تجد|يواجه|تواجه|يكتشف|تكتشف|يحاول|تحاول|يسعى|تسعى|يضطر|تضطر|يتعين|يعمل|تعمل|ينتقل|تنتقل|يعود|تعود|يتورط|تتورط|يبدأ|تبدأ|ينضم|تنضم|يلاحق|تلاحق|يهرب|تهرب|ينجو|تنجو|يحمي|تحمي|يقدم|تقدم|يعرض|تعرض|يركز|تركز|يروي|تروي|يتناول|تتناول|يحكي|تحكي|تدور|تتمحور|يستكشف|تستكشف|يرصد|ترصد|يستعرض|تستعرض|يسلط|تسلط|يصور|تصور|يُجبر|تُجبر|يُكلف|تُكلف|يظهر|تظهر|يتعرض|تتعرض|يكافح|تكافح|يحارب|تحارب|يصارع|تصارع|يتشاجر|تتشاجر|يتنافس|تتنافس|يتعامل|تتعامل|يتعاون|تتعاون|يوازن|توازن|يخوض|تخوض|يطارد|تطارد|يبحث|تبحث|يسافر|تسافر|يختفي|تختفي|يدخل|تدخل|يرحل|ترحل|ينقذ|تنقذ|يخطط|تخطط|ينجح|تنجح|يفشل|تفشل|يرفض|ترفض|يقبل|تقبل|يعثر|تعثر|ينطلق|تنطلق|يتحدى|تتحدى|يقاتل|تقاتل|يستعين|تستعين|يقود|تقود|يتعقب|تتعقب|يرتكب|ترتكب|يتعلم|تتعلم|يكشف|تكشف|يفقد|تفقد|يخاطر|تخاطر|يستمر|تستمر|يواجه|تواجه)/i;
-const AR_OFFICIAL_TRANSLATION_CONTEXT_SIGNAL = /(قصة|حكاية|رحلة|عالم|أحداث|مصير|صراع|مغامرة|أسرار|عائلة|أسرة|مجموعة|فريق|شخصية|شخصيات|شخص|رجل|امرأة|شاب|شابة|طفل|طفلة|مدينة|قرية|بلدة|جزيرة|مجتمع|مملكة|منظمة|علاقة|ماضي|مستقبل|قضية|تحقيق|مهمة|حياة|منزل|كوكب|سكان|مدرسة|طلاب|محقق|شرطة|جريمة|سرقة|عصابة|مستشفى|طبيب|طبيبة|صديق|أصدقاء|زوج|زوجة|أب|أم|مراهق|عالم|مخلوق|سفينة|طاقم|مطار|موظف|موظفون|مخرج|مخرجون|ممثل|ممثلون|فنان|فريق|شركة|شركات|استوديو|استوديوهات|صناعة|أفلام|فيلم|الفيلم|مسلسل|المسلسل|مهنة|منافسة|هوليوود|المدينة|البلدة|الأسرة|الأصدقاء)/i;
+const AR_OFFICIAL_TRANSLATION_CONTEXT_SIGNAL = /(قصة|حكاية|رحلة|عالم|أحداث|مصير|صراع|مغامرة|أسرار|عائلة|أسرة|مجموعة|فريق|شخصية|شخصيات|شخص|رجل|امرأة|شاب|شابة|طفل|طفلة|مدينة|قرية|بلدة|جزيرة|مجتمع|مملكة|منظمة|علاقة|ماضي|مستقبل|قضية|تحقيق|مهمة|حياة|منزل|كوكب|سكان|مدرسة|طلاب|محقق|شرطة|جريمة|سرقة|عصابة|مستشفى|طبيب|طبيبة|صديق|أصدقاء|زوج|زوجة|أب|أم|مراهق|عالم|مخلوق|سفينة|طاقم|مطار|موظف|موظفون|مخرج|مخرجون|ممثل|ممثلون|فنان|فريق|شركة|شركات|استوديو|استوديوهات|صناعة|أفلام|فيلم|الفيلم|مسلسل|المسلسل|مهنة|منافسة|هوليوود|المدينة|البلدة|الأسرة|الأصدقاء|عائل|أسرت|أفراد|أبناء|الأخ|الأخت|أخوة|إخوة|بطل|بطلة|أبطال|جيل|أجيال|مهاجر|مهاجرون|لاجئ|لاجئون|طائفة|قائد|قادة|موسيقي|موسيقية|مغني|مغنية|مطرب|مطربة|نجمة|نجوم|قبيلة|إمبراطورية|مجرة|مستعمرة|مستعمرات|حضارة|حكومة|سياسي|سياسية|صحفي|صحفية|مراسل|محام|قاض|محكمة|جيش|جندي|عسكري|جاسوس|مخابرات|باحث|عالِم|عالم|مخترع|مستكشف|مستكشفون)/i;
 
 function officialArabicTranslationQualityIssues(text) {
   const t = sanitizeArabicPlotText(text, 2450).replace(/\s+/g, " ").trim();
@@ -3112,7 +3112,11 @@ function officialArabicTranslationQualityIssues(text) {
   const verifiedTranslationStructure =
     AR_OFFICIAL_TRANSLATION_CONTEXT_SIGNAL.test(t) && hasAction;
   if (!recognizedNarrative && !verifiedTranslationStructure) {
-    issues.push("missing-narrative-action-and-context");
+    // Keep the action requirement that rejects setting-only descriptions, but
+    // record the two independent gaps so future audits show what blocked a
+    // translation rather than collapsing both into one ambiguous reason.
+    if (!hasAction) issues.push("missing-narrative-action");
+    if (!AR_OFFICIAL_TRANSLATION_CONTEXT_SIGNAL.test(t)) issues.push("missing-narrative-context");
   }
   return issues;
 }
@@ -7220,6 +7224,10 @@ if (process.argv.includes("--check")) {
   ) && !isNarrativeOfficialArabicPlot(
     "في مدينة ساحلية، تنشأ خلافات بين أسرة كبيرة بعد انتقالها إلى منزل قديم. ويرتبط مستقبل أفرادها بأسرار ظلت مخفية لسنوات، وتظل تلك الأسرار محور العلاقات اليومية داخل المجتمع الصغير."
   );
+  const expandedOfficialTranslationContextAccepted = isNarrativeOfficialArabicTranslation(
+    "يتورط قائد طائفة معاصرة في علاقة معقدة مع مغنية صاعدة، بينما تتغير حياة الفنانة بعد دخولها عالم الشهرة، وتتشابك مصالح الأصدقاء وأفراد عائلتها وسط صراع على النفوذ."
+  );
+
   const shortVerifiedOfficialArabicTranslation =
     "تدور أحداث الفيلم حول شاب يعود إلى بلدته بعد سنوات، ويجد نفسه أمام سر قديم يغير علاقته بعائلته ويدفعه إلى مواجهة ماضيه.";
   const shortOfficialTranslationAccepted =
@@ -7257,6 +7265,7 @@ if (process.argv.includes("--check")) {
       !officialArabicNarrativeAccepted ||
       !officialArabicSettingOnlyRejected ||
       !validatedOfficialArabicTranslationAccepted ||
+      !expandedOfficialTranslationContextAccepted ||
       !shortOfficialTranslationAccepted ||
       !shortOriginalArabicStillRejected ||
       !officialArabicTranslationMetadataRejected ||
@@ -7273,6 +7282,7 @@ if (process.argv.includes("--check")) {
       officialArabicNarrativeAccepted,
       officialArabicSettingOnlyRejected,
       validatedOfficialArabicTranslationAccepted,
+      expandedOfficialTranslationContextAccepted,
       shortOfficialTranslationAccepted,
       shortOriginalArabicStillRejected,
       officialArabicTranslationMetadataRejected,
