@@ -1264,7 +1264,7 @@ const OFFICIAL_STORY_HOSTS = new Set([
   "screenireland.ie", "screenaustralia.gov.au", "skyshowtime.com",
   "pixar.com", "lucasfilm.com", "illumination.com", "dreamworks.com",
   "disneyanimation.com", "skydance.com", "amblin.com", "amblinentertainment.com",
-  "thespastudios.com"
+  "thespastudios.com",
   "sevenbucks.com", "filmnation.com", "templehillent.com", "rideback.com",
   "filmivast.com", "filmivast.se", "studiobabelsberg.com", "mk2films.com",
   "sfstudios.se", "cjenm.com", "scottfree.com", "toho.co.jp"
@@ -1379,7 +1379,7 @@ function officialStorySourceName(urlValue) {
     [/blumhouse\.com$/, "Blumhouse"],
     [/newregency\.com$/, "New Regency"],
     [/workingtitlefilms\.com$/, "Working Title Films"],
-    [/ufafiction\.com$/, "UFA Fiction"]
+    [/ufafiction\.com$/, "UFA Fiction"],
     [/sevenbucks\.com$/, "Seven Bucks Productions"],
     [/filmnation\.com$/, "FilmNation Entertainment"],
     [/templehillent\.com$/, "Temple Hill Entertainment"],
@@ -1932,7 +1932,7 @@ function officialSearchDomainForWork(record, entry) {
     [/\bbfi\b/, "bfi.org.uk"],
     [/mubi/, "mubi.com"],
     [/janus/, "janusfilms.com"],
-    [/curzon/, "curzon.com"]
+    [/curzon/, "curzon.com"],
     [/seven bucks/, "sevenbucks.com"],
     [/film.?nation/, "filmnation.com"],
     [/temple hill/, "templehillent.com"],
