@@ -16,7 +16,7 @@ const CHECKPOINT_SCHEMA_VERSION = 1;
 const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v13-checkpoint-v28-global-official-source-discovery";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
-const WORKERS = 5;
+const WORKERS = 8;
 const REQUEST_TIMEOUT = 9000;
 const SUCCESS_TTL = 30 * 864e5;
 const RETRY_TTL = 3 * 864e5;
@@ -1378,10 +1378,59 @@ function officialPageTypesMatch(node, record) {
 }
 
 function cleanOfficialPageTitle(value) {
-  return String(value || "").replace(/\s+/g, " ").trim()
+  return String(value || "").replace(/[\u200e\u200f\u202a-\u202e]/g, "")
+    .replace(/\s+/g, " ").trim()
     .split(/\s*[|•–—]\s*/)[0]
+    .replace(/^(?:watch|stream)\s+/i, "")
+    .replace(/^(?:prime video|apple tv)\s*:\s*/i, "")
+    .replace(/\s*[-–—:]?\s*(?:season|series)\s+\d+(?:\s*[:–—-].*)?$/i, "")
+    .replace(/\s*\(\d{4}\)$/i, "")
     .replace(/\s*-\s*(?:official\s+(?:site|website)|watch\s+online|streaming\s+now).*$/i, "")
     .trim();
+}
+
+function officialPageHeadingTexts(html) {
+  return [...String(html || "").matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)]
+    .map(match => decodeHtml(match[1]))
+    .filter(Boolean)
+    .slice(0, 8);
+}
+
+function officialPageBodyDescriptionCandidates(html) {
+  let source = String(html || "");
+  const main = source.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+  if (main?.[1] && main[1].length > 120) source = main[1];
+
+  // Remove episode listings before extracting paragraphs to avoid spoilers.
+  const episodeMarker = source.search(
+    /<(?:h[1-6]|div|section)\b[^>]*>\s*(?:episodes|episode guide|episode list|all episodes|more episodes)\b/i
+  );
+  if (episodeMarker > 0) source = source.slice(0, episodeMarker);
+
+  source = source
+    .replace(/<(?:nav|footer|header|aside|script|style|svg)\b[^>]*>[\s\S]*?<\/(?:nav|footer|header|aside|script|style|svg)>/gi, " ");
+
+  const output = [];
+  const seen = new Set();
+  const add = value => {
+    const text = decodeHtml(String(value || "")).replace(/\s+/g, " ").trim();
+    if (text.length < 55 || text.length > 9000 || seen.has(text)) return;
+    if (/^(?:episode\s+\d+|season\s+\d+|watch now|sign in|join now)\b/i.test(text)) return;
+    seen.add(text);
+    output.push(text);
+  };
+
+  // Explicit synopsis/plot/overview blocks first, then normal paragraphs.
+  for (const match of source.matchAll(
+    /<(?:div|section|p)\b([^>]*)>([\s\S]*?)<\/(?:div|section|p)>/gi
+  )) {
+    const attributes = match[1] || "";
+    if (/(?:class|id|data-[\w-]+)\s*=\s*["'][^"']*(?:synopsis|overview|description|plot|story)[^"']*["']/i.test(attributes)) {
+      add(match[2]);
+    }
+  }
+  for (const match of source.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) add(match[1]);
+  return output.slice(0, 30);
 }
 
 function officialPageHasWorkJsonLd(nodes) {
@@ -1474,7 +1523,10 @@ function parseOfficialSynopsisPage(html, record, imdbId, sourceUrl, discoverySou
   if (!trustedSource || typeof html !== "string" || !html.trim()) return null;
   const meta = officialPageMeta(html);
   const htmlTitle = decodeHtml(String(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || ""));
-  const pageTitles = [meta["og:title"], meta["twitter:title"], meta["title"], htmlTitle].filter(Boolean);
+  const pageTitles = [
+    meta["og:title"], meta["twitter:title"], meta["title"], htmlTitle,
+    ...officialPageHeadingTexts(html)
+  ].filter(Boolean);
   const nodes = officialPageJsonLdNodes(html);
   const matchedNodes = nodes.filter(node => officialPageIdentity(node, pageTitles, record, imdbId));
   const hasExactMetaTitle = pageTitles.some(value => exactTitle(cleanOfficialPageTitle(value), record));
@@ -1485,19 +1537,21 @@ function parseOfficialSynopsisPage(html, record, imdbId, sourceUrl, discoverySou
 
   const descriptions = [
     ...matchedNodes.map(node => node.description || node.abstract || node.articleBody || ""),
-    meta.description, meta["og:description"], meta["twitter:description"]
+    meta.description, meta["og:description"], meta["twitter:description"],
+    ...officialPageBodyDescriptionCandidates(html)
   ].map(value => decodeHtml(value)).filter(Boolean);
   const site = officialStorySourceName(sourceUrl);
-  for (const description of [...new Set(descriptions)]) {
+  const orderedDescriptions = [...new Set(descriptions)].sort((a, b) => b.length - a.length);
+  for (const description of orderedDescriptions) {
     if (/[\u0600-\u06ff]/.test(description)) {
       const arabic = premiseOnly(removeNonPlotSentences(description, "ar"), 950, AR_SPOILER_CUES);
-      if (arabic.length >= 100 && isNarrativeArabicPlot(arabic)) {
+      if (arabic.length >= 120 && isNarrativeOfficialArabicPlot(arabic)) {
         return { arabic, source: site, url: sourceUrl, official: true, discoverySource };
       }
       continue;
     }
     const english = premiseOnly(removeNonPlotSentences(description), 1900, EN_SPOILER_CUES);
-    if (english.length >= 80 && isNarrativePlot(english)) {
+    if (isNarrativeOfficialPlot(english)) {
       return { english, source: site, url: sourceUrl, official: true, discoverySource };
     }
   }
@@ -2195,6 +2249,25 @@ function isNarrativePlot(text) {
   return (EN_STORY_SIGNAL.test(t) || EN_ADDITIONAL_STORY_SIGNAL.test(t)) &&
     (EN_STRONG_STORY_SIGNAL.test(t) || EN_ADDITIONAL_STORY_SIGNAL.test(t));
 }
+function isNarrativeOfficialPlot(text) {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  const words = t.split(/\s+/).filter(Boolean).length;
+  const signal = /\b(?:led by|is led by|set on|story about|shares? (?:these |their )?adventures|is threatened by|determined to|aims? to|is tasked with|joins? forces|teams? up|decides? to|works? to|strives? to|looks? to|pursues?|escapes?|survives?|investigates?|uncovers?|seeks? to|tries? to|embarks? on|must\s+\w+)\b/i;
+  if (t.length < 85 || words < 12 || looksLikeCastOrBiography(t)) return false;
+  if (NON_PLOT_SENTENCE.test(t) && !EN_STORY_SIGNAL.test(t) && !signal.test(t)) return false;
+  return (EN_STORY_SIGNAL.test(t) || EN_ADDITIONAL_STORY_SIGNAL.test(t) || signal.test(t)) &&
+    (EN_STRONG_STORY_SIGNAL.test(t) || EN_ADDITIONAL_STORY_SIGNAL.test(t) || signal.test(t));
+}
+
+function isNarrativeOfficialArabicPlot(text) {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  const words = t.split(" ").filter(Boolean).length;
+  if (t.length < 120 || words < 15 || !/[\u0600-\u06FF]/.test(t)) return false;
+  if (AR_BIOGRAPHY_CUES.test(t) && !AR_STRONG_STORY_SIGNAL.test(t)) return false;
+  return (AR_STORY_SIGNAL.test(t) || AR_ADDITIONAL_STORY_SIGNAL.test(t)) &&
+    AR_STRONG_STORY_SIGNAL.test(t);
+}
+
 function isNarrativeArabicPlot(text) {
   const t = String(text || "").replace(/\s+/g, " ").trim();
   const words = t.split(" ").filter(Boolean).length;
@@ -2203,6 +2276,7 @@ function isNarrativeArabicPlot(text) {
   return (AR_STORY_SIGNAL.test(t) || AR_ADDITIONAL_STORY_SIGNAL.test(t)) &&
     AR_STRONG_STORY_SIGNAL.test(t);
 }
+
 function splitTranslationText(text, maxChars = 1200) {
   const words = String(text || "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
   const chunks = [];
@@ -2280,10 +2354,17 @@ async function translatePlot(text) {
   }
   return await translateWithMyMemory(text);
 }
-async function translatePlotWithQualityFallback(text, primaryTranslator = translatePlot, fallbackTranslator = translateWithMyMemory) {
+async function translatePlotWithQualityFallback(
+  text,
+  primaryTranslator = translatePlot,
+  fallbackTranslator = translateWithMyMemory,
+  options = {}
+) {
+  const validNarrative = options.officialSource === true
+    ? isNarrativeOfficialArabicPlot : isNarrativeArabicPlot;
   const validatedArabic = result => {
     const candidate = sanitizeArabicPlotText(result?.text || "", 2450);
-    return candidate.length >= 120 && isNarrativeArabicPlot(candidate) ? candidate : "";
+    return candidate.length >= 120 && validNarrative(candidate) ? candidate : "";
   };
 
   const primary = await primaryTranslator(text).catch(() => null);
@@ -2423,7 +2504,7 @@ function choosePlot(record, officialDiscovery, identity, tvmaze, tmdb, imdb) {
   for (const candidate of candidates) {
     const cleaned = removeNonPlotSentences(candidate.text);
     const english = premiseOnly(cleaned, 1900, EN_SPOILER_CUES);
-    if (isNarrativePlot(english)) {
+    if (candidate.official ? isNarrativeOfficialPlot(english) : isNarrativePlot(english)) {
       inspected.push({
         source: candidate.source,
         outcome: candidate.official ? "verified-official-narrative-candidate" : "narrative-candidate",
@@ -4963,7 +5044,7 @@ async function buildRecord(record, previous) {
   if (!plot) {
     for (const sourceCandidate of officialArabicCandidates) {
       const safeArabic = sanitizeArabicPlotText(sourceCandidate.arabic, 950, record);
-      if (safeArabic.length < 120 || !isNarrativeArabicPlot(safeArabic)) continue;
+      if (safeArabic.length < 120 || !isNarrativeOfficialArabicPlot(safeArabic)) continue;
       plot = {
         text: safeArabic,
         sourceUrl: sourceCandidate.url,
@@ -5007,7 +5088,12 @@ async function buildRecord(record, previous) {
   let arabicCandidate = null;
   let successfulEnglishCandidate = null;
   const translateEnglishCandidate = async sourceCandidate => {
-    const translated = await translatePlotWithQualityFallback(sourceCandidate.english).catch(() => null);
+    const translated = await translatePlotWithQualityFallback(
+      sourceCandidate.english,
+      translatePlot,
+      translateWithMyMemory,
+      { officialSource: sourceCandidate.official === true }
+    ).catch(() => null);
     translationProvider = translated?.provider || "";
     // Count every bounded MyMemory attempt, including rejected alternatives,
     // so daily budget restoration remains accurate across resumable runs.
@@ -5018,7 +5104,8 @@ async function buildRecord(record, previous) {
       return false;
     }
     const safeArabic = sanitizeArabicPlotText(translated?.acceptedText || "", 2450, record);
-    if (safeArabic.length < 90 || !isNarrativeArabicPlot(safeArabic)) {
+    if (safeArabic.length < 120 ||
+        !(sourceCandidate.official ? isNarrativeOfficialArabicPlot(safeArabic) : isNarrativeArabicPlot(safeArabic))) {
       translationQualityFailure = true;
       return false;
     }
@@ -5131,7 +5218,10 @@ async function buildRecord(record, previous) {
     // heading and spoiler-cue checks as a legacy story before it is published.
     const finalStoryText = sanitizeArabicPlotText(plot.text, 950, record);
     const reviewIssues = storyQualityReviewIssues({ text: finalStoryText }, record);
-    if (finalStoryText.length >= 120 && !reviewIssues.length && isNarrativeArabicPlot(finalStoryText)) {
+    const finalNarrativeValid = plot?.sourceTier === "official-original"
+      ? isNarrativeOfficialArabicPlot(finalStoryText)
+      : isNarrativeArabicPlot(finalStoryText);
+    if (finalStoryText.length >= 120 && !reviewIssues.length && finalNarrativeValid) {
       plot = {
         ...plot,
         text: finalStoryText,
@@ -5811,6 +5901,54 @@ if (process.argv.includes("--check")) {
       /عدل|تحرير|من إنشاء|عُرض لأول مرة|الموسم الثاني|مدينة أخرى/.test(finalArabicSanitizerFixture)) {
     throw new Error("Final Arabic plot sanitizer retained wiki markers, production metadata or later-season content: " +
       finalArabicSanitizerFixture);
+  }
+
+  const netflixOfficialPageFixture = [
+    "<html><head><title>Watch Peaky Blinders | Netflix Official Site</title></head>",
+    "<main><h1>Peaky Blinders</h1>",
+    "<p>A notorious gang in 1919 Birmingham, England, is led by the fierce Tommy Shelby, a crime boss set on moving up in the world no matter the cost.</p>",
+    "<h2>Episodes</h2><p>Episode 1: Thomas recognizes a missing crate of guns and begins a brutal season-long war.</p>",
+    "</main></html>"
+  ].join("");
+  const netflixBodyCandidate = parseOfficialSynopsisPage(
+    netflixOfficialPageFixture,
+    { title: "Peaky Blinders", year: 2013, kind: "series" },
+    "", "https://www.netflix.com/title/80002479",
+    "Wikidata work official website"
+  );
+  const primeVideoOfficialPageFixture = [
+    "<html><head><title>Prime Video: Hannibal Season 1</title></head>",
+    "<main><h1>Hannibal</h1>",
+    "<p>Criminal profiler Will Graham has a unique way of thinking that allows him to empathize with anyone, including psychopaths. While helping the FBI pursue a serial killer, he decides to enlist the brilliant psychiatrist Hannibal Lecter.</p>",
+    "<h2>Episodes</h2><p>Episode 1: A string of brutal murders brings Will back to the FBI.</p>",
+    "</main></html>"
+  ].join("");
+  const primeVideoBodyCandidate = parseOfficialSynopsisPage(
+    primeVideoOfficialPageFixture,
+    { title: "Hannibal", year: 2013, kind: "series" },
+    "", "https://www.primevideo.com/detail/0RM989AU3E4HTBJQGARZOGJ5KE",
+    "Wikidata work official website"
+  );
+  const metadataOnlyOfficialRejected = !isNarrativeOfficialPlot(
+    "An acclaimed series starring a celebrated cast, created by a renowned filmmaker and released worldwide."
+  );
+  const genericOfficialArabicRejected = !isNarrativeOfficialArabicPlot(
+    "هذا عمل درامي مشهور يضم مجموعة من الممثلين المعروفين، وقد حقق نجاحًا واسعًا عند عرضه للجمهور."
+  );
+  if (!netflixBodyCandidate?.official ||
+      !netflixBodyCandidate.english.includes("Tommy Shelby") ||
+      /Episode 1|missing crate of guns/.test(netflixBodyCandidate.english) ||
+      !primeVideoBodyCandidate?.official ||
+      !primeVideoBodyCandidate.english.includes("Will Graham") ||
+      /Episode 1|season-long war/.test(primeVideoBodyCandidate.english) ||
+      metadataOnlyOfficialRejected ||
+      genericOfficialArabicRejected) {
+    throw new Error("Official-page body synopsis fixtures failed: " + JSON.stringify({
+      netflix: netflixBodyCandidate,
+      primeVideo: primeVideoBodyCandidate,
+      metadataOnlyOfficialRejected,
+      genericOfficialArabicRejected
+    }));
   }
 
   const wikiMarkerCleanFixture = cleanWikipediaSourceText(
