@@ -6953,7 +6953,7 @@ if (process.argv.includes("--check")) {
     "تقع أحداث المسلسل في مدينة ساحلية تحيط بها الجبال والبحار، وتنتشر فيها المباني القديمة والشوارع الضيقة، ويعيش السكان في مجتمع تحكمه عادات وتقاليد راسخة."
   );
   if (!afiArchiveTierValid ||
-if (!netflixBodyCandidate?.official ||
+      !netflixBodyCandidate?.official ||
       !netflixBodyCandidate.english.includes("Tommy Shelby") ||
       /Episode 1|missing crate of guns/.test(netflixBodyCandidate.english) ||
       !primeVideoBodyCandidate?.official ||
