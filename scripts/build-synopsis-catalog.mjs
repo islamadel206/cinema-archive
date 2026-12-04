@@ -73,6 +73,9 @@ const officialPageMemo = new Map();
 const officialPageNextAtByHost = new Map();
 const wikidataWikipediaPagesByUid = new Map();
 let wikipediaNextAt = 0;
+const OFFICIAL_SEARCH_INTERVAL_MS = Math.max(
+  160, Math.min(450, Number(process.env.OFFICIAL_SEARCH_INTERVAL_MS) || 200)
+);
 let officialSearchNextAt = 0;
 const officialSearchMemo = new Map();
 let officialReaderNextAt = 0;
@@ -2128,7 +2131,7 @@ async function requestOfficialSearchHtml(query, engine = "bing-rss") {
   if (officialSearchMemo.has(key)) return officialSearchMemo.get(key);
   const job = (async () => {
     const wait = Math.max(0, officialSearchNextAt - Date.now());
-    officialSearchNextAt = Date.now() + wait + 450;
+    officialSearchNextAt = Date.now() + wait + OFFICIAL_SEARCH_INTERVAL_MS;
     if (wait) await sleep(wait);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 6500);
@@ -2184,47 +2187,37 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null) {
   if (!titles.length || !Number.isInteger(year)) return [];
   const kindLabel = record.kind === "series" ? "TV series" : "film";
   const domains = officialSearchDomainsForWork(record, previous);
-  const output = [];
-  const seen = new Set();
 
-  // Search only domains attached to this exact work (Wikidata P272 -> company
-  // entity -> P856), plus a known platform/studio domain. Every hit is checked
-  // against the linked host and exact work identity before it can be read.
-  for (const title of titles) {
-    const queries = domains.map(domain =>
-      '"' + title + '" ' + year + " " + kindLabel + " official synopsis site:" + domain
-    );
-    if (!domains.length) {
-      queries.push('"' + title + '" ' + year + " " + kindLabel + " official synopsis");
-    }
-    for (const query of queries) {
-      const candidates = await requestOfficialSearchResults(query, record);
-      for (const item of candidates) {
-        if (seen.has(item.url)) continue;
-        seen.add(item.url);
-        output.push(item);
-        if (output.length >= 5) return output;
-      }
-      if (output.length) break;
-    }
-    if (output.length) break;
+  // One combined query covers every exact-title variant and every official
+  // rights-holder domain linked to this work. This replaces serial per-domain
+  // and per-alias searches while retaining strict result-level host/title checks.
+  const titleClause = "(" + titles.map(title =>
+    '"' + String(title).replace(/"/g, "").trim() + '"'
+  ).join(" OR ") + ")";
+  const domainClause = domains.length
+    ? "(" + domains.map(domain => "site:" + domain).join(" OR ") + ")"
+    : "";
+  const primaryQuery = [
+    titleClause,
+    String(year),
+    kindLabel,
+    "(official synopsis OR plot OR story OR premise OR project)",
+    domainClause
+  ].filter(Boolean).join(" ");
 
-    // If exact synopsis wording yields no page, try the company's own project
-    // library vocabulary. Still use only the first linked official domain.
-    if (domains.length) {
-      const query = '"' + title + '" ' + year + " site:" + domains[0] +
-        " (story OR plot OR film OR series OR project)";
-      const candidates = await requestOfficialSearchResults(query, record);
-      for (const item of candidates) {
-        if (seen.has(item.url)) continue;
-        seen.add(item.url);
-        output.push(item);
-        if (output.length >= 5) return output;
-      }
-      if (output.length) break;
-    }
-  }
-  return output;
+  let candidates = await requestOfficialSearchResults(primaryQuery, record);
+  if (candidates.length) return candidates.slice(0, 5);
+
+  // A single second pass broadens the wording for production libraries that
+  // index project pages without calling their text a synopsis.
+  const backupQuery = [
+    titleClause,
+    String(year),
+    domainClause,
+    "(film OR series OR project OR story OR description OR press kit)"
+  ].filter(Boolean).join(" ");
+  candidates = await requestOfficialSearchResults(backupQuery, record);
+  return candidates.slice(0, 5);
 }
 
 async function inspectOfficialStoryPages(record, imdbId, discovered) {
