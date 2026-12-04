@@ -344,7 +344,7 @@ async function writeOutput(key, value) {
 const CHECK_ONLY = process.argv.includes("--check");
 if (!CHECK_ONLY) await prepareCheckpointBranch();
 
-const { audit, catalog, targets, skippedRecentlyAttempted, priorityTargets } = await loadTargets();
+const { audit, catalog, targets, skippedRecentlyAttempted, skippedOutsideFocus, priorityTargets } = await loadTargets();
 const current = summarizeAudit(audit);
 console.log(
   "Official story-only refresh · current coverage " + current.verified + "/" +
