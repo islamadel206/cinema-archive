@@ -18,8 +18,10 @@ const BATCH_SIZE = Math.max(25, Math.min(100, Number(process.env.STORY_REFRESH_B
 const PROGRESSIVE_PUBLISH_THRESHOLD = 0.90;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-v22-saved-official-source-reuse-and-explicit-english-translation-recovery";
-const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = String(process.env.STORY_REFRESH_SOURCE_MODE || "saved-only") === "saved-only";
+const REFRESH_VERSION = "2026-12-04-v23-tmdb-rightsholder-and-expanded-institutional-source-discovery";
+const SOURCE_MODE = String(process.env.STORY_REFRESH_SOURCE_MODE || "saved-only");
+const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = SOURCE_MODE === "saved-only";
+const DISCOVER_NO_SAVED_OFFICIAL_URL = SOURCE_MODE === "discover-no-saved-official-url";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -405,7 +407,8 @@ async function loadTargets() {
       return /^https:\/\/[^/\s]+/i.test(url) &&
         !/wikipedia|cinemeta|stremio|\b(?:imdb|tmdb|tvmaze)\b|mymemory|google translate/i.test(source);
     });
-    if (REUSE_SAVED_OFFICIAL_SOURCES_ONLY && !hasSavedOfficialSourceUrl) {
+    if ((REUSE_SAVED_OFFICIAL_SOURCES_ONLY && !hasSavedOfficialSourceUrl) ||
+        (DISCOVER_NO_SAVED_OFFICIAL_URL && hasSavedOfficialSourceUrl)) {
       skippedWithoutSavedSourceUrl++;
       continue;
     }
@@ -425,8 +428,9 @@ async function loadTargets() {
       Math.max(0, Number(row.institutionalArchivePagesDiscovered) || 0) === 0;
     // v19 repairs unresolved entries whose institutional archive results
     // were previously lost because archive indexes used generic result titles.
-    if (!hasOfficialTranslationQualityRejection && !hasWorkSpecificSkippedReader &&
-        !hasSavedStoryHygieneIssue && !hasEmptyInstitutionalArchiveSearch) {
+    if (!DISCOVER_NO_SAVED_OFFICIAL_URL && !hasOfficialTranslationQualityRejection &&
+        !hasWorkSpecificSkippedReader && !hasSavedStoryHygieneIssue &&
+        !hasEmptyInstitutionalArchiveSearch) {
       skippedOutsideFocus++;
       continue;
     }
@@ -481,7 +485,8 @@ async function loadTargets() {
       return /^https:\/\/[^/\s]+/i.test(String(item?.url || "")) &&
         !/wikipedia|cinemeta|stremio|\b(?:imdb|tmdb|tvmaze)\b|mymemory|google translate/i.test(source);
     });
-    if (REUSE_SAVED_OFFICIAL_SOURCES_ONLY && !hasSavedOfficialSourceUrl) {
+    if ((REUSE_SAVED_OFFICIAL_SOURCES_ONLY && !hasSavedOfficialSourceUrl) ||
+        (DISCOVER_NO_SAVED_OFFICIAL_URL && hasSavedOfficialSourceUrl)) {
       skippedWithoutSavedSourceUrl++;
       continue;
     }
@@ -608,9 +613,12 @@ async function persistBatch(batch, batchNumber, batchCount, baselineCatalog, bas
     "--refresh-official-stories",
     argument
   ];
-  builderArgs.push(REUSE_SAVED_OFFICIAL_SOURCES_ONLY
-    ? "--reuse-saved-official-sources-only"
-    : "--discover-official-sources");
+  if (REUSE_SAVED_OFFICIAL_SOURCES_ONLY) {
+    builderArgs.push("--reuse-saved-official-sources-only");
+  } else {
+    builderArgs.push("--discover-official-sources");
+    if (DISCOVER_NO_SAVED_OFFICIAL_URL) builderArgs.push("--discover-rightsholder-sites-only");
+  }
   await command(process.execPath, builderArgs);
 
   const currentCatalog = await readJson(CATALOG_PATH);
@@ -693,7 +701,11 @@ console.log(
   targets.length + " focused retry targets · " + skippedRecentlyAttempted +
   " held for cooldown · " + skippedOutsideFocus + " outside this repair pass · " +
   skippedWithoutSavedSourceUrl + " without a saved official URL" +
-  (REUSE_SAVED_OFFICIAL_SOURCES_ONLY ? " · saved-source reuse only (no new searches)" : " · discovery search enabled") + " · " +
+  (REUSE_SAVED_OFFICIAL_SOURCES_ONLY
+    ? " · saved-source reuse only (no new searches)"
+    : (DISCOVER_NO_SAVED_OFFICIAL_URL
+      ? " · new source discovery for works with no saved official URL"
+      : " · discovery search enabled")) + " · " +
   existingStoryHygieneTargets + " existing official-story hygiene repairs · " +
   archiveSearchRepairTargets + " archive-zero-result retries · " + priorityTargets +
   " with previously verified official premises prioritized · batch size " + BATCH_SIZE +
