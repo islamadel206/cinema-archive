@@ -2397,10 +2397,22 @@ async function getTmdbWork(record, imdbId) {
   };
 }
 
+function officialSynopsisCandidateScore(candidate) {
+  const text = String(candidate?.english || candidate?.arabic || "").trim();
+  const words = text.split(/\s+/).filter(Boolean).length;
+  // Prefer fuller narrative descriptions while giving a modest advantage to
+  // text extracted from the official page itself over a search-result excerpt.
+  const pageBonus = candidate?.discoverySource === "Official-source web search" ? 0 : 140;
+  return Math.min(text.length, 1900) + Math.min(words, 160) * 1.5 + pageBonus;
+}
+
 function choosePlot(record, officialDiscovery, identity, tvmaze, tmdb, imdb) {
   // Original studio/platform/producer descriptions are deliberately first.
   // IMDb and metadata services remain verified fallbacks, not substitutes.
-  const candidates = (officialDiscovery?.candidates || [])
+  const rankedOfficialCandidates = (officialDiscovery?.candidates || [])
+    .slice()
+    .sort((a, b) => officialSynopsisCandidateScore(b) - officialSynopsisCandidateScore(a));
+  const candidates = rankedOfficialCandidates
     .filter(item => item?.english)
     .map(item => ({
       text: item.english, source: item.source, url: item.url,
@@ -2439,7 +2451,7 @@ function choosePlot(record, officialDiscovery, identity, tvmaze, tmdb, imdb) {
       cleanedLength: english.length
     });
   }
-  for (const candidate of (officialDiscovery?.candidates || []).filter(item => item?.arabic)) {
+  for (const candidate of rankedOfficialCandidates.filter(item => item?.arabic)) {
     const arabic = sanitizeArabicPlotText(candidate.arabic, 950, record);
     if (arabic.length >= 100 && isNarrativeArabicPlot(arabic)) {
       acceptedArabic.push({ ...candidate, arabic });
@@ -6797,6 +6809,32 @@ if (process.argv.includes("--check")) {
   }, officialSearchFixtureRecord);
   if (rejectedShortSnippet || rejectedUntrustedSnippet) {
     throw new Error("Search excerpts must be rejected when they are short or not attached to a trusted official URL.");
+  }
+  const officialCandidateRankingRecord = {
+    title: "The Sample Film", originalTitle: "The Sample Film", year: 2020, kind: "movie"
+  };
+  const officialCandidateRanking = choosePlot(
+    officialCandidateRankingRecord,
+    {
+      candidates: [
+        {
+          source: "Short official synopsis",
+          url: "https://studio.example/short",
+          discoverySource: "Official studio/platform",
+          english: "The Sample Film follows a young pilot who returns to her coastal hometown after many years away."
+        },
+        {
+          source: "Full official synopsis",
+          url: "https://studio.example/full",
+          discoverySource: "Official studio/platform",
+          english: "The Sample Film follows a young pilot who returns to her coastal hometown after many years away. When a new rescue mission threatens the island, she must reunite with former teammates, confront a difficult choice from her past, and lead an ambitious effort to protect the people who raised her. As the mission grows more dangerous, the group discovers that their town's future depends on the trust they can rebuild together."
+        }
+      ]
+    },
+    null, null, null, null
+  );
+  if (officialCandidateRanking.candidate?.source !== "Full official synopsis") {
+    throw new Error("The synopsis selector must prefer the richest identity-verified official narrative candidate.");
   }
   console.log("Synopsis catalog parser OK: " + uniqueRecords.length + " unique records.");
   console.log("Award summary check OK: AwardDB and OscarBase count official work-level award units.");
