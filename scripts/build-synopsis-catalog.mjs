@@ -7116,11 +7116,13 @@ if (process.argv.includes("--check")) {
     !isWorkLinkedOfficialWebsite("https://studio.example:8443/fixture", p272FixtureRecord);
   if (previousP272Fixture) wikidataStoryEntityByUid.set(p272FixtureUid, previousP272Fixture);
   else wikidataStoryEntityByUid.delete(p272FixtureUid);
-  const tmdbLinkedCandidateFixture = collectOfficialStorySiteCandidates(
-    p272FixtureRecord, null, null, null,
-    { tmdbLinkedOfficialWebsites: [{ name: "TMDB Fixture Network", url: "https://tmdb-linked.example/", role: "broadcast network" }] }
-  ).some(item => item.url === "https://tmdb-linked.example/" &&
-    item.discoverySource === "TMDB-linked official rights-holder website");
+  const tmdbLinkedCandidateFixture = DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
+    ? officialSearchDomainsForWork(p272FixtureRecord, null).includes("tmdb-linked.example")
+    : collectOfficialStorySiteCandidates(
+        p272FixtureRecord, null, null, null,
+        { tmdbLinkedOfficialWebsites: [{ name: "TMDB Fixture Network", url: "https://tmdb-linked.example/", role: "broadcast network" }] }
+      ).some(item => item.url === "https://tmdb-linked.example/" &&
+        item.discoverySource === "TMDB-linked official rights-holder website");
 
   const previouslyInspectedTmdbDomainsFixture = officialSearchDomainsForWork(
     p272FixtureRecord,
