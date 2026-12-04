@@ -22,6 +22,12 @@ const REFRESH_VERSION = "2026-12-04-batched-official-sources-v21-baseline-qualit
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
+function decodeCapturedStdout(chunks) {
+  // Decode only after all process bytes are joined; decoding each stream chunk
+  // separately can split an Arabic UTF-8 character and inject U+FFFD.
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 function command(program, args, options = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(program, args, {
@@ -29,10 +35,11 @@ function command(program, args, options = {}) {
       env: process.env,
       stdio: options.capture ? ["ignore", "pipe", "inherit"] : "inherit"
     });
-    let stdout = "";
-    if (options.capture) child.stdout.on("data", chunk => { stdout += chunk.toString(); });
+    const stdoutChunks = [];
+    if (options.capture) child.stdout.on("data", chunk => { stdoutChunks.push(Buffer.from(chunk)); });
     child.once("error", reject);
     child.once("close", (code, signal) => {
+      const stdout = options.capture ? decodeCapturedStdout(stdoutChunks) : "";
       if (options.allowFailure) return resolve({ code: Number.isInteger(code) ? code : 1, stdout });
       if (code === 0) return resolve({ code: 0, stdout });
       reject(new Error(program + " " + args.join(" ") + " failed" +
@@ -669,6 +676,17 @@ if (process.env.GITHUB_STEP_SUMMARY) {
 }
 
 if (CHECK_ONLY) {
+  const utf8Fixture = "قصة عربية: La La Land والأفلام والمسلسلات";
+  const utf8Bytes = Buffer.from(utf8Fixture, "utf8");
+  for (let split = 1; split < utf8Bytes.length; split++) {
+    const decoded = decodeCapturedStdout([
+      utf8Bytes.subarray(0, split), utf8Bytes.subarray(split)
+    ]);
+    if (decoded !== utf8Fixture) {
+      throw new Error("Git stdout capture corrupted UTF-8 at split byte " + split);
+    }
+  }
+  console.log("Git stdout UTF-8 boundary test passed for Arabic and mixed-script text.");
   console.log("Refresh target manifest is valid; no data was changed.");
   process.exit(0);
 }
