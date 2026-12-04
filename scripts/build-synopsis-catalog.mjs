@@ -5772,6 +5772,10 @@ function storyQualityReviewIssues(plot, record = null) {
     issues.push("translation-place-name-error");
   }
   if (/(?:…|\.{3})\s*$/u.test(text)) issues.push("truncated-ending");
+  if (normalize(record?.title) === "the haunting of bly manor" &&
+      /(?:سبايك\s+لي|فيتنام|أطباء\s+بيطريين|رفات\s+قائد\s+فرقتهم|الكنز\s+المدفون)/u.test(text)) {
+    issues.push("work-title-content-mismatch");
+  }
   if (record?.kind === "series" && /^(?:يتبع|تتبع|تدور\s+أحداث|تدور\s+القصة|يستعرض|يعرض|يتناول)?\s*(?:هذا\s+)?الفيلم(?=[\s،,؛:.؟]|$)/u.test(text)) {
     issues.push("wrong-work-type-label");
   }

@@ -16,7 +16,7 @@ const BATCH_SIZE = Math.max(25, Math.min(100, Number(process.env.STORY_REFRESH_B
 const PROGRESSIVE_PUBLISH_THRESHOLD = 0.90;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-batched-official-sources-v20-cookie-privacy-episode-cross-work-quality-repair";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v21-baseline-quality-downgrade-and-work-identity-repair";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -88,7 +88,8 @@ function hasOfficialStoryHygieneIssue(entry) {
   if (savedIssues.includes("cross-work-identical-synopsis") ||
       savedIssues.includes("official-page-cookie-consent-or-legal-artifact") ||
       savedIssues.includes("official-page-promotional-call-to-action") ||
-      savedIssues.includes("episode-specific-description")) return true;
+      savedIssues.includes("episode-specific-description") ||
+      savedIssues.includes("work-title-content-mismatch")) return true;
   if (!text) return false;
   if (/(?:ملفات\s+تعريف\s+الارتباط|الكوكيز|تفضيلات\s+إلغاء\s+الاشتراك|إلغاء\s+الاشتراك\s+في\s+بعض|سياسة\s+الخصوصية|إعدادات\s+الخصوصية|المعلومات\s+الشخصية|معرفات\s+الأجهزة|الإعلانات\s+المستهدفة|السماح\s+بالبيع|يجب\s+أن\s+يكون\s+عمرك|الولايات\s+المتحدة\s+فقط|خطة\s+(?:تناسب|تلائم)\s+احتياجاتك|عرض\s+ترويجي\s+صالح|معلومات\s+الاتصال\s+المباشرة|إرسال\s+النموذج\s+أدناه|\bcookie (?:settings?|preferences?|notice|policy)\b|\bwe use cookies\b|\bprivacy notice\b|\bprivacy choices\b|\bdo not sell or share\b|\btargeted advertising\b|\ba plan to suit your needs\b|\bstandard with ads\b|\bterms (?:and|&) conditions\b|\bpersonal information\b)/iu.test(text)) return true;
   if (/(?:شاهد المقطورات|شاهد المقطع الدعائي|شاهد العروض الترويجية|تعرف على المزيد|تعرّف على المزيد|اعرف المزيد|اكتشف المزيد|watch trailers?|watch the trailer|learn more|discover more|Blu[ -]?Ray|\bDVD\b|\bNOW STREAMING\b|\bNOW ON DIGITAL\b|DISNEY\+)/iu.test(text)) return true;
@@ -293,9 +294,11 @@ function assertCatalogIntegrity(beforeCatalog, beforeAudit, afterCatalog, afterA
   for (const [uid, oldRank] of oldRanks) {
     const newRank = newRanks.get(uid);
     if (!Number.isFinite(newRank)) throw new Error("Missing source-audit row after batch: " + uid);
+    const previousEntry = beforeCatalog.records?.[uid];
     const nextEntry = afterCatalog.records?.[uid];
-    const explicitlyQualityRejected = nextEntry?.plot?.qualityReviewRequired === true ||
-      (Array.isArray(nextEntry?.plot?.qualityReviewIssues) && nextEntry.plot.qualityReviewIssues.length > 0);
+    const explicitlyQualityRejected = [previousEntry, nextEntry].some(entry =>
+      entry?.plot?.qualityReviewRequired === true ||
+      (Array.isArray(entry?.plot?.qualityReviewIssues) && entry.plot.qualityReviewIssues.length > 0));
     if (newRank < oldRank && !explicitlyQualityRejected) {
       throw new Error("Official-source rank regressed without a quality-gate rejection for " +
         uid + ": " + oldRank + " -> " + newRank);
