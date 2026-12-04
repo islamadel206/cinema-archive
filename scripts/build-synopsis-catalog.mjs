@@ -1265,6 +1265,9 @@ const OFFICIAL_STORY_HOSTS = new Set([
   "pixar.com", "lucasfilm.com", "illumination.com", "dreamworks.com",
   "disneyanimation.com", "skydance.com", "amblin.com", "amblinentertainment.com",
   "thespastudios.com"
+  "sevenbucks.com", "filmnation.com", "templehillent.com", "rideback.com",
+  "filmivast.com", "filmivast.se", "studiobabelsberg.com", "mk2films.com",
+  "sfstudios.se", "cjenm.com", "scottfree.com", "toho.co.jp"
 ]);
 
 function isOfficialStoryHost(hostname) {
@@ -1377,6 +1380,17 @@ function officialStorySourceName(urlValue) {
     [/newregency\.com$/, "New Regency"],
     [/workingtitlefilms\.com$/, "Working Title Films"],
     [/ufafiction\.com$/, "UFA Fiction"]
+    [/sevenbucks\.com$/, "Seven Bucks Productions"],
+    [/filmnation\.com$/, "FilmNation Entertainment"],
+    [/templehillent\.com$/, "Temple Hill Entertainment"],
+    [/rideback\.com$/, "Rideback"],
+    [/filmivast\.(?:com|se)$/, "Film i Väst"],
+    [/studiobabelsberg\.com$/, "Studio Babelsberg"],
+    [/mk2films\.com$/, "mk2 Films"],
+    [/sfstudios\.se$/, "SF Studios"],
+    [/cjenm\.com$/, "CJ ENM"],
+    [/scottfree\.com$/, "Scott Free Productions"],
+    [/toho\.co\.jp$/, "TOHO"]
   ];
   return labels.find(([pattern]) => pattern.test(host))?.[1] || host || "Official production source";
 }
@@ -1919,6 +1933,17 @@ function officialSearchDomainForWork(record, entry) {
     [/mubi/, "mubi.com"],
     [/janus/, "janusfilms.com"],
     [/curzon/, "curzon.com"]
+    [/seven bucks/, "sevenbucks.com"],
+    [/film.?nation/, "filmnation.com"],
+    [/temple hill/, "templehillent.com"],
+    [/rideback/, "rideback.com"],
+    [/film\s*i\s*v(?:ä|a)st/, "filmivast.com"],
+    [/studio babelsberg/, "studiobabelsberg.com"],
+    [/mk2 films|mk2/, "mk2films.com"],
+    [/sf studios/, "sfstudios.se"],
+    [/cj enm|cjenm|cj entertainment/, "cjenm.com"],
+    [/scott free/, "scottfree.com"],
+    [/\btoho\b/, "toho.co.jp"]
   ];
   return matches.find(([pattern]) => pattern.test(network))?.[1] || "";
 }
@@ -2092,14 +2117,17 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null) {
   const output = [];
   const seen = new Set();
 
-  // Canonical/original names come first; aliases are searched only when earlier
-  // variants return no trusted official pages, keeping network cost bounded.
+  // Search the known producer/network domain first. Production libraries often
+  // label pages as "film", "story" or "project" rather than "official synopsis",
+  // so inspect more than one exact-title query before falling back to global search.
   for (const title of titles) {
     const queries = [];
     if (domain) {
       queries.push('"' + title + '" ' + year + " " + kindLabel + " official synopsis site:" + domain);
+      queries.push('"' + title + '" ' + year + " site:" + domain + " (story OR plot OR film OR series)");
+    } else {
+      queries.push('"' + title + '" ' + year + " " + kindLabel + " official synopsis");
     }
-    queries.push('"' + title + '" ' + year + " " + kindLabel + " official synopsis");
     for (const query of queries) {
       const candidates = await requestOfficialSearchResults(query, record);
       for (const item of candidates) {
@@ -2108,7 +2136,6 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null) {
         output.push(item);
         if (output.length >= 5) return output;
       }
-      if (output.length) break;
     }
     if (output.length) break;
   }
