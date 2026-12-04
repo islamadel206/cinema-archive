@@ -16,7 +16,7 @@ const BATCH_SIZE = Math.max(25, Math.min(100, Number(process.env.STORY_REFRESH_B
 const PROGRESSIVE_PUBLISH_THRESHOLD = 0.90;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-batched-official-sources-v19-editorial-archive-result-identity-repair";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v20-cookie-privacy-episode-cross-work-quality-repair";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -83,14 +83,21 @@ function validateUid(value) {
 
 function hasOfficialStoryHygieneIssue(entry) {
   const text = String(entry?.plot?.text || "").replace(/\s+/g, " ").trim();
+  const savedIssues = Array.isArray(entry?.plot?.qualityReviewIssues)
+    ? entry.plot.qualityReviewIssues : [];
+  if (savedIssues.includes("cross-work-identical-synopsis") ||
+      savedIssues.includes("official-page-cookie-consent-or-legal-artifact") ||
+      savedIssues.includes("official-page-promotional-call-to-action") ||
+      savedIssues.includes("episode-specific-description")) return true;
   if (!text) return false;
-  if (/(?:شاهد المقطورات|شاهد المقطع الدعائي|تعرف على المزيد|تعرّف على المزيد|اعرف المزيد|watch trailers?|watch the trailer|learn more|discover more|Blu[ -]?Ray|\bDVD\b|\bNOW STREAMING\b|\bNOW ON DIGITAL\b|DISNEY\+)/iu.test(text)) return true;
-  if (/(?:تحتوي هذه الحلقة|هذه الحلقة|في هذه الحلقة|ملخص الحلقة|this episode features|episode synopsis)/iu.test(text)) return true;
+  if (/(?:ملفات\s+تعريف\s+الارتباط|الكوكيز|تفضيلات\s+إلغاء\s+الاشتراك|إلغاء\s+الاشتراك\s+في\s+بعض|سياسة\s+الخصوصية|إعدادات\s+الخصوصية|المعلومات\s+الشخصية|معرفات\s+الأجهزة|الإعلانات\s+المستهدفة|السماح\s+بالبيع|يجب\s+أن\s+يكون\s+عمرك|الولايات\s+المتحدة\s+فقط|خطة\s+(?:تناسب|تلائم)\s+احتياجاتك|عرض\s+ترويجي\s+صالح|معلومات\s+الاتصال\s+المباشرة|إرسال\s+النموذج\s+أدناه|\bcookie (?:settings?|preferences?|notice|policy)\b|\bwe use cookies\b|\bprivacy notice\b|\bprivacy choices\b|\bdo not sell or share\b|\btargeted advertising\b|\ba plan to suit your needs\b|\bstandard with ads\b|\bterms (?:and|&) conditions\b|\bpersonal information\b)/iu.test(text)) return true;
+  if (/(?:شاهد المقطورات|شاهد المقطع الدعائي|شاهد العروض الترويجية|تعرف على المزيد|تعرّف على المزيد|اعرف المزيد|اكتشف المزيد|watch trailers?|watch the trailer|learn more|discover more|Blu[ -]?Ray|\bDVD\b|\bNOW STREAMING\b|\bNOW ON DIGITAL\b|DISNEY\+)/iu.test(text)) return true;
+  if (/(?:تحتوي هذه الحلقة|هذه الحلقة|في هذه الحلقة|ملخص الحلقة|الحلقة رقم\s*[0-9٠-٩]+|this episode(?: features| synopsis)?|episode synopsis)/iu.test(text)) return true;
   const sentences = text.match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [text];
   const seen = new Set();
   for (const value of sentences) {
     const key = String(value || "").toLowerCase()
-      .replace(/[\s،,.;:!?؟…"'“”‘’()\-–—]+/g, " ").trim();
+      .replace(/[\s،,.;:!?؟…"“”‘’()\-–—]+/g, " ").trim();
     if (!key) continue;
     if (seen.has(key)) return true;
     seen.add(key);
@@ -169,12 +176,32 @@ async function loadTargets() {
   }
 
   // Also include previously source-verified records that the original-source
-  // queue omits but whose saved plot still has promotional or duplicate copy.
+  // queue omits but whose saved plot still has contamination or cross-work reuse.
   const auditedRows = new Map((Array.isArray(audit.records) ? audit.records : [])
     .map(item => [String(item?.uid || ""), item]));
+  const storyOwners = new Map();
+  for (const [uid, record] of Object.entries(catalog.records)) {
+    const story = String(record?.plot?.text || "").replace(/\s+/g, " ").trim();
+    if (story.length < 120) continue;
+    const textKey = story.toLowerCase().replace(/[\s،,.;:!?؟…"“”‘’()\-–—]+/g, " ").trim();
+    const imdbId = String(record?.plot?.workId || record?.awards?.imdbId ||
+      record?.details?.fields?.find(field => /imdb/i.test(String(field?.label || "")))?.value || "").trim();
+    const identity = /^tt\d{5,12}$/.test(imdbId)
+      ? "imdb:" + imdbId
+      : "work:" + [String(record?.title || "").toLowerCase(), Number(record?.year), record?.kind].join("|");
+    const owners = storyOwners.get(textKey) || [];
+    owners.push({ uid, identity });
+    storyOwners.set(textKey, owners);
+  }
+  const crossWorkDuplicateUids = new Set();
+  for (const owners of storyOwners.values()) {
+    if (new Set(owners.map(item => item.identity)).size < 2) continue;
+    for (const owner of owners) crossWorkDuplicateUids.add(owner.uid);
+  }
   for (const [rawUid, record] of Object.entries(catalog.records)) {
     const uid = validateUid(rawUid);
-    if (seen.has(uid) || !hasOfficialStoryHygieneIssue(record)) continue;
+    if (seen.has(uid) ||
+        (!hasOfficialStoryHygieneIssue(record) && !crossWorkDuplicateUids.has(uid))) continue;
     const auditRow = auditedRows.get(uid);
     const sourceRank = Number(auditRow?.sourceRank || 0);
     if (sourceRank < 5) continue;
@@ -266,8 +293,12 @@ function assertCatalogIntegrity(beforeCatalog, beforeAudit, afterCatalog, afterA
   for (const [uid, oldRank] of oldRanks) {
     const newRank = newRanks.get(uid);
     if (!Number.isFinite(newRank)) throw new Error("Missing source-audit row after batch: " + uid);
-    if (newRank < oldRank) {
-      throw new Error("Official-source rank regressed for " + uid + ": " + oldRank + " -> " + newRank);
+    const nextEntry = afterCatalog.records?.[uid];
+    const explicitlyQualityRejected = nextEntry?.plot?.qualityReviewRequired === true ||
+      (Array.isArray(nextEntry?.plot?.qualityReviewIssues) && nextEntry.plot.qualityReviewIssues.length > 0);
+    if (newRank < oldRank && !explicitlyQualityRejected) {
+      throw new Error("Official-source rank regressed without a quality-gate rejection for " +
+        uid + ": " + oldRank + " -> " + newRank);
     }
   }
   return { records: beforeIds.length, storyChanges };

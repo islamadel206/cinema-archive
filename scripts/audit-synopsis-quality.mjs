@@ -26,6 +26,9 @@ const wrongTypeLead = (text, kind) => kind === 'series'
   : /^(?:يتبع|تتبع|تدور\s+أحداث|تدور\s+القصة|يستعرض|يعرض|يتناول)?\s*(?:هذا\s+)?المسلسل(?=[\s،,؛:.؟]|$)/u.test(text);
 const spoilerCues = /(?:في\s+النهاية|في\s+نهاية\s+المطاف|في\s+الحلقة\s+الأخيرة|في\s+الموسم\s+الأخير|يكشف\s+في\s+النهاية|تكشف\s+في\s+النهاية|يتضح\s+في\s+النهاية|يتبين\s+لاحقًا|يتبين\s+لاحقا|يُكشف\s+أن|يتم\s+الكشف\s+عن|يموت|يُقتل|تُقتل|ينتهي\s+الأمر|تنتهي\s+القصة|القاتل\s+هو|الخائن\s+هو)/u;
 const sourceReferenceArtifacts = /(?:\[\s*(?:تعديل|عدل|تحرير)(?=\s*(?:\||\]))|\[\s*edit(?=\s*(?:\||\]))|<ref\b|<\/ref>|Cite error|citation error|\{\{\s*(?:efn|reflist|notelist)\b|المراجع لن تظهر بدون قالب|retrieved\s+(?:from\s+)?(?:the\s+)?original|archived\s+from\s+(?:the\s+)?original|تم\s+الاطلاع عليه في|تاريخ الاطلاع)/iu;
+const pageLegalArtifacts = /(?:\bcookie (?:settings?|preferences?|notice|policy)\b|\bwe use cookies\b|\byour cookie preferences\b|\bprivacy notice\b|\bprivacy choices\b|\bpersonal information\b|\bdo not sell or share\b|\btargeted advertising\b|\bterms (?:and|&) conditions\b|ملفات\s+تعريف\s+الارتباط|الكوكيز|تفضيلات\s+إلغاء\s+الاشتراك|إلغاء\s+الاشتراك\s+في\s+بعض|سياسة\s+الخصوصية|إعدادات\s+الخصوصية|المعلومات\s+الشخصية|معرفات\s+الأجهزة|الإعلانات\s+المستهدفة|السماح\s+بالبيع|يجب\s+أن\s+يكون\s+عمرك|الولايات\s+المتحدة\s+فقط|معلومات\s+الاتصال\s+المباشرة|إرسال\s+النموذج\s+أدناه|عرض\s+ترويجي\s+صالح|السعر\s+المخفض|التزام\s+سنوي)/iu;
+const pagePromoArtifacts = /(?:watch trailers?|watch the trailer|learn more|discover more|see trailers?|شاهد\s+(?:المقطورات|المقطع الدعائي|العروض الترويجية)|تعرف على المزيد|تعرّف على المزيد|اعرف المزيد|اكتشف المزيد)/iu;
+const episodeDescriptionArtifacts = /(?:تحتوي هذه الحلقة|هذه الحلقة|في هذه الحلقة|ملخص الحلقة|الحلقة رقم\s*[0-9٠-٩]+|this episode(?: features| synopsis)?|episode synopsis)/iu;
 const narrativeSignals = /(يتابع|تتابع|يتتبع|تتتبع|يتبع|تتبع|يركز|تركز|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يحاول|تحاول|يكتشف|تكتشف|يتورط|تتورط|يُجبر|تُجبر|يجبر|تجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|ينتقم|تنتقم|يتعاون|تتعاون|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|ينقذ|تنقذ|يضطر|تضطر|يقود|تقود|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يتعين عليه|يتعين عليها|تبدأ|يبدأ|تبدأ رحلة|يبدأ رحلة)/u;
 const officialReaderUiArtifacts = /(?:you may also like|may also like|recommended for you|related titles|similar titles|more like this|trending now|now trending|قد يعجبك(?:\s+أيضًا|\s+أيضا)?|قد تعجبك|شاهد أيضًا|الرائج\s+الآن|يتجه\s+الآن|الأكثر\s+مشاهدة)/iu;
 const officialEpisodePageArtifacts = /\/s\d{1,2}\/e\d{1,3}\b|\/(?:season|episode)[/_-]\d+/iu;
@@ -67,6 +70,9 @@ function inspect(entry, uid) {
   if (metadataCues.test(text)) issues.push('box-office-awards-or-critics-metadata');
   if (releaseCues.test(text)) issues.push('release-and-publication-metadata');
   if (sourceReferenceArtifacts.test(text)) issues.push('source-reference-artifact');
+  if (pageLegalArtifacts.test(text)) issues.push('official-page-cookie-consent-or-legal-artifact');
+  if (pagePromoArtifacts.test(text)) issues.push('official-page-promotional-call-to-action');
+  if (episodeDescriptionArtifacts.test(text)) issues.push('episode-specific-description');
   const originalOfficialStory = plot.sourceTier === 'official-original' ||
     plot.quality === 'curated-editorial-verified';
   if (originalOfficialStory && officialReaderUiArtifacts.test(text)) {
@@ -137,6 +143,28 @@ if (!audit || audit.schemaVersion !== 2 || Number(audit.total) !== entries.lengt
 }
 
 const inspected = entries.map(([uid, entry]) => inspect(entry, uid));
+const textGroups = new Map();
+for (const [uid, entry] of entries) {
+  const story = String(entry?.plot?.text || '').replace(/\s+/g, ' ').trim();
+  if (story.length < 120) continue;
+  const key = normalize(story);
+  const idField = entry?.details?.fields?.find(field => /imdb/i.test(String(field?.label || '')));
+  const imdbId = String(entry?.awards?.imdbId || idField?.value || entry?.plot?.workId || '').trim();
+  const identity = /^tt\d{5,12}$/.test(imdbId)
+    ? 'imdb:' + imdbId
+    : 'work:' + [normalize(entry?.title), Number(entry?.year), entry?.kind].join('|');
+  const group = textGroups.get(key) || [];
+  group.push({ uid, identity });
+  textGroups.set(key, group);
+}
+const crossWorkDuplicateUids = new Set();
+for (const group of textGroups.values()) {
+  if (new Set(group.map(item => item.identity)).size < 2) continue;
+  for (const item of group) crossWorkDuplicateUids.add(item.uid);
+}
+for (const item of inspected) {
+  if (crossWorkDuplicateUids.has(item.uid)) item.issues.push('cross-work-identical-synopsis');
+}
 const verified = inspected.filter(item => item.verified);
 const review = entries.filter(([, entry]) => entry?.plot?.verified === true &&
   entry?.plot?.qualityReviewRequired === true).length;

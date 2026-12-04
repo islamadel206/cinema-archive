@@ -1958,11 +1958,13 @@ function isOfficialReaderPageBoilerplate(value, heading = "") {
   const raw = String(value || "").trim();
   const section = String(heading || "").trim();
   const combined = section + "\n" + raw;
-  const uiNoise = /(?:you may also like|may also like|recommended for you|related titles|similar titles|more like this|trending now|now trending|popular on netflix|continue watching|watch now|watch trailers?|watch the trailer|learn more|discover more|see trailers?|قد يعجبك(?:\s+أيضًا|\s+أيضا)?|قد تعجبك|شاهد أيضًا|شاهد ايضا|شاهد المقطورات|شاهد المقطع الدعائي|تعرف على المزيد|تعرّف على المزيد|اعرف المزيد|الرائج\s+الآن|يتجه\s+الآن|الأكثر\s+مشاهدة|مقترح لك|مزيد من الأعمال المشابهة)/iu;
+  const uiNoise = /(?:you may also like|may also like|recommended for you|related titles|similar titles|more like this|trending now|now trending|popular on netflix|continue watching|watch now|watch trailers?|watch the trailer|learn more|discover more|see trailers?|قد يعجبك(?:\s+أيضًا|\s+أيضا)?|قد تعجبك|شاهد أيضًا|شاهد ايضا|شاهد المقطورات|شاهد المقطع الدعائي|شاهد العروض الترويجية|تعرف على المزيد|تعرّف على المزيد|اعرف المزيد|الرائج\s+الآن|يتجه\s+الآن|الأكثر\s+مشاهدة|مقترح لك|مزيد من الأعمال المشابهة|\bcookie (?:settings?|preferences?|notice|policy)\b|\bprivacy (?:notice|choices?)\b|\bdo not sell or share\b|\btargeted advertising\b|\ba plan to suit your needs\b|\bstandard with ads\b|\bterms (?:and|&) conditions\b|\bavailable to users? aged? 18\+\b|ملفات\s+تعريف\s+الارتباط|الكوكيز|تفضيلات\s+إلغاء\s+الاشتراك|إلغاء\s+الاشتراك\s+في\s+بعض|سياسة\s+الخصوصية|إعدادات\s+الخصوصية|المعلومات\s+الشخصية|معرفات\s+الأجهزة|الإعلانات\s+المستهدفة|السماح\s+بالبيع|يجب\s+أن\s+يكون\s+عمرك|الولايات\s+المتحدة\s+فقط|خطة\s+(?:تناسب|تلائم)\s+احتياجاتك|عرض\s+ترويجي\s+صالح|معلومات\s+الاتصال\s+المباشرة|إرسال\s+النموذج\s+أدناه|شروط\s+العرض|قابل\s+للتغيير\s+ويمكن\s+تعديله)/iu;
+  const legalOrCommerceNotice = /(?:\bcookie (?:settings?|preferences?|notice|policy)\b|\bwe use cookies\b|\byour cookie preferences\b|\bprivacy notice\b|\bprivacy choices\b|\bpersonal information\b|\bdo not sell or share\b|\btargeted advertising\b|\bterms (?:and|&) conditions\b|ملفات\s+تعريف\s+الارتباط|الكوكيز|تفضيلات\s+إلغاء\s+الاشتراك|إلغاء\s+الاشتراك\s+في\s+بعض|سياسة\s+الخصوصية|إعدادات\s+الخصوصية|المعلومات\s+الشخصية|معرفات\s+الأجهزة|الإعلانات\s+المستهدفة|السماح\s+بالبيع|يجب\s+أن\s+يكون\s+عمرك|الولايات\s+المتحدة\s+فقط|معلومات\s+الاتصال\s+المباشرة|إرسال\s+النموذج\s+أدناه|عرض\s+ترويجي\s+صالح|السعر\s+المخفض|التزام\s+سنوي)/iu;
   const episodeHeading = /^(?:s\d{1,2}\s*e\d{1,3}\b|season(?:\s+\d+)?\b|episode(?:\s+\d+)?\b|episodes\b|الموسم(?:\s*[0-9٠-٩]+)?\b|الحلقة(?:\s*[0-9٠-٩]+)?\b|الحلقات\b)/iu;
   const creditsHeading = /^(?:cast|full cast|top cast|starring|credits|full credits|producers?|executive producers?|الممثلون|الممثلين|طاقم التمثيل|الاعتمادات|المنتجون|الطاقم)\s*[:：]?\s*$/iu;
   const episodePage = /\/s\d{1,2}\/e\d{1,3}\b|\/(?:season|episode)[/_-]\d+/iu;
   return uiNoise.test(combined) ||
+    legalOrCommerceNotice.test(combined) ||
     episodeHeading.test(section) ||
     creditsHeading.test(section) ||
     episodePage.test(raw) ||
@@ -5743,6 +5745,15 @@ function storyQualityReviewIssues(plot, record = null) {
   if (/(?:خطأ استشهاد|توجد علامات\s*<ref\b|<ref\b|<\/ref>|Cite error|citation error|\{\{\s*(?:efn|reflist|notelist)\b|المراجع لن تظهر بدون قالب|retrieved\s+(?:from\s+)?(?:the\s+)?original|archived\s+from\s+(?:the\s+)?original|retrieved\s+\d{4}|archived\s+\d{4}|تم الاطلاع عليه في|تاريخ الاطلاع)/iu.test(text)) {
     issues.push("source-reference-artifact");
   }
+  if (/(?:\bcookie (?:settings?|preferences?|notice|policy)\b|\bwe use cookies\b|\byour cookie preferences\b|\bprivacy notice\b|\bprivacy choices\b|\bpersonal information\b|\bdo not sell or share\b|\btargeted advertising\b|\bterms (?:and|&) conditions\b|ملفات\s+تعريف\s+الارتباط|الكوكيز|تفضيلات\s+إلغاء\s+الاشتراك|إلغاء\s+الاشتراك\s+في\s+بعض|سياسة\s+الخصوصية|إعدادات\s+الخصوصية|المعلومات\s+الشخصية|معرفات\s+الأجهزة|الإعلانات\s+المستهدفة|السماح\s+بالبيع|يجب\s+أن\s+يكون\s+عمرك|الولايات\s+المتحدة\s+فقط|معلومات\s+الاتصال\s+المباشرة|إرسال\s+النموذج\s+أدناه|عرض\s+ترويجي\s+صالح|السعر\s+المخفض|التزام\s+سنوي)/iu.test(text)) {
+    issues.push("official-page-cookie-consent-or-legal-artifact");
+  }
+  if (/(?:watch trailers?|watch the trailer|learn more|discover more|see trailers?|شاهد\s+(?:المقطورات|المقطع الدعائي|العروض الترويجية)|تعرف على المزيد|تعرّف على المزيد|اعرف المزيد|اكتشف المزيد)/iu.test(text)) {
+    issues.push("official-page-promotional-call-to-action");
+  }
+  if (/(?:تحتوي هذه الحلقة|هذه الحلقة|في هذه الحلقة|ملخص الحلقة|الحلقة رقم\s*[0-9٠-٩]+|this episode(?: features| synopsis)?|episode synopsis)/iu.test(text)) {
+    issues.push("episode-specific-description");
+  }
   if (/^\s*(?:ملخص\s+(?:المؤامرة|القصة|الحبكة|الأحداث)|مؤامرة|المؤامرة|الفرضية|ملخص|الحبكة|القصة|الملخص|plot(?: summary| synopsis)?|synopsis|premise|story|summary|overview)\s*(?:[:：]|\[|$)/iu.test(text)) {
     issues.push("section-heading-or-encyclopedia-lead");
   }
@@ -5783,6 +5794,63 @@ function isVerifiedStory(entry, record) {
 
 function isQualityReviewStory(entry, record) {
   return isIdentityBoundStory(entry, record) && entry?.plot?.qualityReviewRequired === true;
+}
+
+function crossWorkDuplicateStoryUids(records, entriesByKey) {
+  const groups = new Map();
+  for (const record of records) {
+    const uid = recordUid(record);
+    const entry = entriesByKey[uid];
+    const plot = entry?.plot;
+    const text = String(plot?.text || "").replace(/\s+/g, " ").trim();
+    if (plot?.verified !== true || text.length < 120) continue;
+    const textKey = normalize(text);
+    if (!textKey) continue;
+    const imdbId = savedImdbId(record, entry);
+    const identity = imdbId
+      ? "imdb:" + imdbId
+      : "work:" + [normalize(record.title), Number(record.year), record.kind].join("|");
+    const group = groups.get(textKey) || [];
+    group.push({ uid, identity });
+    groups.set(textKey, group);
+  }
+  const duplicates = new Set();
+  for (const group of groups.values()) {
+    if (new Set(group.map(item => item.identity)).size < 2) continue;
+    for (const item of group) duplicates.add(item.uid);
+  }
+  return duplicates;
+}
+
+function markSavedStoryQualityDefects(records, entriesByKey) {
+  const crossWorkDuplicates = crossWorkDuplicateStoryUids(records, entriesByKey);
+  let marked = 0;
+  for (const record of records) {
+    const uid = recordUid(record);
+    const entry = entriesByKey[uid];
+    if (!entry?.plot?.text) continue;
+    const issues = storyQualityReviewIssues(entry.plot, record);
+    if (crossWorkDuplicates.has(uid)) issues.push("cross-work-identical-synopsis");
+    const uniqueIssues = [...new Set(issues)];
+    if (!uniqueIssues.length) continue;
+    entry.plot = {
+      ...entry.plot,
+      qualityReviewRequired: true,
+      qualityReviewIssues: uniqueIssues,
+      qualityReviewCheckedAt: now
+    };
+    entry.storyAudit = {
+      ...(entry.storyAudit || {}),
+      schemaVersion: 3,
+      status: "review",
+      reason: crossWorkDuplicates.has(uid)
+        ? "cross-work-identical-synopsis"
+        : "saved-story-failed-expanded-quality-gate",
+      attemptedAt: now
+    };
+    marked++;
+  }
+  return { marked, crossWorkDuplicates: crossWorkDuplicates.size };
 }
 
 function repairLegacyStory(plot, record = null) {
@@ -5900,7 +5968,7 @@ function checkpointEntryNeedsRefresh(
   // pass revisits only stories below the official/source-verified tier.
   if (refreshStoryQuality) return true;
   const entry = checkpoint.records[recordUid(record)];
-  if (refreshOfficialStories && storySourceRank(entry?.plot) < 5) return true;
+  if (refreshOfficialStories && (storySourceRank(entry?.plot) < 5 || !isVerifiedStory(entry, record))) return true;
   if (!refreshMissing) return false;
   // A checkpoint confirms that a record was processed, not that its story exists.
   // New curated official plots must also replace previously verified but weaker translations or aggregator synopses.
@@ -8550,6 +8618,21 @@ if (process.argv.includes("--check")) {
       /https?:|\]\s*\(/i.test(cleanedEpisodeLink)) {
     throw new Error("Official Reader must keep the title premise and reject episode cards, recommendation UI and dangling page links.");
   }
+  const cookieConsentFixture =
+    "يرجى ملاحظة أنه عند استخدام أداة ملفات تعريف الارتباط هذه لإلغاء الاشتراك في بعض ملفات تعريف الارتباط، يتم تسجيل تفضيلات إلغاء الاشتراك الخاصة بك على جهازك.";
+  const cookieConsentRejected =
+    isOfficialReaderPageBoilerplate(cookieConsentFixture) &&
+    storyQualityReviewIssues({ text: cookieConsentFixture }, readerSeriesFixture)
+      .includes("official-page-cookie-consent-or-legal-artifact");
+  const episodeSynopsisRejected = storyQualityReviewIssues({
+    text: "تحتوي هذه الحلقة على موضع المنتج، ثم يتابع أبطال العمل مغامرتهم في مدينة بعيدة ويواجهون تحديات جديدة تغير مسار رحلتهم."
+  }, readerSeriesFixture).includes("episode-specific-description");
+  const promotionalTailRejected = storyQualityReviewIssues({
+    text: "تدور أحداث المسلسل حول محققة تواجه قضية معقدة وتبحث عن الحقيقة وسط تهديدات متصاعدة. شاهد المقطورات وتعرف على المزيد."
+  }, readerSeriesFixture).includes("official-page-promotional-call-to-action");
+  if (!cookieConsentRejected || !episodeSynopsisRejected || !promotionalTailRejected) {
+    throw new Error("Story quality gate failed to reject cookie/legal notices, episode-card text or promotional CTA copy.");
+  }
   const verifiedDistributorHosts = [
     "https://www.bfi.org.uk/film/example",
     "https://mubi.com/en/us/films/example",
@@ -9137,6 +9220,62 @@ console.log("Applied " + curatedOverrideCount + " source-verified curated detail
 
 }
 
+if (STORY_ONLY_MODE) {
+  // Apply only reviewed plot corrections; keep cast, detail fields and awards untouched.
+  const curatedOverrides = JSON.parse(await readFile(CURATED_DETAILS_PATH, "utf8"));
+  const sourceRecordsByUid = new Map(uniqueRecords.map(record => [recordUid(record), record]));
+  let appliedStoryOverrides = 0;
+  for (const [key, patch] of Object.entries(curatedOverrides.records || {})) {
+    if (!ONLY_UIDS.has(key) || !patch?.plot) continue;
+    const record = sourceRecordsByUid.get(key);
+    const entry = previousRecords[key];
+    if (!record || !entry) throw new Error("Curated story override points to a missing selected work: " + key);
+    const curatedText = sanitizeArabicPlotText(patch.plot.text, 950, record);
+    const issues = storyQualityReviewIssues({ text: curatedText }, record);
+    if (curatedText.length < 120 || issues.length || !isNarrativeArabicPlot(curatedText) ||
+        typeof patch.plot.source !== "string" || !patch.plot.source.trim() ||
+        typeof patch.plot.sourceUrl !== "string" || !/^https:\/\//i.test(patch.plot.sourceUrl)) {
+      throw new Error("Curated story-only correction failed source or narrative validation for " + key +
+        ": " + JSON.stringify(issues));
+    }
+    entry.plot = {
+      ...(entry.plot || {}),
+      text: curatedText,
+      source: patch.plot.source,
+      sourceUrl: patch.plot.sourceUrl,
+      sourceTier: "official-original",
+      translationProvider: "Official-source editorial",
+      translationChars: 0,
+      t: now,
+      spoilerFree: true,
+      verified: true,
+      quality: "curated-editorial-verified",
+      qualityReviewRequired: false,
+      qualityReviewIssues: [],
+      qualityReviewCheckedAt: now,
+      workTitle: normalize(record.title),
+      workYear: Number(record.year),
+      workKind: record.kind,
+      workId: savedImdbId(record, entry) || ""
+    };
+    entry.storyAudit = {
+      ...(entry.storyAudit || {}),
+      schemaVersion: 3,
+      status: "verified",
+      reason: "source-verified-editorial-story-correction",
+      attemptedAt: now,
+      candidateSource: patch.plot.source,
+      translationProvider: "Official-source editorial",
+      translationChars: 0
+    };
+    checkpoint.records[key] = entry;
+    checkpoint.completed[key] = signature(record);
+    appliedStoryOverrides++;
+  }
+  console.log("Applied " + appliedStoryOverrides +
+    " source-verified curated story-only corrections; details/credits/awards were untouched.");
+}
+
 if (!STORY_ONLY_MODE) {
 // Older checkpoints stored a Wikidata award-category QID as the recognition ID.
 // The same award category can recur in multiple years, so persist a distinct event ID.
@@ -9172,7 +9311,7 @@ function buildOfficialSourceAudit(records, entriesByKey) {
   };
   for (const record of records) {
     const uid = recordUid(record), entry = entriesByKey[uid], plot = entry?.plot || {};
-    const rank = storySourceRank(plot);
+    const rank = isVerifiedStory(entry, record) ? storySourceRank(plot) : 0;
     const checks = Array.isArray(entry?.storyAudit?.sourceChecks) ? entry.storyAudit.sourceChecks : [];
     const direct = checks.find(item => item.source === "Official studio/platform/producer");
     const linked = checks.find(item => item.source === "Wikidata work official website");
@@ -9234,6 +9373,11 @@ function buildOfficialSourceAudit(records, entriesByKey) {
   report.recordsUsingWikipedia.sort(sortByWork);
   return report;
 }
+
+const savedStoryQualityResult = markSavedStoryQualityDefects(uniqueRecords, Object.fromEntries(entries));
+console.log("Saved-story quality quarantine: " + savedStoryQualityResult.marked +
+  " records held for review · " + savedStoryQualityResult.crossWorkDuplicates +
+  " share identical synopses across different IMDb identities.");
 
 let plotCount = 0, detailsCount = 0, completeDetailsCount = 0, oscarCount = 0;
 let awardDbCount = 0, wikidataCount = 0, otherAwardCount = 0;
