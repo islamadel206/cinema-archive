@@ -136,7 +136,17 @@ jobs:
             'assets/data/synopsis-audit.json',
             'assets/data/official-source-audit.json'
           ]);
-          const unexpected = changedPaths.filter(filePath => !allowed.has(filePath));
+          // Progressive fast-data deployments compile these exact generated
+          // site outputs on main. They are not source/catalog edits and must not
+          // make the story-only integrity gate reject a valid checkpoint.
+          const generatedDeployOutput = filePath =>
+            filePath === 'index.html' ||
+            /^assets\/(?:export|main|vite-entry)-[A-Za-z0-9_-]+\.js$/.test(filePath) ||
+            /^data\/(?:build-info|catalog|missing-posters|people-index|story-audit|synopsis-index)\.json$/.test(filePath) ||
+            /^data\/synopsis\/\d{4}\.json$/.test(filePath);
+          const unexpected = changedPaths.filter(filePath =>
+            !allowed.has(filePath) && !generatedDeployOutput(filePath)
+          );
           if (unexpected.length) {
             throw new Error('Story-only refresh touched unexpected files: ' + unexpected.join(', '));
           }
