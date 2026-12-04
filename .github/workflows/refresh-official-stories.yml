@@ -72,7 +72,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           STORY_REFRESH_BATCH_SIZE: 100
           SYNOPSIS_WORKERS: 12
-          OFFICIAL_READER_MAX_PER_WORK: 1
+          OFFICIAL_READER_MAX_PER_WORK: 2
           OFFICIAL_READER_TIMEOUT_MS: 9000
           OFFICIAL_READER_INTERVAL_MS: 150
         run: node scripts/refresh-official-stories.mjs
@@ -173,8 +173,13 @@ jobs:
           fi
           git fetch origin main
           if ! git merge-base --is-ancestor origin/main HEAD; then
-            echo "::error::Main advanced during refresh. Checkpoints are preserved; rerun to merge safely."
-            exit 1
+            if ! git merge --no-edit origin/main; then
+              conflicted_paths="$(git diff --name-only --diff-filter=U || true)"
+              git merge --abort || true
+              echo "::error::Main advanced and its changes conflict with the story checkpoint. Durable checkpoints are preserved for a safe retry."
+              printf '%s\n' "$conflicted_paths"
+              exit 1
+            fi
           fi
           git push origin HEAD:refs/heads/main
           echo "published=true" >> "$GITHUB_OUTPUT"
