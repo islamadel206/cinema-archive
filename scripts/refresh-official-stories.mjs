@@ -117,19 +117,17 @@ async function loadTargets() {
       record.storyAudit.inspectedSources.some(item =>
         item?.outcome === "official-arabic-translation-rejected-by-quality-gate"
       );
-    const previousV8Attempt = previousRefreshVersion ===
-      "2026-12-04-batched-official-sources-v8-fast-reader-priority-publish";
-    const retryRejectedOfficialTranslation =
-      process.env.RETRY_OFFICIAL_TRANSLATION_REJECTIONS === "true" &&
-      previousV8Attempt && hasOfficialTranslationQualityRejection;
-
-    // Cool down only records actually processed by v8 or this exact v10 pass.
-    // Older v7 (and earlier) attempts must be eligible again: they have not
-    // received the faster IMDb/reader pipeline and were otherwise being
-    // incorrectly skipped merely because their timestamp was recent.
+    const previousFastVersions = new Set([
+      "2026-12-04-batched-official-sources-v8-fast-reader-priority-publish",
+      "2026-12-04-batched-official-sources-v9-translation-quality-retry"
+    ]);
+    // v8/v9 records have already received the new reader and translation
+    // pipeline. Do not pay for a duplicate attempt with the same code. v7/v6
+    // records are older and were not processed by the fast batch runner, so
+    // allow them back into the queue even when their timestamps are recent.
     const shouldSkipRecentAttempt = attemptedRecently && (
       previousRefreshVersion === REFRESH_VERSION ||
-      (previousV8Attempt && !retryRejectedOfficialTranslation)
+      previousFastVersions.has(previousRefreshVersion)
     );
     if (!FORCE_REFRESH && shouldSkipRecentAttempt) {
       skippedRecentlyAttempted++;
