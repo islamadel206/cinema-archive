@@ -1911,26 +1911,38 @@ async function getOfficialReaderSynopsisCandidate(item, record) {
 }
 
 function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata = null) {
+  const workSite = normalizeWikidataOfficialWebsiteUrl(wikidata?.officialWebsite);
+  const linkedOrganizations = [
+    ...(Array.isArray(wikidata?.linkedOfficialWebsites) ? wikidata.linkedOfficialWebsites : []),
+    ...(Array.isArray(wikidata?.productionCompanyWebsites) ? wikidata.productionCompanyWebsites : [])
+  ].slice().sort((a, b) => {
+    const score = item => /(?:studio|production|producer|distributor|network|broadcaster|streaming|publisher)/i
+      .test(String(item?.role || "")) ? 1 : 0;
+    return score(b) - score(a);
+  });
+
+  // Prefer the page for this exact work, then title-specific TVmaze/IMDb links,
+  // followed by TMDB and only two relevant rights-holder sites. This avoids
+  // filling the five-candidate cap with generic company homepages.
   const discoveries = [
-    { url: tmdb?.detail?.homepage, discoverySource: "TMDB official homepage" },
+    ...(workSite ? [{
+      url: workSite,
+      discoverySource: "Wikidata work official website",
+      wikidataLinked: true
+    }] : []),
     { url: tvmaze?.show?.officialSite, discoverySource: "TVmaze officialSite" },
-    ...(normalizeWikidataOfficialWebsiteUrl(wikidata?.officialWebsite)
-      ? [{ url: normalizeWikidataOfficialWebsiteUrl(wikidata?.officialWebsite),
-          discoverySource: "Wikidata work official website", wikidataLinked: true }]
-      : []),
-    ...(Array.isArray(wikidata?.linkedOfficialWebsites)
-      ? wikidata.linkedOfficialWebsites.slice(0, 3).map(organization => ({
-          url: organization.url,
-          discoverySource: "Wikidata-linked official rights-holder website",
-          wikidataLinked: true,
-          companyQid: organization.qid,
-          companyName: organization.name,
-          organizationRole: organization.role
-        }))
-      : []),
     ...(Array.isArray(imdb?.officialSites) ? imdb.officialSites.map(url => ({
       url, discoverySource: "IMDb official-sites link"
-    })) : [])
+    })) : []),
+    { url: tmdb?.detail?.homepage, discoverySource: "TMDB official homepage" },
+    ...linkedOrganizations.slice(0, 2).map(organization => ({
+      url: organization.url,
+      discoverySource: "Wikidata-linked official rights-holder website",
+      wikidataLinked: true,
+      companyQid: organization.qid,
+      companyName: organization.name,
+      organizationRole: organization.role
+    }))
   ];
   const seen = new Set();
   const output = [];
@@ -2025,18 +2037,29 @@ function officialSearchDomainForWork(record, entry) {
 
 function officialSearchDomainsForWork(record, entry) {
   const linked = wikidataStoryEntityByUid.get(recordUid(record)) || {};
-  const dynamic = [
-    ...(linked.officialWebsite ? [linked.officialWebsite] : []),
-    ...(Array.isArray(linked.linkedOfficialWebsites)
-      ? linked.linkedOfficialWebsites.map(item => item?.url) : []),
-    ...(Array.isArray(linked.productionCompanyWebsites)
-      ? linked.productionCompanyWebsites.map(item => item?.url) : [])
-  ].map(value => {
-    try { return new URL(normalizeWikidataOfficialWebsiteUrl(value)).hostname.toLowerCase().replace(/^www\./, ""); }
-    catch { return ""; }
-  }).filter(Boolean);
+  const getHost = value => {
+    try {
+      const normalized = normalizeWikidataOfficialWebsiteUrl(value);
+      return normalized
+        ? new URL(normalized).hostname.toLowerCase().replace(/^www\./, "")
+        : "";
+    } catch { return ""; }
+  };
+
+  // Search the exact work site and broadcaster/network before generic producer
+  // homepages so the three-domain query is not crowded by unrelated companies.
+  const workHost = getHost(linked.officialWebsite);
   const network = officialSearchDomainForWork(record, entry);
-  return [...new Set([...dynamic, network].filter(Boolean))].slice(0, 3);
+  const organizations = [
+    ...(Array.isArray(linked.linkedOfficialWebsites) ? linked.linkedOfficialWebsites : []),
+    ...(Array.isArray(linked.productionCompanyWebsites) ? linked.productionCompanyWebsites : [])
+  ].slice().sort((a, b) => {
+    const score = item => /(?:studio|production|producer|distributor|network|broadcaster|streaming|publisher)/i
+      .test(String(item?.role || "")) ? 1 : 0;
+    return score(b) - score(a);
+  });
+  const organizationHosts = organizations.map(item => getHost(item?.url)).filter(Boolean);
+  return [...new Set([workHost, network, ...organizationHosts].filter(Boolean))].slice(0, 3);
 }
 
 function officialSearchResultUrl(value) {
