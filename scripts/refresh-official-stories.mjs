@@ -16,7 +16,7 @@ const BATCH_SIZE = Math.max(50, Math.min(150, Number(process.env.STORY_REFRESH_B
 const PROGRESSIVE_PUBLISH_EVERY_BATCHES = 3;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-batched-official-sources-v9-translation-quality-retry";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v10-requeue-unprocessed-prior-versions";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -117,14 +117,19 @@ async function loadTargets() {
       record.storyAudit.inspectedSources.some(item =>
         item?.outcome === "official-arabic-translation-rejected-by-quality-gate"
       );
-    // Revisit only the recent v8 attempts that were rejected by the old Arabic
-    // translation gate. All other recently attempted records remain in cooldown;
-    // once retried, the v9 marker prevents another retry loop on the next run.
-    const retryRejectedOfficialTranslation =
-      process.env.RETRY_OFFICIAL_TRANSLATION_REJECTIONS === "true" &&
-      previousRefreshVersion !== REFRESH_VERSION &&
-      hasOfficialTranslationQualityRejection;
-    if (!FORCE_REFRESH && attemptedRecently && !retryRejectedOfficialTranslation) {
+    const previousFastVersions = new Set([
+      "2026-12-04-batched-official-sources-v8-fast-reader-priority-publish",
+      "2026-12-04-batched-official-sources-v9-translation-quality-retry"
+    ]);
+    // v8/v9 records have already received the new reader and translation
+    // pipeline. Do not pay for a duplicate attempt with the same code. v7/v6
+    // records are older and were not processed by the fast batch runner, so
+    // allow them back into the queue even when their timestamps are recent.
+    const shouldSkipRecentAttempt = attemptedRecently && (
+      previousRefreshVersion === REFRESH_VERSION ||
+      previousFastVersions.has(previousRefreshVersion)
+    );
+    if (!FORCE_REFRESH && shouldSkipRecentAttempt) {
       skippedRecentlyAttempted++;
       continue;
     }
