@@ -2768,6 +2768,38 @@ function isNarrativeOfficialArabicPlot(text) {
     (AR_STRONG_STORY_SIGNAL.test(t) || AR_OFFICIAL_STRONG_STORY_SIGNAL.test(t));
 }
 
+// Translation of an English premise already validated on an identity-matched
+// official studio/platform/producer page needs a different Arabic gate from
+// original Arabic page text. Machine translation can preserve the verified
+// narrative while choosing natural verbs that a fixed verb list does not know.
+// This gate remains stricter than a language/length check: it rejects boilerplate,
+// biography, release metadata, awards/reception, spoilers and setting-only text.
+const AR_OFFICIAL_TRANSLATION_ACTION_SIGNAL = /(يتداخل|تتداخل|يتقاطع|تتقاطع|يتشابك|تتشابك|ينشأ|تنشأ|يتغير|تتغير|يتحول|تتحول|ينقلب|تنقلب|يستعد|تستعد|يعاني|تعاني|يتمكن|تتمكن|يرتبط|ترتبط|يتعلق|تتعلق|يُدفع|تُدفع|يدفع|تدفع|يختار|تختار|يقرر|تقرر|يصل|تصل|يتجه|تتجه|يجد|تجد|يواجه|تواجه|يكتشف|تكتشف|يحاول|تحاول|يسعى|تسعى|يضطر|تضطر|يتعين|يعمل|تعمل|يعيش|تعيش|ينتقل|تنتقل|يعود|تعود|يتورط|تتورط|يبدأ|تبدأ|ينضم|تنضم|يلاحق|تلاحق|يهرب|تهرب|ينجو|تنجو|يحمي|تحمي|يقدم|تقدم|يعرض|تعرض|يركز|تركز|يروي|تروي|يتناول|تتناول|يحكي|تحكي|تدور|تتمحور|يستكشف|تستكشف|يرصد|ترصد|يستعرض|تستعرض|يسلط|تسلط|يصور|تصور|يُجبر|تُجبر|يُكلف|تُكلف|يظهر|تظهر|يتعرض|تتعرض)/i;
+const AR_OFFICIAL_TRANSLATION_CONTEXT_SIGNAL = /(قصة|حكاية|رحلة|عالم|أحداث|مصير|صراع|مغامرة|أسرار|عائلة|أسرة|مجموعة|فريق|شخصية|شخص|رجل|امرأة|شاب|شابة|طفل|طفلة|مدينة|قرية|بلدة|جزيرة|مجتمع|مملكة|منظمة|علاقة|ماضي|مستقبل|قضية|تحقيق|مهمة|حياة|منزل|كوكب|عالم)/i;
+
+function isNarrativeOfficialArabicTranslation(text) {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  const words = t.split(" ").filter(Boolean).length;
+  const arabicChars = (t.match(/[\u0600-\u06FF]/g) || []).length;
+  if (t.length < 140 || words < 18 ||
+      arabicChars / Math.max(1, t.length) < 0.22 ||
+      isOfficialReaderPageBoilerplate(t)) return false;
+  if (AR_BIOGRAPHY_CUES.test(t) ||
+      AR_STORY_METADATA_CUES.test(t) ||
+      AR_RELEASE_METADATA_CUES.test(t) ||
+      AR_SPOILER_CUES.test(t)) return false;
+  if (AR_METADATA_SENTENCE.test(t) &&
+      !AR_OFFICIAL_TRANSLATION_ACTION_SIGNAL.test(t)) return false;
+
+  const recognizedNarrative =
+    (AR_STORY_SIGNAL.test(t) || AR_ADDITIONAL_STORY_SIGNAL.test(t)) &&
+    (AR_STRONG_STORY_SIGNAL.test(t) || AR_OFFICIAL_STRONG_STORY_SIGNAL.test(t));
+  const verifiedTranslationStructure =
+    AR_OFFICIAL_TRANSLATION_CONTEXT_SIGNAL.test(t) &&
+    AR_OFFICIAL_TRANSLATION_ACTION_SIGNAL.test(t);
+  return recognizedNarrative || verifiedTranslationStructure;
+}
+
 function isNarrativeArabicPlot(text) {
   const t = String(text || "").replace(/\s+/g, " ").trim();
   const words = t.split(" ").filter(Boolean).length;
@@ -2861,7 +2893,7 @@ async function translatePlotWithQualityFallback(
   options = {}
 ) {
   const validNarrative = options.officialSource === true
-    ? isNarrativeOfficialArabicPlot : isNarrativeArabicPlot;
+    ? isNarrativeOfficialArabicTranslation : isNarrativeArabicPlot;
   const validatedArabic = result => {
     const candidate = sanitizeArabicPlotText(result?.text || "", 2450);
     return candidate.length >= 120 && validNarrative(candidate) ? candidate : "";
@@ -5791,7 +5823,7 @@ async function buildRecord(record, previous) {
     }
     const safeArabic = sanitizeArabicPlotText(translated?.acceptedText || "", 2450, record);
     if (safeArabic.length < 120 ||
-        !(sourceCandidate.official ? isNarrativeOfficialArabicPlot(safeArabic) : isNarrativeArabicPlot(safeArabic))) {
+        !(sourceCandidate.official ? isNarrativeOfficialArabicTranslation(safeArabic) : isNarrativeArabicPlot(safeArabic))) {
       translationQualityFailure = true;
       if (sourceCandidate.official) inspectedSources.push({
         source: sourceCandidate.source,
@@ -5914,7 +5946,9 @@ async function buildRecord(record, previous) {
     const finalStoryText = sanitizeArabicPlotText(plot.text, 950, record);
     const reviewIssues = storyQualityReviewIssues({ text: finalStoryText }, record);
     const finalNarrativeValid = plot?.sourceTier === "official-original"
-      ? isNarrativeOfficialArabicPlot(finalStoryText)
+      ? (["Official-source original Arabic", "Official-source editorial"].includes(plot?.translationProvider)
+        ? isNarrativeOfficialArabicPlot(finalStoryText)
+        : isNarrativeOfficialArabicTranslation(finalStoryText))
       : isNarrativeArabicPlot(finalStoryText);
     if (finalStoryText.length >= 120 && !reviewIssues.length && finalNarrativeValid) {
       plot = {
@@ -6666,6 +6700,17 @@ if (process.argv.includes("--check")) {
   const officialArabicSettingOnlyRejected = !isNarrativeOfficialArabicPlot(
     "تقع أحداث المسلسل في تاريخ بديل حيث انتصرت قوى متنافسة في حرب عالمية، وتنقسم البلاد إلى مناطق تسيطر عليها حكومات مختلفة، ويعيش السكان تحت قيود سياسية واجتماعية صارمة تؤثر في حياتهم اليومية."
   );
+  const validatedOfficialArabicTranslationAccepted = isNarrativeOfficialArabicTranslation(
+    "في مدينة ساحلية، تتداخل حياة أسرة مع أسرار ظلت مخفية لسنوات، وتتشابك علاقات أفرادها مع وصول شخص غريب إلى البلدة. ومع اتساع الخلافات بينهم، تنشأ تحديات جديدة تمس مستقبل الأسرة وتغير نظرتها إلى المكان الذي تعيش فيه."
+  ) && !isNarrativeOfficialArabicPlot(
+    "في مدينة ساحلية، تتداخل حياة أسرة مع أسرار ظلت مخفية لسنوات، وتتشابك علاقات أفرادها مع وصول شخص غريب إلى البلدة. ومع اتساع الخلافات بينهم، تنشأ تحديات جديدة تمس مستقبل الأسرة وتغير نظرتها إلى المكان الذي تعيش فيه."
+  );
+  const officialArabicTranslationMetadataRejected = !isNarrativeOfficialArabicTranslation(
+    "هذا مسلسل تلفزيوني حقق نجاحًا تجاريًا واسعًا، وحصل على جوائز وترشيحات عديدة، وشارك فيه ممثلون معروفون، كما نال إشادة من النقاد عند عرضه."
+  );
+  const officialArabicTranslationSettingOnlyRejected = !isNarrativeOfficialArabicTranslation(
+    "تقع أحداث المسلسل في مدينة ساحلية تحيط بها الجبال والبحار، وتنتشر فيها المباني القديمة والشوارع الضيقة، ويعيش السكان في مجتمع تحكمه عادات وتقاليد راسخة."
+  );
   if (!netflixBodyCandidate?.official ||
       !netflixBodyCandidate.english.includes("Tommy Shelby") ||
       /Episode 1|missing crate of guns/.test(netflixBodyCandidate.english) ||
@@ -6675,14 +6720,20 @@ if (process.argv.includes("--check")) {
       !metadataOnlyOfficialRejected ||
       !genericOfficialArabicRejected ||
       !officialArabicNarrativeAccepted ||
-      !officialArabicSettingOnlyRejected) {
+      !officialArabicSettingOnlyRejected ||
+      !validatedOfficialArabicTranslationAccepted ||
+      !officialArabicTranslationMetadataRejected ||
+      !officialArabicTranslationSettingOnlyRejected) {
     throw new Error("Official-page body synopsis fixtures failed: " + JSON.stringify({
       netflix: netflixBodyCandidate,
       primeVideo: primeVideoBodyCandidate,
       metadataOnlyOfficialRejected,
       genericOfficialArabicRejected,
       officialArabicNarrativeAccepted,
-      officialArabicSettingOnlyRejected
+      officialArabicSettingOnlyRejected,
+      validatedOfficialArabicTranslationAccepted,
+      officialArabicTranslationMetadataRejected,
+      officialArabicTranslationSettingOnlyRejected
     }));
   }
 
