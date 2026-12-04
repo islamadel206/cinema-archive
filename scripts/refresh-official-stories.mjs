@@ -13,7 +13,7 @@ const ALLOWED_PATHS = [
   "assets/data/official-source-audit.json"
 ];
 const BATCH_SIZE = Math.max(25, Math.min(100, Number(process.env.STORY_REFRESH_BATCH_SIZE) || 100));
-const PROGRESSIVE_PUBLISH_EVERY_BATCHES = 3;
+const PROGRESSIVE_PUBLISH_THRESHOLD = 0.90;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
 const REFRESH_VERSION = "2026-12-04-batched-official-sources-v14-global-fallback-two-reader-checkpoints";
@@ -273,12 +273,18 @@ async function persistBatch(batch, batchNumber, batchCount, baselineCatalog, bas
   return { summary, commitSha };
 }
 
-async function publishProgressiveCheckpoint(batchNumber, batchCount, commitSha) {
-  // Publish after the first small batch, then every three batches. The final
-  // batch remains handled by the existing single final deploy step.
-  const shouldPublish = batchNumber === 1 ||
-    (batchNumber > 1 && (batchNumber - 1) % PROGRESSIVE_PUBLISH_EVERY_BATCHES === 0);
-  if (!shouldPublish || batchNumber === batchCount || !commitSha) return false;
+async function publishProgressiveCheckpoint(
+  batchNumber, batchCount, commitSha, processedCount, totalTargets
+) {
+  // Persist every batch to the checkpoint branch, but rebuild/publish the live
+  // site only once the refresh has completed at least 90% of its target queue.
+  // This separates cheap durable checkpoints from expensive production builds.
+  const previousCoverage = Math.max(0, processedCount - BATCH_SIZE) / Math.max(1, totalTargets);
+  const currentCoverage = processedCount / Math.max(1, totalTargets);
+  const reachedPublishThreshold =
+    previousCoverage < PROGRESSIVE_PUBLISH_THRESHOLD &&
+    currentCoverage >= PROGRESSIVE_PUBLISH_THRESHOLD;
+  if (!reachedPublishThreshold || batchNumber === batchCount || !commitSha) return false;
 
   await command("git", ["fetch", "origin", "main"]);
   const fastForwardSafe = await command(
@@ -310,8 +316,8 @@ async function publishProgressiveCheckpoint(batchNumber, batchCount, commitSha) 
     console.warn("Data checkpoint reached main, but the intermediate fast-data deployment could not be dispatched; final deployment will still run.");
   } else {
     console.log(
-      "PROGRESSIVE DATA PUBLISH · checkpoint after batch " + batchNumber + "/" + batchCount +
-      " is on main; fast-data deployment dispatched. Processing continues without rebuilding or rechecking completed works."
+      "PROGRESSIVE DATA PUBLISH · " + processedCount + "/" + totalTargets +
+      " works processed (" + (currentCoverage * 100).toFixed(1) + "%); the 90% checkpoint is on main and fast-data deployment was dispatched. Remaining works continue without rechecking completed batches."
     );
   }
   return true;
@@ -365,7 +371,7 @@ for (let offset = 0; offset < targets.length; offset += BATCH_SIZE) {
   );
   latestSummary = result.summary;
   if (result.commitSha) committedBatches++;
-  await publishProgressiveCheckpoint(batchNumber, batchCount, result.commitSha);
+  await publishProgressiveCheckpoint(batchNumber, batchCount, result.commitSha, offset + batch.length, targets.length);
   const summaryPath = process.env.GITHUB_STEP_SUMMARY;
   if (summaryPath) {
     await appendFile(summaryPath,
