@@ -3000,33 +3000,37 @@ function isNarrativeOfficialArabicPlot(text) {
 // narrative while choosing natural verbs that a fixed verb list does not know.
 // This gate remains stricter than a language/length check: it rejects boilerplate,
 // biography, release metadata, awards/reception, spoilers and setting-only text.
-const AR_OFFICIAL_TRANSLATION_ACTION_SIGNAL = /(يتداخل|تتداخل|يتقاطع|تتقاطع|يتشابك|تتشابك|ينشأ|تنشأ|يتغير|تتغير|يتحول|تتحول|ينقلب|تنقلب|يستعد|تستعد|يعاني|تعاني|يتمكن|تتمكن|يرتبط|ترتبط|يتعلق|تتعلق|يُدفع|تُدفع|يدفع|تدفع|يختار|تختار|يقرر|تقرر|يصل|تصل|يتجه|تتجه|يجد|تجد|يواجه|تواجه|يكتشف|تكتشف|يحاول|تحاول|يسعى|تسعى|يضطر|تضطر|يتعين|يعمل|تعمل|ينتقل|تنتقل|يعود|تعود|يتورط|تتورط|يبدأ|تبدأ|ينضم|تنضم|يلاحق|تلاحق|يهرب|تهرب|ينجو|تنجو|يحمي|تحمي|يقدم|تقدم|يعرض|تعرض|يركز|تركز|يروي|تروي|يتناول|تتناول|يحكي|تحكي|تدور|تتمحور|يستكشف|تستكشف|يرصد|ترصد|يستعرض|تستعرض|يسلط|تسلط|يصور|تصور|يُجبر|تُجبر|يُكلف|تُكلف|يظهر|تظهر|يتعرض|تتعرض)/i;
-const AR_OFFICIAL_TRANSLATION_CONTEXT_SIGNAL = /(قصة|حكاية|رحلة|عالم|أحداث|مصير|صراع|مغامرة|أسرار|عائلة|أسرة|مجموعة|فريق|شخصية|شخص|رجل|امرأة|شاب|شابة|طفل|طفلة|مدينة|قرية|بلدة|جزيرة|مجتمع|مملكة|منظمة|علاقة|ماضي|مستقبل|قضية|تحقيق|مهمة|حياة|منزل|كوكب|عالم)/i;
+const AR_OFFICIAL_TRANSLATION_ACTION_SIGNAL = /(يتداخل|تتداخل|يتقاطع|تتقاطع|يتشابك|تتشابك|ينشأ|تنشأ|يتغير|تتغير|يتحول|تتحول|ينقلب|تنقلب|يستعد|تستعد|يعاني|تعاني|يتمكن|تتمكن|يرتبط|ترتبط|يتعلق|تتعلق|يُدفع|تُدفع|يدفع|تدفع|يختار|تختار|يقرر|تقرر|يصل|تصل|يتجه|تتجه|يجد|تجد|يواجه|تواجه|يكتشف|تكتشف|يحاول|تحاول|يسعى|تسعى|يضطر|تضطر|يتعين|يعمل|تعمل|ينتقل|تنتقل|يعود|تعود|يتورط|تتورط|يبدأ|تبدأ|ينضم|تنضم|يلاحق|تلاحق|يهرب|تهرب|ينجو|تنجو|يحمي|تحمي|يقدم|تقدم|يعرض|تعرض|يركز|تركز|يروي|تروي|يتناول|تتناول|يحكي|تحكي|تدور|تتمحور|يستكشف|تستكشف|يرصد|ترصد|يستعرض|تستعرض|يسلط|تسلط|يصور|تصور|يُجبر|تُجبر|يُكلف|تُكلف|يظهر|تظهر|يتعرض|تتعرض|يكافح|تكافح|يحارب|تحارب|يصارع|تصارع|يتشاجر|تتشاجر|يتنافس|تتنافس|يتعامل|تتعامل|يتعاون|تتعاون|يوازن|توازن|يخوض|تخوض|يطارد|تطارد|يبحث|تبحث|يسافر|تسافر|يختفي|تختفي|يدخل|تدخل|يرحل|ترحل|ينقذ|تنقذ|يخطط|تخطط|ينجح|تنجح|يفشل|تفشل|يرفض|ترفض|يقبل|تقبل|يعثر|تعثر|ينطلق|تنطلق|يتحدى|تتحدى|يقاتل|تقاتل|يستعين|تستعين|يقود|تقود|يتعقب|تتعقب|يعيش|تعيش|يرتكب|ترتكب|يتعلم|تتعلم|يكشف|تكشف|يفقد|تفقد|يخاطر|تخاطر|يستمر|تستمر|يواجه|تواجه)/i;
+const AR_OFFICIAL_TRANSLATION_CONTEXT_SIGNAL = /(قصة|حكاية|رحلة|عالم|أحداث|مصير|صراع|مغامرة|أسرار|عائلة|أسرة|مجموعة|فريق|شخصية|شخصيات|شخص|رجل|امرأة|شاب|شابة|طفل|طفلة|مدينة|قرية|بلدة|جزيرة|مجتمع|مملكة|منظمة|علاقة|ماضي|مستقبل|قضية|تحقيق|مهمة|حياة|منزل|كوكب|سكان|مدرسة|طلاب|محقق|شرطة|جريمة|سرقة|عصابة|مستشفى|طبيب|طبيبة|صديق|أصدقاء|زوج|زوجة|أب|أم|مراهق|عالم|مخلوق|سفينة|طاقم|مطار|موظف|موظفون|مخرج|مخرجون|ممثل|ممثلون|فنان|فريق|شركة|شركات|استوديو|استوديوهات|صناعة|أفلام|فيلم|الفيلم|مسلسل|المسلسل|مهنة|منافسة|هوليوود|المدينة|البلدة|الأسرة|الأصدقاء)/i;
 
-function isNarrativeOfficialArabicTranslation(text) {
-  const t = String(text || "").replace(/\s+/g, " ").trim();
+function officialArabicTranslationQualityIssues(text) {
+  const t = sanitizeArabicPlotText(text, 2450).replace(/\s+/g, " ").trim();
   const words = t.split(" ").filter(Boolean).length;
   const arabicChars = (t.match(/[\u0600-\u06FF]/g) || []).length;
-  // Verified official English premises can be concise; 110 characters and
-  // 13 words are accepted only when the translation still carries narrative
-  // action and context. All spoiler, biography, release and award checks remain.
-  if (t.length < 110 || words < 13 ||
-      arabicChars / Math.max(1, t.length) < 0.22 ||
-      isOfficialReaderPageBoilerplate(t)) return false;
-  if (AR_BIOGRAPHY_CUES.test(t) ||
-      AR_STORY_METADATA_CUES.test(t) ||
-      AR_RELEASE_METADATA_CUES.test(t) ||
-      AR_SPOILER_CUES.test(t)) return false;
-  if (AR_METADATA_SENTENCE.test(t) &&
-      !AR_OFFICIAL_TRANSLATION_ACTION_SIGNAL.test(t)) return false;
-
+  const issues = [];
+  if (t.length < 110) issues.push("too-short-for-official-premise");
+  if (words < 13) issues.push("too-few-words");
+  if (arabicChars / Math.max(1, t.length) < 0.22) issues.push("insufficient-arabic-content");
+  if (isOfficialReaderPageBoilerplate(t)) issues.push("reader-boilerplate");
+  if (AR_BIOGRAPHY_CUES.test(t)) issues.push("biographical-text");
+  if (AR_STORY_METADATA_CUES.test(t)) issues.push("awards-or-reception-metadata");
+  if (AR_RELEASE_METADATA_CUES.test(t)) issues.push("release-or-airing-metadata");
+  if (AR_SPOILER_CUES.test(t)) issues.push("spoiler-cue");
+  const hasAction = AR_OFFICIAL_TRANSLATION_ACTION_SIGNAL.test(t);
+  if (AR_METADATA_SENTENCE.test(t) && !hasAction) issues.push("metadata-opening");
   const recognizedNarrative =
     (AR_STORY_SIGNAL.test(t) || AR_ADDITIONAL_STORY_SIGNAL.test(t)) &&
     (AR_STRONG_STORY_SIGNAL.test(t) || AR_OFFICIAL_STRONG_STORY_SIGNAL.test(t));
   const verifiedTranslationStructure =
-    AR_OFFICIAL_TRANSLATION_CONTEXT_SIGNAL.test(t) &&
-    AR_OFFICIAL_TRANSLATION_ACTION_SIGNAL.test(t);
-  return recognizedNarrative || verifiedTranslationStructure;
+    AR_OFFICIAL_TRANSLATION_CONTEXT_SIGNAL.test(t) && hasAction;
+  if (!recognizedNarrative && !verifiedTranslationStructure) {
+    issues.push("missing-narrative-action-and-context");
+  }
+  return issues;
+}
+
+function isNarrativeOfficialArabicTranslation(text) {
+  return officialArabicTranslationQualityIssues(text).length === 0;
 }
 
 function isNarrativeArabicPlot(text) {
@@ -3198,7 +3202,11 @@ async function translatePlotWithQualityFallback(
       qualityFallbackAccepted: !!fallbackArabic,
       ...(options.officialSource === true ? {
         explicitEnglishFallbackAttempted: true,
-        explicitEnglishFallbackAccepted: false
+        explicitEnglishFallbackAccepted: false,
+        explicitEnglishFallbackChars: String(explicitEnglish?.text || "").length,
+        explicitEnglishFallbackIssues: explicitEnglish
+          ? officialArabicTranslationQualityIssues(explicitEnglish.text)
+          : ["explicit-english-translation-unavailable"]
       } : {})
     };
   }
@@ -6148,7 +6156,10 @@ async function buildRecord(record, previous) {
         qualityFallbackAttempted: translated?.qualityFallbackAttempted === true,
         qualityFallbackAccepted: translated?.qualityFallbackAccepted === true,
         explicitEnglishFallbackAttempted: translated?.explicitEnglishFallbackAttempted === true,
-        explicitEnglishFallbackAccepted: translated?.explicitEnglishFallbackAccepted === true
+        explicitEnglishFallbackAccepted: translated?.explicitEnglishFallbackAccepted === true,
+        explicitEnglishFallbackChars: Math.max(0, Number(translated?.explicitEnglishFallbackChars) || 0),
+        explicitEnglishFallbackIssues: Array.isArray(translated?.explicitEnglishFallbackIssues)
+          ? translated.explicitEnglishFallbackIssues : []
       });
       return false;
     }
@@ -7410,6 +7421,17 @@ if (process.argv.includes("--check")) {
       explicitEnglishFallbackFixture.explicitEnglishFallbackAccepted !== true ||
       explicitEnglishFallbackFixture.charsUsed !== 0) {
     throw new Error("The explicit-English official translation fallback failed its strict Arabic narrative gate.");
+  }
+
+  const studioStyleOfficialTranslationFixture =
+    "بينما تكافح شركات الإنتاج لإنتاج أفلام تجذب الجمهور، يحاول رئيس استوديو جديد وفريقه الحفاظ على مكانتهم وسط منافسة شرسة، ويتعاملون مع مخرجين وممثلين وضغوط تجارية في هوليوود.";
+  if (!isNarrativeOfficialArabicTranslation(studioStyleOfficialTranslationFixture)) {
+    throw new Error("Official Arabic premise with natural struggle/workplace verbs should pass the verified-translation gate.");
+  }
+  const officialMetadataFixture =
+    "المسلسل من إنتاج شركة أمريكية، وعُرض لأول مرة عام 2023، وحصل على جوائز وترشيحات عديدة من النقاد.";
+  if (isNarrativeOfficialArabicTranslation(officialMetadataFixture)) {
+    throw new Error("Official translation gate must still reject release and awards metadata.");
   }
 
   let skippedFallbackCalls = 0;
