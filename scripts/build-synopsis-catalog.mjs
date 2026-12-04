@@ -1045,9 +1045,34 @@ function firstYear(value) {
   const match = String(value || "").match(/(?:19|20)\d{2}/);
   return match ? Number(match[0]) : null;
 }
+function comparableWorkTitle(value) {
+  return normalize(String(value || "").replace(/\s*\((?:19|20)\d{2}[^)]*\)\s*$/, ""));
+}
+
+function workTitleVariants(record) {
+  const values = [
+    record?.originalTitle, record?.original_title, record?.title, record?.slugTitle,
+    ...(Array.isArray(record?.titleAliases) ? record.titleAliases : []),
+    ...(Array.isArray(record?.searchAliases) ? record.searchAliases : []),
+    ...(Array.isArray(record?.aliases) ? record.aliases : []),
+    ...(Array.isArray(record?.alternateTitles) ? record.alternateTitles : [])
+  ];
+  const variants = [];
+  const seen = new Set();
+  for (const raw of values) {
+    const title = String(raw || "").replace(/\s+/g, " ").trim();
+    const normalized = comparableWorkTitle(title);
+    if (normalized.length < 3 || seen.has(normalized)) continue;
+    seen.add(normalized);
+    variants.push(title);
+  }
+  return variants;
+}
+
 function exactTitle(candidate, record) {
-  return normalize(String(candidate || "").replace(/\s*\((?:19|20)\d{2}[^)]*\)\s*$/, "")) ===
-    normalize(String(record.title || "").replace(/\s*\((?:19|20)\d{2}[^)]*\)\s*$/, ""));
+  const normalized = comparableWorkTitle(candidate);
+  return !!normalized && workTitleVariants(record)
+    .some(title => comparableWorkTitle(title) === normalized);
 }
 function exactCinemeta(meta, record) {
   if (!meta || !exactTitle(meta.name || meta.title, record)) return false;
@@ -1707,7 +1732,8 @@ function officialSearchResultUrl(value) {
 function parseOfficialSearchResults(html, record) {
   const output = [];
   const seen = new Set();
-  const expectedTitle = normalize(record?.originalTitle || record?.title);
+  const expectedTitles = workTitleVariants(record)
+    .map(normalize).filter(value => value.length >= 4);
   const addResult = (titleValue, hrefValue, snippetValue = "") => {
     const title = decodeHtml(String(titleValue || "")
       .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/i, "$1").trim());
@@ -1719,8 +1745,8 @@ function parseOfficialSearchResults(html, record) {
     if (!title || !url || !isTrustedOfficialStoryUrl(url)) return;
     const cleanedTitle = cleanOfficialPageTitle(title);
     const resultTitle = normalize(cleanedTitle);
-    if (expectedTitle.length < 4 ||
-        (!exactTitle(cleanedTitle, record) && !resultTitle.includes(expectedTitle))) return;
+    if (!expectedTitles.length ||
+        !expectedTitles.some(expected => resultTitle === expected || resultTitle.includes(expected))) return;
     if (seen.has(url)) return;
     seen.add(url);
     output.push({
@@ -1847,23 +1873,33 @@ async function requestOfficialSearchResults(query, record) {
 }
 
 async function discoverOfficialStoryPagesBySearch(record, previous = null) {
-  const title = String(record?.originalTitle || record?.title || "").trim();
+  const titles = workTitleVariants(record)
+    .filter(title => comparableWorkTitle(title).length >= 4)
+    .slice(0, 4);
   const year = Number(record?.year);
-  if (!title || !Number.isInteger(year)) return [];
+  if (!titles.length || !Number.isInteger(year)) return [];
   const kindLabel = record.kind === "series" ? "TV series" : "film";
   const domain = officialSearchDomainForWork(record, previous);
-  const queries = [];
-  if (domain) queries.push('"' + title + '" ' + year + " " + kindLabel + " official synopsis site:" + domain);
-  queries.push('"' + title + '" ' + year + " " + kindLabel + " official synopsis");
   const output = [];
   const seen = new Set();
-  for (const query of queries) {
-    const candidates = await requestOfficialSearchResults(query, record);
-    for (const item of candidates) {
-      if (seen.has(item.url)) continue;
-      seen.add(item.url);
-      output.push(item);
-      if (output.length >= 5) return output;
+
+  // Canonical/original names come first; aliases are searched only when earlier
+  // variants return no trusted official pages, keeping network cost bounded.
+  for (const title of titles) {
+    const queries = [];
+    if (domain) {
+      queries.push('"' + title + '" ' + year + " " + kindLabel + " official synopsis site:" + domain);
+    }
+    queries.push('"' + title + '" ' + year + " " + kindLabel + " official synopsis");
+    for (const query of queries) {
+      const candidates = await requestOfficialSearchResults(query, record);
+      for (const item of candidates) {
+        if (seen.has(item.url)) continue;
+        seen.add(item.url);
+        output.push(item);
+        if (output.length >= 5) return output;
+      }
+      if (output.length) break;
     }
     if (output.length) break;
   }
@@ -4809,13 +4845,16 @@ function shareVerifiedStoriesAcrossDuplicateCatalogRecords(records, entriesByKey
   return updated;
 }
 
-function checkpointEntryNeedsRefresh(checkpoint, record, refreshMissing, refreshStoryQuality = false) {
+function checkpointEntryNeedsRefresh(
+  checkpoint, record, refreshMissing, refreshStoryQuality = false, refreshOfficialStories = false
+) {
   if (!checkpointEntryIsCurrent(checkpoint, record)) return true;
-  // A full story-quality pass must revisit every existing plot, not just missing
-  // records or works with a curated override.
+  // A full story-quality pass revisits every plot; the narrower official-source
+  // pass revisits only stories below the official/source-verified tier.
   if (refreshStoryQuality) return true;
-  if (!refreshMissing) return false;
   const entry = checkpoint.records[recordUid(record)];
+  if (refreshOfficialStories && storySourceRank(entry?.plot) < 5) return true;
+  if (!refreshMissing) return false;
   // A checkpoint confirms that a record was processed, not that its story exists.
   // New curated official plots must also replace previously verified but weaker translations or aggregator synopses.
   const preferredOfficialStory = getCuratedOfficialStory(record, savedImdbId(record, entry));
@@ -4983,10 +5022,10 @@ async function buildRecord(record, previous) {
     normalize(previous?.plot?.text) === normalize(preferredOfficialStory.text);
   const forceStoryQualityRefresh = process.argv.includes("--refresh-story-quality");
   const forceOfficialStoryRefresh = process.argv.includes("--refresh-official-stories") &&
-    !!preferredOfficialStory && !previousHasCurrentOfficialStory;
-  const forceMissingRefresh = forceStoryQualityRefresh ||
+    storySourceRank(previous?.plot) < 5;
+  const forceMissingRefresh = forceStoryQualityRefresh || forceOfficialStoryRefresh ||
     (process.argv.includes("--refresh-missing-details") &&
-      (missingCoreDetails || missingPlot || creditReviewDue)) || forceOfficialStoryRefresh;
+      (missingCoreDetails || missingPlot || creditReviewDue));
   const hasSavedImdbId = !!savedImdbId(record, previous);
   const metadataNeedsRefresh = missingCoreDetails && hasSavedImdbId &&
     previous?.details?.wikidata?.schemaVersion !== WIKIDATA_DETAILS_VERSION;
@@ -5226,7 +5265,7 @@ async function buildRecord(record, previous) {
   const refreshedStoryIsWeaker = plot?.verified === true &&
     storySourceRank(plot) < storySourceRank(previous?.plot);
   const preservingVerifiedPreviousStory = sameWork && isVerifiedStory(previous, record) &&
-    (!forceStoryQualityRefresh || refreshedStoryIsWeaker) &&
+    (!(forceStoryQualityRefresh || forceOfficialStoryRefresh) || refreshedStoryIsWeaker) &&
     (!curatedOfficialStory || previousHasCurrentOfficialStory || refreshedStoryIsWeaker);
   if (plot?.verified === true && !preservingVerifiedPreviousStory) {
     // Newly acquired and translated text receives the same length, language,
@@ -6918,6 +6957,30 @@ if (process.argv.includes("--check")) {
       ddgFixtureResults[0].url !== "https://www.paramountglobalcontent.com/title/dexter") {
     throw new Error("Official-source HTML discovery must retain approved Paramount Global Content pages.");
   }
+  const officialAliasRecord = {
+    title: "Ashes Under the Sun", titleAliases: ["Evil Dead Burn"],
+    year: 2026, kind: "movie"
+  };
+  const officialAliasFixture = [
+    "<rss><channel><item>",
+    "<title>Evil Dead Burn | Apple TV</title>",
+    "<link>https://tv.apple.com/eg/movie/evil-dead-burn/umc.cmc.5jxgo2xoyac10ub0zhixx3y4k</link>",
+    "</item></channel></rss>"
+  ].join("");
+  const officialAliasResults = parseOfficialSearchResults(officialAliasFixture, officialAliasRecord);
+  if (!exactTitle("Evil Dead Burn", officialAliasRecord) ||
+      !workTitleVariants(officialAliasRecord).some(title => title === "Evil Dead Burn") ||
+      officialAliasResults.length !== 1 ||
+      officialAliasResults[0].url !== "https://tv.apple.com/eg/movie/evil-dead-burn/umc.cmc.5jxgo2xoyac10ub0zhixx3y4k") {
+    throw new Error("Official-source discovery must match a verified alternate title, including alias-only work names.");
+  }
+  const wrongAliasResults = parseOfficialSearchResults(officialAliasFixture, {
+    title: "Ashes Under the Sun", titleAliases: ["An unrelated title"],
+    year: 2026, kind: "movie"
+  });
+  if (wrongAliasResults.length !== 0) {
+    throw new Error("Official-source title matching must reject unrelated title aliases.");
+  }
   const officialSearchSnippetFixture = [
     "<rss><channel><item>",
     "<title>The Revenant | 20th Century Studios</title>",
@@ -7257,6 +7320,7 @@ console.log("MyMemory daily budget: " + myMemoryCharsUsed + "/" +
 let reusedCount = 0;
 const refreshMissingStories = process.argv.includes("--refresh-missing-details");
 const refreshStoryQuality = process.argv.includes("--refresh-story-quality");
+const refreshOfficialStories = process.argv.includes("--refresh-official-stories");
 if (refreshStoryQuality) {
   console.log("Full story-quality refresh enabled: every saved story will be re-sourced, cleaned and quality-checked; verified old stories remain as safe fallbacks if providers fail.");
 }
@@ -7271,7 +7335,9 @@ if (sharedBeforeRun.length) {
     " verified stories across duplicate archive/Netflix/popularity records with the exact same IMDb identity.");
 }
 const remainingRecords = targetRecords.filter(record =>
-  checkpointEntryNeedsRefresh(checkpoint, record, refreshMissingStories, refreshStoryQuality)
+  checkpointEntryNeedsRefresh(
+    checkpoint, record, refreshMissingStories, refreshStoryQuality, refreshOfficialStories
+  )
 );
 const batchCount = Math.ceil(remainingRecords.length / CHECKPOINT_BATCH_SIZE);
 const initiallyCompleted = targetRecords.length - remainingRecords.length;

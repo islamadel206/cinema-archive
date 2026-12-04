@@ -81,7 +81,7 @@ jobs:
             uids="$INPUT_ONLY_UID"
           fi
           if [[ -z "$uids" && "$EVENT_NAME" == "push" && "$COMMIT_SUBJECT" == *"[official-source-refresh]"* ]]; then
-            uids="$(node -e 'const fs=require("node:fs"); const report=JSON.parse(fs.readFileSync("assets/data/official-source-audit.json","utf8")); const ids=[...new Set((report.recordsNeedingOriginalSource||[]).filter(item=>Number(item?.officialPagesDiscovered)>0 && Number(item?.sourceRank)<5).map(item=>String(item?.uid||"").trim()).filter(uid=>/^ca-[A-Za-z0-9-]{3,180}$/.test(uid)))]; if(!ids.length) process.exit(2); process.stdout.write(ids.join(","));')"
+            uids="$(node -e 'const fs=require("node:fs"); const report=JSON.parse(fs.readFileSync("assets/data/official-source-audit.json","utf8")); const ids=[...new Set((report.recordsNeedingOriginalSource||[]).filter(item=>Number(item?.sourceRank)<5).map(item=>String(item?.uid||"").trim()).filter(uid=>/^ca-[A-Za-z0-9-]{3,180}$/.test(uid)))]; if(!ids.length) process.exit(2); process.stdout.write(ids.join(","));')"
             echo "Loaded $(awk -F, '{print NF}' <<< "$uids") records with unresolved official-page candidates from the saved source audit."
           fi
           if [[ -z "$uids" && "$EVENT_NAME" == "push" && "$COMMIT_SUBJECT" == *"[catalog-only:story-review]"* ]]; then
@@ -146,7 +146,7 @@ jobs:
           AWARDDB_API_KEY: ${{ secrets.AWARDDB_API_KEY }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
-          SYNOPSIS_BATCH_SIZE: "50"
+          SYNOPSIS_BATCH_SIZE: "100"
           SYNOPSIS_ONLY_UIDS: ${{ steps.synopsis-target.outputs.only_uids }}
         run: |
           if [ -z "$TMDB_API_KEY" ]; then echo "::warning::TMDB_API_KEY is not configured; the pipeline will use verified IMDb, Cinemeta, TVmaze and Wikidata/Wikipedia fallbacks."; fi
