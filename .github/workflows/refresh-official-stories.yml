@@ -22,8 +22,9 @@ permissions:
   actions: write
 
 concurrency:
-  group: cinema-official-story-refresh-v3
-  cancel-in-progress: true
+  # Serialize all catalog writers so generated audit/catalog JSON cannot race.
+  group: cinema-catalog-data-writes-main
+  cancel-in-progress: false
 
 jobs:
   refresh:
@@ -71,10 +72,12 @@ jobs:
           FORCE_STORY_REFRESH: ${{ inputs.force || false }}
           GH_TOKEN: ${{ github.token }}
           STORY_REFRESH_BATCH_SIZE: 100
-          SYNOPSIS_WORKERS: 12
-          OFFICIAL_SEARCH_INTERVAL_MS: 160
-          OFFICIAL_READER_MAX_PER_WORK: 3
-          OFFICIAL_READER_TIMEOUT_MS: 10000
+          SYNOPSIS_BATCH_SIZE: 100
+          SYNOPSIS_WORKERS: 8
+          OFFICIAL_SEARCH_INTERVAL_MS: 220
+          OFFICIAL_SEARCH_MAX_BYTES: 262144
+          OFFICIAL_READER_MAX_PER_WORK: 1
+          OFFICIAL_READER_TIMEOUT_MS: 8000
           OFFICIAL_READER_INTERVAL_MS: 150
           OFFICIAL_ARCHIVE_TIMEOUT_MS: 5000
           OFFICIAL_ARCHIVE_INTERVAL_MS: 250

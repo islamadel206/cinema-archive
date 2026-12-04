@@ -94,6 +94,11 @@ let wikipediaNextAt = 0;
 const OFFICIAL_SEARCH_INTERVAL_MS = Math.max(
   160, Math.min(450, Number(process.env.OFFICIAL_SEARCH_INTERVAL_MS) || 200)
 );
+// Search result pages are metadata, not bulk content. Cap transferred bytes
+// while streaming so a malformed search response cannot download megabytes.
+const OFFICIAL_SEARCH_MAX_BYTES = Math.max(
+  128 * 1024, Math.min(768 * 1024, Number(process.env.OFFICIAL_SEARCH_MAX_BYTES) || 256 * 1024)
+);
 let officialSearchNextAt = 0;
 const officialSearchMemo = new Map();
 let officialReaderNextAt = 0;
@@ -2400,8 +2405,25 @@ async function requestOfficialSearchHtml(query, engine = "bing-rss") {
         }
       });
       if (!response.ok) return null;
-      const html = await response.text();
-      return html.length >= 250 && html.length <= 2500000 ? html : null;
+      const reader = response.body?.getReader();
+      if (!reader) return null;
+      const chunks = [];
+      let totalBytes = 0;
+      while (totalBytes < OFFICIAL_SEARCH_MAX_BYTES) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value?.byteLength) continue;
+        const remaining = OFFICIAL_SEARCH_MAX_BYTES - totalBytes;
+        const chunk = value.subarray(0, remaining);
+        chunks.push(Buffer.from(chunk));
+        totalBytes += chunk.byteLength;
+        if (chunk.byteLength < value.byteLength || totalBytes >= OFFICIAL_SEARCH_MAX_BYTES) {
+          await reader.cancel().catch(() => {});
+          break;
+        }
+      }
+      const html = Buffer.concat(chunks, totalBytes).toString("utf8");
+      return html.length >= 250 ? html : null;
     } catch {
       return null;
     } finally {
@@ -2415,26 +2437,17 @@ async function requestOfficialSearchHtml(query, engine = "bing-rss") {
 }
 
 async function requestOfficialSearchResults(query, record, discoverySource = "Official-source web search") {
-  // Combine independent search indexes instead of stopping at the first
-  // exact-title URL: a result can identify the right studio page while still
-  // pointing to a cast, news or season article with no usable synopsis.
-  const output = [];
-  const seen = new Set();
-  const engineResults = await Promise.all(
-    ["bing-rss", "duckduckgo-html"].map(engine =>
-      requestOfficialSearchHtml(query, engine).catch(() => null)
-    )
-  );
-  for (const html of engineResults) {
-    if (!html) continue;
-    for (const candidate of parseOfficialSearchResults(html, record, discoverySource)) {
-      if (seen.has(candidate.url)) continue;
-      seen.add(candidate.url);
-      output.push(candidate);
-      if (output.length >= 5) return output;
-    }
-  }
-  return output;
+  // Bing RSS is the low-payload primary index. Only contact DuckDuckGo when
+  // Bing produces no exact-title, trusted-host candidates for this work.
+  const primaryHtml = await requestOfficialSearchHtml(query, "bing-rss").catch(() => null);
+  const primary = primaryHtml
+    ? parseOfficialSearchResults(primaryHtml, record, discoverySource)
+    : [];
+  if (primary.length) return primary.slice(0, 5);
+
+  const fallbackHtml = await requestOfficialSearchHtml(query, "duckduckgo-html").catch(() => null);
+  if (!fallbackHtml) return [];
+  return parseOfficialSearchResults(fallbackHtml, record, discoverySource).slice(0, 5);
 }
 
 async function discoverOfficialStoryPagesBySearch(record, previous = null, options = {}) {
@@ -2680,46 +2693,48 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
     return additional.length;
   };
 
-  // Search only unresolved ranks. Rights-holder search is followed by
-  // a bounded archive search for every unresolved work, even when an official
-  // page candidate exists: the candidate may later fail Arabic translation.
+  // Search only unresolved ranks. Stop expanding the search tree as soon as
+  // a substantial premise from an original rights-holder has been verified.
+  // Institutional archives and unrestricted discovery are fallbacks, not
+  // mandatory duplicate searches for every unresolved title.
   if (process.argv.includes("--discover-official-sources") &&
       storySourceRank(previous?.plot) < 5) {
     searchAttempted = true;
     const searched = await discoverOfficialStoryPagesBySearch(record, previous).catch(() => []);
     const discoveredCount = await inspectSearchResults(searched);
 
-    const hasSubstantialOfficialPremise = allCandidates.some(item =>
-      String(item.english || "").trim().length >= 240 ||
-      String(item.arabic || "").trim().length >= 180
+    const hasSubstantialOfficialPremise = () => allCandidates.some(item =>
+      item.editorial !== true &&
+      (String(item.english || "").trim().length >= 240 ||
+       String(item.arabic || "").trim().length >= 180)
     );
-    // National film archives and institutional catalogues preserve
-    // title-specific plot records that may outlive distributor pages. Query
-    // them before the unrestricted fallback, even when a rights-holder page
-    // supplied an English candidate that may later fail Arabic translation.
-    archiveSearchAttempted = true;
-    const archiveResults = await discoverOfficialStoryPagesBySearch(
-      record, previous, { archives: true }
-    ).catch(() => []);
-    const archiveCount = await inspectSearchResults(archiveResults);
+    const hasSubstantialInstitutionalPremise = () => allCandidates.some(item =>
+      item.editorial === true &&
+      (String(item.english || "").trim().length >= 240 ||
+       String(item.arabic || "").trim().length >= 180)
+    );
+
+    let archiveCount = 0;
+    if (!hasSubstantialOfficialPremise()) {
+      archiveSearchAttempted = true;
+      const archiveResults = await discoverOfficialStoryPagesBySearch(
+        record, previous, { archives: true }
+      ).catch(() => []);
+      archiveCount = await inspectSearchResults(archiveResults);
+    }
 
     let broadCount = 0;
-    // An archive URL is only a discovery, not proof that its page exposes a usable plot.
-    // Keep the unrestricted trusted-publisher search enabled when archive pages are
-    // metadata-only, blocked, or fail the premise validator.
-    if (!hasSubstantialOfficialPremise) {
+    if (!hasSubstantialOfficialPremise() && !hasSubstantialInstitutionalPremise()) {
       const broad = await discoverOfficialStoryPagesBySearch(
         record, previous, { broad: true }
       ).catch(() => []);
       broadCount = await inspectSearchResults(broad);
     }
 
-    if (!broadCount && !archiveCount) {
+    if (!discoveredCount && !archiveCount && !broadCount) {
       allInspected.push({
         source: "Official-source web search",
-        outcome: discoveredCount
-          ? "no-richer-official-or-archive-premise-after-broad-search"
-          : "no-trusted-official-or-archive-search-results",
+        outcome: "no-trusted-official-or-archive-search-results",
         discoverySource: "Official-source web search"
       });
     }
@@ -6124,6 +6139,24 @@ function storyOnlyEntryPatch(previous, record, plot, storyAudit) {
   if (!previous || typeof previous !== "object") {
     throw new Error("Story-only mode requires an existing catalog record: " + recordUid(record));
   }
+  const previousPlot = previous.plot || null;
+  const previousRank = storySourceRank(previousPlot);
+  const nextRank = storySourceRank(plot);
+  const previousHasQualityRejection = previousPlot?.qualityReviewRequired === true ||
+    (Array.isArray(previousPlot?.qualityReviewIssues) && previousPlot.qualityReviewIssues.length > 0);
+  const preserveHigherRankPlot = previousPlot?.verified === true &&
+    previousRank >= 5 && nextRank < previousRank && !previousHasQualityRejection;
+  const selectedPlot = preserveHigherRankPlot
+    ? previousPlot
+    : (plot || previousPlot || null);
+  const selectedStoryAudit = preserveHigherRankPlot
+    ? {
+        ...(storyAudit && typeof storyAudit === "object" ? storyAudit : {}),
+        status: "verified",
+        reason: "higher-ranked-original-story-preserved-after-refresh",
+        preservedHigherRankPlot: true
+      }
+    : storyAudit;
   const next = {
     ...previous,
     signature: signature(record),
@@ -6131,8 +6164,8 @@ function storyOnlyEntryPatch(previous, record, plot, storyAudit) {
     year: Number(record.year),
     kind: record.kind,
     lastAttemptAt: now,
-    plot: plot || previous.plot || null,
-    storyAudit
+    plot: selectedPlot,
+    storyAudit: selectedStoryAudit
   };
   if (Object.prototype.hasOwnProperty.call(previous, "details")) next.details = previous.details;
   else delete next.details;
@@ -6759,6 +6792,58 @@ if (process.argv.includes("--check-wikidata-wikipedia-story")) {
 }
 if (process.argv.includes("--check")) {
   if (uniqueRecords.length < 500) throw new Error("Synopsis catalog parser returned too few records: " + uniqueRecords.length);
+
+  const rankGuardRecord = { title: "Source Rank Guard Fixture", year: 2007, kind: "movie" };
+  const originalRankGuardPlot = {
+    text: "Original rights-holder premise.",
+    source: "Netflix",
+    sourceUrl: "https://www.netflix.com/title/80000001",
+    sourceTier: "official-original",
+    verified: true,
+    spoilerFree: true,
+    workTitle: rankGuardRecord.title,
+    workYear: rankGuardRecord.year,
+    workKind: rankGuardRecord.kind
+  };
+  const lowerRankGuardPlot = {
+    text: "Lower-tier fallback premise.",
+    source: "Wikipedia",
+    sourceUrl: "https://en.wikipedia.org/wiki/Source_Rank_Guard_Fixture",
+    translationProvider: "Google Translate",
+    verified: true,
+    spoilerFree: true,
+    workTitle: rankGuardRecord.title,
+    workYear: rankGuardRecord.year,
+    workKind: rankGuardRecord.kind
+  };
+  const rankGuardDetails = { fields: [{ label: "cast", value: "unchanged" }] };
+  const rankGuardAwards = { source: "fixture", items: [] };
+  const preservedRankGuard = storyOnlyEntryPatch(
+    { plot: originalRankGuardPlot, details: rankGuardDetails, awards: rankGuardAwards },
+    rankGuardRecord,
+    lowerRankGuardPlot,
+    { status: "verified", reason: "new-fallback" }
+  );
+  if (preservedRankGuard.plot !== originalRankGuardPlot ||
+      preservedRankGuard.storyAudit.reason !== "higher-ranked-original-story-preserved-after-refresh" ||
+      preservedRankGuard.details !== rankGuardDetails ||
+      preservedRankGuard.awards !== rankGuardAwards) {
+    throw new Error("Story-only refresh must preserve a valid higher-ranked original-source story and all non-story fields.");
+  }
+  const rejectedRankGuardPlot = {
+    ...originalRankGuardPlot,
+    qualityReviewRequired: true,
+    qualityReviewIssues: ["work-title-content-mismatch"]
+  };
+  const acceptedQualityReplacement = storyOnlyEntryPatch(
+    { plot: rejectedRankGuardPlot, details: rankGuardDetails, awards: rankGuardAwards },
+    rankGuardRecord,
+    lowerRankGuardPlot,
+    { status: "verified", reason: "quality-replacement" }
+  );
+  if (acceptedQualityReplacement.plot !== lowerRankGuardPlot) {
+    throw new Error("A source-quality-rejected original story must remain eligible for replacement.");
+  }
 
   const herIdentity = uniqueRecords.find(record =>
     record.kind === "movie" && Number(record.year) === 2013 && normalize(record.title) === "her"

@@ -31,7 +31,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: cinema-add-work-main
+  group: cinema-catalog-data-writes-main
   cancel-in-progress: false
 
 jobs:

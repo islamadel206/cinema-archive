@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: ratings-${{ github.ref }}
+  group: cinema-catalog-data-writes-main
   cancel-in-progress: false
 
 jobs:
