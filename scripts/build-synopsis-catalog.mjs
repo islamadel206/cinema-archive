@@ -89,6 +89,11 @@ const AR_STORY_SIGNAL = /(تدور(?:\s+أحداث)?|تتمحور|يركز|تر�
 const AR_ADDITIONAL_STORY_SIGNAL = /(يلتقي|تلتقي|ينضم|تنضم|يضطر|تضطر|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يُكلف|يكلف|تُكلف|تكلف|يتعين عليه|يتعين عليها|يتوجب عليه|يتوجب عليها|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|يستعين|تستعين|يتلقى|تتلقى|يستقبل|تستقبل|يقود|تقود|ينقذ|تنقذ|يدخل|تدخل|يخرج|تخرج|يتعرض|تتعرض|يحصل على|تحصل على|يصبح|تصبح|يمتلك|تمتلك|يملك|تملك|يُرسل|ترسل|يعود|تعود|يكتسب|تكتسب|يكتشف نفسه|تكتشف نفسها|ينطلق في|تنطلق في|يبدأ في|تبدأ في|يتحول|تتحول|يواجه|تواجه|يتعاون|تتعاون|يتعقب|تتعقب|يختار|تختار|يفقد|تفقد|يخسر|تخسر|يهرب|تهرب|ينجو|تنجو|يواجه ماضيه|تواجه ماضيها|يتحدى|تتحدى|يعمل على|تعمل على|يسعى إلى|تسعى إلى|يسعى وراء|تسعى وراء|يعثر على|تعثر على|يشتبه|تشتبه|يصارع|تصارع|تتشابك|تتقاطع|تتغير حياته|تنقلب حياتها|تجبره|يدفعه|تقوده|تدفعها|يتولى|تتولى|يشارك|تشارك|يرافق|ترافق|يؤسس|تؤسس|يستكشف|تستكشف|يكتشف أن|تكتشف أن|يشرع في|تشرع في)/i;
 const EN_STRONG_STORY_SIGNAL = /\b(follows?|focuses? on|tells? the story|story of|is about|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? (?:to|with)|seeks? to|investigates?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|yearns? to|assumes? (?:the )?identity|takes? (?:on )?(?:the )?identity|adventures?|fights?|battles?|protects?|defends?|confronts?|pursues?|is hunted by|hunted by|escapes?|survives?|journey|mission|mystery|quest|returns? to|amasses?|pursues?|transports? (?:us )?to|dreams? of)\b/i;
 const AR_STRONG_STORY_SIGNAL = /(يتابع|تتابع|يتتبع|تتتبع|يتبع|تتبع|يركز|تركز|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يحاول|تحاول|يكتشف|تكتشف|يتورط|تتورط|يُجبر|تُجبر|يجبر|تجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|ينتقم|تنتقم|يتنازل|تتنازل|يلتقي|تلتقي|ينضم|تنضم|يضطر|تضطر|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يتعين عليه|يتعين عليها|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|يستعين|تستعين|يتلقى|تتلقى|يقود|تقود|ينقذ|تنقذ|يدخل|تدخل|يخرج|تخرج|يتعرض|تتعرض|يحصل على|تحصل على|يصبح|تصبح|يتحول|تتحول|يكتسب|تكتسب|يمتلك|تمتلك|يملك|تملك|يُكلف|تُكلف|يكلف|تكلف|يُرسل|تُرسل|يرسل|ترسل|يكتشف نفسه|تكتشف نفسها|ينطلق في|تنطلق في|يبدأ في|تبدأ في|يتعاون|تتعاون|يتعقب|تتعقب|يختار|تختار|يفقد|تفقد|يخسر|تخسر|يهرب|تهرب|ينجو|تنجو|يتحدى|تتحدى|يعمل على|تعمل على|يسعى إلى|تسعى إلى|يسعى وراء|تسعى وراء|يعثر على|تعثر على|تشتبه|يشتبه|يصارع|تصارع|يتولى|تتولى|يشارك|تشارك|يرافق|ترافق|يؤسس|تؤسس|يستكشف|تستكشف|يشرع في|تشرع في|تتشابك|تتقاطع|تجبره|يدفعه|تقوده|تدفعها|يحل|تحل|يحاولان|تبحث عن|يبحث عن|يتوقف|تتوقف|توقفوا|تم\s+اختطاف|يتم\s+اختطاف|اختطف|يختطف|تختطف|يحبس|تحبس|يتظاهر|تتظاهر|يراهن|راهنت|يتجول|يتنبأ|يغامر|يتسبب|يكشف|تكشف|يتسابق|تتسابق|يريد|تريد|يفضل|تفضل|يأتي|تأتي|يعثر|يعثرون|يجتمع|تجتمع|يتبادل|تتبادل|يظهر|تظهر|انضم|ينضم|يتم\s+تعيين|تم\s+تعيين|يتم\s+احتجاز|تم\s+احتجاز|يُحكم|يحكم|يُتهم|يُسحب|يتم\s+سحب|يشرع|تشرع|يُرسل|ترسل|يُجند|يتولى|تمتد|يمتد|يُختطف|تُختطف|يجب\s+على|يجب\s+أن|يتعين\s+على|يتعين\s+عليه|يتعين\s+عليها|يحضر|تحضر|يتشابك|تتشابك|يصور|تصور|يسلّم|يسلم|يعرض|يقترب|تقترب|يدرك|تدرك|يتحد|تتحد)/i;
+// Official-source Arabic synopses often use clear narrative framings
+// ("تدور أحداث..." / "يتناول الفيلم..." / "يروي المسلسل...") that are not in
+// the narrower action-only signal above. Accept these plot verbs without
+// relaxing length, spoiler, metadata or setting-only checks.
+const AR_OFFICIAL_STRONG_STORY_SIGNAL = /(تدور\\s+(?:أحداث\\s+)?(?:الفيلم|المسلسل|العمل|القصة|الأحداث)?\\s*حول|تتمحور\\s+(?:القصة|الأحداث|الحبكة)?\\s*حول|يتناول|تتناول|يروي|تروي|يحكي|تحكي|يستكشف|تستكشف|يرصد|ترصد|يستعرض|تستعرض|يسرد|تسرد|يسلط\\s+الضوء|تسلط\\s+الضوء|يصور|تصور)/i;
 const EN_METADATA_SENTENCE = /\b(?:is an? (?:american |british |canadian |french |german |japanese |south korean )?(?:television series|tv series|drama series|comedy series|miniseries)|is a film|is a movie|was created|created by|developed by|written by|directed by|produced by|starring|premiered|first aired|aired on|was released|was broadcast|debuted on|was renewed|was cancelled|was canceled|received positive reviews|the series stars|cast includes)\b/i;
 const AR_METADATA_SENTENCE = /((?:يُعد|يعتبر|يُعتبر|هو|هي)\s+(?:فيلم|مسلسل)|هو مسلسل(?: تلفزيوني)?|هي سلسلة تلفزيونية|فيلم(?: سينمائي)? أمريكي|مسلسل دراما|مسلسل كوميدي|من إنشاء|من تأليف|من إخراج|من بطولة|من إنتاج|أخرجه|أخرجته|كتبه|كتبته|ابتكره|ابتكرتها|أنشأه|أنشأتها|طورته|طورتها|المسلسل من|الفيلم من|عرض لأول مرة|عُرض لأول مرة|تم عرض (?:المسلسل|الفيلم)|أُصدر الفيلم|أعلنت .* تجديد|تم تجديد (?:المسلسل|العمل)|تلقى (?:المسلسل|الفيلم|العمل) مراجعات|حصل (?:المسلسل|الفيلم|العمل) على|الموسم الأول المكون من|الحلقات العشر|الحلقات التسع|قامت شركة .* بإنتاج|تولت شركة .* إنتاج|إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|نجاح\s+تجاري)/iu;
 const AR_STORY_METADATA_CUES = /(?:إيرادات|عائدات|شباك\s+التذاكر|ميزانية|جوائز|جائزة|ترشيح(?:ات)?|الترشيحات|النقاد|النقّاد|نقد(?:ي|ية)?|مراجعات?|تقييمات?|استقبال\s+نقدي|استقبال\s+جماهيري|ردود\s+الفعل\s+(?:الإيجابية|السلبية)|ردود\s+الفعل\s+من\s+النقاد|نجاح\s+تجاري|نجاحًا\s+تجاريًا|نجاحا\s+تجاريا|التجديد\s+المبكر|تم\s+تجديد|جدد(?:ت)?\s+(?:المسلسل|العمل|الفيلم)|فاز(?:ت)?\s+.{0,70}(?:بجائزة|جوائز)|حصل(?:ت)?\s+على\s+.{0,60}(?:جائزة|جوائز)|نال(?:ت)?\s+.{0,60}(?:جائزة|جوائز)|رُشح(?:ت)?\s+.{0,60}(?:جائزة|جوائز)|ترشح(?:ت)?\s+.{0,60}(?:جائزة|جوائز)|حصد(?:ت)?\s+.{0,60}(?:جائزة|جوائز)|يتشارك\s+استمرارية\s+الأحداث|كان\s+أول\s+مسلسلات|أنتجته\s+تلفزيون|الموسم\s+.{0,25}(?:يتكون|مكون)\s+من\s+\d+\s+حلقات|حقق\s+(?:الفيلم|المسلسل|العمل)\s+.{0,70}(?:\d|مليون|مليار|دولار|يورو|جنيه)|حققت\s+(?:الفيلم|المسلسل|العمل)\s+.{0,70}(?:\d|مليون|مليار|دولار|يورو|جنيه))/iu;
@@ -2168,18 +2173,25 @@ async function requestOfficialSearchHtml(query, engine = "bing-rss") {
 }
 
 async function requestOfficialSearchResults(query, record) {
-  // Try a structured RSS feed first; fall back to the previous HTML provider
-  // only when no exact-title result on an approved official domain was found.
+  // Combine independent search indexes instead of stopping at the first
+  // exact-title URL: a result can identify the right studio page while still
+  // pointing to a cast, news or season article with no usable synopsis.
+  const output = [];
+  const seen = new Set();
   for (const engine of ["bing-rss", "duckduckgo-html"]) {
     const html = await requestOfficialSearchHtml(query, engine);
     if (!html) continue;
-    const candidates = parseOfficialSearchResults(html, record);
-    if (candidates.length) return candidates.slice(0, 5);
+    for (const candidate of parseOfficialSearchResults(html, record)) {
+      if (seen.has(candidate.url)) continue;
+      seen.add(candidate.url);
+      output.push(candidate);
+      if (output.length >= 5) return output;
+    }
   }
-  return [];
+  return output;
 }
 
-async function discoverOfficialStoryPagesBySearch(record, previous = null) {
+async function discoverOfficialStoryPagesBySearch(record, previous = null, options = {}) {
   const titles = workTitleVariants(record)
     .filter(title => comparableWorkTitle(title).length >= 4)
     .slice(0, 4);
@@ -2197,6 +2209,21 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null) {
   const domainClause = domains.length
     ? "(" + domains.map(domain => "site:" + domain).join(" OR ") + ")"
     : "";
+
+  // The broad retry deliberately removes site: restrictions. Search indexes can
+  // reveal a distributor, broadcaster or production-company domain not present
+  // in Wikidata; parseOfficialSearchResults still enforces the trusted-host,
+  // exact-title and URL checks before any page can be fetched.
+  if (options.broad === true) {
+    const broadQuery = [
+      titleClause,
+      String(year),
+      kindLabel,
+      "(official synopsis OR original synopsis OR plot OR story OR premise OR press kit OR production notes)"
+    ].join(" ");
+    return (await requestOfficialSearchResults(broadQuery, record)).slice(0, 5);
+  }
+
   const primaryQuery = [
     titleClause,
     String(year),
@@ -2208,8 +2235,8 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null) {
   let candidates = await requestOfficialSearchResults(primaryQuery, record);
   if (candidates.length) return candidates.slice(0, 5);
 
-  // A single second pass broadens the wording for production libraries that
-  // index project pages without calling their text a synopsis.
+  // A single wording retry keeps the linked studio domains but searches more
+  // broadly for pages that describe the project without saying "synopsis".
   const backupQuery = [
     titleClause,
     String(year),
@@ -2274,25 +2301,47 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
   const allCandidates = primary.candidates.slice();
   let searchAttempted = false;
 
-  // Discover additional official sources only when provider links did not find
-  // a usable original synopsis and the current story is not already official.
-  if (!allCandidates.length && process.argv.includes("--discover-official-sources") &&
+  const inspectSearchResults = async searched => {
+    const known = new Set(allDiscovered.map(item => item.url));
+    const additional = searched.filter(item => !known.has(item.url));
+    if (!additional.length) return 0;
+    const inspectedSearch = await inspectOfficialStoryPages(record, imdbId, additional);
+    allDiscovered.push(...additional);
+    allInspected.push(...inspectedSearch.inspected);
+    allCandidates.push(...inspectedSearch.candidates);
+    return additional.length;
+  };
+
+  // Search is reserved for works whose current plot is below the original tier.
+  // First use exact-title searches restricted to known rights-holder domains.
+  if (process.argv.includes("--discover-official-sources") &&
       storySourceRank(previous?.plot) < 5) {
     searchAttempted = true;
     const searched = await discoverOfficialStoryPagesBySearch(record, previous).catch(() => []);
-    const known = new Set(allDiscovered.map(item => item.url));
-    const additional = searched.filter(item => !known.has(item.url));
-    if (additional.length) {
-      const inspectedSearch = await inspectOfficialStoryPages(record, imdbId, additional);
-      allDiscovered.push(...additional);
-      allInspected.push(...inspectedSearch.inspected);
-      allCandidates.push(...inspectedSearch.candidates);
-    } else {
-      allInspected.push({
-        source: "Official-source web search",
-        outcome: "no-trusted-official-search-results",
-        discoverySource: "Official-source web search"
-      });
+    const discoveredCount = await inspectSearchResults(searched);
+
+    // A title-matched page can still be a generic catalogue, news or cast page.
+    // When no sufficiently rich official premise was extracted, make one
+    // independent domain-agnostic search pass; accepted URLs remain constrained
+    // by the trusted-host and exact-work checks in the parser and page reader.
+    const hasSubstantialOfficialPremise = allCandidates.some(item =>
+      String(item.english || "").trim().length >= 240 ||
+      String(item.arabic || "").trim().length >= 180
+    );
+    if (!hasSubstantialOfficialPremise) {
+      const broad = await discoverOfficialStoryPagesBySearch(
+        record, previous, { broad: true }
+      ).catch(() => []);
+      const broadCount = await inspectSearchResults(broad);
+      if (!broadCount) {
+        allInspected.push({
+          source: "Official-source web search",
+          outcome: discoveredCount
+            ? "no-richer-official-premise-after-broad-search"
+            : "no-trusted-official-search-results",
+          discoverySource: "Official-source web search"
+        });
+      }
     }
   }
   if (!allDiscovered.length) {
@@ -2619,9 +2668,10 @@ function isNarrativeOfficialArabicPlot(text) {
   if (isOfficialReaderPageBoilerplate(t)) return false;
   const words = t.split(" ").filter(Boolean).length;
   if (t.length < 120 || words < 15 || !/[\u0600-\u06FF]/.test(t)) return false;
-  if (AR_BIOGRAPHY_CUES.test(t) && !AR_STRONG_STORY_SIGNAL.test(t)) return false;
+  if (AR_BIOGRAPHY_CUES.test(t) &&
+      !(AR_STRONG_STORY_SIGNAL.test(t) || AR_OFFICIAL_STRONG_STORY_SIGNAL.test(t))) return false;
   return (AR_STORY_SIGNAL.test(t) || AR_ADDITIONAL_STORY_SIGNAL.test(t)) &&
-    AR_STRONG_STORY_SIGNAL.test(t);
+    (AR_STRONG_STORY_SIGNAL.test(t) || AR_OFFICIAL_STRONG_STORY_SIGNAL.test(t));
 }
 
 function isNarrativeArabicPlot(text) {
@@ -5631,12 +5681,27 @@ async function buildRecord(record, previous) {
     translationChars += candidateTranslationChars;
     if (!translated?.text) {
       translationFailure = true;
+      if (sourceCandidate.official) inspectedSources.push({
+        source: sourceCandidate.source,
+        outcome: "official-arabic-translation-unavailable",
+        provider: translated?.provider || null,
+        qualityFallbackAttempted: translated?.qualityFallbackAttempted === true
+      });
       return false;
     }
     const safeArabic = sanitizeArabicPlotText(translated?.acceptedText || "", 2450, record);
     if (safeArabic.length < 120 ||
         !(sourceCandidate.official ? isNarrativeOfficialArabicPlot(safeArabic) : isNarrativeArabicPlot(safeArabic))) {
       translationQualityFailure = true;
+      if (sourceCandidate.official) inspectedSources.push({
+        source: sourceCandidate.source,
+        outcome: "official-arabic-translation-rejected-by-quality-gate",
+        provider: translated?.provider || null,
+        translatedChars: String(translated?.text || "").length,
+        acceptedChars: safeArabic.length,
+        qualityFallbackAttempted: translated?.qualityFallbackAttempted === true,
+        qualityFallbackAccepted: translated?.qualityFallbackAccepted === true
+      });
       return false;
     }
     plot = {
@@ -6492,6 +6557,13 @@ if (process.argv.includes("--check")) {
   const genericOfficialArabicRejected = !isNarrativeOfficialArabicPlot(
     "هذا عمل درامي مشهور يضم مجموعة من الممثلين المعروفين، وقد حقق نجاحًا واسعًا عند عرضه للجمهور."
   );
+  const officialArabicNarrativeAccepted = [
+    "تدور أحداث المسلسل حول محققة شابة تعود إلى مسقط رأسها بعد سنوات من الغياب، حيث تبدأ التحقيق في اختفاء غامض يربط عائلات البلدة بأسرار قديمة، وتواجه ضغوطًا متزايدة وهي تحاول كشف الحقيقة وحماية شقيقها من الخطر.",
+    "يتناول الفيلم قصة موسيقي شاب ينتقل إلى مدينة جديدة بحثًا عن فرصة لبداية مختلفة، لكنه يجد نفسه وسط منافسة قاسية وصراعات داخل عائلته، ومع ظهور صديق قديم يضطر إلى الاختيار بين طموحه الشخصي والوفاء لمن وقفوا بجانبه."
+  ].every(isNarrativeOfficialArabicPlot);
+  const officialArabicSettingOnlyRejected = !isNarrativeOfficialArabicPlot(
+    "تقع أحداث المسلسل في تاريخ بديل حيث انتصرت قوى متنافسة في حرب عالمية، وتنقسم البلاد إلى مناطق تسيطر عليها حكومات مختلفة، ويعيش السكان تحت قيود سياسية واجتماعية صارمة تؤثر في حياتهم اليومية."
+  );
   if (!netflixBodyCandidate?.official ||
       !netflixBodyCandidate.english.includes("Tommy Shelby") ||
       /Episode 1|missing crate of guns/.test(netflixBodyCandidate.english) ||
@@ -6499,12 +6571,16 @@ if (process.argv.includes("--check")) {
       !primeVideoBodyCandidate.english.includes("Will Graham") ||
       /Episode 1|season-long war/.test(primeVideoBodyCandidate.english) ||
       !metadataOnlyOfficialRejected ||
-      !genericOfficialArabicRejected) {
+      !genericOfficialArabicRejected ||
+      !officialArabicNarrativeAccepted ||
+      !officialArabicSettingOnlyRejected) {
     throw new Error("Official-page body synopsis fixtures failed: " + JSON.stringify({
       netflix: netflixBodyCandidate,
       primeVideo: primeVideoBodyCandidate,
       metadataOnlyOfficialRejected,
-      genericOfficialArabicRejected
+      genericOfficialArabicRejected,
+      officialArabicNarrativeAccepted,
+      officialArabicSettingOnlyRejected
     }));
   }
 
