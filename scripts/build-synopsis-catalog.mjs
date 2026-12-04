@@ -2165,7 +2165,7 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
       url, discoverySource: "IMDb official-sites link"
     })) : []),
     { url: tmdb?.detail?.homepage, discoverySource: "TMDB official homepage" },
-    ...(Array.isArray(wikidata?.tmdbLinkedOfficialWebsites)
+    ...(!DISCOVER_RIGHTSHOLDER_SOURCES_ONLY && Array.isArray(wikidata?.tmdbLinkedOfficialWebsites)
       ? wikidata.tmdbLinkedOfficialWebsites.slice(0, 3).map(organization => ({
           url: organization.url,
           discoverySource: "TMDB-linked official rights-holder website",
@@ -2198,7 +2198,7 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
     for (const saved of savedSources) {
       const savedSourceName = String(saved?.source || "");
       if (/wikipedia|cinemeta|stremio|mymemory|google translate/i.test(savedSourceName) ||
-          /^(?:imdb|tmdb|tvmaze)(?:\\s|$)/i.test(savedSourceName)) continue;
+          /^(?:imdb|tmdb|tvmaze)(?:\s|$)/i.test(savedSourceName)) continue;
       try {
         const url = new URL(String(saved?.url || "").trim());
         if (url.protocol !== "https:" || url.username || url.password || url.port) continue;
@@ -2335,7 +2335,7 @@ function officialSearchDomainsForWork(record, entry) {
     ].filter(item => {
       const sourceName = String(item?.source || "");
       return !/wikipedia|cinemeta|stremio|mymemory|google translate/i.test(sourceName) &&
-        !/^(?:imdb|tmdb|tvmaze)(?:\\s|$)/i.test(sourceName);
+        !/^(?:imdb|tmdb|tvmaze)(?:\s|$)/i.test(sourceName);
     }).map(item => getHost(item?.url)).filter(Boolean);
     const previouslyLinkedHosts = [
       linked.officialWebsite,
@@ -2611,7 +2611,10 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
     domainClause
   ].filter(Boolean).join(" ");
 
-  let candidates = await requestOfficialSearchResults(primaryQuery, record);
+  const primarySource = DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
+    ? "TMDB-linked official rights-holder website"
+    : "Official-source web search";
+  let candidates = await requestOfficialSearchResults(primaryQuery, record, primarySource);
   if (candidates.length || DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) return candidates.slice(0, 5);
 
   // A single wording retry keeps the linked studio domains but searches more
