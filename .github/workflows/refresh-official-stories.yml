@@ -173,8 +173,13 @@ jobs:
           fi
           git fetch origin main
           if ! git merge-base --is-ancestor origin/main HEAD; then
-            echo "::error::Main advanced during refresh. Checkpoints are preserved; rerun to merge safely."
-            exit 1
+            if ! git merge --no-edit origin/main; then
+              conflicted_paths="$(git diff --name-only --diff-filter=U || true)"
+              git merge --abort || true
+              echo "::error::Main advanced and its changes conflict with the story checkpoint. Durable checkpoints are preserved for a safe retry."
+              printf '%s\n' "$conflicted_paths"
+              exit 1
+            fi
           fi
           git push origin HEAD:refs/heads/main
           echo "published=true" >> "$GITHUB_OUTPUT"
