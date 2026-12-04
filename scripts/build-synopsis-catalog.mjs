@@ -1322,8 +1322,10 @@ function workLinkedOfficialWebsiteUrls(record) {
   const linked = wikidataStoryEntityByUid.get(recordUid(record)) || {};
   const values = [];
   if (linked.officialWebsite) values.push(linked.officialWebsite);
-  for (const company of Array.isArray(linked.productionCompanyWebsites)
-    ? linked.productionCompanyWebsites : []) {
+  for (const company of [
+    ...(Array.isArray(linked.linkedOfficialWebsites) ? linked.linkedOfficialWebsites : []),
+    ...(Array.isArray(linked.productionCompanyWebsites) ? linked.productionCompanyWebsites : [])
+  ]) {
     if (company?.url) values.push(company.url);
   }
   return values;
@@ -1880,7 +1882,7 @@ async function requestOfficialReaderContent(urlValue, allowWikidataOfficialWebsi
 async function getOfficialReaderSynopsisCandidate(item, record) {
   const allowWikidataOfficialWebsite =
     item.discoverySource === "Wikidata work official website" ||
-    item.discoverySource === "Wikidata-linked production company official website" ||
+    item.discoverySource === "Wikidata-linked official rights-holder website" ||
     isWorkLinkedOfficialWebsite(item.url, record);
   const content = await requestOfficialReaderContent(item.url, allowWikidataOfficialWebsite);
   if (!content) return null;
@@ -1895,13 +1897,14 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
       ? [{ url: normalizeWikidataOfficialWebsiteUrl(wikidata?.officialWebsite),
           discoverySource: "Wikidata work official website", wikidataLinked: true }]
       : []),
-    ...(Array.isArray(wikidata?.productionCompanyWebsites)
-      ? wikidata.productionCompanyWebsites.slice(0, 2).map(company => ({
-          url: company.url,
-          discoverySource: "Wikidata-linked production company official website",
+    ...(Array.isArray(wikidata?.linkedOfficialWebsites)
+      ? wikidata.linkedOfficialWebsites.slice(0, 3).map(organization => ({
+          url: organization.url,
+          discoverySource: "Wikidata-linked official rights-holder website",
           wikidataLinked: true,
-          companyQid: company.qid,
-          companyName: company.name
+          companyQid: organization.qid,
+          companyName: organization.name,
+          organizationRole: organization.role
         }))
       : []),
     ...(Array.isArray(imdb?.officialSites) ? imdb.officialSites.map(url => ({
@@ -2003,6 +2006,8 @@ function officialSearchDomainsForWork(record, entry) {
   const linked = wikidataStoryEntityByUid.get(recordUid(record)) || {};
   const dynamic = [
     ...(linked.officialWebsite ? [linked.officialWebsite] : []),
+    ...(Array.isArray(linked.linkedOfficialWebsites)
+      ? linked.linkedOfficialWebsites.map(item => item?.url) : []),
     ...(Array.isArray(linked.productionCompanyWebsites)
       ? linked.productionCompanyWebsites.map(item => item?.url) : [])
   ].map(value => {
@@ -2228,7 +2233,7 @@ async function inspectOfficialStoryPages(record, imdbId, discovered) {
   const results = await Promise.all(discovered.map(async item => {
     const allowWikidataOfficialWebsite =
       item.discoverySource === "Wikidata work official website" ||
-      item.discoverySource === "Wikidata-linked production company official website" ||
+      item.discoverySource === "Wikidata-linked official rights-holder website" ||
       isWorkLinkedOfficialWebsite(item.url, record);
     const page = await requestOfficialStoryPage(item.url, allowWikidataOfficialWebsite).catch(() => null);
     if (!page) {
@@ -4429,15 +4434,21 @@ async function preloadWikidataOfficialWebsites(records, previousRecords) {
   }
 
   if (!workQids.size) {
-    console.log("Wikidata production-company lookup: no exact work QIDs are available.");
+    console.log("Wikidata linked-source lookup: no exact work QIDs are available.");
     return;
   }
 
-  // P272 links the exact work entity to its production companies. P856 on those
-  // company entities supplies the official websites used only for this work.
+  // Resolve official sites only through relationships carried by the exact
+  // work entity: production company (P272), distributor (P750), and original
+  // broadcaster (P449). Each related entity must expose its own P856 website.
   const workEntities = await requestWikidataEntities([...workQids], "claims|labels");
-  const companyIdsByUid = new Map();
-  const uniqueCompanyIds = new Set();
+  const relationships = [
+    { property: "P272", role: "production company" },
+    { property: "P750", role: "distributor" },
+    { property: "P449", role: "original broadcaster" }
+  ];
+  const relatedIdsByUid = new Map();
+  const uniqueRelatedIds = new Set();
   let workWebsitesFound = 0;
   for (const [uid, qid] of qidByUid) {
     const work = workEntities[qid] || {};
@@ -4455,22 +4466,28 @@ async function preloadWikidataOfficialWebsites(records, previousRecords) {
       workWebsitesFound++;
     }
 
-    const companyIds = wikidataClaimEntityIds(work, "P272").slice(0, 8);
-    companyIdsByUid.set(uid, companyIds);
-    for (const companyId of companyIds) uniqueCompanyIds.add(companyId);
+    const related = [];
+    for (const relationship of relationships) {
+      const ids = wikidataClaimEntityIds(work, relationship.property).slice(0, 8);
+      for (const relatedQid of ids) {
+        related.push({ qid: relatedQid, role: relationship.role });
+        uniqueRelatedIds.add(relatedQid);
+      }
+    }
+    relatedIdsByUid.set(uid, related);
   }
 
-  if (!uniqueCompanyIds.size) {
-    console.log("Wikidata production-company lookup: " + workQids.size +
-      " exact work entities checked · no P272 production-company links found · " +
-      workWebsitesFound + " work-specific official websites retained.");
+  if (!uniqueRelatedIds.size) {
+    console.log("Wikidata linked-source lookup: " + workQids.size +
+      " exact work entities checked · no P272/P750/P449 relationships found · " +
+      workWebsitesFound + " work-specific P856 websites retained.");
     return;
   }
 
-  const companyEntities = await requestWikidataEntities([...uniqueCompanyIds], "claims|labels");
-  const companyWebsiteByQid = new Map();
-  for (const companyId of uniqueCompanyIds) {
-    const entity = companyEntities[companyId] || {};
+  const relatedEntities = await requestWikidataEntities([...uniqueRelatedIds], "claims|labels");
+  const websiteByQid = new Map();
+  for (const relatedQid of uniqueRelatedIds) {
+    const entity = relatedEntities[relatedQid] || {};
     const websites = (entity?.claims?.P856 || [])
       .filter(item => item?.rank !== "deprecated")
       .map(item => item?.mainsnak?.datavalue?.value)
@@ -4482,34 +4499,43 @@ async function preloadWikidataOfficialWebsites(records, previousRecords) {
       labels.en?.value || labels.mul?.value || Object.values(labels)[0]?.value || ""
     ).trim();
     const website = [...new Set(websites)][0] || "";
-    if (website) companyWebsiteByQid.set(companyId, { qid: companyId, name, url: website });
+    if (website) websiteByQid.set(relatedQid, { qid: relatedQid, name, url: website });
   }
 
-  let linkedCompanies = 0;
-  let worksWithCompanySites = 0;
+  let linkedOrganizations = 0;
+  let worksWithLinkedSites = 0;
+  const roleCounts = { "production company": 0, distributor: 0, "original broadcaster": 0 };
   for (const [uid, qid] of qidByUid) {
-    const companySites = (companyIdsByUid.get(uid) || [])
-      .map(companyId => companyWebsiteByQid.get(companyId))
+    const linkedSites = (relatedIdsByUid.get(uid) || [])
+      .map(link => {
+        const site = websiteByQid.get(link.qid);
+        return site ? { ...site, role: link.role } : null;
+      })
       .filter(Boolean);
-    const uniqueSites = [...new Map(companySites.map(item => [item.url, item])).values()]
-      .slice(0, 5);
-    linkedCompanies += uniqueSites.length;
-    if (uniqueSites.length) worksWithCompanySites++;
+    const uniqueSites = [...new Map(linkedSites.map(item => [
+      item.url, item
+    ])).values()].slice(0, 8);
+    linkedOrganizations += uniqueSites.length;
+    if (uniqueSites.length) worksWithLinkedSites++;
+    for (const item of uniqueSites) roleCounts[item.role] = (roleCounts[item.role] || 0) + 1;
     const current = wikidataStoryEntityByUid.get(uid) || {};
     const workWebsite = current.officialWebsite || cachedWebsiteByUid.get(uid) || "";
     wikidataStoryEntityByUid.set(uid, {
       ...current,
       entityId: qid,
       ...(workWebsite ? { officialWebsite: workWebsite } : {}),
-      productionCompanyWebsites: uniqueSites
+      linkedOfficialWebsites: uniqueSites
     });
   }
 
   console.log("Wikidata work official websites: " + workQids.size +
     " exact works checked · " + workWebsitesFound + " work P856 sites found or cached.");
-  console.log("Wikidata P272 production-company discovery: " + uniqueCompanyIds.size +
-    " linked companies checked · " + linkedCompanies +
-    " verified company P856 websites attached to " + worksWithCompanySites + " works.");
+  console.log("Wikidata linked rights-holder discovery: " + uniqueRelatedIds.size +
+    " related entities checked · " + linkedOrganizations +
+    " official P856 websites attached to " + worksWithLinkedSites + " works" +
+    " · production companies " + roleCounts["production company"] +
+    " · distributors " + roleCounts.distributor +
+    " · original broadcasters " + roleCounts["original broadcaster"] + ".");
 }
 
 async function preloadWikidataWikipediaTitles(records, previousRecords) {
@@ -5786,10 +5812,10 @@ async function buildRecord(record, previous) {
         verifiedPremises: officialDiscovery.candidates.filter(item => item.discoverySource === "Wikidata work official website").length
       },
       {
-        source: "Wikidata-linked production company official website",
-        available: Array.isArray(wikidata?.productionCompanyWebsites) && wikidata.productionCompanyWebsites.length > 0,
-        discovered: officialDiscovery.discovered.some(item => item.discoverySource === "Wikidata-linked production company official website"),
-        verifiedPremises: officialDiscovery.candidates.filter(item => item.discoverySource === "Wikidata-linked production company official website").length
+        source: "Wikidata-linked official rights-holder website",
+        available: Array.isArray(wikidata?.linkedOfficialWebsites) && wikidata.linkedOfficialWebsites.length > 0,
+        discovered: officialDiscovery.discovered.some(item => item.discoverySource === "Wikidata-linked official rights-holder website"),
+        verifiedPremises: officialDiscovery.candidates.filter(item => item.discoverySource === "Wikidata-linked official rights-holder website").length
       },
       {
         source: "Official-source web search",
@@ -6025,7 +6051,7 @@ if (process.argv.includes("--check")) {
   const previousP272Fixture = wikidataStoryEntityByUid.get(p272FixtureUid);
   wikidataStoryEntityByUid.set(p272FixtureUid, {
     entityId: "Q999999999",
-    productionCompanyWebsites: [{ qid: "Q999999998", name: "Fixture Studio", url: "https://studio.example" }]
+    linkedOfficialWebsites: [{ qid: "Q999999998", name: "Fixture Studio", url: "https://studio.example", role: "production company" }]
   });
   const p272TrustPassed =
     isWorkLinkedOfficialWebsite("https://studio.example/catalog/fixture", p272FixtureRecord) &&
@@ -6036,7 +6062,7 @@ if (process.argv.includes("--check")) {
   if (previousP272Fixture) wikidataStoryEntityByUid.set(p272FixtureUid, previousP272Fixture);
   else wikidataStoryEntityByUid.delete(p272FixtureUid);
   if (!p272TrustPassed) {
-    throw new Error("Wikidata P272/P856 official-company host scoping failed.");
+    throw new Error("Wikidata P272/P750/P449 -> P856 official-rights-holder host scoping failed.");
   }
   const checkpointFixtureKey = recordUid(herIdentity);
   const checkpointFixture = {
@@ -8208,7 +8234,7 @@ function buildOfficialSourceAudit(records, entriesByKey) {
     const checks = Array.isArray(entry?.storyAudit?.sourceChecks) ? entry.storyAudit.sourceChecks : [];
     const direct = checks.find(item => item.source === "Official studio/platform/producer");
     const linked = checks.find(item => item.source === "Wikidata work official website");
-    const companyLinked = checks.find(item => item.source === "Wikidata-linked production company official website");
+    const companyLinked = checks.find(item => item.source === "Wikidata-linked official rights-holder website");
     const search = checks.find(item => item.source === "Official-source web search");
     report.discoveredOfficialPages += Math.max(0, Number(direct?.discovered) || 0) +
       Math.max(0, Number(linked?.discovered) || 0) +
