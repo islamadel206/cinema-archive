@@ -2571,6 +2571,7 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
   const allInspected = primary.inspected.slice();
   const allCandidates = primary.candidates.slice();
   let searchAttempted = false;
+  let archiveSearchAttempted = false;
 
   const inspectSearchResults = async searched => {
     const known = new Set(allDiscovered.map(item => item.url));
@@ -2600,6 +2601,7 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
     // title-specific plot records that may outlive distributor pages. Query
     // them before the unrestricted fallback, even when a rights-holder page
     // supplied an English candidate that may later fail Arabic translation.
+    archiveSearchAttempted = true;
     const archiveResults = await discoverOfficialStoryPagesBySearch(
       record, previous, { archives: true }
     ).catch(() => []);
@@ -2628,7 +2630,7 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
   }
   return {
     discovered: allDiscovered, candidates: allCandidates,
-    inspected: allInspected, searchAttempted
+    inspected: allInspected, searchAttempted, archiveSearchAttempted
   };
 }
 
@@ -3200,7 +3202,7 @@ function officialSynopsisCandidateScore(candidate) {
   const words = text.split(/\s+/).filter(Boolean).length;
   // Prefer fuller narrative descriptions while giving a modest advantage to
   // text extracted from the official page itself over a search-result excerpt.
-  const pageBonus = candidate?.discoverySource === "Official-source web search" ? 0 : 140;
+  const pageBonus = /search/i.test(String(candidate?.discoverySource || "")) ? 0 : 140;
   return Math.min(text.length, 1900) + Math.min(words, 160) * 1.5 + pageBonus;
 }
 
@@ -3214,7 +3216,13 @@ function choosePlot(record, officialDiscovery, identity, tvmaze, tmdb, imdb) {
     .filter(item => item?.english)
     .map(item => ({
       text: item.english, source: item.source, url: item.url,
-      official: true, discoverySource: item.discoverySource
+      official: item.official === true,
+      editorial: item.editorial === true,
+      ...(item.archiveSnapshotUrl ? {
+        archiveSnapshotUrl: item.archiveSnapshotUrl,
+        archiveSnapshotAt: item.archiveSnapshotAt
+      } : {}),
+      discoverySource: item.discoverySource
     }));
   const imdbText = decodeHtml(imdb?.description || imdb?.meta?.description || "");
   if (imdbText) candidates.push({ text: imdbText, source: "IMDb", url: imdb.url });
@@ -6219,6 +6227,12 @@ async function buildRecord(record, previous) {
         discovered: officialDiscovery.discovered.filter(item => item.discoverySource === "Official-source web search").length,
         verifiedPremises: officialDiscovery.candidates.filter(item => item.discoverySource === "Official-source web search").length
       },
+      {
+        source: "Institutional archive search",
+        attempted: officialDiscovery.archiveSearchAttempted === true,
+        discovered: officialDiscovery.discovered.filter(item => item.discoverySource === "Institutional archive search").length,
+        verifiedPremises: officialDiscovery.candidates.filter(item => item.discoverySource === "Institutional archive search").length
+      },
       { source: "Wikipedia", available: !!(wikipediaLink?.title && candidate?.source === "Wikipedia"), linked: !!wikipediaLink?.title },
       { source: "Wikipedia (Arabic)", available: !!arabicCandidate, linked: !!wikipediaLink?.arabicTitle },
       { source: "MyMemory", available: translationProvider === "MyMemory", attempted: translationChars > 0, emailConfigured: !!MYMEMORY_EMAIL },
@@ -8698,6 +8712,7 @@ function buildOfficialSourceAudit(records, entriesByKey) {
     originalOfficial: 0, sourceVerifiedEditorial: 0, officialOrIndustry: 0,
     referenceDatabase: 0, aggregator: 0, encyclopediaFallback: 0, otherOrUnknown: 0,
     discoveredOfficialPages: 0, verifiedOfficialPages: 0, searchAttempts: 0, searchVerifiedPages: 0,
+    institutionalPagesDiscovered: 0, institutionalPremisesVerified: 0, institutionalSearchAttempts: 0,
     records: [], recordsNeedingOriginalSource: [], recordsUsingWikipedia: []
   };
   for (const record of records) {
@@ -8708,6 +8723,10 @@ function buildOfficialSourceAudit(records, entriesByKey) {
     const linked = checks.find(item => item.source === "Wikidata work official website");
     const companyLinked = checks.find(item => item.source === "Wikidata-linked official rights-holder website");
     const search = checks.find(item => item.source === "Official-source web search");
+    const archiveSearch = checks.find(item => item.source === "Institutional archive search");
+    report.institutionalPagesDiscovered += Math.max(0, Number(archiveSearch?.discovered) || 0);
+    report.institutionalPremisesVerified += Math.max(0, Number(archiveSearch?.verifiedPremises) || 0);
+    if (archiveSearch?.attempted === true) report.institutionalSearchAttempts++;
     report.discoveredOfficialPages += Math.max(0, Number(direct?.discovered) || 0) +
       Math.max(0, Number(linked?.discovered) || 0) +
       Math.max(0, Number(companyLinked?.discovered) || 0) +
@@ -8793,6 +8812,9 @@ console.log("OFFICIAL SOURCE AUDIT: " + JSON.stringify({
   verifiedOfficialPages: officialSourceReport.verifiedOfficialPages,
   searchAttempts: officialSourceReport.searchAttempts,
   searchVerifiedPages: officialSourceReport.searchVerifiedPages,
+  institutionalPagesDiscovered: officialSourceReport.institutionalPagesDiscovered,
+  institutionalPremisesVerified: officialSourceReport.institutionalPremisesVerified,
+  institutionalSearchAttempts: officialSourceReport.institutionalSearchAttempts,
   stillNeedsOriginalSource: officialSourceReport.recordsNeedingOriginalSource.length
 }));
 const coverageAfterBuild = catalogCoverage(uniqueRecords, Object.fromEntries(entries));
@@ -8831,6 +8853,9 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     "| Official pages verified | " + officialSourceReport.verifiedOfficialPages + " |",
     "| Official-source search attempts | " + officialSourceReport.searchAttempts + " |",
     "| Verified via official-source search | " + officialSourceReport.searchVerifiedPages + " |",
+    "| Institutional archive pages discovered | " + officialSourceReport.institutionalPagesDiscovered + " |",
+    "| Institutional archive premises verified | " + officialSourceReport.institutionalPremisesVerified + " |",
+    "| Institutional archive searches | " + officialSourceReport.institutionalSearchAttempts + " |",
     "| Works still needing an original source | " + officialSourceReport.recordsNeedingOriginalSource.length + " |",
     "", "### Verified story providers", "",
     ...Object.entries(storyReport.translationProviders).map(([provider, count]) => "- " + provider + ": " + count),
