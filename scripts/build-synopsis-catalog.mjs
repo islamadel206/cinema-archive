@@ -1330,7 +1330,13 @@ function workLinkedOfficialWebsiteUrls(record) {
 }
 
 function isWorkLinkedOfficialWebsite(value, record) {
-  const candidate = normalizeWikidataOfficialWebsiteUrl(value);
+  let supplied;
+  try { supplied = new URL(String(value || "").trim()); }
+  catch { return false; }
+  // Legacy HTTP P856 values are upgraded when saved, but discovered search/page
+  // URLs must already be HTTPS and must not introduce credentials or ports.
+  if (supplied.protocol !== "https:" || supplied.username || supplied.password || supplied.port) return false;
+  const candidate = normalizeWikidataOfficialWebsiteUrl(supplied.href);
   if (!candidate || !record) return false;
   let candidateHost = "";
   try { candidateHost = new URL(candidate).hostname.toLowerCase().replace(/^www\./, ""); }
