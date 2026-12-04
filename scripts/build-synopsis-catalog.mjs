@@ -19,6 +19,7 @@ const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNO
 const SCHEMA_VERSION = 1;
 const WORKERS = Math.max(8, Math.min(16, Number(process.env.SYNOPSIS_WORKERS) || 12));
 const REQUEST_TIMEOUT = 9000;
+const IMDB_PAGE_INTERVAL_MS = 250;
 const OFFICIAL_READER_INTERVAL_MS = Math.max(
   100, Math.min(300, Number(process.env.OFFICIAL_READER_INTERVAL_MS) || 150)
 );
@@ -1124,9 +1125,12 @@ async function requestJson(url, lane = "general") {
       wikidataApiNextAt = Date.now() + wait + 350;
       if (wait) await sleep(wait);
     }
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < (STORY_ONLY_MODE ? 1 : 2); attempt++) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+      const timer = setTimeout(
+        () => controller.abort(),
+        STORY_ONLY_MODE ? Math.min(6000, REQUEST_TIMEOUT) : REQUEST_TIMEOUT
+      );
       try {
         const response = await fetch(url, {
           signal: controller.signal,
@@ -2308,30 +2312,39 @@ async function inspectOfficialStoryPages(record, imdbId, discovered) {
       continue;
     }
 
-    if (result.outcome !== "official-page-identity-conflict-rejected") {
-      readerFallbacks.push(result);
-    } else {
-      inspected.push({
-        source: officialStorySourceName(result.item.url),
-        outcome: result.outcome,
-        discoverySource: result.item.discoverySource,
-        url: result.item.url
-      });
-    }
+    // A direct page may expose a generic anti-bot or region page whose title
+    // looks conflicting. Still allow the independent reader to inspect it:
+    // the reader parser rechecks the exact work title, source host and premise
+    // before it can be accepted.
+    readerFallbacks.push(result);
   }
 
-  // Stage 2: a single reader fallback per work by default. We rank known
-  // primary rights-holder links above generic search results. This prevents
-  // five slow reader calls per record from serializing the whole 1,293-work pass.
+  // Stage 2: at most one reader fallback per work by default. Prefer exact
+  // programme/title paths over generic studio homepages, regardless of which
+  // metadata provider supplied the URL.
   const readerPriority = item => {
     const source = String(item?.discoverySource || "");
-    if (source === "Wikidata work official website") return 100;
-    if (source === "Wikidata-linked official rights-holder website") return 95;
-    if (source === "TVmaze officialSite") return 90;
-    if (source === "IMDb official-sites link") return 85;
-    if (source === "TMDB official homepage") return 80;
-    if (source === "Official-source web search") return 70;
-    return 50;
+    const base = source === "Official-source web search" ? 120
+      : source === "TVmaze officialSite" ? 112
+      : source === "Wikidata work official website" ? 108
+      : source === "IMDb official-sites link" ? 104
+      : source === "TMDB official homepage" ? 100
+      : source === "Wikidata-linked official rights-holder website" ? 96 : 80;
+    let pathScore = 0;
+    try {
+      const url = new URL(String(item?.url || ""));
+      const segments = url.pathname.split("/").filter(Boolean);
+      pathScore = Math.min(segments.length, 4) * 12;
+      if (!segments.length) pathScore -= 35;
+      if (segments.length === 1 &&
+          /^(?:home|shows?|series|tv|browse|catalog|content|programmes?|movies?|films?)$/i.test(segments[0])) {
+        pathScore -= 25;
+      }
+      if (/(?:title|programmes?|series|movies?|films?|shows?)\/[^/]+/i.test(url.pathname)) {
+        pathScore += 12;
+      }
+    } catch {}
+    return base + pathScore;
   };
   readerFallbacks.sort((a, b) =>
     readerPriority(b.item) - readerPriority(a.item)
@@ -2359,7 +2372,9 @@ async function inspectOfficialStoryPages(record, imdbId, discovered) {
       ? "verified-official-reader-premise"
       : (result.outcome === "official-page-unavailable"
         ? "official-page-and-reader-unavailable"
-        : "official-page-or-reader-premise-rejected");
+        : (result.outcome === "official-page-identity-conflict-rejected"
+          ? "official-page-identity-conflict-and-reader-rejected"
+          : "official-page-or-reader-premise-rejected"));
     inspected.push({
       source: readerCandidate?.source || officialStorySourceName(result.item.url),
       outcome,
@@ -2542,7 +2557,7 @@ async function getImdbTitleDetails(record, imdbId) {
   if (imdbPageMemo.has(url)) return imdbPageMemo.get(url);
   const job = (async () => {
     const wait = Math.max(0, imdbPageNextAt - Date.now());
-    imdbPageNextAt = Date.now() + wait + 350;
+    imdbPageNextAt = Date.now() + wait + IMDB_PAGE_INTERVAL_MS;
     if (wait) await sleep(wait);
     for (let attempt = 0; attempt < 2; attempt++) {
       const controller = new AbortController();
@@ -5648,10 +5663,16 @@ async function buildRecord(record, previous) {
   );
   const tvmaze = await getTvmazeShow(record, trustedImdbId, !STORY_ONLY_MODE).catch(() => null);
   const resolvedImdbId = String(trustedImdbId || identity?.id || "");
-  const needsImdbPageDetails = !STORY_ONLY_MODE && (forceStoryQualityRefresh ||
-    hasMissingRequiredDetails(record, previous) ||
-    hasWeakCreditDetails(record, previous) || missingPlot) &&
-    /^tt\d{5,12}$/.test(resolvedImdbId);
+  const validResolvedImdbId = /^tt\d{5,12}$/.test(resolvedImdbId);
+  // In story-only mode IMDb is read only to discover its official-sites links
+  // and original synopsis description. storyOnlyEntryPatch preserves every
+  // previously saved detail and award field unchanged.
+  const needsImdbPageDetails = validResolvedImdbId && (
+    (STORY_ONLY_MODE && forceOfficialStoryRefresh) ||
+    (!STORY_ONLY_MODE && (forceStoryQualityRefresh ||
+      hasMissingRequiredDetails(record, previous) ||
+      hasWeakCreditDetails(record, previous) || missingPlot))
+  );
   const [preloadedWikidata, tmdb, imdb] = await Promise.all([
     Promise.resolve(resolvedImdbId ? wikidataDetailsByImdb.get(resolvedImdbId) || null : null),
     getTmdbWork(record, resolvedImdbId, !STORY_ONLY_MODE).catch(() => null),
