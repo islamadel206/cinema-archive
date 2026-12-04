@@ -14,6 +14,7 @@ const ALLOWED_PATHS = [
 ];
 const BATCH_SIZE = Math.max(50, Math.min(200, Number(process.env.STORY_REFRESH_BATCH_SIZE) || 150));
 const RETRY_COOLDOWN_MS = 30 * 864e5;
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v1";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -75,9 +76,9 @@ async function loadTargets() {
 
     const record = catalog.records[uid];
     if (!record) throw new Error("Missing catalog record for official-source target: " + uid);
-    const attemptedAt = Number(record?.storyAudit?.attemptedAt || 0);
-    const attemptedRecently = attemptedAt > 0 && now >= attemptedAt &&
-      now - attemptedAt < RETRY_COOLDOWN_MS;
+    const attemptedAt = Number(record?.storyAudit?.officialSourceRefreshAttemptedAt || 0);
+    const attemptedRecently = record?.storyAudit?.officialSourceRefreshVersion === REFRESH_VERSION &&
+      attemptedAt > 0 && now >= attemptedAt && now - attemptedAt < RETRY_COOLDOWN_MS;
     if (!FORCE_REFRESH && attemptedRecently) {
       skippedRecentlyAttempted++;
       continue;
@@ -155,6 +156,18 @@ async function persistBatch(batch, batchNumber, batchCount, baselineCatalog, bas
   ]);
 
   const currentCatalog = await readJson(CATALOG_PATH);
+  const attemptedAt = Date.now();
+  for (const uid of batch) {
+    const entry = currentCatalog.records?.[uid];
+    if (!entry) throw new Error("Story-only batch did not preserve catalog entry: " + uid);
+    entry.storyAudit = {
+      ...(entry.storyAudit && typeof entry.storyAudit === "object" ? entry.storyAudit : {}),
+      officialSourceRefreshVersion: REFRESH_VERSION,
+      officialSourceRefreshAttemptedAt: attemptedAt
+    };
+  }
+  const { writeFile } = await import("node:fs/promises");
+  await writeFile(CATALOG_PATH, JSON.stringify(currentCatalog));
   const currentAudit = await readJson(AUDIT_PATH);
   const integrity = assertCatalogIntegrity(
     baselineCatalog, baselineAudit, currentCatalog, currentAudit
