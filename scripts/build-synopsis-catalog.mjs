@@ -5956,8 +5956,8 @@ if (process.argv.includes("--check")) {
       !primeVideoBodyCandidate?.official ||
       !primeVideoBodyCandidate.english.includes("Will Graham") ||
       /Episode 1|season-long war/.test(primeVideoBodyCandidate.english) ||
-      metadataOnlyOfficialRejected ||
-      genericOfficialArabicRejected) {
+      !metadataOnlyOfficialRejected ||
+      !genericOfficialArabicRejected) {
     throw new Error("Official-page body synopsis fixtures failed: " + JSON.stringify({
       netflix: netflixBodyCandidate,
       primeVideo: primeVideoBodyCandidate,
