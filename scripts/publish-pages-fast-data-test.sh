@@ -59,15 +59,15 @@ echo "Fast-data shallow-checkout regression passed: both approved synopsis files
 # the checkpoint branch. The resulting merge commit must be compared with its
 # second parent (the prior main), which exposes the new story-data delta.
 git -C "$TMP/source" checkout -b story-checkpoint >/dev/null
-printf '{"version":3}\\n' > "$TMP/source/assets/data/synopsis-catalog.json"
-printf '{"version":3}\\n' > "$TMP/source/assets/data/synopsis-audit.json"
+printf '{"version":3}\n' > "$TMP/source/assets/data/synopsis-catalog.json"
+printf '{"version":3}\n' > "$TMP/source/assets/data/synopsis-audit.json"
 git -C "$TMP/source" add assets/data
 git -C "$TMP/source" commit -m "chore: story checkpoint update" >/dev/null
 git -C "$TMP/source" push -u origin story-checkpoint >/dev/null 2>&1
 
 git -C "$TMP/source" checkout main >/dev/null
 mkdir -p "$TMP/source/data"
-printf '{"build":2}\\n' > "$TMP/source/data/build-info.json"
+printf '{"build":2}\n' > "$TMP/source/data/build-info.json"
 git -C "$TMP/source" add data/build-info.json
 git -C "$TMP/source" commit -m "chore: generated deployment output" >/dev/null
 git -C "$TMP/source" push origin main >/dev/null 2>&1
@@ -79,10 +79,10 @@ parent_count="$(git -C "$TMP/source" rev-list --parents -n 1 HEAD | wc -w | tr -
 base="HEAD^"
 if [[ "$parent_count" -gt 2 ]]; then base="HEAD^2"; fi
 mapfile -t merged_changed < <(git -C "$TMP/source" diff --name-only "$base" HEAD)
-merged_actual="$(printf '%s\\n' "${merged_changed[@]}" | sort)"
+merged_actual="$(printf '%s\n' "${merged_changed[@]}" | sort)"
 if [[ "$merged_actual" != "$expected" ]]; then
   echo "Fast-data merge-commit detection returned an unexpected allowlist:" >&2
-  printf '%s\\n' "$merged_actual" >&2
+  printf '%s\n' "$merged_actual" >&2
   exit 1
 fi
 
