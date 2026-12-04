@@ -473,7 +473,7 @@ async function loadTargets() {
   }
   for (const [rawUid, record] of Object.entries(catalog.records)) {
     const uid = validateUid(rawUid);
-    if (seen.has(uid) ||
+    if (DISCOVER_NO_SAVED_OFFICIAL_URL || seen.has(uid) ||
         (!hasOfficialStoryHygieneIssue(record) && !crossWorkDuplicateUids.has(uid))) continue;
     const auditRow = auditedRows.get(uid);
     const sourceRank = Number(auditRow?.sourceRank || 0);
