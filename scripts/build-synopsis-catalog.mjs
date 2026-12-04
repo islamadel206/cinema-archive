@@ -7080,6 +7080,21 @@ if (process.argv.includes("--check")) {
     { tmdbLinkedOfficialWebsites: [{ name: "TMDB Fixture Network", url: "https://tmdb-linked.example/", role: "broadcast network" }] }
   ).some(item => item.url === "https://tmdb-linked.example/" &&
     item.discoverySource === "TMDB-linked official rights-holder website");
+
+  const previouslyInspectedTmdbHostFixture = collectOfficialStorySiteCandidates(
+    p272FixtureRecord, null, null, null,
+    { tmdbLinkedOfficialWebsites: [{ name: "TMDB Fixture Network", url: "https://tmdb-linked.example/", role: "broadcast network" }] },
+    { storyAudit: { inspectedSources: [{
+      source: "TMDB-linked official rights-holder website",
+      outcome: "official-page-premise-rejected",
+      url: "https://tmdb-linked.example/previous-title-page"
+    }] } }
+  );
+  if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY &&
+      previouslyInspectedTmdbHostFixture.some(item =>
+        new URL(item.url).hostname === "tmdb-linked.example")) {
+    throw new Error("New-source discovery must not revisit a host already inspected for the same work.");
+  }
   if (!p272TrustPassed || !tmdbLinkedCandidateFixture) {
     throw new Error("Wikidata/TMDB-linked rights-holder URLs must be identity-bound, scoped and discoverable.");
   }
