@@ -365,6 +365,24 @@ function hasOfficialStoryHygieneIssue(entry) {
   return false;
 }
 
+function recordHasSavedOfficialSourceUrl(record) {
+  const inspected = Array.isArray(record?.storyAudit?.inspectedSources)
+    ? record.storyAudit.inspectedSources : [];
+  const items = [
+    ...inspected,
+    ...(record?.plot?.sourceUrl ? [{
+      source: String(record?.plot?.source || "Saved plot source"),
+      url: record.plot.sourceUrl
+    }] : [])
+  ];
+  return items.some(item => {
+    const source = String(item?.source || "");
+    const url = String(item?.url || "");
+    return /^https:\/\/[^/\s]+/i.test(url) &&
+      !/wikipedia|cinemeta|stremio|\b(?:imdb|tmdb|tvmaze)\b|mymemory|google translate/i.test(source);
+  });
+}
+
 async function loadTargets() {
   const audit = await readJson(AUDIT_PATH);
   const catalog = await readJson(CATALOG_PATH);
@@ -401,12 +419,7 @@ async function loadTargets() {
       now - attemptedAt < RETRY_COOLDOWN_MS;
     const inspected = Array.isArray(record?.storyAudit?.inspectedSources)
       ? record.storyAudit.inspectedSources : [];
-    const hasSavedOfficialSourceUrl = inspected.some(item => {
-      const source = String(item?.source || "");
-      const url = String(item?.url || "");
-      return /^https:\/\/[^/\s]+/i.test(url) &&
-        !/wikipedia|cinemeta|stremio|\b(?:imdb|tmdb|tvmaze)\b|mymemory|google translate/i.test(source);
-    });
+    const hasSavedOfficialSourceUrl = recordHasSavedOfficialSourceUrl(record);
     if ((REUSE_SAVED_OFFICIAL_SOURCES_ONLY && !hasSavedOfficialSourceUrl) ||
         (DISCOVER_NO_SAVED_OFFICIAL_URL && hasSavedOfficialSourceUrl)) {
       skippedWithoutSavedSourceUrl++;
@@ -478,13 +491,7 @@ async function loadTargets() {
     const auditRow = auditedRows.get(uid);
     const sourceRank = Number(auditRow?.sourceRank || 0);
     if (sourceRank < 5) continue;
-    const savedInspected = Array.isArray(record?.storyAudit?.inspectedSources)
-      ? record.storyAudit.inspectedSources : [];
-    const hasSavedOfficialSourceUrl = savedInspected.some(item => {
-      const source = String(item?.source || "");
-      return /^https:\/\/[^/\s]+/i.test(String(item?.url || "")) &&
-        !/wikipedia|cinemeta|stremio|\b(?:imdb|tmdb|tvmaze)\b|mymemory|google translate/i.test(source);
-    });
+    const hasSavedOfficialSourceUrl = recordHasSavedOfficialSourceUrl(record);
     if ((REUSE_SAVED_OFFICIAL_SOURCES_ONLY && !hasSavedOfficialSourceUrl) ||
         (DISCOVER_NO_SAVED_OFFICIAL_URL && hasSavedOfficialSourceUrl)) {
       skippedWithoutSavedSourceUrl++;
