@@ -34,12 +34,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          stale_runs=$(gh run list --workflow refresh-official-stories.yml --branch main --limit 50 --json databaseId,status --jq ".[] | select(.databaseId < ${GITHUB_RUN_ID} and .status != \"completed\") | .databaseId")
+          stale_runs=$(gh run list --repo islamadel206/cinema-archive --workflow refresh-official-stories.yml --branch main --limit 50 --json databaseId,status --jq ".[] | select(.databaseId < ${GITHUB_RUN_ID} and .status != \"completed\") | .databaseId")
           if [[ -n "$stale_runs" ]]; then
             while IFS= read -r stale_run; do
               [[ -z "$stale_run" ]] && continue
               echo "Cancelling superseded story refresh run $stale_run"
-              gh run cancel "$stale_run" || true
+              gh run cancel "$stale_run" --repo islamadel206/cinema-archive || true
             done <<< "$stale_runs"
           fi
       - name: Check out the latest archive
