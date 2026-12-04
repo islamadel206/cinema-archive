@@ -52,6 +52,7 @@ const WIKIDATA_AWARDS_VERSION = 5;
 const AWARDS_DATA_VERSION = 5;
 const AWARDS_ONLY_REFRESH = process.argv.includes("--refresh-awards-only");
 const STORY_ONLY_MODE = process.argv.includes("--story-only");
+const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = process.argv.includes("--reuse-saved-official-sources-only");
 const ONLY_UID = String(process.argv.find(argument => argument.startsWith("--only-uid="))?.slice("--only-uid=".length) || "").trim();
 const ONLY_UIDS = new Set([
   ...(ONLY_UID ? [ONLY_UID] : []),
@@ -2673,8 +2674,42 @@ async function inspectOfficialStoryPages(record, imdbId, discovered) {
   return { inspected, candidates };
 }
 
+function collectSavedOfficialStorySiteCandidates(record, previous = null) {
+  const inspected = Array.isArray(previous?.storyAudit?.inspectedSources)
+    ? previous.storyAudit.inspectedSources : [];
+  const output = [];
+  const seen = new Set();
+  const metadataOnly = /^(?:wikipedia(?: \(.*\))?|imdb|tmdb|themoviedb|tvmaze|cinemeta|stremio|mymemory|google translate)$/i;
+
+  for (const item of inspected) {
+    const source = String(item?.source || "").trim();
+    if (!source || metadataOnly.test(source)) continue;
+    let url;
+    try { url = new URL(String(item?.url || "").trim()); } catch { continue; }
+    if (url.protocol !== "https:" || url.username || url.password || url.port || url.hash) continue;
+    const discoverySource = String(item?.discoverySource || "").trim();
+    const wikidataLinked = discoverySource === "Wikidata work official website" ||
+      discoverySource === "Wikidata-linked official rights-holder website";
+    const trusted = isTrustedOfficialStoryUrl(url.href) ||
+      (wikidataLinked && isWikidataOfficialWebsiteUrl(url.href)) ||
+      isWorkLinkedOfficialWebsite(url.href, record);
+    if (!trusted || seen.has(url.href)) continue;
+    seen.add(url.href);
+    output.push({
+      url: url.href,
+      discoverySource: wikidataLinked
+        ? discoverySource
+        : (discoverySource || "Saved official-source audit")
+    });
+  }
+  return output;
+}
+
 async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb, wikidata = null, previous = null) {
-  const discovered = collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata);
+  const reuseSavedOnly = REUSE_SAVED_OFFICIAL_SOURCES_ONLY;
+  const discovered = reuseSavedOnly
+    ? collectSavedOfficialStorySiteCandidates(record, previous)
+    : collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata);
   const primary = await inspectOfficialStoryPages(record, imdbId, discovered);
   const allDiscovered = discovered.slice();
   const allInspected = primary.inspected.slice();
@@ -2697,7 +2732,7 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
   // a substantial premise from an original rights-holder has been verified.
   // Institutional archives and unrestricted discovery are fallbacks, not
   // mandatory duplicate searches for every unresolved title.
-  if (process.argv.includes("--discover-official-sources") &&
+  if (!reuseSavedOnly && process.argv.includes("--discover-official-sources") &&
       storySourceRank(previous?.plot) < 5) {
     searchAttempted = true;
     const searched = await discoverOfficialStoryPagesBySearch(record, previous).catch(() => []);
@@ -3295,10 +3330,11 @@ async function translatePlotWithQualityFallback(
     };
   }
 
-  // A verified official English premise may be mistranslated when Google
-  // auto-detects language from names or short copy. Retry with source language
-  // forced to English and smaller chunks before consuming the MyMemory budget.
-  if (primary?.provider === "Google Translate" && primary?.text) {
+  // For a verified official English premise, explicitly force English as the
+  // source language whenever the first translation is absent or fails the
+  // narrative gate. A null/failed autodetect result must not suppress this retry.
+  if (options.officialSource === true ||
+      (primary?.provider === "Google Translate" && primary?.text)) {
     let explicitEnglish = null;
     let explicitEnglishArabic = "";
     if (options.officialSource === true) {
@@ -3318,25 +3354,42 @@ async function translatePlotWithQualityFallback(
       };
     }
 
-    const fallback = await fallbackTranslator(text).catch(() => null);
-    const fallbackArabic = validatedArabic(fallback);
+    // Only retry MyMemory after a failed Google autodetect result. If MyMemory
+    // itself was the failed primary result, do not spend the same quota twice.
+    if (primary?.provider === "Google Translate" && primary?.text) {
+      const fallback = await fallbackTranslator(text).catch(() => null);
+      const fallbackArabic = validatedArabic(fallback);
+      return {
+        ...(fallbackArabic ? fallback : primary),
+        acceptedText: fallbackArabic,
+        charsUsed: Math.max(
+          primary?.provider === "MyMemory" ? Math.max(0, Number(primary?.charsUsed) || 0) : 0,
+          Math.max(0, Number(fallback?.charsUsed) || 0)
+        ),
+        qualityFallbackAttempted: true,
+        qualityFallbackAccepted: !!fallbackArabic,
+        ...(options.officialSource === true ? {
+          explicitEnglishFallbackAttempted: true,
+          explicitEnglishFallbackAccepted: false,
+          explicitEnglishFallbackChars: String(explicitEnglish?.text || "").length,
+          explicitEnglishFallbackIssues: explicitEnglish
+            ? officialArabicTranslationQualityIssues(explicitEnglish.text)
+            : ["explicit-english-translation-unavailable"]
+        } : {})
+      };
+    }
     return {
-      ...(fallbackArabic ? fallback : primary),
-      acceptedText: fallbackArabic,
-      charsUsed: Math.max(
-        primary?.provider === "MyMemory" ? Math.max(0, Number(primary?.charsUsed) || 0) : 0,
-        Math.max(0, Number(fallback?.charsUsed) || 0)
-      ),
+      ...(primary || {}),
+      acceptedText: "",
+      charsUsed: primary?.provider === "MyMemory"
+        ? Math.max(0, Number(primary?.charsUsed) || 0) : 0,
       qualityFallbackAttempted: true,
-      qualityFallbackAccepted: !!fallbackArabic,
-      ...(options.officialSource === true ? {
-        explicitEnglishFallbackAttempted: true,
-        explicitEnglishFallbackAccepted: false,
-        explicitEnglishFallbackChars: String(explicitEnglish?.text || "").length,
-        explicitEnglishFallbackIssues: explicitEnglish
-          ? officialArabicTranslationQualityIssues(explicitEnglish.text)
-          : ["explicit-english-translation-unavailable"]
-      } : {})
+      explicitEnglishFallbackAttempted: true,
+      explicitEnglishFallbackAccepted: false,
+      explicitEnglishFallbackChars: String(explicitEnglish?.text || "").length,
+      explicitEnglishFallbackIssues: explicitEnglish
+        ? officialArabicTranslationQualityIssues(explicitEnglish.text)
+        : ["explicit-english-translation-unavailable"]
     };
   }
 
@@ -6215,17 +6268,21 @@ async function buildRecord(record, previous) {
   }
 
   const trustedImdbId = savedImdbId(record, previous);
-  const identity = verifiedCinemetaIdentity(
-    await resolveCinemeta(record, previous).catch(() => null),
-    trustedImdbId
-  );
-  const tvmaze = await getTvmazeShow(record, trustedImdbId, !STORY_ONLY_MODE).catch(() => null);
+  const identity = REUSE_SAVED_OFFICIAL_SOURCES_ONLY
+    ? (trustedImdbId ? { id: trustedImdbId } : null)
+    : verifiedCinemetaIdentity(
+        await resolveCinemeta(record, previous).catch(() => null),
+        trustedImdbId
+      );
+  const tvmaze = REUSE_SAVED_OFFICIAL_SOURCES_ONLY
+    ? null
+    : await getTvmazeShow(record, trustedImdbId, !STORY_ONLY_MODE).catch(() => null);
   const resolvedImdbId = String(trustedImdbId || identity?.id || "");
   const validResolvedImdbId = /^tt\d{5,12}$/.test(resolvedImdbId);
   // In story-only mode IMDb is read only to discover its official-sites links
   // and original synopsis description. storyOnlyEntryPatch preserves every
   // previously saved detail and award field unchanged.
-  const needsImdbPageDetails = validResolvedImdbId && (
+  const needsImdbPageDetails = !REUSE_SAVED_OFFICIAL_SOURCES_ONLY && validResolvedImdbId && (
     (STORY_ONLY_MODE && forceOfficialStoryRefresh) ||
     (!STORY_ONLY_MODE && (forceStoryQualityRefresh ||
       hasMissingRequiredDetails(record, previous) ||
@@ -6233,7 +6290,9 @@ async function buildRecord(record, previous) {
   );
   const [preloadedWikidata, tmdb, imdb] = await Promise.all([
     Promise.resolve(resolvedImdbId ? wikidataDetailsByImdb.get(resolvedImdbId) || null : null),
-    getTmdbWork(record, resolvedImdbId, !STORY_ONLY_MODE).catch(() => null),
+    REUSE_SAVED_OFFICIAL_SOURCES_ONLY
+      ? Promise.resolve(null)
+      : getTmdbWork(record, resolvedImdbId, !STORY_ONLY_MODE).catch(() => null),
     needsImdbPageDetails ? getImdbTitleDetails(record, resolvedImdbId).catch(() => null) : Promise.resolve(null)
   ]);
   const finalImdbId = String(resolvedImdbId || tmdb?.imdbId || "");
@@ -6313,7 +6372,7 @@ async function buildRecord(record, previous) {
   }
   const wikipediaLink = wikidataWikipediaPagesByUid.get(recordUid(record)) || null;
   let wikipediaLeadChecked = false;
-  if (!plot && !englishCandidates.length && !officialArabicCandidates.length) {
+  if (!REUSE_SAVED_OFFICIAL_SOURCES_ONLY && !plot && !englishCandidates.length && !officialArabicCandidates.length) {
     const wikipediaCandidate = await getWikidataWikipediaCandidate(record);
     wikipediaLeadChecked = true;
     inspectedSources.push({
@@ -6419,7 +6478,7 @@ async function buildRecord(record, previous) {
 
   // If all API candidates failed Arabic translation or narrative checks, try the
   // exact-QID English Wikipedia lead as another independent narrative source.
-  if (!plot && !wikipediaLeadChecked) {
+  if (!REUSE_SAVED_OFFICIAL_SOURCES_ONLY && !plot && !wikipediaLeadChecked) {
     const wikipediaCandidate = await getWikidataWikipediaCandidate(record).catch(() => null);
     wikipediaLeadChecked = true;
     inspectedSources.push({
@@ -6435,7 +6494,7 @@ async function buildRecord(record, previous) {
 
   // A valid English premise can still fail Arabic translation or narrative checks.
   // In that case, try the identity-matched Wikipedia Plot section before giving up.
-  if (!plot && shouldTryWikipediaPlotSectionFallback(candidate, wikipediaLink)) {
+  if (!REUSE_SAVED_OFFICIAL_SOURCES_ONLY && !plot && shouldTryWikipediaPlotSectionFallback(candidate, wikipediaLink)) {
     const plotSectionCandidate = await getWikidataWikipediaPlotSectionCandidate(record).catch(() => null);
     inspectedSources.push({
       source: "Wikipedia (Plot section)",
@@ -6452,7 +6511,7 @@ async function buildRecord(record, previous) {
   if (successfulEnglishCandidate) candidate = successfulEnglishCandidate;
 
   // Prefer an identity-matched Arabic Wikipedia lead over a failed machine translation.
-  if (!plot) {
+  if (!REUSE_SAVED_OFFICIAL_SOURCES_ONLY && !plot) {
     arabicCandidate = await getWikidataArabicWikipediaCandidate(record);
     inspectedSources.push({
       source: "Wikipedia (Arabic)",
