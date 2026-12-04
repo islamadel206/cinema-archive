@@ -88,14 +88,19 @@ jobs:
             if (newRank > oldRank) sourceRankImprovements++;
           }
 
-          const status = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { encoding: 'utf8' }).trim();
-          const changedPaths = status ? status.split(/\r?\n/).map(line => line.slice(3).trim()) : [];
+          // Ask Git for raw path names directly. Parsing porcelain status columns
+          // is fragile for paths beginning with status-like characters or whitespace.
+          const trackedChanges = execFileSync('git', ['diff', '--name-only', 'HEAD'], { encoding: 'utf8' })
+            .split(/\r?\n/).filter(Boolean);
+          const untrackedChanges = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { encoding: 'utf8' })
+            .split(/\r?\n/).filter(Boolean);
+          const changedPaths = [...new Set([...trackedChanges, ...untrackedChanges])];
           const allowed = new Set([
             'assets/data/synopsis-catalog.json',
             'assets/data/synopsis-audit.json',
             'assets/data/official-source-audit.json'
           ]);
-          const unexpected = changedPaths.filter(path => !allowed.has(path));
+          const unexpected = changedPaths.filter(filePath => !allowed.has(filePath));
           if (unexpected.length) {
             throw new Error('Story-only refresh touched unexpected files: ' + unexpected.join(', '));
           }
