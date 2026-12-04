@@ -2130,14 +2130,6 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
       url, discoverySource: "IMDb official-sites link"
     })) : []),
     { url: tmdb?.detail?.homepage, discoverySource: "TMDB official homepage" },
-    ...linkedOrganizations.slice(0, 2).map(organization => ({
-      url: organization.url,
-      discoverySource: "Wikidata-linked official rights-holder website",
-      wikidataLinked: true,
-      companyQid: organization.qid,
-      companyName: organization.name,
-      organizationRole: organization.role
-    })),
     ...(Array.isArray(wikidata?.tmdbLinkedOfficialWebsites)
       ? wikidata.tmdbLinkedOfficialWebsites.slice(0, 3).map(organization => ({
           url: organization.url,
@@ -2146,7 +2138,15 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
           companyName: organization.name,
           organizationRole: organization.role
         }))
-      : [])
+      : []),
+    ...linkedOrganizations.slice(0, 2).map(organization => ({
+      url: organization.url,
+      discoverySource: "Wikidata-linked official rights-holder website",
+      wikidataLinked: true,
+      companyQid: organization.qid,
+      companyName: organization.name,
+      organizationRole: organization.role
+    }))
   ];
   const seen = new Set();
   const output = [];
