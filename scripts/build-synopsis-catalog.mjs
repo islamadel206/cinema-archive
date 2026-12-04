@@ -6341,13 +6341,13 @@ async function buildRecord(record, previous) {
   }
 
   const trustedImdbId = savedImdbId(record, previous);
-  const identity = REUSE_SAVED_OFFICIAL_SOURCES_ONLY
+  const identity = REUSE_SAVED_OFFICIAL_SOURCES_ONLY || DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
     ? (trustedImdbId ? { id: trustedImdbId } : null)
     : verifiedCinemetaIdentity(
         await resolveCinemeta(record, previous).catch(() => null),
         trustedImdbId
       );
-  const tvmaze = REUSE_SAVED_OFFICIAL_SOURCES_ONLY
+  const tvmaze = REUSE_SAVED_OFFICIAL_SOURCES_ONLY || DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
     ? null
     : await getTvmazeShow(record, trustedImdbId, !STORY_ONLY_MODE).catch(() => null);
   const resolvedImdbId = String(trustedImdbId || identity?.id || "");
@@ -6355,7 +6355,8 @@ async function buildRecord(record, previous) {
   // In story-only mode IMDb is read only to discover its official-sites links
   // and original synopsis description. storyOnlyEntryPatch preserves every
   // previously saved detail and award field unchanged.
-  const needsImdbPageDetails = !REUSE_SAVED_OFFICIAL_SOURCES_ONLY && validResolvedImdbId && (
+  const needsImdbPageDetails = !REUSE_SAVED_OFFICIAL_SOURCES_ONLY &&
+    !DISCOVER_RIGHTSHOLDER_SOURCES_ONLY && validResolvedImdbId && (
     (STORY_ONLY_MODE && forceOfficialStoryRefresh) ||
     (!STORY_ONLY_MODE && (forceStoryQualityRefresh ||
       hasMissingRequiredDetails(record, previous) ||
@@ -6708,6 +6709,12 @@ async function buildRecord(record, previous) {
         available: Array.isArray(wikidata?.linkedOfficialWebsites) && wikidata.linkedOfficialWebsites.length > 0,
         discovered: officialDiscovery.discovered.some(item => item.discoverySource === "Wikidata-linked official rights-holder website"),
         verifiedPremises: officialDiscovery.candidates.filter(item => item.discoverySource === "Wikidata-linked official rights-holder website").length
+      },
+      {
+        source: "TMDB-linked official rights-holder website",
+        available: Array.isArray(wikidata?.tmdbLinkedOfficialWebsites) && wikidata.tmdbLinkedOfficialWebsites.length > 0,
+        discovered: officialDiscovery.discovered.some(item => item.discoverySource === "TMDB-linked official rights-holder website"),
+        verifiedPremises: officialDiscovery.candidates.filter(item => item.discoverySource === "TMDB-linked official rights-holder website").length
       },
       {
         source: "Official-source web search",
@@ -9615,6 +9622,7 @@ function buildOfficialSourceAudit(records, entriesByKey) {
     const direct = checks.find(item => item.source === "Official studio/platform/producer");
     const linked = checks.find(item => item.source === "Wikidata work official website");
     const companyLinked = checks.find(item => item.source === "Wikidata-linked official rights-holder website");
+    const tmdbCompanyLinked = checks.find(item => item.source === "TMDB-linked official rights-holder website");
     const search = checks.find(item => item.source === "Official-source web search");
     const archiveSearch = checks.find(item => item.source === "Institutional archive search");
     report.institutionalPagesDiscovered += Math.max(0, Number(archiveSearch?.discovered) || 0);
@@ -9623,11 +9631,13 @@ function buildOfficialSourceAudit(records, entriesByKey) {
     report.discoveredOfficialPages += Math.max(0, Number(direct?.discovered) || 0) +
       Math.max(0, Number(linked?.discovered) || 0) +
       Math.max(0, Number(companyLinked?.discovered) || 0) +
+      Math.max(0, Number(tmdbCompanyLinked?.discovered) || 0) +
       Math.max(0, Number(search?.discovered) || 0) +
       Math.max(0, Number(archiveSearch?.discovered) || 0);
     report.verifiedOfficialPages += Math.max(0, Number(direct?.verifiedPremises) || 0) +
       Math.max(0, Number(linked?.verifiedPremises) || 0) +
       Math.max(0, Number(companyLinked?.verifiedPremises) || 0) +
+      Math.max(0, Number(tmdbCompanyLinked?.verifiedPremises) || 0) +
       Math.max(0, Number(search?.verifiedPremises) || 0) +
       Math.max(0, Number(archiveSearch?.verifiedPremises) || 0);
     if (search?.attempted === true) report.searchAttempts++;
