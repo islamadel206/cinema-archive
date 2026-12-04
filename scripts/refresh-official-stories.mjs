@@ -237,6 +237,17 @@ async function reconcileConflictedStoryCheckpoint(checkpointSha, mainSha, baseSh
     " · La La Land latest-main details timestamp " +
     String(laLaLand?.details?.savedAt || "unavailable"));
   await writeFile(CATALOG_PATH, JSON.stringify(mergedCatalog));
+  const writtenCatalog = await readJson(CATALOG_PATH);
+  const writtenDetailsMismatches = Object.keys(mainCatalog.records || {}).filter(uid =>
+    !isDeepStrictEqual(
+      writtenCatalog.records?.[uid]?.details ?? null,
+      mainCatalog.records?.[uid]?.details ?? null
+    )
+  );
+  if (writtenDetailsMismatches.length) {
+    throw new Error("Checkpoint reconciliation changed latest-main details on disk: " +
+      writtenDetailsMismatches.slice(0, 10).join(", "));
+  }
   await writeFile(AUDIT_PATH, JSON.stringify(mergedAudit));
   await writeFile(SYNOPSIS_AUDIT_PATH, JSON.stringify(mainSynopsisAudit));
   console.log(
