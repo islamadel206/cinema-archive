@@ -1766,6 +1766,24 @@ async function requestOfficialStoryPage(urlValue, allowWikidataOfficialWebsite =
 
 
 
+function officialArchiveCaptureMatchesOriginal(originalUrl, capturedUrl) {
+  try {
+    const original = new URL(String(originalUrl || ""));
+    const captured = new URL(String(capturedUrl || ""));
+    if (!["https:", "http:"].includes(original.protocol) ||
+        !["https:", "http:"].includes(captured.protocol) ||
+        original.username || original.password || original.port ||
+        captured.username || captured.password || captured.port) return false;
+    const stripWww = value => value.toLowerCase().replace(/^www\./, "");
+    const trimSlash = value => value.length > 1 ? value.replace(/\/+$/, "") : value;
+    return stripWww(original.hostname) === stripWww(captured.hostname) &&
+      trimSlash(original.pathname) === trimSlash(captured.pathname) &&
+      original.search === captured.search;
+  } catch {
+    return false;
+  }
+}
+
 async function requestWaybackOfficialSynopsis(item, record, imdbId, allowWikidataOfficialWebsite = false) {
   let original;
   try { original = new URL(String(item?.url || "").trim()); } catch { return null; }
@@ -1812,11 +1830,7 @@ async function requestWaybackOfficialSynopsis(item, record, imdbId, allowWikidat
 
       let captured;
       try { captured = new URL(capturedUrl); } catch { return null; }
-      const stripWww = value => value.toLowerCase().replace(/^www\./, "");
-      const sameHost = stripWww(captured.hostname) === stripWww(original.hostname);
-      const trimSlash = value => value.length > 1 ? value.replace(/\/+$/, "") : value;
-      const samePath = trimSlash(captured.pathname) === trimSlash(original.pathname);
-      if (!sameHost || !samePath || captured.search !== original.search) return null;
+      if (!officialArchiveCaptureMatchesOriginal(original.href, captured.href)) return null;
 
       const snapshotUrl = "https://web.archive.org/web/" + timestamp + "id_/" + captured.href;
       const snapshotController = new AbortController();
@@ -6510,6 +6524,26 @@ if (process.argv.includes("--check")) {
   else wikidataStoryEntityByUid.delete(p272FixtureUid);
   if (!p272TrustPassed) {
     throw new Error("Wikidata P272/P750/P449 -> P856 official-rights-holder host scoping failed.");
+  }
+  const waybackCaptureMatchingFixture =
+    officialArchiveCaptureMatchesOriginal(
+      "https://catalog.afi.com/Film/12345-archive-house?edition=1",
+      "https://catalog.afi.com/Film/12345-archive-house/?edition=1"
+    ) &&
+    !officialArchiveCaptureMatchesOriginal(
+      "https://catalog.afi.com/Film/12345-archive-house",
+      "https://evil.example/Film/12345-archive-house"
+    ) &&
+    !officialArchiveCaptureMatchesOriginal(
+      "https://catalog.afi.com/Film/12345-archive-house",
+      "https://catalog.afi.com/Film/99999-wrong-film"
+    ) &&
+    !officialArchiveCaptureMatchesOriginal(
+      "https://catalog.afi.com/Film/12345-archive-house?edition=1",
+      "https://catalog.afi.com/Film/12345-archive-house?edition=2"
+    );
+  if (!waybackCaptureMatchingFixture) {
+    throw new Error("Wayback snapshots must match the original host, work-specific path and query.");
   }
   const editorialSourceTierFixture = storySourceRank({
     source: "AFI Catalog",
