@@ -121,7 +121,13 @@ jobs:
           for (const [uid, oldRank] of oldRanks) {
             const newRank = newRanks.get(uid);
             if (!Number.isFinite(newRank)) throw new Error('Missing source-audit row after refresh: ' + uid);
-            if (newRank < oldRank) throw new Error('Official-source rank regressed for ' + uid + ': ' + oldRank + ' -> ' + newRank);
+            const refreshedEntry = after.records?.[uid];
+            const explicitlyQualityRejected = refreshedEntry?.plot?.qualityReviewRequired === true ||
+              (Array.isArray(refreshedEntry?.plot?.qualityReviewIssues) && refreshedEntry.plot.qualityReviewIssues.length > 0);
+            if (newRank < oldRank && !explicitlyQualityRejected) {
+              throw new Error('Official-source rank regressed without a quality-gate rejection for ' +
+                uid + ': ' + oldRank + ' -> ' + newRank);
+            }
             if (newRank > oldRank) sourceRankImprovements++;
           }
 
