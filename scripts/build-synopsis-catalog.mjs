@@ -2402,7 +2402,7 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
   // exact-title and URL checks before any page can be fetched.
   if (options.archives === true) {
     const archives = [
-      "aficatalog.afi.com", "bfi.org.uk", "tcm.com", "filmportal.de",
+      "catalog.afi.com", "bfi.org.uk", "tcm.com", "filmportal.de",
       "cineuropa.org", "festival-cannes.com", "screenaustralia.gov.au",
       "screenireland.ie", "kofic.or.kr", "koreanfilm.or.kr",
       "kmdb.or.kr", "europeanfilmgateway.eu"
