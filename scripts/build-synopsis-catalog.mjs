@@ -34,6 +34,7 @@ const WIKIDATA_BATCH_SIZE = 24;
 const WIKIDATA_AWARDS_VERSION = 5;
 const AWARDS_DATA_VERSION = 5;
 const AWARDS_ONLY_REFRESH = process.argv.includes("--refresh-awards-only");
+const STORY_ONLY_MODE = process.argv.includes("--story-only");
 const ONLY_UID = String(process.argv.find(argument => argument.startsWith("--only-uid="))?.slice("--only-uid=".length) || "").trim();
 const ONLY_UIDS = new Set([
   ...(ONLY_UID ? [ONLY_UID] : []),
@@ -73,6 +74,7 @@ const wikidataWikipediaPagesByUid = new Map();
 let wikipediaNextAt = 0;
 let officialSearchNextAt = 0;
 const officialSearchMemo = new Map();
+let officialReaderNextAt = 0;
 
 const NON_PLOT_SENTENCE = /\b(soundtrack|film score|original score|musical score|theme song|track listing|music supervisor|orchestral score|sound design)\b|\b(?:music|score) (?:for|in) the (?:film|movie|series)\b|\b(?:music|score|soundtrack) (?:was|is|has been) (?:composed|written|recorded|produced|released|performed|created|featured)\b|\b(?:composed|written|recorded|performed|produced) by [A-Z]\b|\b(album|soundtrack) (?:was|is|has been) released\b|\b(?:music|score) by [A-Z][\w-]+\b|\b(?:songs?) (?:were|are|was|is) (?:written|performed|recorded|released)\b/i;
 const EN_STORY_SIGNAL = /\b(follows?|cent(?:er|re)s? on|focuses? on|tells? the story|story of|story behind|is about|is forced to|must\s+\w+|tries? to|attempts? to|sets? out to|embarks? on|struggles? (?:to|with)|seeks? to|investigates?|investigation(?:s)?|uncovers?|finds? (?:himself|herself|themselves)|becomes? involved|is drawn into|is caught up|transports? (?:us )?to|yearns? to|assumes? (?:the )?identity|takes? (?:on )?(?:the )?identity|takes? place|revolves? around|depicts?|portrays?|chronicles?|explores?|adventures?|fights?|battles?|protects?|defends?|confronts?|confront|pursues?|is hunted by|hunted by|the lives? of|the adventures? of|unfolds?|returns? to|escapes?|survives?|journey|mission|mystery|quest|family|alongside|in order to|set in)\b/i;
@@ -1192,9 +1194,9 @@ async function resolveCinemeta(record, previous = null) {
   if (unique.length === 1) return await getCinemetaById(unique[0], record);
   return null;
 }
-async function getTvmazeShow(record, trustedImdbId = "") {
+async function getTvmazeShow(record, trustedImdbId = "", includeCredits = true) {
   if (record.kind !== "series") return null;
-  const key = normalize(record.title) + "|" + record.year;
+  const key = normalize(record.title) + "|" + record.year + "|" + (includeCredits ? "full" : "story");
   if (tvmazeMemo.has(key)) return tvmazeMemo.get(key);
   const job = (async () => {
     let selected = null;
@@ -1210,8 +1212,9 @@ async function getTvmazeShow(record, trustedImdbId = "") {
       selected = exact.length === 1 ? exact[0] : matches.length === 1 ? matches[0] : null;
     }
     if (!selected?.id) return null;
-    const detailUrl = "https://api.tvmaze.com/shows/" + selected.id +
-      "?embed[]=cast&embed[]=crew&embed[]=seasons";
+    const detailUrl = includeCredits
+      ? "https://api.tvmaze.com/shows/" + selected.id + "?embed[]=cast&embed[]=crew&embed[]=seasons"
+      : "https://api.tvmaze.com/shows/" + selected.id;
     const detail = await requestJson(detailUrl, "tvmaze");
     const show = exactTvmaze(detail, record) ? detail : selected;
     return { show, url: show.url || selected.url || ("https://www.tvmaze.com/shows/" + selected.id) };
@@ -1635,6 +1638,139 @@ async function requestOfficialStoryPage(urlValue, allowWikidataOfficialWebsite =
   return result;
 }
 
+
+function officialReaderSourceMatches(originalUrl, reportedUrl, allowWikidataOfficialWebsite = false) {
+  try {
+    const original = new URL(String(originalUrl || ""));
+    const reported = new URL(String(reportedUrl || ""));
+    const originalAllowed = isTrustedOfficialStoryUrl(original.href) ||
+      (allowWikidataOfficialWebsite && isWikidataOfficialWebsiteUrl(original.href));
+    const reportedAllowed = isTrustedOfficialStoryUrl(reported.href) ||
+      (allowWikidataOfficialWebsite && isWikidataOfficialWebsiteUrl(reported.href));
+    const host = value => value.hostname.toLowerCase().replace(/^www\./, "");
+    return originalAllowed && reportedAllowed &&
+      original.protocol === "https:" && reported.protocol === "https:" &&
+      host(original) === host(reported) &&
+      !reported.username && !reported.password && !reported.port;
+  } catch {
+    return false;
+  }
+}
+
+function cleanOfficialReaderMarkdown(value) {
+  return String(value || "")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/^\s{0,3}#{1,6}\s*/gm, "")
+    .replace(/^\s*(?:[-*+] |\d+\. )/gm, "")
+    .replace(/!?\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\[[^\]]*\]/g, "$1")
+    .replace(/\*\*|__|[*_]/g, "")
+    .replace(/\u0060/g, "")
+    .replace(/^\s*(?:title|url source|markdown content|description):.*$/gim, " ")
+    .replace(/\r/g, " ")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function parseOfficialReaderSynopsis(content, record, requestedUrl, allowWikidataOfficialWebsite = false, discoverySource = "") {
+  const raw = String(content || "").trim();
+  if (raw.length < 180 || raw.length > 180000) return null;
+  const title = decodeHtml(
+    raw.match(/^\s*Title:\s*(.+?)\s*$/im)?.[1] ||
+    raw.match(/^\s*title:\s*["']?(.+?)["']?\s*$/im)?.[1] || ""
+  );
+  const source = decodeHtml(
+    raw.match(/^\s*URL Source:\s*(https?:\/\/[^\s]+)\s*$/im)?.[1] ||
+    raw.match(/^\s*url:\s*["']?(https?:\/\/[^\s"']+)["']?\s*$/im)?.[1] || ""
+  );
+  if (!source || !officialReaderSourceMatches(requestedUrl, source, allowWikidataOfficialWebsite)) return null;
+
+  const marker = raw.search(/^\s*Markdown Content:\s*$/im);
+  let body = marker >= 0 ? raw.slice(marker).replace(/^\s*Markdown Content:\s*/im, "") : raw;
+  if (!title) {
+    const firstHeading = body.match(/^\s{0,3}#{1,3}\s+(.+?)\s*$/m)?.[1] || "";
+    if (!exactTitle(cleanOfficialPageTitle(firstHeading), record)) return null;
+  } else if (!exactTitle(cleanOfficialPageTitle(title), record)) {
+    return null;
+  }
+
+  const metadata = (title + "\n" + body.split("\n").slice(0, 24).join("\n")).slice(0, 4200);
+  const releaseYears = [...metadata.matchAll(/^\s*(?:release year|release date|premiere date|first aired|first released|released|premiered)\s*[:：|–-]\s*[^\n]{0,80}?((?:19|20)\d{2})\b/gim)]
+    .map(match => Number(match[1]));
+  if (releaseYears.length && !releaseYears.includes(Number(record.year))) return null;
+  const pageSaysSeries = /\b(?:television series|tv series|miniseries|limited series|web series)\b/i.test(metadata);
+  const pageSaysMovie = /\b(?:feature film|motion picture|movie)\b/i.test(metadata);
+  if ((record.kind === "movie" && pageSaysSeries && !pageSaysMovie) ||
+      (record.kind === "series" && pageSaysMovie && !pageSaysSeries)) return null;
+
+  body = cleanOfficialReaderMarkdown(body);
+  const sourceName = officialStorySourceName(source);
+  const paragraphs = body.split(/(?:\n\s*){2,}|(?<=[.!?؟])\s+(?=[A-Z\u0600-\u06ff])/u)
+    .map(value => value.replace(/\s+/g, " ").trim())
+    .filter(value => value.length >= 75 && value.length <= 2600);
+  const candidates = [...new Set(paragraphs)].sort((a, b) => b.length - a.length).slice(0, 20);
+  for (const paragraph of candidates) {
+    if (/[\u0600-\u06ff]/.test(paragraph)) {
+      const arabic = sanitizeArabicPlotText(paragraph, 950, record);
+      if (arabic.length >= 120 && isNarrativeOfficialArabicPlot(arabic)) {
+        return { arabic, source: sourceName, url: source, official: true,
+          discoverySource: discoverySource || "Official studio/platform" };
+      }
+      continue;
+    }
+    const english = premiseOnly(removeNonPlotSentences(paragraph), 1900, EN_SPOILER_CUES);
+    if (isNarrativeOfficialPlot(english)) {
+      return { english, source: sourceName, url: source, official: true,
+        discoverySource: discoverySource || "Official studio/platform" };
+    }
+  }
+  return null;
+}
+
+async function requestOfficialReaderContent(urlValue, allowWikidataOfficialWebsite = false) {
+  let original;
+  try { original = new URL(String(urlValue || "").trim()); } catch { return null; }
+  if (!isTrustedOfficialStoryUrl(original.href) &&
+      !(allowWikidataOfficialWebsite && isWikidataOfficialWebsiteUrl(original.href))) return null;
+  const wait = Math.max(0, officialReaderNextAt - Date.now());
+  officialReaderNextAt = Date.now() + wait + 650;
+  if (wait) await sleep(wait);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 28000);
+  try {
+    const endpoint = "https://r.jina.ai/" + original.href;
+    const response = await fetch(endpoint, {
+      signal: controller.signal,
+      redirect: "follow",
+      headers: {
+        "Accept": "text/plain",
+        "X-Engine": "auto",
+        "X-Respond-With": "markdown",
+        "X-Timeout": "24",
+        "X-No-Cache": "true"
+      }
+    });
+    if (!response.ok) return null;
+    const content = await response.text();
+    if (content.length < 180 || content.length > 180000) return null;
+    return content;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function getOfficialReaderSynopsisCandidate(item, record) {
+  const allowWikidataOfficialWebsite = item.discoverySource === "Wikidata work official website";
+  const content = await requestOfficialReaderContent(item.url, allowWikidataOfficialWebsite);
+  if (!content) return null;
+  return parseOfficialReaderSynopsis(content, record, item.url, allowWikidataOfficialWebsite, item.discoverySource);
+}
+
 function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata = null) {
   const discoveries = [
     { url: tmdb?.detail?.homepage, discoverySource: "TMDB official homepage" },
@@ -1913,31 +2049,29 @@ async function inspectOfficialStoryPages(record, imdbId, discovered) {
     const allowWikidataOfficialWebsite = item.discoverySource === "Wikidata work official website";
     const page = await requestOfficialStoryPage(item.url, allowWikidataOfficialWebsite).catch(() => null);
     if (!page) {
+      const readerCandidate = await getOfficialReaderSynopsisCandidate(item, record).catch(() => null);
+      if (readerCandidate) return { item, candidate: readerCandidate, outcome: "verified-official-reader-premise" };
       const snippetCandidate = item.discoverySource === "Official-source web search"
         ? officialSearchSnippetCandidate(item, record) : null;
       return {
         item,
         candidate: snippetCandidate,
-        outcome: snippetCandidate ? "verified-official-search-snippet" : "official-page-unavailable"
+        outcome: snippetCandidate ? "verified-official-search-snippet" : "official-page-and-reader-unavailable"
       };
     }
     const candidate = parseOfficialSynopsisPage(
       page.html, record, imdbId, page.url, item.discoverySource, allowWikidataOfficialWebsite
     );
     if (candidate) return { item, candidate, outcome: "verified-official-premise" };
-
-    // Some legitimate studio pages render their synopsis with client-side code
-    // and expose no useful description metadata. Their search excerpt is still
-    // tied to the exact-title result and official URL. Never use it where the
-    // fetched page explicitly identifies a different work or media type.
-    if (item.discoverySource === "Official-source web search" &&
-        !officialPageExplicitlyConflicts(page.html, record, imdbId, page.url)) {
-      const snippetCandidate = officialSearchSnippetCandidate(item, record);
-      if (snippetCandidate) {
-        return { item, candidate: snippetCandidate, outcome: "verified-official-search-snippet" };
-      }
+    if (officialPageExplicitlyConflicts(page.html, record, imdbId, page.url)) {
+      return { item, outcome: "official-page-identity-conflict-rejected" };
     }
-    return { item, outcome: "official-page-identity-or-premise-rejected" };
+    const readerCandidate = await getOfficialReaderSynopsisCandidate(item, record).catch(() => null);
+    if (readerCandidate) return { item, candidate: readerCandidate, outcome: "verified-official-reader-premise" };
+    const snippetCandidate = item.discoverySource === "Official-source web search"
+      ? officialSearchSnippetCandidate(item, record) : null;
+    if (snippetCandidate) return { item, candidate: snippetCandidate, outcome: "verified-official-search-snippet" };
+    return { item, outcome: "official-page-or-reader-premise-rejected" };
   }));
   for (const result of results) {
     inspected.push({
@@ -2453,7 +2587,7 @@ function tmdbCandidateMatches(item, record) {
     (exactTitle(title, record) || exactTitle(originalTitle, record));
 }
 
-async function getTmdbWork(record, imdbId) {
+async function getTmdbWork(record, imdbId, includeCredits = true) {
   const apiKey = String(process.env.TMDB_API_KEY || "").trim();
   if (!apiKey) return null;
   const id = String(imdbId || "").trim();
@@ -2496,7 +2630,7 @@ async function getTmdbWork(record, imdbId) {
   const detailParams = new URLSearchParams({
     api_key: apiKey,
     language: "en-US",
-    append_to_response: "credits,external_ids"
+    append_to_response: includeCredits ? "credits,external_ids" : "external_ids"
   });
   const endpoint = record.kind === "movie" ? "/movie/" : "/tv/";
   const detail = await requestJson(TMDB_BASE + endpoint + candidate.id + "?" + detailParams.toString());
@@ -4081,6 +4215,48 @@ async function preloadWikidataStoryEntitiesByTitle(records, previousRecords) {
     console.warn("Wikidata story identity discovery returned no usable response; existing verified sources remain unchanged.");
   }
 }
+
+async function preloadWikidataOfficialWebsites(records, previousRecords) {
+  const qidByUid = new Map();
+  const qids = new Set();
+  for (const record of records) {
+    const uid = recordUid(record);
+    const old = previousRecords[uid];
+    const cached = old?.details?.wikidata || null;
+    const cachedWebsite = normalizeWikidataOfficialWebsiteUrl(cached?.officialWebsite);
+    const storyEntity = wikidataStoryEntityByUid.get(uid);
+    if (cachedWebsite) {
+      wikidataStoryEntityByUid.set(uid, {
+        ...(storyEntity || {}), entityId: cached?.entityId || storyEntity?.entityId || "",
+        officialWebsite: cachedWebsite
+      });
+      continue;
+    }
+    const qid = String(cached?.entityId || storyEntity?.entityId || "").trim();
+    if (!/^Q\d+$/.test(qid)) continue;
+    qidByUid.set(uid, qid);
+    qids.add(qid);
+  }
+  if (!qids.size) {
+    console.log("Wikidata official website lookup: no cached exact work entities need a P856 check.");
+    return;
+  }
+  const entities = await requestWikidataEntities([...qids], "claims|labels");
+  let linked = 0;
+  for (const [uid, qid] of qidByUid) {
+    const claims = entities[qid]?.claims?.P856 || [];
+    const values = claims.map(item => item?.mainsnak?.datavalue?.value)
+      .filter(value => typeof value === "string");
+    const website = values.map(normalizeWikidataOfficialWebsiteUrl).find(Boolean) || "";
+    if (!website) continue;
+    const existing = wikidataStoryEntityByUid.get(uid) || {};
+    wikidataStoryEntityByUid.set(uid, { ...existing, entityId: qid, officialWebsite: website });
+    linked++;
+  }
+  console.log("Wikidata official website lookup: " + qids.size +
+    " exact work entities checked · " + linked + " validated official websites found.");
+}
+
 async function preloadWikidataWikipediaTitles(records, previousRecords) {
   const qidByUid = new Map();
   const qids = new Set();
@@ -5001,6 +5177,27 @@ async function persistCatalogCheckpoint(checkpoint) {
   await rename(temporaryPath, CHECKPOINT_PATH);
 }
 
+function storyOnlyEntryPatch(previous, record, plot, storyAudit) {
+  if (!previous || typeof previous !== "object") {
+    throw new Error("Story-only mode requires an existing catalog record: " + recordUid(record));
+  }
+  const next = {
+    ...previous,
+    signature: signature(record),
+    title: normalize(record.title),
+    year: Number(record.year),
+    kind: record.kind,
+    lastAttemptAt: now,
+    plot: plot || previous.plot || null,
+    storyAudit
+  };
+  if (Object.prototype.hasOwnProperty.call(previous, "details")) next.details = previous.details;
+  else delete next.details;
+  if (Object.prototype.hasOwnProperty.call(previous, "awards")) next.awards = previous.awards;
+  else delete next.awards;
+  return next;
+}
+
 async function buildRecord(record, previous) {
   const mark = signature(record);
   const age = now - Number(previous?.lastAttemptAt || 0);
@@ -5029,13 +5226,13 @@ async function buildRecord(record, previous) {
   const hasSavedImdbId = !!savedImdbId(record, previous);
   const metadataNeedsRefresh = missingCoreDetails && hasSavedImdbId &&
     previous?.details?.wikidata?.schemaVersion !== WIKIDATA_DETAILS_VERSION;
-  if (!forceMissingRefresh && !missingCoreDetails && !metadataNeedsRefresh && validReusable(previous, record) &&
+  if (!STORY_ONLY_MODE && !forceMissingRefresh && !missingCoreDetails && !metadataNeedsRefresh && validReusable(previous, record) &&
       isVerifiedStory(previous, record) &&
       usefulCoreDetailsCount(previous) >= 4 && age >= 0 && age < SUCCESS_TTL) {
     const awards = await refreshAwards(record, previous).catch(() => null);
     return { ...previous, ...awardEntryPatch(record, previous, awards), details: { ...previous.details, savedAt: now }, lastAttemptAt: previous.lastAttemptAt || now };
   }
-  if (!metadataNeedsRefresh && !forceMissingRefresh && validReusable(previous, record) &&
+  if (!STORY_ONLY_MODE && !metadataNeedsRefresh && !forceMissingRefresh && validReusable(previous, record) &&
       age >= 0 && age < RETRY_TTL) {
     const awards = await refreshAwards(record, previous).catch(() => null);
     return { ...previous, ...awardEntryPatch(record, previous, awards), details: { ...previous.details, savedAt: now } };
@@ -5046,20 +5243,21 @@ async function buildRecord(record, previous) {
     await resolveCinemeta(record, previous).catch(() => null),
     trustedImdbId
   );
-  const tvmaze = await getTvmazeShow(record, trustedImdbId).catch(() => null);
+  const tvmaze = await getTvmazeShow(record, trustedImdbId, !STORY_ONLY_MODE).catch(() => null);
   const resolvedImdbId = String(trustedImdbId || identity?.id || "");
-  const needsImdbPageDetails = (forceStoryQualityRefresh ||
+  const needsImdbPageDetails = !STORY_ONLY_MODE && (forceStoryQualityRefresh ||
     hasMissingRequiredDetails(record, previous) ||
     hasWeakCreditDetails(record, previous) || missingPlot) &&
     /^tt\d{5,12}$/.test(resolvedImdbId);
   const [preloadedWikidata, tmdb, imdb] = await Promise.all([
     Promise.resolve(resolvedImdbId ? wikidataDetailsByImdb.get(resolvedImdbId) || null : null),
-    getTmdbWork(record, resolvedImdbId).catch(() => null),
+    getTmdbWork(record, resolvedImdbId, !STORY_ONLY_MODE).catch(() => null),
     needsImdbPageDetails ? getImdbTitleDetails(record, resolvedImdbId).catch(() => null) : Promise.resolve(null)
   ]);
   const finalImdbId = String(resolvedImdbId || tmdb?.imdbId || "");
   const wikidata = preloadedWikidata ||
-    (finalImdbId ? wikidataDetailsByImdb.get(finalImdbId) || null : null);
+    (finalImdbId ? wikidataDetailsByImdb.get(finalImdbId) || null : null) ||
+    previous?.details?.wikidata || wikidataStoryEntityByUid.get(recordUid(record)) || null;
   const curatedOfficialStory = preferredOfficialStory;
   const officialDiscovery = curatedOfficialStory
     ? { discovered: [], candidates: [], inspected: [] }
@@ -5341,6 +5539,9 @@ async function buildRecord(record, previous) {
     ],
     inspectedSources
   };
+  if (STORY_ONLY_MODE) {
+    return storyOnlyEntryPatch(previous, record, plot, storyAudit);
+  }
   const freshFields = makeDetails(record, identity, tvmaze, wikidata, tmdb, finalImdbId, imdb);
   const fields = mergeDetailsFields(freshFields, sameWork ? previous?.details?.fields : []);
   const details = {
@@ -7040,6 +7241,48 @@ if (process.argv.includes("--check")) {
   if (officialCandidateRanking.candidate?.source !== "Full official synopsis") {
     throw new Error("The synopsis selector must prefer the richest identity-verified official narrative candidate.");
   }
+  const readerFixtureRecord = { title: "The Revenant", year: 2015, kind: "movie" };
+  const readerFixtureText = [
+    "Title: The Revenant | 20th Century Studios",
+    "URL Source: https://www.20thcenturystudios.com/movies/the-revenant",
+    "Markdown Content:",
+    "## The Revenant",
+    "",
+    "The Revenant follows frontiersman Hugh Glass as he fights for survival after a brutal bear attack. Left for dead by members of his hunting party, Glass struggles across the unforgiving wilderness and seeks to return to his family."
+  ].join("\n");
+  const readerFixtureCandidate = parseOfficialReaderSynopsis(
+    readerFixtureText, readerFixtureRecord, "https://www.20thcenturystudios.com/movies/the-revenant"
+  );
+  const readerWrongTitle = parseOfficialReaderSynopsis(
+    readerFixtureText.replace("Title: The Revenant", "Title: The Martian"),
+    readerFixtureRecord, "https://www.20thcenturystudios.com/movies/the-revenant"
+  );
+  const readerWrongDomain = parseOfficialReaderSynopsis(
+    readerFixtureText.replace("URL Source: https://www.20thcenturystudios.com", "URL Source: https://untrusted.invalid"),
+    readerFixtureRecord, "https://www.20thcenturystudios.com/movies/the-revenant"
+  );
+  if (!readerFixtureCandidate?.official || readerFixtureCandidate.source !== "20th Century Studios" ||
+      !readerFixtureCandidate.english?.includes("Hugh Glass") || readerWrongTitle || readerWrongDomain) {
+    throw new Error("Official Reader must accept exact-title official pages and reject title/domain mismatches.");
+  }
+  const storyOnlyPreviousFixture = {
+    signature: "old-signature", title: "fixture work", year: 2020, kind: "movie",
+    details: { fields: [{ label: "أبرز الممثلين", value: "Original Cast" }], savedAt: 123 },
+    awards: { imdbId: "tt1234567", oscars: { wins: 1 }, other: { items: [] } },
+    plot: { text: "القصة القديمة", source: "Wikipedia" }
+  };
+  const storyOnlyUpdatedFixture = storyOnlyEntryPatch(
+    storyOnlyPreviousFixture, { title: "Fixture Work", year: 2020, kind: "movie" },
+    { text: "قصة جديدة", source: "Studio", sourceUrl: "https://studio.example/fixture" },
+    { status: "verified", reason: "story-only-test" }
+  );
+  if (storyOnlyUpdatedFixture.details !== storyOnlyPreviousFixture.details ||
+      storyOnlyUpdatedFixture.awards !== storyOnlyPreviousFixture.awards ||
+      storyOnlyUpdatedFixture.details.fields[0].value !== "Original Cast" ||
+      storyOnlyUpdatedFixture.awards.oscars.wins !== 1 ||
+      storyOnlyUpdatedFixture.plot.source !== "Studio") {
+    throw new Error("Story-only mode must preserve details and awards unchanged.");
+  }
   console.log("Synopsis catalog parser OK: " + uniqueRecords.length + " unique records.");
   console.log("Award summary check OK: AwardDB and OscarBase count official work-level award units.");
   const wikidataFixture = makeWikidataAwardsSummary([
@@ -7255,7 +7498,7 @@ if (!AWARDS_ONLY_REFRESH) {
     };
   }
 }
-await preloadWikidataAwards(targetRecords, previousRecords);
+if (!STORY_ONLY_MODE) await preloadWikidataAwards(targetRecords, previousRecords);
 
 if (process.argv.includes("--refresh-awards-only")) {
   let checked = 0, refreshed = 0, preserved = 0, cleared = 0, withoutIdentity = 0;
@@ -7306,8 +7549,9 @@ if (process.argv.includes("--refresh-awards-only")) {
   process.exit(0);
 }
 
-await preloadWikidataDetails(targetRecords, previousRecords);
+if (!STORY_ONLY_MODE) await preloadWikidataDetails(targetRecords, previousRecords);
 await preloadWikidataStoryEntitiesByTitle(targetRecords, previousRecords);
+if (STORY_ONLY_MODE) await preloadWikidataOfficialWebsites(targetRecords, previousRecords);
 await preloadWikidataWikipediaTitles(targetRecords, previousRecords);
 const utcDay = new Date(now).toISOString().slice(0, 10);
 myMemoryCharsUsed = Object.values(previousRecords).reduce((sum, entry) => {
@@ -7359,7 +7603,17 @@ for (let offset = 0; offset < remainingRecords.length; offset += CHECKPOINT_BATC
         Number(old?.year) === Number(record.year) && old?.kind === record.kind;
       console.warn("Metadata fallback for " + record.title + " (" + record.year + "): " +
         String(error?.message || error || "unknown error").slice(0, 240));
-      if (sameWork) {
+      if (STORY_ONLY_MODE && sameWork) {
+        entry = storyOnlyEntryPatch(old, record, old.plot, {
+          ...(old.storyAudit || {}),
+          schemaVersion: 3,
+          status: isVerifiedStory(old, record) ? "verified" : "missing",
+          reason: "story-only-refresh-failed-original-story-preserved",
+          attemptedAt: now,
+          errorType: String(error?.name || "Error"),
+          errorMessage: String(error?.message || error || "unknown error").slice(0, 240)
+        });
+      } else if (sameWork) {
         // Provider failures never erase populated details, verified stories, awards or work IDs.
         const fallbackFields = mergeDetailsFields(
           makeDetails(record, null, null, null, null, savedImdbId(record, old)),
@@ -7455,6 +7709,7 @@ const entries = uniqueRecords.map(record => {
   return [key, entry];
 });
 
+if (!STORY_ONLY_MODE) {
 // Apply small, auditable editorial corrections after automated enrichment.
 // These overrides only touch named detail fields; stories, identity, awards and posters stay intact.
 const curatedOverrides = JSON.parse(await readFile(CURATED_DETAILS_PATH, "utf8"));
@@ -7561,6 +7816,10 @@ for (const [key, patch] of Object.entries(curatedOverrides.records)) {
 }
 console.log("Applied " + curatedOverrideCount + " source-verified curated detail overrides.");
 
+
+}
+
+if (!STORY_ONLY_MODE) {
 // Older checkpoints stored a Wikidata award-category QID as the recognition ID.
 // The same award category can recur in multiple years, so persist a distinct event ID.
 let normalizedWikidataAwardEventIds = 0;
@@ -7580,6 +7839,9 @@ for (const record of targetRecords) {
 }
 console.log("Normalized " + normalizedWikidataAwardEventIds +
   " Wikidata award event IDs with year-aware unique identifiers.");
+
+
+}
 
 function buildOfficialSourceAudit(records, entriesByKey) {
   const report = {
