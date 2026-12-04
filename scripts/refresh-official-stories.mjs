@@ -12,11 +12,11 @@ const ALLOWED_PATHS = [
   "assets/data/synopsis-audit.json",
   "assets/data/official-source-audit.json"
 ];
-const BATCH_SIZE = Math.max(50, Math.min(150, Number(process.env.STORY_REFRESH_BATCH_SIZE) || 100));
+const BATCH_SIZE = Math.max(50, Math.min(150, Number(process.env.STORY_REFRESH_BATCH_SIZE) || 120));
 const PROGRESSIVE_PUBLISH_EVERY_BATCHES = 3;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-batched-official-sources-v11-two-reader-priority";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v12-official-translation-recovery";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 

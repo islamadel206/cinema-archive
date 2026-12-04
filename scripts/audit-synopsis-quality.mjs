@@ -54,8 +54,13 @@ function inspect(entry, uid) {
     Number(entry?.year) === Number(plot.workYear) &&
     String(entry?.kind || '').toLowerCase() === String(plot.workKind || '').toLowerCase();
   const issues = [];
+  const machineTranslatedOfficialStory = plot?.sourceTier === 'official-original' &&
+    !['Official-source original Arabic', 'Official-source editorial', 'Source-verified editorial']
+      .includes(String(plot?.translationProvider || ''));
+  const minimumChars = machineTranslatedOfficialStory ? 110 : 120;
+  const minimumWords = machineTranslatedOfficialStory ? 13 : 18;
   if (!text) issues.push('missing-text');
-  if (text.length < 120 || words < 18) issues.push('short-premise');
+  if (text.length < minimumChars || words < minimumWords) issues.push('short-premise');
   if (text.length > 950) issues.push('long-premise');
   if (!/[\u0600-\u06ff]/.test(text)) issues.push('not-arabic');
   if (encyclopediaLead.test(text)) issues.push('encyclopedia-introduction');

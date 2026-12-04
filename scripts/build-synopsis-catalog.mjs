@@ -2781,7 +2781,11 @@ function isNarrativeOfficialArabicTranslation(text) {
   const t = String(text || "").replace(/\s+/g, " ").trim();
   const words = t.split(" ").filter(Boolean).length;
   const arabicChars = (t.match(/[\u0600-\u06FF]/g) || []).length;
-  if (t.length < 140 || words < 18 ||
+  // Verified official English premises can be concise; 110 characters and
+  // 13 words are accepted only when the translated text still carries a
+  // narrative action and context. All spoiler, biography, release and award
+  // exclusions remain unchanged.
+  if (t.length < 110 || words < 13 ||
       arabicChars / Math.max(1, t.length) < 0.22 ||
       isOfficialReaderPageBoilerplate(t)) return false;
   if (AR_BIOGRAPHY_CUES.test(t) ||
@@ -2896,7 +2900,8 @@ async function translatePlotWithQualityFallback(
     ? isNarrativeOfficialArabicTranslation : isNarrativeArabicPlot;
   const validatedArabic = result => {
     const candidate = sanitizeArabicPlotText(result?.text || "", 2450);
-    return candidate.length >= 120 && validNarrative(candidate) ? candidate : "";
+    const minimumLength = options.officialSource === true ? 110 : 120;
+    return candidate.length >= minimumLength && validNarrative(candidate) ? candidate : "";
   };
 
   const primary = await primaryTranslator(text).catch(() => null);
@@ -5310,13 +5315,21 @@ function isIdentityBoundStory(entry, record) {
     storyImdbId === expectedImdbId;
 }
 
+function isMachineTranslatedOfficialStory(plot) {
+  return plot?.sourceTier === "official-original" &&
+    !["Official-source original Arabic", "Official-source editorial", "Source-verified editorial"]
+      .includes(String(plot?.translationProvider || ""));
+}
+
 function storyQualityReviewIssues(plot, record = null) {
   const text = String(plot?.text || "").replace(/\s+/g, " ").trim();
   const issues = [];
   if (/([\u0600-\u06ff]{4,})\s+\1(?=[\s،,؛:.؟]|$)/u.test(text)) {
     issues.push("repeated-word-translation-artifact");
   }
-  if (text.length < 120) issues.push("short-premise");
+  if (text.length < (isMachineTranslatedOfficialStory(plot) ? 110 : 120)) {
+    issues.push("short-premise");
+  }
   if (text.length > 950) issues.push("long-premise");
   if (/\[\s*(?:تعديل|عدل|تحرير)(?=\s*(?:\||\]))|\[\s*edit(?=\s*(?:\||\]))/iu.test(text)) issues.push("wiki-edit-markup");
   if (/(?:خطأ استشهاد|توجد علامات\s*<ref\b|<ref\b|<\/ref>|Cite error|citation error|\{\{\s*(?:efn|reflist|notelist)\b|المراجع لن تظهر بدون قالب|retrieved\s+(?:from\s+)?(?:the\s+)?original|archived\s+from\s+(?:the\s+)?original|retrieved\s+\d{4}|archived\s+\d{4}|تم الاطلاع عليه في|تاريخ الاطلاع)/iu.test(text)) {
@@ -5822,7 +5835,8 @@ async function buildRecord(record, previous) {
       return false;
     }
     const safeArabic = sanitizeArabicPlotText(translated?.acceptedText || "", 2450, record);
-    if (safeArabic.length < 120 ||
+    const minimumArabicLength = sourceCandidate.official ? 110 : 120;
+    if (safeArabic.length < minimumArabicLength ||
         !(sourceCandidate.official ? isNarrativeOfficialArabicTranslation(safeArabic) : isNarrativeArabicPlot(safeArabic))) {
       translationQualityFailure = true;
       if (sourceCandidate.official) inspectedSources.push({
@@ -5950,7 +5964,8 @@ async function buildRecord(record, previous) {
         ? isNarrativeOfficialArabicPlot(finalStoryText)
         : isNarrativeOfficialArabicTranslation(finalStoryText))
       : isNarrativeArabicPlot(finalStoryText);
-    if (finalStoryText.length >= 120 && !reviewIssues.length && finalNarrativeValid) {
+    const finalMinimumLength = isMachineTranslatedOfficialStory(plot) ? 110 : 120;
+    if (finalStoryText.length >= finalMinimumLength && !reviewIssues.length && finalNarrativeValid) {
       plot = {
         ...plot,
         text: finalStoryText,
@@ -6705,6 +6720,24 @@ if (process.argv.includes("--check")) {
   ) && !isNarrativeOfficialArabicPlot(
     "في مدينة ساحلية، تنشأ خلافات بين أسرة كبيرة بعد انتقالها إلى منزل قديم. ويرتبط مستقبل أفرادها بأسرار ظلت مخفية لسنوات، وتظل تلك الأسرار محور العلاقات اليومية داخل المجتمع الصغير."
   );
+  const shortVerifiedOfficialArabicTranslation =
+    "تدور أحداث الفيلم حول شاب يعود إلى بلدته بعد سنوات، ويجد نفسه أمام سر قديم يغير علاقته بعائلته ويدفعه إلى مواجهة ماضيه.";
+  const shortOfficialTranslationAccepted =
+    shortVerifiedOfficialArabicTranslation.length >= 110 &&
+    shortVerifiedOfficialArabicTranslation.length < 140 &&
+    isNarrativeOfficialArabicTranslation(shortVerifiedOfficialArabicTranslation) &&
+    !isNarrativeOfficialArabicPlot(shortVerifiedOfficialArabicTranslation) &&
+    storyQualityReviewIssues({
+      text: shortVerifiedOfficialArabicTranslation,
+      sourceTier: "official-original",
+      translationProvider: "Google Translate"
+    }).every(issue => issue !== "short-premise");
+  const shortOriginalArabicStillRejected =
+    storyQualityReviewIssues({
+      text: shortVerifiedOfficialArabicTranslation,
+      sourceTier: "official-original",
+      translationProvider: "Official-source original Arabic"
+    }).includes("short-premise");
   const officialArabicTranslationMetadataRejected = !isNarrativeOfficialArabicTranslation(
     "هذا مسلسل تلفزيوني حقق نجاحًا تجاريًا واسعًا، وحصل على جوائز وترشيحات عديدة، وشارك فيه ممثلون معروفون، كما نال إشادة من النقاد عند عرضه."
   );
@@ -6722,6 +6755,8 @@ if (process.argv.includes("--check")) {
       !officialArabicNarrativeAccepted ||
       !officialArabicSettingOnlyRejected ||
       !validatedOfficialArabicTranslationAccepted ||
+      !shortOfficialTranslationAccepted ||
+      !shortOriginalArabicStillRejected ||
       !officialArabicTranslationMetadataRejected ||
       !officialArabicTranslationSettingOnlyRejected) {
     throw new Error("Official-page body synopsis fixtures failed: " + JSON.stringify({
@@ -6732,6 +6767,8 @@ if (process.argv.includes("--check")) {
       officialArabicNarrativeAccepted,
       officialArabicSettingOnlyRejected,
       validatedOfficialArabicTranslationAccepted,
+      shortOfficialTranslationAccepted,
+      shortOriginalArabicStillRejected,
       officialArabicTranslationMetadataRejected,
       officialArabicTranslationSettingOnlyRejected
     }));
