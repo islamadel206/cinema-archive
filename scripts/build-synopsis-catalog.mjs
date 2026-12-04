@@ -29,6 +29,12 @@ const OFFICIAL_READER_TIMEOUT_MS = Math.max(
 const OFFICIAL_READER_MAX_PER_WORK = Math.max(
   1, Math.min(3, Number(process.env.OFFICIAL_READER_MAX_PER_WORK) || 3)
 );
+const OFFICIAL_PAGE_MAX_BYTES = Math.max(
+  256 * 1024, Math.min(1024 * 1024, Number(process.env.OFFICIAL_PAGE_MAX_BYTES) || 512 * 1024)
+);
+const OFFICIAL_READER_MAX_BYTES = Math.max(
+  64 * 1024, Math.min(256 * 1024, Number(process.env.OFFICIAL_READER_MAX_BYTES) || 180 * 1024)
+);
 const OFFICIAL_ARCHIVE_TIMEOUT_MS = Math.max(
   3500, Math.min(7000, Number(process.env.OFFICIAL_ARCHIVE_TIMEOUT_MS) || 5000)
 );
@@ -1791,8 +1797,8 @@ async function requestOfficialStoryPage(urlValue, allowWikidataOfficialWebsite =
       if (!response.ok || !finalAllowed) return null;
       const contentType = String(response.headers.get("content-type") || "").toLowerCase();
       if (contentType && !/(?:text\/html|application\/xhtml\+xml)/.test(contentType)) return null;
-      const html = await response.text();
-      if (html.length < 300 || html.length > 3_000_000) return null;
+      const html = await readResponseTextLimited(response, OFFICIAL_PAGE_MAX_BYTES);
+      if (html.length < 300) return null;
       return { html, url: finalUrl };
     } catch {
       return null;
@@ -2062,6 +2068,35 @@ function parseOfficialReaderSynopsis(content, record, requestedUrl, allowWikidat
   return null;
 }
 
+async function readResponseTextLimited(response, maxBytes) {
+  const limit = Math.max(1, Math.floor(Number(maxBytes) || 0));
+  const reader = response?.body?.getReader?.();
+  if (!reader) {
+    const text = await response.text();
+    return Buffer.byteLength(text, "utf8") <= limit ? text : "";
+  }
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (totalBytes < limit) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value?.byteLength) continue;
+      const remaining = limit - totalBytes;
+      const chunk = value.subarray(0, remaining);
+      chunks.push(Buffer.from(chunk));
+      totalBytes += chunk.byteLength;
+      if (chunk.byteLength < value.byteLength || totalBytes >= limit) {
+        await reader.cancel().catch(() => {});
+        break;
+      }
+    }
+  } catch {
+    await reader.cancel().catch(() => {});
+  }
+  return Buffer.concat(chunks, totalBytes).toString("utf8");
+}
+
 async function requestOfficialReaderContent(urlValue, allowWikidataOfficialWebsite = false) {
   let original;
   try { original = new URL(String(urlValue || "").trim()); } catch { return null; }
@@ -2086,8 +2121,8 @@ async function requestOfficialReaderContent(urlValue, allowWikidataOfficialWebsi
       }
     });
     if (!response.ok) return null;
-    const content = await response.text();
-    if (content.length < 180 || content.length > 180000) return null;
+    const content = await readResponseTextLimited(response, OFFICIAL_READER_MAX_BYTES);
+    if (content.length < 180) return null;
     return content;
   } catch {
     return null;
