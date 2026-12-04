@@ -69,7 +69,7 @@ jobs:
           MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
           BASE_SHA: ${{ steps.baseline.outputs.sha }}
           FORCE_STORY_REFRESH: ${{ inputs.force || false }}
-          STORY_REFRESH_BATCH_SIZE: 150
+          STORY_REFRESH_BATCH_SIZE: 200
         run: node scripts/refresh-official-stories.mjs
 
       - name: Prove cast, details and awards were not changed
