@@ -70,9 +70,9 @@ jobs:
           BASE_SHA: ${{ steps.baseline.outputs.sha }}
           FORCE_STORY_REFRESH: ${{ inputs.force || false }}
           GH_TOKEN: ${{ github.token }}
-          STORY_REFRESH_BATCH_SIZE: 120
+          STORY_REFRESH_BATCH_SIZE: 40
           SYNOPSIS_WORKERS: 12
-          OFFICIAL_READER_MAX_PER_WORK: 2
+          OFFICIAL_READER_MAX_PER_WORK: 1
           OFFICIAL_READER_TIMEOUT_MS: 9000
           OFFICIAL_READER_INTERVAL_MS: 150
         run: node scripts/refresh-official-stories.mjs
