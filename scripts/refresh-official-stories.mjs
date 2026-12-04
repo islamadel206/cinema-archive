@@ -42,7 +42,7 @@ async function loadTargets() {
 
 const { audit, targets, argument } = await loadTargets();
 const byKind = targets.reduce((counts, uid) => {
-  const row = records.find(item => String(item?.uid || "").trim() === uid);
+  const row = audit.recordsNeedingOriginalSource.find(item => String(item?.uid || "").trim() === uid);
   const kind = String(row?.kind || "unknown");
   counts[kind] = (counts[kind] || 0) + 1;
   const rank = String(Number(row?.sourceRank));
