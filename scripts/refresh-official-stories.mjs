@@ -15,7 +15,7 @@ const ALLOWED_PATHS = [
 const BATCH_SIZE = Math.max(50, Math.min(200, Number(process.env.STORY_REFRESH_BATCH_SIZE) || 150));
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-batched-official-sources-v6-consolidated-search";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v7-arabic-quality-broad-search";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
