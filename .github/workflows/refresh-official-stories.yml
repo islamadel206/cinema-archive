@@ -108,6 +108,27 @@ jobs:
           }
 
           const stable = value => JSON.stringify(value ?? null);
+          const collectDiffs = (left, right, prefix = 'details', output = []) => {
+            if (isDeepStrictEqual(left, right)) return output;
+            if (Array.isArray(left) && Array.isArray(right)) {
+              if (left.length !== right.length) output.push(prefix + '.length: ' + left.length + ' -> ' + right.length);
+              for (let i = 0; i < Math.min(left.length, right.length); i++) collectDiffs(left[i], right[i], prefix + '[' + i + ']', output);
+              return output;
+            }
+            if (left && right && typeof left === 'object' && typeof right === 'object' &&
+                !Array.isArray(left) && !Array.isArray(right)) {
+              const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+              for (const key of keys) {
+                if (!(key in left)) output.push(prefix + '.' + key + ': missing -> ' + JSON.stringify(right[key]).slice(0, 180));
+                else if (!(key in right)) output.push(prefix + '.' + key + ': ' + JSON.stringify(left[key]).slice(0, 180) + ' -> missing');
+                else collectDiffs(left[key], right[key], prefix + '.' + key, output);
+                if (output.length >= 16) break;
+              }
+              return output;
+            }
+            output.push(prefix + ': ' + JSON.stringify(left).slice(0, 180) + ' -> ' + JSON.stringify(right).slice(0, 180));
+            return output;
+          };
           let storyChanges = 0;
           let sourceRankImprovements = 0;
           for (const uid of beforeIds) {
@@ -116,8 +137,9 @@ jobs:
             if (!isDeepStrictEqual(oldEntry.details ?? null, newEntry.details ?? null)) {
               const oldSavedAt = oldEntry.details?.savedAt ?? null;
               const newSavedAt = newEntry.details?.savedAt ?? null;
+              const differences = collectDiffs(oldEntry.details ?? null, newEntry.details ?? null);
               throw new Error('Story-only refresh modified work details or cast: ' + uid +
-                ' (savedAt ' + oldSavedAt + ' -> ' + newSavedAt + ')');
+                ' (savedAt ' + oldSavedAt + ' -> ' + newSavedAt + '; ' + differences.join(' | ') + ')');
             }
             if (!isDeepStrictEqual(oldEntry.awards ?? null, newEntry.awards ?? null)) {
               throw new Error('Story-only refresh modified award data: ' + uid);
