@@ -9,6 +9,12 @@ on:
       - ".github/workflows/refresh-official-stories.yml"
       - "scripts/refresh-official-stories.mjs"
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Recheck recently attempted works after changing the source-discovery pipeline"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -29,6 +35,10 @@ jobs:
           ref: main
           fetch-depth: 1
 
+      - name: Record pre-refresh baseline
+        id: baseline
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
@@ -44,12 +54,17 @@ jobs:
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
+          BASE_SHA: ${{ steps.baseline.outputs.sha }}
+          FORCE_STORY_REFRESH: ${{ inputs.force || false }}
+          STORY_REFRESH_BATCH_SIZE: 150
         run: node scripts/refresh-official-stories.mjs
 
       - name: Prove cast, details and awards were not changed
+        env:
+          BASE_SHA: ${{ steps.baseline.outputs.sha }}
         run: |
-          git show HEAD:assets/data/synopsis-catalog.json > /tmp/synopsis-before.json
-          git show HEAD:assets/data/official-source-audit.json > /tmp/source-audit-before.json
+          git show "$BASE_SHA":assets/data/synopsis-catalog.json > /tmp/synopsis-before.json
+          git show "$BASE_SHA":assets/data/official-source-audit.json > /tmp/source-audit-before.json
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import { execFileSync } from 'node:child_process';
@@ -91,7 +106,9 @@ jobs:
 
           // Ask Git for raw path names directly. Parsing porcelain status columns
           // is fragile for paths beginning with status-like characters or whitespace.
-          const trackedChanges = execFileSync('git', ['diff', '--name-only', 'HEAD'], { encoding: 'utf8' })
+          const baseSha = process.env.BASE_SHA;
+          if (!baseSha) throw new Error('Missing baseline SHA for story-only integrity verification.');
+          const trackedChanges = execFileSync('git', ['diff', '--name-only', baseSha, 'HEAD'], { encoding: 'utf8' })
             .split(/\r?\n/).filter(Boolean);
           const untrackedChanges = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { encoding: 'utf8' })
             .split(/\r?\n/).filter(Boolean);
@@ -119,20 +136,22 @@ jobs:
       - name: Run strict synopsis quality audit
         run: npm run audit:synopsis:strict
 
-      - name: Commit only synopsis data
+      - name: Confirm persisted synopsis batches
         id: commit
+        env:
+          BASE_SHA: ${{ steps.baseline.outputs.sha }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- assets/data/synopsis-catalog.json assets/data/synopsis-audit.json assets/data/official-source-audit.json
-          git diff --cached --check
-          if git diff --cached --quiet; then
+          git diff --check "$BASE_SHA" HEAD
+          if git diff --quiet "$BASE_SHA" HEAD -- assets/data/synopsis-catalog.json assets/data/synopsis-audit.json assets/data/official-source-audit.json; then
             echo "published=false" >> "$GITHUB_OUTPUT"
-            echo "The story and source audit data are already current; no deployment is needed."
+            echo "No synopsis data changed; no deployment is needed."
             exit 0
           fi
-          git commit --quiet -m "chore: refresh original synopsis sources [story-refresh]"
-          git push origin HEAD:main
+          if [[ -n "$(git status --porcelain)" ]]; then
+            echo "::error::Uncommitted files remain after the batch refresh."
+            git status --short
+            exit 1
+          fi
           echo "published=true" >> "$GITHUB_OUTPUT"
           echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
