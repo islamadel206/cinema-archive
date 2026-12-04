@@ -2326,8 +2326,12 @@ async function requestOfficialSearchResults(query, record) {
   // pointing to a cast, news or season article with no usable synopsis.
   const output = [];
   const seen = new Set();
-  for (const engine of ["bing-rss", "duckduckgo-html"]) {
-    const html = await requestOfficialSearchHtml(query, engine);
+  const engineResults = await Promise.all(
+    ["bing-rss", "duckduckgo-html"].map(engine =>
+      requestOfficialSearchHtml(query, engine).catch(() => null)
+    )
+  );
+  for (const html of engineResults) {
     if (!html) continue;
     for (const candidate of parseOfficialSearchResults(html, record)) {
       if (seen.has(candidate.url)) continue;
@@ -2587,20 +2591,22 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
       String(item.english || "").trim().length >= 240 ||
       String(item.arabic || "").trim().length >= 180
     );
+    // National film archives and institutional catalogues preserve
+    // title-specific plot records that may outlive distributor pages. Query
+    // them before the unrestricted fallback, even when a rights-holder page
+    // supplied an English candidate that may later fail Arabic translation.
+    const archiveResults = await discoverOfficialStoryPagesBySearch(
+      record, previous, { archives: true }
+    ).catch(() => []);
+    const archiveCount = await inspectSearchResults(archiveResults);
+
     let broadCount = 0;
-    if (!hasSubstantialOfficialPremise) {
+    if (!hasSubstantialOfficialPremise && !archiveCount) {
       const broad = await discoverOfficialStoryPagesBySearch(
         record, previous, { broad: true }
       ).catch(() => []);
       broadCount = await inspectSearchResults(broad);
     }
-
-    // National film archives and institutional catalogues preserve
-    // title-specific plot records that may outlive distributor pages.
-    const archiveResults = await discoverOfficialStoryPagesBySearch(
-      record, previous, { archives: true }
-    ).catch(() => []);
-    const archiveCount = await inspectSearchResults(archiveResults);
 
     if (!broadCount && !archiveCount) {
       allInspected.push({
@@ -5996,7 +6002,7 @@ async function buildRecord(record, previous) {
     translationChars += candidateTranslationChars;
     if (!translated?.text) {
       translationFailure = true;
-      if (sourceCandidate.official) inspectedSources.push({
+      if (sourceCandidate.official || sourceCandidate.editorial) inspectedSources.push({
         source: sourceCandidate.source,
         outcome: "official-arabic-translation-unavailable",
         provider: translated?.provider || null,
@@ -6458,6 +6464,14 @@ if (process.argv.includes("--check")) {
     sourceTier: "official-original",
     translationProvider: "Google Translate"
   });
+  const editorialHostFixturesPassed =
+    isEditorialStoryHost("catalog.afi.com") &&
+    isEditorialStoryHost("www.bfi.org.uk") &&
+    isEditorialStoryHost("www.tcm.com") &&
+    !isEditorialStoryHost("www.netflix.com");
+  if (!editorialHostFixturesPassed) {
+    throw new Error("Institutional editorial host matching failed.");
+  }
   if (editorialSourceTierFixture !== 6 || originalSourceTierFixture !== 5) {
     throw new Error("Institutional archives must remain separate from rights-holder originals: " +
       JSON.stringify({ editorialSourceTierFixture, originalSourceTierFixture }));
