@@ -7,6 +7,7 @@ on:
       - "assets/js/data.js"
       - "assets/data/posters.json"
       - "assets/data/synopsis-curated-overrides.json"
+      - "assets/data/synopsis-story-repair-baseline.json"
       - "scripts/build-synopsis-catalog.mjs"
       - "scripts/audit-synopsis-quality.mjs"
       - ".github/workflows/synopsis-catalog.yml"
@@ -61,7 +62,7 @@ jobs:
     # The add-work workflow already enriches a single work and commits it with
     # this marker. Do not launch the 1,200+ record backfill for that data-only push.
     # Scheduled, manual, PR and ordinary catalog changes retain the full path.
-    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[catalog-only:') || contains(github.event.head_commit.message, '[catalog-only:story-review]') }}
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[catalog-only:') || contains(github.event.head_commit.message, '[catalog-only:story-review]') || contains(github.event.head_commit.message, '[catalog-only:story-quality-fix]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -95,6 +96,12 @@ jobs:
             uids="$(node -e 'const fs=require("node:fs"); const report=JSON.parse(fs.readFileSync("assets/data/synopsis-audit.json","utf8")); const ids=[...new Set((report.reviewRecords||[]).map(item=>String(item?.uid||"").trim()).filter(uid=>/^ca-[A-Za-z0-9-]{3,180}$/.test(uid)))]; if(!ids.length) process.exit(2); process.stdout.write(ids.join(","));')"
             echo "Loaded $(awk -F, '{print NF}' <<< "$uids") review-required UIDs from the saved synopsis audit."
           fi
+          story_quality_fix=false
+          if [[ -z "$uids" && "$EVENT_NAME" == "push" && "$COMMIT_SUBJECT" == *"[catalog-only:story-quality-fix]"* ]]; then
+            uids="$(node -e 'const fs=require("node:fs"); const data=JSON.parse(fs.readFileSync("assets/data/synopsis-story-repair-baseline.json","utf8")); const ids=Object.keys(data.records||{}); if(!ids.length) process.exit(2); process.stdout.write(ids.join(","));')"
+            story_quality_fix=true
+            echo "Loaded $(awk -F, '{print NF}' <<< "$uids") targeted story repairs from the pre-reader fallback manifest."
+          fi
           if [[ -z "$uids" && "$EVENT_NAME" == "push" ]]; then
             if [[ "$COMMIT_SUBJECT" =~ story-only:([[:alnum:]-]+) ]]; then
               uids="${BASH_REMATCH[1]}"
@@ -116,7 +123,7 @@ jobs:
             done
           fi
           story_only=false
-          if [[ "$INPUT_MODE" == "story-only" || ( "$EVENT_NAME" == "push" && "$COMMIT_SUBJECT" == *"[official-source-refresh]"* ) ]]; then
+          if [[ "$INPUT_MODE" == "story-only" || ( "$EVENT_NAME" == "push" && ( "$COMMIT_SUBJECT" == *"[official-source-refresh]"* || "$COMMIT_SUBJECT" == *"[catalog-only:story-quality-fix]"* ) ) ]]; then
             story_only=true
             if [[ -z "$normalized" ]]; then
               normalized="$(node -e 'const fs=require("node:fs"); const report=JSON.parse(fs.readFileSync("assets/data/official-source-audit.json","utf8")); const ids=[...new Set((report.recordsNeedingOriginalSource||[]).filter(item=>Number(item?.sourceRank)<5).map(item=>String(item?.uid||"").trim()).filter(uid=>/^ca-[A-Za-z0-9-]{3,180}$/.test(uid)))]; if(!ids.length) process.exit(2); process.stdout.write(ids.join(","));')"
@@ -124,6 +131,7 @@ jobs:
           fi
           echo "only_uids=$normalized" >> "$GITHUB_OUTPUT"
           echo "story_only=$story_only" >> "$GITHUB_OUTPUT"
+          echo "story_quality_fix=$story_quality_fix" >> "$GITHUB_OUTPUT"
           if [[ -n "$normalized" ]]; then
             echo "Targeted synopsis refresh: $normalized"
           else
@@ -164,9 +172,14 @@ jobs:
           SYNOPSIS_BATCH_SIZE: "100"
           SYNOPSIS_ONLY_UIDS: ${{ steps.synopsis-target.outputs.only_uids }}
           SYNOPSIS_STORY_ONLY: ${{ steps.synopsis-target.outputs.story_only }}
+          SYNOPSIS_STORY_QUALITY_FIX: ${{ steps.synopsis-target.outputs.story_quality_fix }}
         run: |
           if [ -z "$TMDB_API_KEY" ]; then echo "::warning::TMDB_API_KEY is not configured; the pipeline will use verified IMDb, Cinemeta, TVmaze and Wikidata/Wikipedia fallbacks."; fi
-          if [ "$SYNOPSIS_STORY_ONLY" = "true" ]; then
+          if [ "$SYNOPSIS_STORY_QUALITY_FIX" = "true" ]; then
+            if [ -z "$SYNOPSIS_ONLY_UIDS" ]; then echo "::error::Story quality repair requires a target UID list."; exit 1; fi
+            echo "Running isolated story-only quality repair for $SYNOPSIS_ONLY_UIDS; restoring only prior plot snapshots, then re-reading trusted sources. Details and awards remain read-only."
+            node scripts/build-synopsis-catalog.mjs "--only-uids=$SYNOPSIS_ONLY_UIDS" --story-only --refresh-official-stories --discover-official-sources --apply-story-repair-baseline
+          elif [ "$SYNOPSIS_STORY_ONLY" = "true" ]; then
             if [ -z "$SYNOPSIS_ONLY_UIDS" ]; then echo "::error::Story-only mode requires a target UID list."; exit 1; fi
             echo "Running isolated story-only refresh for $SYNOPSIS_ONLY_UIDS; cast, crew, details and awards are read-only."
             node scripts/build-synopsis-catalog.mjs "--only-uids=$SYNOPSIS_ONLY_UIDS" --story-only --refresh-official-stories --discover-official-sources

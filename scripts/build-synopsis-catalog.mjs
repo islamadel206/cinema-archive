@@ -11,9 +11,10 @@ const OUT_PATH = path.join(ROOT, "assets/data/synopsis-catalog.json");
 const STORY_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const OFFICIAL_SOURCE_AUDIT_PATH = path.join(ROOT, "assets/data/official-source-audit.json");
 const CURATED_DETAILS_PATH = path.join(ROOT, "assets/data/synopsis-curated-overrides.json");
+const STORY_REPAIR_BASELINE_PATH = path.join(ROOT, "assets/data/synopsis-story-repair-baseline.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v13-checkpoint-v29-story-only-official-reader";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v13-checkpoint-v30-reader-synopsis-filtering";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 8;
@@ -1661,18 +1662,41 @@ function cleanOfficialReaderMarkdown(value) {
   return String(value || "")
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]{1,180})\]\((?:[^()]|\([^()]*\))*\)/g, "$1")
+    .replace(/\]\s*\(\s*https?:\/\/[^\s]+.*$/gim, " ")
+    .replace(/https?:\/\/[^\s<>()]+/gi, " ")
     .replace(/<[^>]+>/g, " ")
+    .replace(/(?:^|\n)\s*(?:credits|full credits|cast|full cast|starring|producers?|executive producers?|الاعتمادات|المنتجون(?:\s+التنفيذيون)?|الممثلون|الممثلين|الطاقم)\s*[:：][\s\S]*$/im, " ")
+    .replace(/\s+(?:credits|full credits|cast|full cast|starring|producers?|executive producers?|الاعتمادات|المنتجون(?:\s+التنفيذيون)?|الممثلون|الممثلين|الطاقم)\s*[:：][\s\S]*$/iu, " ")
+    .replace(/^\s{0,3}#{1,6}\s*#[\w-]+.*$/gm, " ")
     .replace(/^\s{0,3}#{1,6}\s*/gm, "")
     .replace(/^\s*(?:[-*+] |\d+\. )/gm, "")
-    .replace(/!?\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/\[([^\]]+)\]\[[^\]]*\]/g, "$1")
     .replace(/\*\*|__|[*_]/g, "")
     .replace(/\u0060/g, "")
     .replace(/^\s*(?:title|url source|markdown content|description):.*$/gim, " ")
-    .replace(/\r/g, " ")
+    .replace(/\r/g, "\n")
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+function isOfficialReaderPageBoilerplate(value, heading = "") {
+  const raw = String(value || "").trim();
+  const section = String(heading || "").trim();
+  const combined = section + "\n" + raw;
+  const uiNoise = /(?:you may also like|may also like|recommended for you|related titles|similar titles|more like this|trending now|now trending|popular on netflix|continue watching|watch now|قد يعجبك(?:\s+أيضًا|\s+أيضا)?|قد تعجبك|شاهد أيضًا|شاهد ايضا|الرائج\s+الآن|يتجه\s+الآن|الأكثر\s+مشاهدة|مقترح لك|مزيد من الأعمال المشابهة)/iu;
+  const episodeHeading = /^(?:s\d{1,2}\s*e\d{1,3}\b|season(?:\s+\d+)?\b|episode(?:\s+\d+)?\b|episodes\b|الموسم(?:\s*[0-9٠-٩]+)?\b|الحلقة(?:\s*[0-9٠-٩]+)?\b|الحلقات\b)/iu;
+  const creditsHeading = /^(?:cast|full cast|top cast|starring|credits|full credits|producers?|executive producers?|الممثلون|الممثلين|طاقم التمثيل|الاعتمادات|المنتجون|الطاقم)\s*[:：]?\s*$/iu;
+  const episodePage = /\/s\d{1,2}\/e\d{1,3}\b|\/(?:season|episode)[/_-]\d+/iu;
+  return uiNoise.test(combined) ||
+    episodeHeading.test(section) ||
+    creditsHeading.test(section) ||
+    episodePage.test(raw) ||
+    /\b(?:season|episode)\s+\d{1,2}\b/i.test(raw) ||
+    /(?:الموسم|الحلقة)\s*[0-9٠-٩]+/u.test(raw);
 }
 
 function parseOfficialReaderSynopsis(content, record, requestedUrl, allowWikidataOfficialWebsite = false, discoverySource = "") {
@@ -1687,15 +1711,12 @@ function parseOfficialReaderSynopsis(content, record, requestedUrl, allowWikidat
     raw.match(/^\s*url:\s*["']?(https?:\/\/[^\s"']+)["']?\s*$/im)?.[1] || ""
   );
   if (!source || !officialReaderSourceMatches(requestedUrl, source, allowWikidataOfficialWebsite)) return null;
-
   const marker = raw.search(/^\s*Markdown Content:\s*$/im);
   let body = marker >= 0 ? raw.slice(marker).replace(/^\s*Markdown Content:\s*/im, "") : raw;
   if (!title) {
     const firstHeading = body.match(/^\s{0,3}#{1,3}\s+(.+?)\s*$/m)?.[1] || "";
     if (!exactTitle(cleanOfficialPageTitle(firstHeading), record)) return null;
-  } else if (!exactTitle(cleanOfficialPageTitle(title), record)) {
-    return null;
-  }
+  } else if (!exactTitle(cleanOfficialPageTitle(title), record)) return null;
 
   const metadata = (title + "\n" + body.split("\n").slice(0, 24).join("\n")).slice(0, 4200);
   const releaseYears = [...metadata.matchAll(/^\s*(?:release year|release date|premiere date|first aired|first released|released|premiered)\s*[:：|–-]\s*[^\n]{0,80}?((?:19|20)\d{2})\b/gim)]
@@ -1706,13 +1727,36 @@ function parseOfficialReaderSynopsis(content, record, requestedUrl, allowWikidat
   if ((record.kind === "movie" && pageSaysSeries && !pageSaysMovie) ||
       (record.kind === "series" && pageSaysMovie && !pageSaysSeries)) return null;
 
-  body = cleanOfficialReaderMarkdown(body);
+  // Retain heading context so episode cards and cast panels never replace the premise.
+  const sections = [];
+  let heading = "";
+  let buffered = [];
+  const flush = () => {
+    const text = buffered.join("\n").trim();
+    if (text) sections.push({ heading, raw: text });
+    buffered = [];
+  };
+  for (const line of body.split(/\r?\n/)) {
+    const headingMatch = line.match(/^\s{0,3}#{1,6}\s+(.+?)\s*$/);
+    if (headingMatch) {
+      flush();
+      heading = headingMatch[1].trim();
+      continue;
+    }
+    if (!line.trim()) {
+      flush();
+      continue;
+    }
+    buffered.push(line);
+  }
+  flush();
+
   const sourceName = officialStorySourceName(source);
-  const paragraphs = body.split(/(?:\n\s*){2,}|(?<=[.!?؟])\s+(?=[A-Z\u0600-\u06ff])/u)
-    .map(value => value.replace(/\s+/g, " ").trim())
-    .filter(value => value.length >= 75 && value.length <= 2600);
-  const candidates = [...new Set(paragraphs)].sort((a, b) => b.length - a.length).slice(0, 20);
-  for (const paragraph of candidates) {
+  for (const section of sections) {
+    if (isOfficialReaderPageBoilerplate(section.raw, section.heading)) continue;
+    const paragraph = cleanOfficialReaderMarkdown(section.raw).replace(/\s+/g, " ").trim();
+    if (paragraph.length < 75 || paragraph.length > 2600 ||
+        isOfficialReaderPageBoilerplate(paragraph, section.heading)) continue;
     if (/[\u0600-\u06ff]/.test(paragraph)) {
       const arabic = sanitizeArabicPlotText(paragraph, 950, record);
       if (arabic.length >= 120 && isNarrativeOfficialArabicPlot(arabic)) {
@@ -2424,6 +2468,7 @@ function isNarrativePlot(text) {
 }
 function isNarrativeOfficialPlot(text) {
   const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (isOfficialReaderPageBoilerplate(t)) return false;
   const words = t.split(/\s+/).filter(Boolean).length;
   const signal = /\b(?:led by|is led by|set on|story about|shares? (?:these |their )?adventures|is threatened by|determined to|aims? to|is tasked with|joins? forces|teams? up|decides? to|works? to|strives? to|looks? to|pursues?|escapes?|survives?|investigates?|uncovers?|seeks? to|tries? to|embarks? on|must\s+\w+)\b/i;
   if (t.length < 85 || words < 12 || looksLikeCastOrBiography(t)) return false;
@@ -2434,6 +2479,7 @@ function isNarrativeOfficialPlot(text) {
 
 function isNarrativeOfficialArabicPlot(text) {
   const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (isOfficialReaderPageBoilerplate(t)) return false;
   const words = t.split(" ").filter(Boolean).length;
   if (t.length < 120 || words < 15 || !/[\u0600-\u06FF]/.test(t)) return false;
   if (AR_BIOGRAPHY_CUES.test(t) && !AR_STRONG_STORY_SIGNAL.test(t)) return false;
@@ -7265,6 +7311,41 @@ if (process.argv.includes("--check")) {
       !readerFixtureCandidate.english?.includes("Glass") || readerWrongTitle || readerWrongDomain) {
     throw new Error("Official Reader must accept exact-title official pages and reject title/domain mismatches.");
   }
+  const readerSeriesFixture = { title: "Barry", year: 2018, kind: "series" };
+  const readerSeriesPage = [
+    "Title: Barry | HBO",
+    "URL Source: https://www.hbo.com/barry",
+    "Markdown Content:",
+    "## Barry",
+    "Barry follows a depressed hitman from the Midwest who travels to Los Angeles for a job and unexpectedly finds a community in an acting class.",
+    "",
+    "## Season 1",
+    "### S1 E6 Chapter Six",
+    "Barry tries to distance himself from Taylor while Moss attempts to end her relationship with Gene.](https://www.hbomax.com/show/barry/s1/e6-chapter-six)"
+  ].join("\n");
+  const readerSeriesCandidate = parseOfficialReaderSynopsis(
+    readerSeriesPage, readerSeriesFixture, "https://www.hbo.com/barry"
+  );
+  const readerNetflixFixture = [
+    "Title: Outer Banks | Netflix",
+    "URL Source: https://www.netflix.com/title/80236318",
+    "Markdown Content:",
+    "## Outer Banks",
+    "Chase Stokes, Madelyn Cline, Madison Bailey, Jonathan Daviss. You may also like The Diving Club Blood & Water."
+  ].join("\n");
+  const readerNetflixCandidate = parseOfficialReaderSynopsis(
+    readerNetflixFixture, { title: "Outer Banks", year: 2020, kind: "series" },
+    "https://www.netflix.com/title/80236318"
+  );
+  const cleanedEpisodeLink = cleanOfficialReaderMarkdown(
+    "A real synopsis sentence.](https://www.hbomax.com/show/barry/s1/e6-chapter-six)"
+  );
+  if (!readerSeriesCandidate?.english?.includes("depressed hitman") ||
+      readerSeriesCandidate.english.includes("Taylor") ||
+      readerNetflixCandidate ||
+      /https?:|\]\s*\(/i.test(cleanedEpisodeLink)) {
+    throw new Error("Official Reader must keep the title premise and reject episode cards, recommendation UI and dangling page links.");
+  }
   const storyOnlyPreviousFixture = {
     signature: "old-signature", title: "fixture work", year: 2020, kind: "movie",
     details: { fields: [{ label: "أبرز الممثلين", value: "Original Cast" }], savedAt: 123 },
@@ -7391,6 +7472,22 @@ try {
   if (!previous || typeof previous.records !== "object") previous = { records: {} };
 } catch {}
 const previousRecords = { ...(previous.records || {}) };
+if (STORY_ONLY_MODE && process.argv.includes("--apply-story-repair-baseline")) {
+  const repair = JSON.parse(await readFile(STORY_REPAIR_BASELINE_PATH, "utf8"));
+  const repairEntries = Object.entries(repair.records || {})
+    .filter(([uid]) => ONLY_UIDS.has(uid));
+  let restored = 0;
+  for (const [uid, snapshot] of repairEntries) {
+    const current = previousRecords[uid];
+    if (!current || !snapshot?.plot || !snapshot?.storyAudit) continue;
+    previousRecords[uid] = { ...current, plot: snapshot.plot, storyAudit: snapshot.storyAudit };
+    restored++;
+  }
+  if (restored !== repairEntries.length || !repairEntries.length) {
+    throw new Error("Story repair baseline did not match every requested UID; refusing a partial restoration.");
+  }
+  console.log("Restored " + restored + " verified pre-reader story snapshots for a guarded story-only retry; cast, details and awards remain unchanged.");
+}
 const baselineRecords = { ...previousRecords };
 
 if (process.argv.includes("--prune-stale")) {

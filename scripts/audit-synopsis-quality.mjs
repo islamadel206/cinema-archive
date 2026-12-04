@@ -27,6 +27,9 @@ const wrongTypeLead = (text, kind) => kind === 'series'
 const spoilerCues = /(?:في\s+النهاية|في\s+نهاية\s+المطاف|في\s+الحلقة\s+الأخيرة|في\s+الموسم\s+الأخير|يكشف\s+في\s+النهاية|تكشف\s+في\s+النهاية|يتضح\s+في\s+النهاية|يتبين\s+لاحقًا|يتبين\s+لاحقا|يُكشف\s+أن|يتم\s+الكشف\s+عن|يموت|يُقتل|تُقتل|ينتهي\s+الأمر|تنتهي\s+القصة|القاتل\s+هو|الخائن\s+هو)/u;
 const sourceReferenceArtifacts = /(?:\[\s*(?:تعديل|عدل|تحرير)(?=\s*(?:\||\]))|\[\s*edit(?=\s*(?:\||\]))|<ref\b|<\/ref>|Cite error|citation error|\{\{\s*(?:efn|reflist|notelist)\b|المراجع لن تظهر بدون قالب|retrieved\s+(?:from\s+)?(?:the\s+)?original|archived\s+from\s+(?:the\s+)?original|تم\s+الاطلاع عليه في|تاريخ الاطلاع)/iu;
 const narrativeSignals = /(يتابع|تتابع|يتتبع|تتتبع|يتبع|تتبع|يركز|تركز|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يحاول|تحاول|يكتشف|تكتشف|يتورط|تتورط|يُجبر|تُجبر|يجبر|تجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|ينتقم|تنتقم|يتعاون|تتعاون|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|ينقذ|تنقذ|يضطر|تضطر|يقود|تقود|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يتعين عليه|يتعين عليها|تبدأ|يبدأ|تبدأ رحلة|يبدأ رحلة)/u;
+const officialReaderUiArtifacts = /(?:you may also like|may also like|recommended for you|related titles|similar titles|more like this|trending now|now trending|قد يعجبك(?:\s+أيضًا|\s+أيضا)?|قد تعجبك|شاهد أيضًا|الرائج\s+الآن|يتجه\s+الآن|الأكثر\s+مشاهدة)/iu;
+const officialEpisodePageArtifacts = /\/s\d{1,2}\/e\d{1,3}\b|\/(?:season|episode)[/_-]\d+/iu;
+const officialCreditsArtifacts = /(?:الاعتمادات|المنتجون(?:\s+التنفيذيون)?|الممثلون|الممثلين|الطاقم|starring|executive\s+producers?|producers?|full\s+cast|cast)\s*[:：]/iu;
 
 function sourceClass(plot) {
   const source = String(plot?.source || '').toLowerCase();
@@ -59,6 +62,17 @@ function inspect(entry, uid) {
   if (metadataCues.test(text)) issues.push('box-office-awards-or-critics-metadata');
   if (releaseCues.test(text)) issues.push('release-and-publication-metadata');
   if (sourceReferenceArtifacts.test(text)) issues.push('source-reference-artifact');
+  const originalOfficialStory = plot.sourceTier === 'official-original' ||
+    plot.quality === 'curated-editorial-verified';
+  if (originalOfficialStory && officialReaderUiArtifacts.test(text)) {
+    issues.push('official-page-recommendation-or-interface-artifact');
+  }
+  if (originalOfficialStory && officialEpisodePageArtifacts.test(text)) {
+    issues.push('official-episode-page-content-artifact');
+  }
+  if (originalOfficialStory && officialCreditsArtifacts.test(text)) {
+    issues.push('official-cast-or-production-credit-artifact');
+  }
   if (/(?:…|\.{3})\s*$/u.test(text)) issues.push('truncated-ending');
   if (spoilerCues.test(text)) issues.push('possible-ending-spoiler');
   if (/(?:([\u0600-\u06ff]{4,})\s+\1(?=[\s،,؛:.؟]|$))/u.test(text)) issues.push('repeated-word-translation-artifact');
