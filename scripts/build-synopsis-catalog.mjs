@@ -2172,7 +2172,7 @@ function officialSearchDomainsForWork(record, entry) {
     try {
       const normalized = normalizeWikidataOfficialWebsiteUrl(value);
       return normalized
-        ? new URL(normalized).hostname.toLowerCase().replace(/^www\\./, "")
+        ? new URL(normalized).hostname.toLowerCase().replace(/^www\./, "")
         : "";
     } catch { return ""; }
   };
