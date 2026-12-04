@@ -1,10 +1,11 @@
-import { readFile, appendFile } from "node:fs/promises";
+import { readFile, writeFile, appendFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const AUDIT_PATH = path.join(ROOT, "assets/data/official-source-audit.json");
+const SYNOPSIS_AUDIT_PATH = path.join(ROOT, "assets/data/synopsis-audit.json");
 const CATALOG_PATH = path.join(ROOT, "assets/data/synopsis-catalog.json");
 const BUILDER_PATH = path.join(ROOT, "scripts/build-synopsis-catalog.mjs");
 const ALLOWED_PATHS = [
@@ -16,7 +17,7 @@ const BATCH_SIZE = Math.max(25, Math.min(100, Number(process.env.STORY_REFRESH_B
 const PROGRESSIVE_PUBLISH_THRESHOLD = 0.90;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-bounded-search-fallback-source-gate-and-official-rank-preservation-v22";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v21-baseline-quality-downgrade-and-work-identity-repair";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -43,6 +44,192 @@ async function readJson(filePath) {
   return JSON.parse(await readFile(filePath, "utf8"));
 }
 
+const stableJson = value => JSON.stringify(value ?? null);
+const plotHasQualityRejection = plot => plot?.qualityReviewRequired === true ||
+  (Array.isArray(plot?.qualityReviewIssues) && plot.qualityReviewIssues.length > 0);
+
+async function readGitJson(revision, filePath) {
+  const result = await command("git", ["show", revision + ":" + filePath], { capture: true });
+  return JSON.parse(result.stdout);
+}
+
+// Old durable checkpoint batches and a newer full catalog build can both
+// update the same JSON files. Reconcile at work/story level: keep current main
+// metadata, and adopt a checkpoint story only when its verified source tier is
+// strictly better (or it clears a quality rejection on main).
+async function reconcileConflictedStoryCheckpoint(checkpointSha, mainSha, baseSha) {
+  const [
+    baseCatalog, checkpointCatalog, mainCatalog,
+    checkpointAudit, mainAudit, mainSynopsisAudit
+  ] = await Promise.all([
+    readGitJson(baseSha, "assets/data/synopsis-catalog.json"),
+    readGitJson(checkpointSha, "assets/data/synopsis-catalog.json"),
+    readGitJson(mainSha, "assets/data/synopsis-catalog.json"),
+    readGitJson(checkpointSha, "assets/data/official-source-audit.json"),
+    readGitJson(mainSha, "assets/data/official-source-audit.json"),
+    readGitJson(mainSha, "assets/data/synopsis-audit.json")
+  ]);
+
+  const checkpointRows = new Map((checkpointAudit.records || []).map(row => [row.uid, row]));
+  const mainRows = new Map((mainAudit.records || []).map(row => [row.uid, row]));
+  const mergedCatalog = structuredClone(mainCatalog);
+  const adoptedStoryUids = new Set();
+  let restoredCooldownMarkers = 0;
+
+  for (const [uid, currentMainEntry] of Object.entries(mergedCatalog.records || {})) {
+    const baseEntry = baseCatalog.records?.[uid];
+    const checkpointEntry = checkpointCatalog.records?.[uid];
+    if (!baseEntry || !checkpointEntry || !currentMainEntry) continue;
+
+    const checkpointChangedStory =
+      stableJson(checkpointEntry.plot) !== stableJson(baseEntry.plot) ||
+      stableJson(checkpointEntry.storyAudit) !== stableJson(baseEntry.storyAudit);
+    if (!checkpointChangedStory) continue;
+
+    const checkpointRank = Number(checkpointRows.get(uid)?.sourceRank) || 0;
+    const mainRank = Number(mainRows.get(uid)?.sourceRank) || 0;
+    const checkpointRejected = plotHasQualityRejection(checkpointEntry.plot);
+    const mainRejected = plotHasQualityRejection(currentMainEntry.plot);
+    const adoptCheckpointStory = !checkpointRejected &&
+      (mainRejected || checkpointRank > mainRank);
+
+    if (adoptCheckpointStory) {
+      currentMainEntry.plot = checkpointEntry.plot ?? null;
+      currentMainEntry.storyAudit = checkpointEntry.storyAudit ?? null;
+      adoptedStoryUids.add(uid);
+    }
+
+    // Keep the successful v21 attempt markers even when the newer main plot
+    // wins. This prevents 877 already-searched titles from being downloaded
+    // and searched again immediately after recovering their checkpoints.
+    const checkpointVersion = String(checkpointEntry.storyAudit?.officialSourceRefreshVersion || "");
+    const checkpointAttemptedAt = Number(checkpointEntry.storyAudit?.officialSourceRefreshAttemptedAt || 0);
+    const currentAttemptedAt = Number(currentMainEntry.storyAudit?.officialSourceRefreshAttemptedAt || 0);
+    if (checkpointVersion === REFRESH_VERSION && checkpointAttemptedAt > 0 &&
+        checkpointAttemptedAt >= currentAttemptedAt) {
+      currentMainEntry.storyAudit = {
+        ...(currentMainEntry.storyAudit && typeof currentMainEntry.storyAudit === "object"
+          ? currentMainEntry.storyAudit : {}),
+        officialSourceRefreshVersion: checkpointVersion,
+        officialSourceRefreshAttemptedAt: checkpointAttemptedAt
+      };
+      restoredCooldownMarkers++;
+    }
+  }
+
+  mergedCatalog.generatedAt = new Date().toISOString();
+  mergedCatalog.recordCount = Object.keys(mergedCatalog.records || {}).length;
+
+  const mergedRows = [];
+  for (const [uid, mainRow] of mainRows) {
+    if (!mergedCatalog.records?.[uid]) continue;
+    const checkpointRow = checkpointRows.get(uid);
+    const checkpointEntry = checkpointCatalog.records?.[uid];
+    const attemptedInCheckpoint =
+      checkpointEntry?.storyAudit?.officialSourceRefreshVersion === REFRESH_VERSION &&
+      Number(checkpointEntry?.storyAudit?.officialSourceRefreshAttemptedAt) > 0;
+    let row = { ...mainRow };
+
+    if (adoptedStoryUids.has(uid) && checkpointRow) {
+      row = {
+        ...row,
+        source: checkpointRow.source || row.source,
+        sourceUrl: checkpointRow.sourceUrl || row.sourceUrl,
+        sourceRank: Number(checkpointRow.sourceRank) || 0,
+        officialSource: Number(checkpointRow.sourceRank) >= 5,
+        officialPagesDiscovered: Math.max(
+          Number(row.officialPagesDiscovered) || 0,
+          Number(checkpointRow.officialPagesDiscovered) || 0
+        ),
+        officialPremisesVerified: Math.max(
+          Number(row.officialPremisesVerified) || 0,
+          Number(checkpointRow.officialPremisesVerified) || 0
+        )
+      };
+    }
+    if (attemptedInCheckpoint && checkpointRow) {
+      row.officialSearchAttempted = row.officialSearchAttempted === true ||
+        checkpointRow.officialSearchAttempted === true;
+      row.institutionalArchiveSearchAttempted =
+        row.institutionalArchiveSearchAttempted === true ||
+        checkpointRow.institutionalArchiveSearchAttempted === true;
+      row.institutionalArchivePagesDiscovered = Math.max(
+        Number(row.institutionalArchivePagesDiscovered) || 0,
+        Number(checkpointRow.institutionalArchivePagesDiscovered) || 0
+      );
+      row.institutionalArchivePremisesVerified = Math.max(
+        Number(row.institutionalArchivePremisesVerified) || 0,
+        Number(checkpointRow.institutionalArchivePremisesVerified) || 0
+      );
+    }
+    row.uid = uid;
+    row.officialSource = Number(row.sourceRank) >= 5;
+    mergedRows.push(row);
+  }
+
+  const sortByWork = (a, b) =>
+    Number(a.year) - Number(b.year) ||
+    String(a.title || "").localeCompare(String(b.title || "")) ||
+    String(a.uid || "").localeCompare(String(b.uid || ""));
+  mergedRows.sort(sortByWork);
+
+  const rankCounts = { 7: 0, 6: 0, 3: 0, 4: 0, 2: 0, 1: 0, other: 0 };
+  for (const row of mergedRows) {
+    const rank = Number(row.sourceRank) || 0;
+    if (Object.prototype.hasOwnProperty.call(rankCounts, rank)) rankCounts[rank]++;
+    else rankCounts.other++;
+  }
+  const originalSourceVerified = rankCounts[7] + rankCounts[6];
+  const recordsNeedingOriginalSource = mergedRows.filter(row => Number(row.sourceRank) < 5);
+  const recordsUsingWikipedia = mergedRows.filter(row => Number(row.sourceRank) === 1);
+  const searchVerifiedPages = Object.values(mergedCatalog.records || {}).reduce((total, entry) => {
+    const check = (entry?.storyAudit?.sourceChecks || [])
+      .find(item => item?.source === "Official-source web search");
+    return total + Math.max(0, Number(check?.verifiedPremises) || 0);
+  }, 0);
+  const mergedAudit = {
+    ...mainAudit,
+    generatedAt: new Date().toISOString(),
+    total: mergedRows.length,
+    originalOfficial: rankCounts[7],
+    sourceVerifiedEditorial: rankCounts[6],
+    officialOrIndustry: rankCounts[3],
+    referenceDatabase: rankCounts[4],
+    aggregator: rankCounts[2],
+    encyclopediaFallback: rankCounts[1],
+    otherOrUnknown: rankCounts.other,
+    discoveredOfficialPages: mergedRows.reduce((sum, row) =>
+      sum + Math.max(0, Number(row.officialPagesDiscovered) || 0), 0),
+    verifiedOfficialPages: mergedRows.reduce((sum, row) =>
+      sum + Math.max(0, Number(row.officialPremisesVerified) || 0), 0),
+    searchAttempts: mergedRows.filter(row => row.officialSearchAttempted === true).length,
+    searchVerifiedPages,
+    institutionalPagesDiscovered: mergedRows.reduce((sum, row) =>
+      sum + Math.max(0, Number(row.institutionalArchivePagesDiscovered) || 0), 0),
+    institutionalPremisesVerified: mergedRows.reduce((sum, row) =>
+      sum + Math.max(0, Number(row.institutionalArchivePremisesVerified) || 0), 0),
+    institutionalSearchAttempts: mergedRows.filter(row =>
+      row.institutionalArchiveSearchAttempted === true).length,
+    records: mergedRows,
+    recordsNeedingOriginalSource,
+    recordsUsingWikipedia,
+    originalSourceVerified,
+    originalSourceCoveragePercent: Number(
+      (originalSourceVerified / Math.max(1, mergedRows.length) * 100).toFixed(2)
+    )
+  };
+
+  // synopsis-audit.json comes from the later main build; retain that report.
+  await writeFile(CATALOG_PATH, JSON.stringify(mergedCatalog));
+  await writeFile(AUDIT_PATH, JSON.stringify(mergedAudit));
+  await writeFile(SYNOPSIS_AUDIT_PATH, JSON.stringify(mainSynopsisAudit));
+  console.log(
+    "Checkpoint conflict reconciled per work · " + adoptedStoryUids.size +
+    " higher-ranked original stories adopted · " + restoredCooldownMarkers +
+    " completed retry cooldown markers restored · latest main cast, details and awards retained."
+  );
+}
+
 async function prepareCheckpointBranch() {
   if (!BASE_SHA) throw new Error("BASE_SHA is required before preparing durable story checkpoints.");
   // Resuming an existing checkpoint branch may require a merge commit when
@@ -62,9 +249,33 @@ async function prepareCheckpointBranch() {
     await command("git", [
       "checkout", "-B", CHECKPOINT_BRANCH, "refs/remotes/origin/" + CHECKPOINT_BRANCH
     ]);
+    const checkpointSha = (await command("git", ["rev-parse", "HEAD"], { capture: true })).stdout.trim();
     const merged = await command("git", ["merge", "--no-edit", "origin/main"], { allowFailure: true });
     if (merged.code !== 0) {
-      throw new Error("Could not safely resume story checkpoints on top of the latest main branch.");
+      const unresolved = (await command("git", [
+        "diff", "--name-only", "--diff-filter=U"
+      ], { capture: true })).stdout.split(/\r?\n/).filter(Boolean);
+      const allowedConflicts = new Set(ALLOWED_PATHS);
+      const unexpectedConflicts = unresolved.filter(filePath => !allowedConflicts.has(filePath));
+      if (!unresolved.length || unexpectedConflicts.length) {
+        await command("git", ["merge", "--abort"], { allowFailure: true });
+        throw new Error("Checkpoint merge has unsupported conflicts: " +
+          (unexpectedConflicts.join(", ") || "no resolvable JSON conflicts were reported."));
+      }
+      const mainSha = (await command("git", ["rev-parse", "MERGE_HEAD"], { capture: true })).stdout.trim();
+      const baseSha = (await command("git", ["merge-base", checkpointSha, mainSha], { capture: true })).stdout.trim();
+      if (!baseSha || !mainSha) {
+        await command("git", ["merge", "--abort"], { allowFailure: true });
+        throw new Error("Could not identify the common base for safe checkpoint reconciliation.");
+      }
+      try {
+        await reconcileConflictedStoryCheckpoint(checkpointSha, mainSha, baseSha);
+        await command("git", ["add", "--", ...ALLOWED_PATHS]);
+        await command("git", ["commit", "--no-edit"]);
+      } catch (error) {
+        await command("git", ["merge", "--abort"], { allowFailure: true });
+        throw error;
+      }
     }
     console.log("Resumed durable story checkpoints from origin/" + CHECKPOINT_BRANCH + ".");
   } else {
