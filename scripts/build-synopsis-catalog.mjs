@@ -2106,7 +2106,7 @@ async function getOfficialReaderSynopsisCandidate(item, record) {
   return parseOfficialReaderSynopsis(content, record, item.url, allowWikidataOfficialWebsite, item.discoverySource);
 }
 
-function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata = null) {
+function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata = null, previous = null) {
   const workSite = normalizeWikidataOfficialWebsiteUrl(wikidata?.officialWebsite);
   const linkedOrganizations = [
     ...(Array.isArray(wikidata?.linkedOfficialWebsites) ? wikidata.linkedOfficialWebsites : []),
@@ -2148,6 +2148,30 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
       organizationRole: organization.role
     }))
   ];
+  const previouslyInspectedUrls = new Set();
+  const previouslyInspectedHosts = new Set();
+  if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) {
+    const previousSources = Array.isArray(previous?.storyAudit?.inspectedSources)
+      ? previous.storyAudit.inspectedSources : [];
+    const savedSources = [
+      ...previousSources,
+      ...(previous?.plot?.sourceUrl ? [{
+        source: String(previous.plot.source || "Saved plot source"),
+        url: previous.plot.sourceUrl
+      }] : [])
+    ];
+    for (const saved of savedSources) {
+      if (/wikipedia|cinemeta|stremio|\b(?:imdb|tmdb|tvmaze)\b|mymemory|google translate/i
+          .test(String(saved?.source || ""))) continue;
+      try {
+        const url = new URL(String(saved?.url || "").trim());
+        if (url.protocol !== "https:" || url.username || url.password || url.port) continue;
+        url.hash = "";
+        previouslyInspectedUrls.add(url.href);
+        previouslyInspectedHosts.add(url.hostname.toLowerCase().replace(/^www\./, ""));
+      } catch {}
+    }
+  }
   const seen = new Set();
   const output = [];
   for (const item of discoveries) {
@@ -2161,6 +2185,10 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
         ? normalizeWikidataOfficialWebsiteUrl(url.href)
         : (isTrustedOfficialStoryUrl(url.href) ? url.href : "");
       if (!normalized) continue;
+      if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) {
+        const host = new URL(normalized).hostname.toLowerCase().replace(/^www\\./, "");
+        if (previouslyInspectedUrls.has(normalized) || previouslyInspectedHosts.has(host)) continue;
+      }
     } catch { continue; }
     if (seen.has(normalized)) continue;
     seen.add(normalized);
@@ -2264,8 +2292,12 @@ function officialSearchDomainsForWork(record, entry) {
   });
   const organizationHosts = organizations.map(item => getHost(item?.url)).filter(Boolean);
   if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) {
-    const priorInspectedHosts = (Array.isArray(entry?.storyAudit?.inspectedSources)
-      ? entry.storyAudit.inspectedSources : [])
+    const priorInspectedHosts = [
+      ...(Array.isArray(entry?.storyAudit?.inspectedSources)
+        ? entry.storyAudit.inspectedSources : []),
+      ...(entry?.plot?.sourceUrl ? [{ source: entry.plot.source, url: entry.plot.sourceUrl }] : [])
+    ].filter(item => !/wikipedia|cinemeta|stremio|\\b(?:imdb|tmdb|tvmaze)\\b|mymemory|google translate/i
+      .test(String(item?.source || "")))
       .map(item => getHost(item?.url)).filter(Boolean);
     const previouslyLinkedHosts = [
       linked.officialWebsite,
@@ -2745,7 +2777,7 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
   const reuseSavedOnly = REUSE_SAVED_OFFICIAL_SOURCES_ONLY;
   const discovered = reuseSavedOnly
     ? collectSavedOfficialStorySiteCandidates(record, previous)
-    : collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata);
+    : collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata, previous);
   const primary = await inspectOfficialStoryPages(record, imdbId, discovered);
   const allDiscovered = discovered.slice();
   const allInspected = primary.inspected.slice();
