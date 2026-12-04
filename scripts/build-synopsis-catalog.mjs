@@ -1211,7 +1211,7 @@ function decodeHtml(value) {
 const OFFICIAL_STORY_HOSTS = new Set([
   "netflix.com", "tudum.com", "primevideo.com", "amazonstudios.com",
   "hulu.com", "hbo.com", "max.com", "hbomax.com",
-  "paramountplus.com", "paramount.com", "paramountpictures.com", "showtime.com", "cbs.com",
+  "paramountplus.com", "paramount.com", "paramountpictures.com", "paramountglobalcontent.com", "showtime.com", "cbs.com",
   "peacocktv.com", "nbc.com", "abc.com", "fxnetworks.com", "amc.com", "amcplus.com", "starz.com",
   "disneyplus.com", "disney.com", "disney.co.uk", "tv.apple.com",
   "sky.com", "bbc.com", "bbc.co.uk", "itv.com", "channel4.com",
@@ -1290,6 +1290,7 @@ function officialStorySourceName(urlValue) {
     [/primevideo\.com$|amazonstudios\.com$/, "Prime Video / Amazon Studios"],
     [/hulu\.com$/, "Hulu"],
     [/(?:hbo|hbomax|max)\.com$/, "HBO / Max"],
+    [/paramountglobalcontent\.com$/, "Paramount Global Content"],
     [/paramountplus\.com$|paramountpictures\.com$|paramount\.com$|showtime\.com$|cbs\.com$/, "Paramount"],
     [/peacocktv\.com$|nbc\.com$/, "NBCUniversal"],
     [/abc\.com$/, "ABC"],
@@ -1650,46 +1651,74 @@ function parseOfficialSearchResults(html, record) {
   const output = [];
   const seen = new Set();
   const expectedTitle = normalize(record?.originalTitle || record?.title);
+  const addResult = (titleValue, hrefValue) => {
+    const title = decodeHtml(String(titleValue || "")
+      .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/i, "$1").trim());
+    const href = decodeHtml(String(hrefValue || "")
+      .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/i, "$1").trim());
+    const url = officialSearchResultUrl(href);
+    if (!title || !url || !isTrustedOfficialStoryUrl(url)) return;
+    const cleanedTitle = cleanOfficialPageTitle(title);
+    const resultTitle = normalize(cleanedTitle);
+    if (expectedTitle.length < 4 ||
+        (!exactTitle(cleanedTitle, record) && !resultTitle.includes(expectedTitle))) return;
+    if (seen.has(url)) return;
+    seen.add(url);
+    output.push({ url, discoverySource: "Official-source web search", searchTitle: title });
+  };
+
+  // Bing's RSS endpoint is a compact, machine-readable search result feed.
+  // Keep the same exact-title and official-domain checks used for HTML results.
+  for (const match of String(html || "").matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)) {
+    const item = match[1];
+    const title = item.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "";
+    const link = item.match(/<link\b[^>]*>([\s\S]*?)<\/link>/i)?.[1] || "";
+    addResult(title, link);
+    if (output.length >= 5) return output;
+  }
+
+  // DuckDuckGo remains a fallback and may return HTML even when RSS is blocked.
   for (const match of String(html || "").matchAll(/<a\b[^>]*class=["'][^"']*result__a[^"']*["'][^>]*>[\s\S]*?<\/a>/gi)) {
     const anchor = match[0];
     const href = anchor.match(/\bhref=["']([^"']+)["']/i)?.[1] || "";
-    const title = decodeHtml(anchor.replace(/^<a\b[^>]*>/i, "").replace(/<\/a>$/i, ""));
-    const url = officialSearchResultUrl(href);
-    if (!url || !isTrustedOfficialStoryUrl(url)) continue;
-    const resultTitle = normalize(cleanOfficialPageTitle(title));
-    if (expectedTitle.length < 4 ||
-        (!exactTitle(cleanOfficialPageTitle(title), record) && !resultTitle.includes(expectedTitle))) continue;
-    if (seen.has(url)) continue;
-    seen.add(url);
-    output.push({ url, discoverySource: "Official-source web search", searchTitle: title });
+    const title = anchor.replace(/^<a\b[^>]*>/i, "").replace(/<\/a>$/i, "");
+    addResult(title, href);
     if (output.length >= 5) break;
   }
   return output;
 }
 
-async function requestOfficialSearchHtml(query) {
-  const key = String(query || "").trim();
-  if (!key) return null;
+async function requestOfficialSearchHtml(query, engine = "bing-rss") {
+  const searchText = String(query || "").trim();
+  if (!searchText) return null;
+  const key = engine + "\n" + searchText;
   if (officialSearchMemo.has(key)) return officialSearchMemo.get(key);
   const job = (async () => {
     const wait = Math.max(0, officialSearchNextAt - Date.now());
     officialSearchNextAt = Date.now() + wait + 450;
     if (wait) await sleep(wait);
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
+    const timer = setTimeout(() => controller.abort(), 6500);
     try {
-      const params = new URLSearchParams({ q: key, kl: "us-en", kp: "1" });
-      const response = await fetch("https://html.duckduckgo.com/html/?" + params.toString(), {
+      const endpoint = engine === "duckduckgo-html"
+        ? "https://html.duckduckgo.com/html/?" + new URLSearchParams({
+            q: searchText, kl: "us-en", kp: "1"
+          }).toString()
+        : "https://www.bing.com/search?format=rss&" +
+          new URLSearchParams({ q: searchText }).toString();
+      const response = await fetch(endpoint, {
         signal: controller.signal,
         redirect: "follow",
         headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; CinemaArchiveOfficialSourceDiscovery/1.0; +https://github.com/islamadel206/cinema-archive)",
-          "Accept": "text/html,application/xhtml+xml;q=0.9"
+          "User-Agent": "Mozilla/5.0 (compatible; CinemaArchiveOfficialSourceDiscovery/2.0; +https://github.com/islamadel206/cinema-archive)",
+          "Accept": engine === "duckduckgo-html"
+            ? "text/html,application/xhtml+xml;q=0.9"
+            : "application/rss+xml,application/xml,text/xml;q=0.9,*/*;q=0.8"
         }
       });
       if (!response.ok) return null;
       const html = await response.text();
-      return html.length >= 500 && html.length <= 2500000 ? html : null;
+      return html.length >= 250 && html.length <= 2500000 ? html : null;
     } catch {
       return null;
     } finally {
@@ -1700,6 +1729,18 @@ async function requestOfficialSearchHtml(query) {
   const result = await job;
   if (!result) officialSearchMemo.delete(key);
   return result;
+}
+
+async function requestOfficialSearchResults(query, record) {
+  // Try a structured RSS feed first; fall back to the previous HTML provider
+  // only when no exact-title result on an approved official domain was found.
+  for (const engine of ["bing-rss", "duckduckgo-html"]) {
+    const html = await requestOfficialSearchHtml(query, engine);
+    if (!html) continue;
+    const candidates = parseOfficialSearchResults(html, record);
+    if (candidates.length) return candidates.slice(0, 5);
+  }
+  return [];
 }
 
 async function discoverOfficialStoryPagesBySearch(record, previous = null) {
@@ -1714,9 +1755,8 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null) {
   const output = [];
   const seen = new Set();
   for (const query of queries) {
-    const html = await requestOfficialSearchHtml(query);
-    if (!html) continue;
-    for (const item of parseOfficialSearchResults(html, record)) {
+    const candidates = await requestOfficialSearchResults(query, record);
+    for (const item of candidates) {
       if (seen.has(item.url)) continue;
       seen.add(item.url);
       output.push(item);
@@ -6635,6 +6675,28 @@ if (process.argv.includes("--check")) {
         (a["أبرز الممثلين"] && b["أبرز الممثلين"] && a["أبرز الممثلين"] !== b["أبرز الممثلين"])) {
       throw new Error("Duplicate archive/Netflix credits diverged: " + left + " / " + right);
     }
+  }
+  const officialSearchFixtureRecord = { title: "The Revenant", year: 2015, kind: "movie" };
+  const officialSearchRssFixture = [
+    "<rss><channel>",
+    "<item><title>The Revenant | 20th Century Studios</title><link>https://www.20thcenturystudios.com/movies/the-revenant</link></item>",
+    "<item><title>The Revenant fan page</title><link>https://untrusted-example.invalid/the-revenant</link></item>",
+    "</channel></rss>"
+  ].join("");
+  const officialSearchFixtureResults = parseOfficialSearchResults(
+    officialSearchRssFixture, officialSearchFixtureRecord
+  );
+  if (officialSearchFixtureResults.length !== 1 ||
+      officialSearchFixtureResults[0].url !== "https://www.20thcenturystudios.com/movies/the-revenant") {
+    throw new Error("Official-source RSS discovery must accept exact-title studio results and reject unapproved domains.");
+  }
+  const ddgSearchFixture = '<a class="result__a" href="https://www.paramountglobalcontent.com/title/dexter">Dexter | Paramount Global Content</a>';
+  const ddgFixtureResults = parseOfficialSearchResults(
+    ddgSearchFixture, { title: "Dexter", year: 2006, kind: "series" }
+  );
+  if (ddgFixtureResults.length !== 1 ||
+      ddgFixtureResults[0].url !== "https://www.paramountglobalcontent.com/title/dexter") {
+    throw new Error("Official-source HTML discovery must retain approved Paramount Global Content pages.");
   }
   console.log("Synopsis catalog parser OK: " + uniqueRecords.length + " unique records.");
   console.log("Award summary check OK: AwardDB and OscarBase count official work-level award units.");
