@@ -7114,8 +7114,6 @@ if (process.argv.includes("--check")) {
     !isOfficialStoryUrlForWork("https://unrelated.example/fixture", p272FixtureRecord) &&
     !isWorkLinkedOfficialWebsite("http://studio.example/fixture", p272FixtureRecord) &&
     !isWorkLinkedOfficialWebsite("https://studio.example:8443/fixture", p272FixtureRecord);
-  if (previousP272Fixture) wikidataStoryEntityByUid.set(p272FixtureUid, previousP272Fixture);
-  else wikidataStoryEntityByUid.delete(p272FixtureUid);
   const tmdbLinkedCandidateFixture = DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
     ? officialSearchDomainsForWork(p272FixtureRecord, null).includes("tmdb-linked.example")
     : collectOfficialStorySiteCandidates(
@@ -7136,6 +7134,8 @@ if (process.argv.includes("--check")) {
       previouslyInspectedTmdbDomainsFixture.includes("tmdb-linked.example")) {
     throw new Error("New-source discovery must not search a rights-holder host already inspected for the same work.");
   }
+  if (previousP272Fixture) wikidataStoryEntityByUid.set(p272FixtureUid, previousP272Fixture);
+  else wikidataStoryEntityByUid.delete(p272FixtureUid);
   if (!p272TrustPassed || !tmdbLinkedCandidateFixture) {
     throw new Error("Wikidata/TMDB-linked rights-holder URLs must be identity-bound, scoped and discoverable.");
   }
