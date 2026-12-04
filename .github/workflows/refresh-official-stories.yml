@@ -78,7 +78,7 @@ jobs:
           OFFICIAL_SEARCH_INTERVAL_MS: 220
           OFFICIAL_SEARCH_MAX_BYTES: 262144
           OFFICIAL_READER_MAX_PER_WORK: 2
-          STORY_REFRESH_SOURCE_MODE: discover-no-saved-official-url
+          STORY_REFRESH_SOURCE_MODE: discover-new-tmdb-rightsholder-sources
           OFFICIAL_READER_TIMEOUT_MS: 8000
           OFFICIAL_READER_INTERVAL_MS: 150
           OFFICIAL_ARCHIVE_TIMEOUT_MS: 5000
