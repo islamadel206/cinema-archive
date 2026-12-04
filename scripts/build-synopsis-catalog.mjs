@@ -1300,12 +1300,11 @@ const EDITORIAL_STORY_HOSTS = new Set([
 ]);
 
 function isEditorialStoryHost(hostname) {
-  const host = String(hostname || "").toLowerCase().replace(/^www\\./, "");
+  const host = String(hostname || "").toLowerCase().replace(/^www\./, "");
   return [...EDITORIAL_STORY_HOSTS].some(domain =>
     host === domain || host.endsWith("." + domain)
   );
 }
-
 
 function isOfficialStoryHost(hostname) {
   const host = String(hostname || "").toLowerCase().replace(/^www\./, "");
@@ -1445,16 +1444,16 @@ function officialStorySourceName(urlValue) {
     [/skydance\.com$/, "Skydance"],
     [/amblin(?:entertainment)?\.com$/, "Amblin"],
     [/thespastudios\.com$/, "The SPA Studios"],
-    [/aficatalog\\.afi\\.com$|afi\\.com$/, "AFI Catalog"],
-    [/tcm\\.com$/, "Turner Classic Movies"],
-    [/filmportal\\.de$/, "Filmportal"],
-    [/cineuropa\\.org$/, "Cineuropa"],
-    [/festival-cannes\\.com$/, "Festival de Cannes"],
-    [/screenaustralia\\.gov\\.au$/, "Screen Australia"],
-    [/screenireland\\.ie$/, "Screen Ireland"],
-    [/kofic\\.or\\.kr$|koreanfilm\\.or\\.kr$/, "Korean Film Council"],
-    [/kmdb\\.or\\.kr$/, "Korean Movie Database"],
-    [/europeanfilmgateway\\.eu$/, "European Film Gateway"],
+    [/aficatalog\.afi\.com$|afi\.com$/, "AFI Catalog"],
+    [/tcm\.com$/, "Turner Classic Movies"],
+    [/filmportal\.de$/, "Filmportal"],
+    [/cineuropa\.org$/, "Cineuropa"],
+    [/festival-cannes\.com$/, "Festival de Cannes"],
+    [/screenaustralia\.gov\.au$/, "Screen Australia"],
+    [/screenireland\.ie$/, "Screen Ireland"],
+    [/kofic\.or\.kr$|koreanfilm\.or\.kr$/, "Korean Film Council"],
+    [/kmdb\.or\.kr$/, "Korean Movie Database"],
+    [/europeanfilmgateway\.eu$/, "European Film Gateway"],
     [/bfi\.org\.uk$/, "BFI"],
     [/mubi\.com$/, "MUBI"],
     [/janusfilms\.com$/, "Janus Films"],
