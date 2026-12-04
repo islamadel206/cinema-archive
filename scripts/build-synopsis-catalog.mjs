@@ -2608,6 +2608,7 @@ async function inspectOfficialStoryPages(record, imdbId, discovered) {
       : source === "Wikidata work official website" ? 108
       : source === "IMDb official-sites link" ? 104
       : source === "TMDB official homepage" ? 100
+      : source === "TMDB-linked official rights-holder website" ? 98
       : source === "Wikidata-linked official rights-holder website" ? 96 : 80;
     let pathScore = 0;
     try {
