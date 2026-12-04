@@ -14,7 +14,7 @@ const CURATED_DETAILS_PATH = path.join(ROOT, "assets/data/synopsis-curated-overr
 const STORY_REPAIR_BASELINE_PATH = path.join(ROOT, "assets/data/synopsis-story-repair-baseline.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v13-checkpoint-v31-expanded-official-distributors";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v13-checkpoint-v32-expanded-major-studios";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = 8;
@@ -1261,7 +1261,10 @@ const OFFICIAL_STORY_HOSTS = new Set([
   "toei-animation.com", "toei-anim.co.jp", "mgm.com", "amazonmgmstudios.com",
   "gaumont.com", "pathefilms.com", "miramax.com", "magnoliapictures.com",
   "bleeckerstreetmedia.com", "ifcfilms.com", "koreanfilm.or.kr", "kofic.or.kr",
-  "screenireland.ie", "screenaustralia.gov.au", "skyshowtime.com"
+  "screenireland.ie", "screenaustralia.gov.au", "skyshowtime.com",
+  "pixar.com", "lucasfilm.com", "illumination.com", "dreamworks.com",
+  "disneyanimation.com", "skydance.com", "amblin.com", "amblinentertainment.com",
+  "thespastudios.com"
 ]);
 
 function isOfficialStoryHost(hostname) {
@@ -1353,6 +1356,14 @@ function officialStorySourceName(urlValue) {
     [/portocabo\.com$/, "Portocabo"],
     [/filmfactoryentertainment\.com$/, "Film Factory"],
     [/movistarplus\.es$/, "Movistar Plus+"],
+    [/pixar\.com$/, "Pixar"],
+    [/lucasfilm\.com$/, "Lucasfilm"],
+    [/illumination\.com$/, "Illumination"],
+    [/dreamworks\.com$/, "DreamWorks"],
+    [/disneyanimation\.com$/, "Walt Disney Animation Studios"],
+    [/skydance\.com$/, "Skydance"],
+    [/amblin(?:entertainment)?\.com$/, "Amblin"],
+    [/thespastudios\.com$/, "The SPA Studios"],
     [/bfi\.org\.uk$/, "BFI"],
     [/mubi\.com$/, "MUBI"],
     [/janusfilms\.com$/, "Janus Films"],
@@ -1867,6 +1878,15 @@ function officialSearchDomainForWork(record, entry) {
   ].filter(Boolean).join(" "));
   const matches = [
     [/netflix|نتفليكس/, "netflix.com"],
+    [/walt disney animation|disney animation/, "disneyanimation.com"],
+    [/pixar/, "pixar.com"],
+    [/lucasfilm/, "lucasfilm.com"],
+    [/dreamworks/, "dreamworks.com"],
+    [/illumination/, "illumination.com"],
+    [/marvel studios|marvel/, "marvel.com"],
+    [/skydance/, "skydance.com"],
+    [/amblin/, "amblin.com"],
+    [/spa studios|sergio pablos/, "thespastudios.com"],
     [/hbo|home box office|max/, "hbo.com"],
     [/amazon|prime video|mgm/, "primevideo.com"],
     [/hulu/, "hulu.com"],
@@ -7359,7 +7379,15 @@ if (process.argv.includes("--check")) {
     "https://www.bfi.org.uk/film/example",
     "https://mubi.com/en/us/films/example",
     "https://www.janusfilms.com/films/example",
-    "https://homecinema.curzon.com/film/example/"
+    "https://homecinema.curzon.com/film/example/",
+    "https://www.pixar.com/feature-films/",
+    "https://www.lucasfilm.com/",
+    "https://www.illumination.com/",
+    "https://www.dreamworks.com/movies",
+    "https://www.disneyanimation.com/films/",
+    "https://www.skydance.com/",
+    "https://www.amblin.com/movie/",
+    "https://www.thespastudios.com/"
   ];
   if (!verifiedDistributorHosts.every(url => isTrustedOfficialStoryUrl(url))) {
     throw new Error("Verified film-distributor and cinema-platform domains must be accepted as official story sources.");
