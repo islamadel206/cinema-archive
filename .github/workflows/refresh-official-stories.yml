@@ -1,0 +1,150 @@
+name: Refresh original story sources (story-only)
+
+on:
+  # The first push of this workflow starts the initial source-upgrade pass.
+  # Later runs can be started manually from the Actions tab.
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/refresh-official-stories.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: cinema-official-story-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out the latest archive
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Validate the story-only runner and source pipeline
+        run: |
+          node --check scripts/refresh-official-stories.mjs
+          node scripts/refresh-official-stories.mjs --check
+          node scripts/build-synopsis-catalog.mjs --check
+
+      - name: Refresh only stories below the original-source tier
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
+        run: node scripts/refresh-official-stories.mjs
+
+      - name: Prove cast, details and awards were not changed
+        run: |
+          git show HEAD:assets/data/synopsis-catalog.json > /tmp/synopsis-before.json
+          git show HEAD:assets/data/official-source-audit.json > /tmp/source-audit-before.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+
+          const before = JSON.parse(fs.readFileSync('/tmp/synopsis-before.json', 'utf8'));
+          const after = JSON.parse(fs.readFileSync('assets/data/synopsis-catalog.json', 'utf8'));
+          const beforeAudit = JSON.parse(fs.readFileSync('/tmp/source-audit-before.json', 'utf8'));
+          const afterAudit = JSON.parse(fs.readFileSync('assets/data/official-source-audit.json', 'utf8'));
+          const beforeIds = Object.keys(before.records || {}).sort();
+          const afterIds = Object.keys(after.records || {}).sort();
+
+          if (JSON.stringify(beforeIds) !== JSON.stringify(afterIds)) {
+            throw new Error('Story-only refresh changed the catalog record set.');
+          }
+
+          const stable = value => JSON.stringify(value ?? null);
+          let storyChanges = 0;
+          let sourceRankImprovements = 0;
+          for (const uid of beforeIds) {
+            const oldEntry = before.records[uid];
+            const newEntry = after.records[uid];
+            if (stable(oldEntry.details) !== stable(newEntry.details)) {
+              throw new Error('Story-only refresh modified work details or cast: ' + uid);
+            }
+            if (stable(oldEntry.awards) !== stable(newEntry.awards)) {
+              throw new Error('Story-only refresh modified award data: ' + uid);
+            }
+            if (stable(oldEntry.plot) !== stable(newEntry.plot)) storyChanges++;
+          }
+
+          const oldRanks = new Map((beforeAudit.records || []).map(row => [row.uid, Number(row.sourceRank)]));
+          const newRanks = new Map((afterAudit.records || []).map(row => [row.uid, Number(row.sourceRank)]));
+          for (const [uid, oldRank] of oldRanks) {
+            const newRank = newRanks.get(uid);
+            if (!Number.isFinite(newRank)) throw new Error('Missing source-audit row after refresh: ' + uid);
+            if (newRank < oldRank) throw new Error('Official-source rank regressed for ' + uid + ': ' + oldRank + ' -> ' + newRank);
+            if (newRank > oldRank) sourceRankImprovements++;
+          }
+
+          const status = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { encoding: 'utf8' }).trim();
+          const changedPaths = status ? status.split(/\r?\n/).map(line => line.slice(3).trim()) : [];
+          const allowed = new Set([
+            'assets/data/synopsis-catalog.json',
+            'assets/data/synopsis-audit.json',
+            'assets/data/official-source-audit.json'
+          ]);
+          const unexpected = changedPaths.filter(path => !allowed.has(path));
+          if (unexpected.length) {
+            throw new Error('Story-only refresh touched unexpected files: ' + unexpected.join(', '));
+          }
+
+          console.log(JSON.stringify({
+            recordsPreserved: beforeIds.length,
+            castAndDetailsChanged: 0,
+            awardRecordsChanged: 0,
+            storyRecordsChanged: storyChanges,
+            sourceRankImprovements,
+            stillNeedingOriginalSource: afterAudit.recordsNeedingOriginalSource?.length ?? null
+          }, null, 2));
+          NODE
+
+      - name: Run strict synopsis quality audit
+        run: npm run audit:synopsis:strict
+
+      - name: Commit only synopsis data
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- assets/data/synopsis-catalog.json assets/data/synopsis-audit.json assets/data/official-source-audit.json
+          git diff --cached --check
+          if git diff --cached --quiet; then
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "The story and source audit data are already current; no deployment is needed."
+            exit 0
+          fi
+          git commit --quiet -m "chore: refresh original synopsis sources [story-refresh]"
+          git push origin HEAD:main
+          echo "published=true" >> "$GITHUB_OUTPUT"
+          echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Build and deploy the refreshed story data
+        if: steps.commit.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISHED_SHA: ${{ steps.commit.outputs.commit_sha }}
+        run: |
+          gh workflow run deploy-svelte.yml --ref main -f mode=fast-data
+          run_id=""
+          for attempt in $(seq 1 30); do
+            run_id=$(gh run list --workflow deploy-svelte.yml --branch main --event workflow_dispatch --commit "$PUBLISHED_SHA" --limit 5 --json databaseId --jq '.[0].databaseId // empty')
+            if [[ -n "$run_id" ]]; then break; fi
+            sleep 2
+          done
+          if [[ -z "$run_id" ]]; then
+            echo "::error::The fast data deployment was dispatched but its run could not be located."
+            exit 1
+          fi
+          gh run watch "$run_id" --exit-status
