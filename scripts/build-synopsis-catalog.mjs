@@ -2259,11 +2259,6 @@ function officialSearchResultUrl(value) {
   }
 }
 
-function parseOfficialSearchResults(html, record, discoverySource = "Official-source web search") {
-  const output = [];
-  const seen = new Set();
-  const expectedTitles = workTitleVariants(record)
-    .map(normalize).filter(value => value.length >= 4);
 function officialSearchResultMatchesWork(titleValue, hrefValue, record) {
   const resultTitle = normalize(cleanOfficialPageTitle(decodeHtml(String(titleValue || ""))));
   const expectedTitles = workTitleVariants(record).map(normalize).filter(value => value.length >= 4);
@@ -2286,6 +2281,11 @@ function officialSearchResultMatchesWork(titleValue, hrefValue, record) {
   return expectedTitles.some(expected => slug === expected || slug.includes(expected));
 }
 
+function parseOfficialSearchResults(html, record, discoverySource = "Official-source web search") {
+  const output = [];
+  const seen = new Set();
+  const expectedTitles = workTitleVariants(record)
+    .map(normalize).filter(value => value.length >= 4);
   const addResult = (titleValue, hrefValue, snippetValue = "") => {
     const title = decodeHtml(String(titleValue || "")
       .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/i, "$1").trim());
@@ -8409,7 +8409,7 @@ if (process.argv.includes("--check")) {
     "<rss><channel><item>",
     "<title>AFI | Catalog</title>",
     "<link>https://catalog.afi.com/Film/70240-WHIPLASH</link>",
-    "<description><![CDATA[At New York City's Shaffer Conservatory, nineteen-year-old Andrew Neiman is determined to become one of the greatest drummers in history. He attracts the attention of demanding bandleader Terence Fletcher and hopes to earn a place in the school's elite jazz ensemble. Andrew's ambition brings him into a challenging relationship with Fletcher as he works to prove himself.]]></description>",
+    "<description><![CDATA[Whiplash follows Andrew Neiman, a young jazz drummer who strives to rise above his peers at a prestigious conservatory. Terence Fletcher, a demanding instructor, recruits Andrew to join the school's elite ensemble, where he works to prove his talent. As he pursues perfection, Fletcher's methods push Andrew to confront the limits of his ambition.]]></description>",
     "</item></channel></rss>"
   ].join("");
   const afiArchiveSearchRecord = { title: "Whiplash", originalTitle: "Whiplash", year: 2014, kind: "movie" };
