@@ -1695,9 +1695,14 @@ function isSeasonScopedOfficialSeriesPage(record, titleValue = "", urlValue = ""
   if (record?.kind !== "series") return false;
   const title = String(titleValue || "");
   const url = String(urlValue || "");
-  const titleSignal = /\b(?:season|series)\s*(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b|\bs\d{1,2}(?:\s*e\d{1,3})?\b|\bepisode\s+\d{1,3}\b|الموسم\s*[0-9٠-٩]+|الحلقة\s*[0-9٠-٩]+/iu;
-  const pathSignal = /\/(?:season|series)[/_-]?(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)(?:\/|$)|\/s\d{1,2}(?:\/e\d{1,3})?(?:\/|$)|\/episode[/_-]?\d{1,3}(?:\/|$)/iu;
-  return titleSignal.test(title) || pathSignal.test(url);
+  // A Season 1 landing page may still carry the canonical series logline.
+  // Reject later-season pages and every episode-scoped page, not season-one overviews.
+  const laterSeasonTitle = /\b(?:season|series)\s*(?:[2-9]|\d{2,}|two|three|four|five|six|seven|eight|nine|ten)\b|الموسم\s*[٢-٩2-9]/iu;
+  const episodeTitle = /\bs\d{1,2}\s*e\d{1,3}\b|\bepisode\s+\d{1,3}\b|\bepisodes?\s+\d{1,3}\b|الحلقة\s*[0-9٠-٩]+/iu;
+  const laterSeasonPath = /\/(?:season|series)[/_-]?(?:[2-9]|\d{2,}|two|three|four|five|six|seven|eight|nine|ten)(?:\/|$)|\/الموسم[/_-]?[٢-٩2-9]/iu;
+  const episodePath = /\/s\d{1,2}(?:\/e\d{1,3})?(?:\/|$)|\/episode[/_-]?\d{1,3}(?:\/|$)/iu;
+  return laterSeasonTitle.test(title) || episodeTitle.test(title) ||
+    laterSeasonPath.test(url) || episodePath.test(url);
 }
 
 function parseOfficialSynopsisPage(html, record, imdbId, sourceUrl, discoverySource = "", allowWikidataOfficialWebsite = false) {
