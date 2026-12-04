@@ -7001,18 +7001,26 @@ if (process.argv.includes("--check")) {
   const previousP272Fixture = wikidataStoryEntityByUid.get(p272FixtureUid);
   wikidataStoryEntityByUid.set(p272FixtureUid, {
     entityId: "Q999999999",
-    linkedOfficialWebsites: [{ qid: "Q999999998", name: "Fixture Studio", url: "https://studio.example", role: "production company" }]
+    linkedOfficialWebsites: [{ qid: "Q999999998", name: "Fixture Studio", url: "https://studio.example", role: "production company" }],
+    tmdbLinkedOfficialWebsites: [{ name: "TMDB Fixture Network", url: "https://tmdb-linked.example/", role: "TMDB-linked broadcast network" }]
   });
   const p272TrustPassed =
     isWorkLinkedOfficialWebsite("https://studio.example/catalog/fixture", p272FixtureRecord) &&
     isOfficialStoryUrlForWork("https://press.studio.example/fixture", p272FixtureRecord) &&
+    isWorkLinkedOfficialWebsite("https://tmdb-linked.example/catalog/fixture", p272FixtureRecord) &&
+    isOfficialStoryUrlForWork("https://press.tmdb-linked.example/fixture", p272FixtureRecord) &&
     !isOfficialStoryUrlForWork("https://unrelated.example/fixture", p272FixtureRecord) &&
     !isWorkLinkedOfficialWebsite("http://studio.example/fixture", p272FixtureRecord) &&
     !isWorkLinkedOfficialWebsite("https://studio.example:8443/fixture", p272FixtureRecord);
   if (previousP272Fixture) wikidataStoryEntityByUid.set(p272FixtureUid, previousP272Fixture);
   else wikidataStoryEntityByUid.delete(p272FixtureUid);
-  if (!p272TrustPassed) {
-    throw new Error("Wikidata P272/P750/P449 -> P856 official-rights-holder host scoping failed.");
+  const tmdbLinkedCandidateFixture = collectOfficialStorySiteCandidates(
+    p272FixtureRecord, null, null, null,
+    { tmdbLinkedOfficialWebsites: [{ name: "TMDB Fixture Network", url: "https://tmdb-linked.example/", role: "broadcast network" }] }
+  ).some(item => item.url === "https://tmdb-linked.example/" &&
+    item.discoverySource === "TMDB-linked official rights-holder website");
+  if (!p272TrustPassed || !tmdbLinkedCandidateFixture) {
+    throw new Error("Wikidata/TMDB-linked rights-holder URLs must be identity-bound, scoped and discoverable.");
   }
   const waybackCaptureMatchingFixture =
     officialArchiveCaptureMatchesOriginal(
