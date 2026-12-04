@@ -16,7 +16,7 @@ const BATCH_SIZE = Math.max(50, Math.min(150, Number(process.env.STORY_REFRESH_B
 const PROGRESSIVE_PUBLISH_EVERY_BATCHES = 3;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-batched-official-sources-v10-requeue-unprocessed-prior-versions";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v11-two-reader-priority";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -120,6 +120,7 @@ async function loadTargets() {
     const previousFastVersions = new Set([
       "2026-12-04-batched-official-sources-v8-fast-reader-priority-publish",
       "2026-12-04-batched-official-sources-v9-translation-quality-retry"
+      , "2026-12-04-batched-official-sources-v10-requeue-unprocessed-prior-versions"
     ]);
     // v8/v9 records have already received the new reader and translation
     // pipeline. Do not pay for a duplicate attempt with the same code. v7/v6
@@ -292,8 +293,19 @@ async function publishProgressiveCheckpoint(batchNumber, batchCount, commitSha) 
     { allowFailure: true }
   );
   if (fastForwardSafe.code !== 0) {
-    console.warn("Progressive publish skipped: main advanced independently; durable checkpoints remain on " + CHECKPOINT_BRANCH + ".");
-    return false;
+    // Merge independent main-branch changes into the durable checkpoint before
+    // publishing. This keeps a workflow/config-only main update from forcing
+    // the entire story batch to wait for a later run.
+    const merged = await command(
+      "git", ["merge", "--no-edit", "origin/main"],
+      { allowFailure: true }
+    );
+    if (merged.code !== 0) {
+      await command("git", ["merge", "--abort"], { allowFailure: true });
+      console.warn("Progressive publish deferred: main advanced and could not be merged cleanly; checkpoints remain on " + CHECKPOINT_BRANCH + ".");
+      return false;
+    }
+    console.log("Merged the latest main commit into the story checkpoint before progressive publish.");
   }
 
   await command("git", ["push", "origin", "HEAD:refs/heads/main"]);
