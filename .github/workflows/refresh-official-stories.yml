@@ -75,6 +75,7 @@ jobs:
           OFFICIAL_READER_MAX_PER_WORK: 1
           OFFICIAL_READER_TIMEOUT_MS: 9000
           OFFICIAL_READER_INTERVAL_MS: 150
+          RETRY_OFFICIAL_TRANSLATION_REJECTIONS: true
         run: node scripts/refresh-official-stories.mjs
 
       - name: Prove cast, details and awards were not changed

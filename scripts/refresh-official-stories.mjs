@@ -16,7 +16,7 @@ const BATCH_SIZE = Math.max(50, Math.min(150, Number(process.env.STORY_REFRESH_B
 const PROGRESSIVE_PUBLISH_EVERY_BATCHES = 3;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-batched-official-sources-v8-fast-reader-priority-publish";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v9-translation-quality-retry";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -108,10 +108,23 @@ async function loadTargets() {
 
     const record = catalog.records[uid];
     if (!record) throw new Error("Missing catalog record for official-source target: " + uid);
+    const previousRefreshVersion = String(record?.storyAudit?.officialSourceRefreshVersion || "");
     const attemptedAt = Number(record?.storyAudit?.officialSourceRefreshAttemptedAt || 0);
-    const attemptedRecently = record?.storyAudit?.officialSourceRefreshVersion === REFRESH_VERSION &&
-      attemptedAt > 0 && now >= attemptedAt && now - attemptedAt < RETRY_COOLDOWN_MS;
-    if (!FORCE_REFRESH && attemptedRecently) {
+    const attemptedRecently = attemptedAt > 0 && now >= attemptedAt &&
+      now - attemptedAt < RETRY_COOLDOWN_MS;
+    const hasOfficialTranslationQualityRejection =
+      Array.isArray(record?.storyAudit?.inspectedSources) &&
+      record.storyAudit.inspectedSources.some(item =>
+        item?.outcome === "official-arabic-translation-rejected-by-quality-gate"
+      );
+    // Revisit only the recent v8 attempts that were rejected by the old Arabic
+    // translation gate. All other recently attempted records remain in cooldown;
+    // once retried, the v9 marker prevents another retry loop on the next run.
+    const retryRejectedOfficialTranslation =
+      process.env.RETRY_OFFICIAL_TRANSLATION_REJECTIONS === "true" &&
+      previousRefreshVersion !== REFRESH_VERSION &&
+      hasOfficialTranslationQualityRejection;
+    if (!FORCE_REFRESH && attemptedRecently && !retryRejectedOfficialTranslation) {
       skippedRecentlyAttempted++;
       continue;
     }
