@@ -19,6 +19,7 @@ const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNO
 const SCHEMA_VERSION = 1;
 const WORKERS = Math.max(8, Math.min(16, Number(process.env.SYNOPSIS_WORKERS) || 12));
 const REQUEST_TIMEOUT = 9000;
+const IMDB_PAGE_INTERVAL_MS = 250;
 const OFFICIAL_READER_INTERVAL_MS = Math.max(
   100, Math.min(300, Number(process.env.OFFICIAL_READER_INTERVAL_MS) || 150)
 );
@@ -1124,9 +1125,12 @@ async function requestJson(url, lane = "general") {
       wikidataApiNextAt = Date.now() + wait + 350;
       if (wait) await sleep(wait);
     }
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < (STORY_ONLY_MODE ? 1 : 2); attempt++) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+      const timer = setTimeout(
+        () => controller.abort(),
+        STORY_ONLY_MODE ? Math.min(6000, REQUEST_TIMEOUT) : REQUEST_TIMEOUT
+      );
       try {
         const response = await fetch(url, {
           signal: controller.signal,
@@ -2553,7 +2557,7 @@ async function getImdbTitleDetails(record, imdbId) {
   if (imdbPageMemo.has(url)) return imdbPageMemo.get(url);
   const job = (async () => {
     const wait = Math.max(0, imdbPageNextAt - Date.now());
-    imdbPageNextAt = Date.now() + wait + 350;
+    imdbPageNextAt = Date.now() + wait + IMDB_PAGE_INTERVAL_MS;
     if (wait) await sleep(wait);
     for (let attempt = 0; attempt < 2; attempt++) {
       const controller = new AbortController();
@@ -5659,10 +5663,16 @@ async function buildRecord(record, previous) {
   );
   const tvmaze = await getTvmazeShow(record, trustedImdbId, !STORY_ONLY_MODE).catch(() => null);
   const resolvedImdbId = String(trustedImdbId || identity?.id || "");
-  const needsImdbPageDetails = !STORY_ONLY_MODE && (forceStoryQualityRefresh ||
-    hasMissingRequiredDetails(record, previous) ||
-    hasWeakCreditDetails(record, previous) || missingPlot) &&
-    /^tt\d{5,12}$/.test(resolvedImdbId);
+  const validResolvedImdbId = /^tt\d{5,12}$/.test(resolvedImdbId);
+  // In story-only mode IMDb is read only to discover its official-sites links
+  // and original synopsis description. storyOnlyEntryPatch preserves every
+  // previously saved detail and award field unchanged.
+  const needsImdbPageDetails = validResolvedImdbId && (
+    (STORY_ONLY_MODE && forceOfficialStoryRefresh) ||
+    (!STORY_ONLY_MODE && (forceStoryQualityRefresh ||
+      hasMissingRequiredDetails(record, previous) ||
+      hasWeakCreditDetails(record, previous) || missingPlot))
+  );
   const [preloadedWikidata, tmdb, imdb] = await Promise.all([
     Promise.resolve(resolvedImdbId ? wikidataDetailsByImdb.get(resolvedImdbId) || null : null),
     getTmdbWork(record, resolvedImdbId, !STORY_ONLY_MODE).catch(() => null),
