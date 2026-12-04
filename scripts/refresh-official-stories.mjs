@@ -16,7 +16,7 @@ const BATCH_SIZE = Math.max(50, Math.min(150, Number(process.env.STORY_REFRESH_B
 const PROGRESSIVE_PUBLISH_EVERY_BATCHES = 3;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-batched-official-sources-v7-arabic-quality-broad-search";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v8-fast-reader-priority-publish";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -297,14 +297,14 @@ async function writeOutput(key, value) {
 const CHECK_ONLY = process.argv.includes("--check");
 if (!CHECK_ONLY) await prepareCheckpointBranch();
 
-const { audit, catalog, targets, skippedRecentlyAttempted } = await loadTargets();
+const { audit, catalog, targets, skippedRecentlyAttempted, priorityTargets } = await loadTargets();
 const current = summarizeAudit(audit);
 console.log(
   "Official story-only refresh · current coverage " + current.verified + "/" +
   current.total + " (" + current.percent + "%) · " +
-  targets.length + " eligible targets · " +
-  skippedRecentlyAttempted + " skipped recently · " + priorityTargets + " with known official premises prioritized ·" +
-  " recently attempted records held for cooldown · batch size " + BATCH_SIZE +
+  targets.length + " eligible targets · " + skippedRecentlyAttempted +
+  " held for cooldown · " + priorityTargets +
+  " with previously verified official premises prioritized · batch size " + BATCH_SIZE +
   (FORCE_REFRESH ? " · forced retry enabled." : ".")
 );
 
