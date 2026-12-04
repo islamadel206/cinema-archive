@@ -141,6 +141,7 @@ jobs:
       - name: Validate source and catalog parser
         env:
           TARGET_UIDS: ${{ steps.synopsis-target.outputs.only_uids }}
+          STORY_REFRESH_SOURCE_MODE: discover-new-tmdb-rightsholder-sources
         run: |
           node --check assets/js/data.js
           node --check scripts/build-synopsis-catalog.mjs
@@ -148,6 +149,7 @@ jobs:
           node scripts/refresh-official-stories.mjs --check
           node --check scripts/audit-synopsis-quality.mjs
           node scripts/build-synopsis-catalog.mjs --check
+          node scripts/build-synopsis-catalog.mjs --check --discover-rightsholder-sites-only
           # The pre-refresh audit is diagnostic only. The strict gate runs after
           # the full quality pass has cleaned and re-evaluated the saved stories.
           node scripts/audit-synopsis-quality.mjs
