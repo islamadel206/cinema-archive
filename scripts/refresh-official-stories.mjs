@@ -18,8 +18,10 @@ const BATCH_SIZE = Math.max(25, Math.min(100, Number(process.env.STORY_REFRESH_B
 const PROGRESSIVE_PUBLISH_THRESHOLD = 0.90;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-v22-saved-official-source-reuse-and-explicit-english-translation-recovery";
-const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = String(process.env.STORY_REFRESH_SOURCE_MODE || "saved-only") === "saved-only";
+const REFRESH_VERSION = "2026-12-04-v23-tmdb-rightsholder-and-expanded-institutional-source-discovery";
+const SOURCE_MODE = String(process.env.STORY_REFRESH_SOURCE_MODE || "saved-only");
+const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = SOURCE_MODE === "saved-only";
+const DISCOVER_RIGHTSHOLDER_SOURCES_ONLY = SOURCE_MODE === "discover-new-tmdb-rightsholder-sources";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -378,7 +380,6 @@ async function loadTargets() {
   const targets = [];
   let skippedRecentlyAttempted = 0;
   let skippedOutsideFocus = 0;
-  let skippedWithoutSavedSourceUrl = 0;
   let existingStoryHygieneTargets = 0;
   const now = Date.now();
 
@@ -399,16 +400,6 @@ async function loadTargets() {
       now - attemptedAt < RETRY_COOLDOWN_MS;
     const inspected = Array.isArray(record?.storyAudit?.inspectedSources)
       ? record.storyAudit.inspectedSources : [];
-    const hasSavedOfficialSourceUrl = inspected.some(item => {
-      const source = String(item?.source || "");
-      const url = String(item?.url || "");
-      return /^https:\/\/[^/\s]+/i.test(url) &&
-        !/wikipedia|cinemeta|stremio|\b(?:imdb|tmdb|tvmaze)\b|mymemory|google translate/i.test(source);
-    });
-    if (REUSE_SAVED_OFFICIAL_SOURCES_ONLY && !hasSavedOfficialSourceUrl) {
-      skippedWithoutSavedSourceUrl++;
-      continue;
-    }
     const hasOfficialTranslationQualityRejection = inspected.some(item =>
       item?.outcome === "official-arabic-translation-rejected-by-quality-gate" ||
       item?.outcome === "editorial-arabic-translation-rejected-by-quality-gate" ||
@@ -425,8 +416,9 @@ async function loadTargets() {
       Math.max(0, Number(row.institutionalArchivePagesDiscovered) || 0) === 0;
     // v19 repairs unresolved entries whose institutional archive results
     // were previously lost because archive indexes used generic result titles.
-    if (!hasOfficialTranslationQualityRejection && !hasWorkSpecificSkippedReader &&
-        !hasSavedStoryHygieneIssue && !hasEmptyInstitutionalArchiveSearch) {
+    if (!DISCOVER_RIGHTSHOLDER_SOURCES_ONLY && !hasOfficialTranslationQualityRejection &&
+        !hasWorkSpecificSkippedReader && !hasSavedStoryHygieneIssue &&
+        !hasEmptyInstitutionalArchiveSearch) {
       skippedOutsideFocus++;
       continue;
     }
@@ -469,22 +461,11 @@ async function loadTargets() {
   }
   for (const [rawUid, record] of Object.entries(catalog.records)) {
     const uid = validateUid(rawUid);
-    if (seen.has(uid) ||
+    if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY || seen.has(uid) ||
         (!hasOfficialStoryHygieneIssue(record) && !crossWorkDuplicateUids.has(uid))) continue;
     const auditRow = auditedRows.get(uid);
     const sourceRank = Number(auditRow?.sourceRank || 0);
     if (sourceRank < 5) continue;
-    const savedInspected = Array.isArray(record?.storyAudit?.inspectedSources)
-      ? record.storyAudit.inspectedSources : [];
-    const hasSavedOfficialSourceUrl = savedInspected.some(item => {
-      const source = String(item?.source || "");
-      return /^https:\/\/[^/\s]+/i.test(String(item?.url || "")) &&
-        !/wikipedia|cinemeta|stremio|\b(?:imdb|tmdb|tvmaze)\b|mymemory|google translate/i.test(source);
-    });
-    if (REUSE_SAVED_OFFICIAL_SOURCES_ONLY && !hasSavedOfficialSourceUrl) {
-      skippedWithoutSavedSourceUrl++;
-      continue;
-    }
     const previousRefreshVersion = String(record?.storyAudit?.officialSourceRefreshVersion || "");
     const attemptedAt = Number(record?.storyAudit?.officialSourceRefreshAttemptedAt || 0);
     const attemptedRecently = attemptedAt > 0 && now >= attemptedAt &&
@@ -527,7 +508,6 @@ async function loadTargets() {
     skippedRecentlyAttempted,
     skippedOutsideFocus,
     existingStoryHygieneTargets,
-    skippedWithoutSavedSourceUrl,
     archiveSearchRepairTargets: targets.filter(item =>
       item.row?.institutionalArchiveSearchAttempted === true &&
       Math.max(0, Number(item.row?.institutionalArchivePagesDiscovered) || 0) === 0
@@ -608,9 +588,12 @@ async function persistBatch(batch, batchNumber, batchCount, baselineCatalog, bas
     "--refresh-official-stories",
     argument
   ];
-  builderArgs.push(REUSE_SAVED_OFFICIAL_SOURCES_ONLY
-    ? "--reuse-saved-official-sources-only"
-    : "--discover-official-sources");
+  if (REUSE_SAVED_OFFICIAL_SOURCES_ONLY) {
+    builderArgs.push("--reuse-saved-official-sources-only");
+  } else {
+    builderArgs.push("--discover-official-sources");
+    if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) builderArgs.push("--discover-rightsholder-sites-only");
+  }
   await command(process.execPath, builderArgs);
 
   const currentCatalog = await readJson(CATALOG_PATH);
@@ -685,15 +668,18 @@ async function writeOutput(key, value) {
 const CHECK_ONLY = process.argv.includes("--check");
 if (!CHECK_ONLY) await prepareCheckpointBranch();
 
-const { audit, catalog, targets, skippedRecentlyAttempted, skippedOutsideFocus, skippedWithoutSavedSourceUrl, existingStoryHygieneTargets, archiveSearchRepairTargets, priorityTargets } = await loadTargets();
+const { audit, catalog, targets, skippedRecentlyAttempted, skippedOutsideFocus, existingStoryHygieneTargets, archiveSearchRepairTargets, priorityTargets } = await loadTargets();
 const current = summarizeAudit(audit);
 console.log(
   "Official story-only refresh · current coverage " + current.verified + "/" +
   current.total + " (" + current.percent + "%) · " +
-  targets.length + " focused retry targets · " + skippedRecentlyAttempted +
-  " held for cooldown · " + skippedOutsideFocus + " outside this repair pass · " +
-  skippedWithoutSavedSourceUrl + " without a saved official URL" +
-  (REUSE_SAVED_OFFICIAL_SOURCES_ONLY ? " · saved-source reuse only (no new searches)" : " · discovery search enabled") + " · " +
+  targets.length + " unresolved works queued · " + skippedRecentlyAttempted +
+  " held for cooldown · " + skippedOutsideFocus + " outside this repair pass" +
+  (REUSE_SAVED_OFFICIAL_SOURCES_ONLY
+    ? " · saved-source reuse only (no new searches)"
+    : (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
+      ? " · new TMDB rights-holder + institutional-source discovery; skip every previously inspected host"
+      : " · discovery search enabled")) + " · " +
   existingStoryHygieneTargets + " existing official-story hygiene repairs · " +
   archiveSearchRepairTargets + " archive-zero-result retries · " + priorityTargets +
   " with previously verified official premises prioritized · batch size " + BATCH_SIZE +

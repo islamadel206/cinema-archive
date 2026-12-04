@@ -29,6 +29,12 @@ const OFFICIAL_READER_TIMEOUT_MS = Math.max(
 const OFFICIAL_READER_MAX_PER_WORK = Math.max(
   1, Math.min(3, Number(process.env.OFFICIAL_READER_MAX_PER_WORK) || 3)
 );
+const OFFICIAL_PAGE_MAX_BYTES = Math.max(
+  256 * 1024, Math.min(1024 * 1024, Number(process.env.OFFICIAL_PAGE_MAX_BYTES) || 512 * 1024)
+);
+const OFFICIAL_READER_MAX_BYTES = Math.max(
+  64 * 1024, Math.min(256 * 1024, Number(process.env.OFFICIAL_READER_MAX_BYTES) || 180 * 1024)
+);
 const OFFICIAL_ARCHIVE_TIMEOUT_MS = Math.max(
   3500, Math.min(7000, Number(process.env.OFFICIAL_ARCHIVE_TIMEOUT_MS) || 5000)
 );
@@ -53,6 +59,7 @@ const AWARDS_DATA_VERSION = 5;
 const AWARDS_ONLY_REFRESH = process.argv.includes("--refresh-awards-only");
 const STORY_ONLY_MODE = process.argv.includes("--story-only");
 const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = process.argv.includes("--reuse-saved-official-sources-only");
+const DISCOVER_RIGHTSHOLDER_SOURCES_ONLY = process.argv.includes("--discover-rightsholder-sites-only");
 const ONLY_UID = String(process.argv.find(argument => argument.startsWith("--only-uid="))?.slice("--only-uid=".length) || "").trim();
 const ONLY_UIDS = new Set([
   ...(ONLY_UID ? [ONLY_UID] : []),
@@ -1322,13 +1329,14 @@ const OFFICIAL_STORY_HOSTS = new Set([
   "filmivast.com", "filmivast.se", "studiobabelsberg.com", "mk2films.com",
   "sfstudios.se", "cjenm.com", "scottfree.com", "toho.co.jp",
   "tcm.com", "filmportal.de", "cineuropa.org", "festival-cannes.com",
-  "kmdb.or.kr", "europeanfilmgateway.eu"
+  "kmdb.or.kr", "europeanfilmgateway.eu", "culture.gouv.fr", "dfi.dk", "eyefilm.nl"
 ]);
 
 const EDITORIAL_STORY_HOSTS = new Set([
   "afi.com", "bfi.org.uk", "tcm.com", "filmportal.de", "cineuropa.org",
   "festival-cannes.com", "screenaustralia.gov.au", "screenireland.ie",
-  "kofic.or.kr", "koreanfilm.or.kr", "kmdb.or.kr", "europeanfilmgateway.eu"
+  "kofic.or.kr", "koreanfilm.or.kr", "kmdb.or.kr", "europeanfilmgateway.eu",
+  "culture.gouv.fr", "dfi.dk", "eyefilm.nl"
 ]);
 
 function isEditorialStoryHost(hostname) {
@@ -1391,7 +1399,8 @@ function workLinkedOfficialWebsiteUrls(record) {
   if (linked.officialWebsite) values.push(linked.officialWebsite);
   for (const company of [
     ...(Array.isArray(linked.linkedOfficialWebsites) ? linked.linkedOfficialWebsites : []),
-    ...(Array.isArray(linked.productionCompanyWebsites) ? linked.productionCompanyWebsites : [])
+    ...(Array.isArray(linked.productionCompanyWebsites) ? linked.productionCompanyWebsites : []),
+    ...(Array.isArray(linked.tmdbLinkedOfficialWebsites) ? linked.tmdbLinkedOfficialWebsites : [])
   ]) {
     if (company?.url) values.push(company.url);
   }
@@ -1788,8 +1797,8 @@ async function requestOfficialStoryPage(urlValue, allowWikidataOfficialWebsite =
       if (!response.ok || !finalAllowed) return null;
       const contentType = String(response.headers.get("content-type") || "").toLowerCase();
       if (contentType && !/(?:text\/html|application\/xhtml\+xml)/.test(contentType)) return null;
-      const html = await response.text();
-      if (html.length < 300 || html.length > 3_000_000) return null;
+      const html = await readResponseTextLimited(response, OFFICIAL_PAGE_MAX_BYTES);
+      if (html.length < 300) return null;
       return { html, url: finalUrl };
     } catch {
       return null;
@@ -2059,6 +2068,35 @@ function parseOfficialReaderSynopsis(content, record, requestedUrl, allowWikidat
   return null;
 }
 
+async function readResponseTextLimited(response, maxBytes) {
+  const limit = Math.max(1, Math.floor(Number(maxBytes) || 0));
+  const reader = response?.body?.getReader?.();
+  if (!reader) {
+    const text = await response.text();
+    return Buffer.byteLength(text, "utf8") <= limit ? text : "";
+  }
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (totalBytes < limit) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value?.byteLength) continue;
+      const remaining = limit - totalBytes;
+      const chunk = value.subarray(0, remaining);
+      chunks.push(Buffer.from(chunk));
+      totalBytes += chunk.byteLength;
+      if (chunk.byteLength < value.byteLength || totalBytes >= limit) {
+        await reader.cancel().catch(() => {});
+        break;
+      }
+    }
+  } catch {
+    await reader.cancel().catch(() => {});
+  }
+  return Buffer.concat(chunks, totalBytes).toString("utf8");
+}
+
 async function requestOfficialReaderContent(urlValue, allowWikidataOfficialWebsite = false) {
   let original;
   try { original = new URL(String(urlValue || "").trim()); } catch { return null; }
@@ -2083,8 +2121,8 @@ async function requestOfficialReaderContent(urlValue, allowWikidataOfficialWebsi
       }
     });
     if (!response.ok) return null;
-    const content = await response.text();
-    if (content.length < 180 || content.length > 180000) return null;
+    const content = await readResponseTextLimited(response, OFFICIAL_READER_MAX_BYTES);
+    if (content.length < 180) return null;
     return content;
   } catch {
     return null;
@@ -2103,7 +2141,7 @@ async function getOfficialReaderSynopsisCandidate(item, record) {
   return parseOfficialReaderSynopsis(content, record, item.url, allowWikidataOfficialWebsite, item.discoverySource);
 }
 
-function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata = null) {
+function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata = null, previous = null) {
   const workSite = normalizeWikidataOfficialWebsiteUrl(wikidata?.officialWebsite);
   const linkedOrganizations = [
     ...(Array.isArray(wikidata?.linkedOfficialWebsites) ? wikidata.linkedOfficialWebsites : []),
@@ -2127,6 +2165,15 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
       url, discoverySource: "IMDb official-sites link"
     })) : []),
     { url: tmdb?.detail?.homepage, discoverySource: "TMDB official homepage" },
+    ...(!DISCOVER_RIGHTSHOLDER_SOURCES_ONLY && Array.isArray(wikidata?.tmdbLinkedOfficialWebsites)
+      ? wikidata.tmdbLinkedOfficialWebsites.slice(0, 3).map(organization => ({
+          url: organization.url,
+          discoverySource: "TMDB-linked official rights-holder website",
+          wikidataLinked: true,
+          companyName: organization.name,
+          organizationRole: organization.role
+        }))
+      : []),
     ...linkedOrganizations.slice(0, 2).map(organization => ({
       url: organization.url,
       discoverySource: "Wikidata-linked official rights-holder website",
@@ -2136,6 +2183,31 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
       organizationRole: organization.role
     }))
   ];
+  const previouslyInspectedUrls = new Set();
+  const previouslyInspectedHosts = new Set();
+  if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) {
+    const previousSources = Array.isArray(previous?.storyAudit?.inspectedSources)
+      ? previous.storyAudit.inspectedSources : [];
+    const savedSources = [
+      ...previousSources,
+      ...(previous?.plot?.sourceUrl ? [{
+        source: String(previous.plot.source || "Saved plot source"),
+        url: previous.plot.sourceUrl
+      }] : [])
+    ];
+    for (const saved of savedSources) {
+      const savedSourceName = String(saved?.source || "");
+      if (/wikipedia|cinemeta|stremio|mymemory|google translate/i.test(savedSourceName) ||
+          /^(?:imdb|tmdb|tvmaze)(?:\s|$)/i.test(savedSourceName)) continue;
+      try {
+        const url = new URL(String(saved?.url || "").trim());
+        if (url.protocol !== "https:" || url.username || url.password || url.port) continue;
+        url.hash = "";
+        previouslyInspectedUrls.add(url.href);
+        previouslyInspectedHosts.add(url.hostname.toLowerCase().replace(/^www\./, ""));
+      } catch {}
+    }
+  }
   const seen = new Set();
   const output = [];
   for (const item of discoveries) {
@@ -2149,6 +2221,10 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
         ? normalizeWikidataOfficialWebsiteUrl(url.href)
         : (isTrustedOfficialStoryUrl(url.href) ? url.href : "");
       if (!normalized) continue;
+      if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) {
+        const host = new URL(normalized).hostname.toLowerCase().replace(/^www\./, "");
+        if (previouslyInspectedUrls.has(normalized) || previouslyInspectedHosts.has(host)) continue;
+      }
     } catch { continue; }
     if (seen.has(normalized)) continue;
     seen.add(normalized);
@@ -2243,13 +2319,35 @@ function officialSearchDomainsForWork(record, entry) {
   const network = officialSearchDomainForWork(record, entry);
   const organizations = [
     ...(Array.isArray(linked.linkedOfficialWebsites) ? linked.linkedOfficialWebsites : []),
-    ...(Array.isArray(linked.productionCompanyWebsites) ? linked.productionCompanyWebsites : [])
+    ...(Array.isArray(linked.productionCompanyWebsites) ? linked.productionCompanyWebsites : []),
+    ...(Array.isArray(linked.tmdbLinkedOfficialWebsites) ? linked.tmdbLinkedOfficialWebsites : [])
   ].slice().sort((a, b) => {
     const score = item => /(?:studio|production|producer|distributor|network|broadcaster|streaming|publisher)/i
       .test(String(item?.role || "")) ? 1 : 0;
     return score(b) - score(a);
   });
   const organizationHosts = organizations.map(item => getHost(item?.url)).filter(Boolean);
+  if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) {
+    const priorInspectedHosts = [
+      ...(Array.isArray(entry?.storyAudit?.inspectedSources)
+        ? entry.storyAudit.inspectedSources : []),
+      ...(entry?.plot?.sourceUrl ? [{ source: entry.plot.source, url: entry.plot.sourceUrl }] : [])
+    ].filter(item => {
+      const sourceName = String(item?.source || "");
+      return !/wikipedia|cinemeta|stremio|mymemory|google translate/i.test(sourceName) &&
+        !/^(?:imdb|tmdb|tvmaze)(?:\s|$)/i.test(sourceName);
+    }).map(item => getHost(item?.url)).filter(Boolean);
+    const previouslyLinkedHosts = [
+      linked.officialWebsite,
+      ...(Array.isArray(linked.linkedOfficialWebsites) ? linked.linkedOfficialWebsites.map(item => item?.url) : []),
+      ...(Array.isArray(linked.productionCompanyWebsites) ? linked.productionCompanyWebsites.map(item => item?.url) : [])
+    ].map(getHost).filter(Boolean);
+    const excluded = new Set([...priorInspectedHosts, ...previouslyLinkedHosts, network]);
+    const newTmdbHosts = (Array.isArray(linked.tmdbLinkedOfficialWebsites)
+      ? linked.tmdbLinkedOfficialWebsites : [])
+      .map(item => getHost(item?.url)).filter(host => host && !excluded.has(host));
+    return [...new Set(newTmdbHosts)].slice(0, 3);
+  }
   return [...new Set([workHost, network, ...organizationHosts].filter(Boolean))].slice(0, 3);
 }
 function officialSearchResultUrl(value) {
@@ -2475,12 +2573,15 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
   // in Wikidata; parseOfficialSearchResults still enforces the trusted-host,
   // exact-title and URL checks before any page can be fetched.
   if (options.archives === true) {
-    const archives = [
-      "catalog.afi.com", "bfi.org.uk", "tcm.com", "filmportal.de",
-      "cineuropa.org", "festival-cannes.com", "screenaustralia.gov.au",
-      "screenireland.ie", "kofic.or.kr", "koreanfilm.or.kr",
-      "kmdb.or.kr", "europeanfilmgateway.eu"
-    ];
+    const archives = DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
+      ? ["culture.gouv.fr", "dfi.dk", "eyefilm.nl"]
+      : [
+          "catalog.afi.com", "bfi.org.uk", "tcm.com", "filmportal.de",
+          "cineuropa.org", "festival-cannes.com", "screenaustralia.gov.au",
+          "screenireland.ie", "kofic.or.kr", "koreanfilm.or.kr",
+          "kmdb.or.kr", "europeanfilmgateway.eu", "culture.gouv.fr",
+          "dfi.dk", "eyefilm.nl"
+        ];
     const archiveQuery = [
       titleClause, String(year), kindLabel,
       "(synopsis OR plot OR story OR film database OR archive catalogue OR catalog)",
@@ -2490,6 +2591,7 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
   }
 
   if (options.broad === true) {
+    if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) return [];
     const broadQuery = [
       titleClause,
       String(year),
@@ -2499,6 +2601,8 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
     return (await requestOfficialSearchResults(broadQuery, record)).slice(0, 5);
   }
 
+  if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY && !domains.length) return [];
+
   const primaryQuery = [
     titleClause,
     String(year),
@@ -2507,8 +2611,11 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
     domainClause
   ].filter(Boolean).join(" ");
 
-  let candidates = await requestOfficialSearchResults(primaryQuery, record);
-  if (candidates.length) return candidates.slice(0, 5);
+  const primarySource = DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
+    ? "TMDB-linked official rights-holder website"
+    : "Official-source web search";
+  let candidates = await requestOfficialSearchResults(primaryQuery, record, primarySource);
+  if (candidates.length || DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) return candidates.slice(0, 5);
 
   // A single wording retry keeps the linked studio domains but searches more
   // broadly for pages that describe the project without saying "synopsis".
@@ -2594,6 +2701,7 @@ async function inspectOfficialStoryPages(record, imdbId, discovered) {
       : source === "Wikidata work official website" ? 108
       : source === "IMDb official-sites link" ? 104
       : source === "TMDB official homepage" ? 100
+      : source === "TMDB-linked official rights-holder website" ? 98
       : source === "Wikidata-linked official rights-holder website" ? 96 : 80;
     let pathScore = 0;
     try {
@@ -2710,7 +2818,7 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
   const reuseSavedOnly = REUSE_SAVED_OFFICIAL_SOURCES_ONLY;
   const discovered = reuseSavedOnly
     ? collectSavedOfficialStorySiteCandidates(record, previous)
-    : collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata);
+    : collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata, previous);
   const primary = await inspectOfficialStoryPages(record, imdbId, discovered);
   const allDiscovered = discovered.slice();
   const allInspected = primary.inspected.slice();
@@ -2760,7 +2868,8 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
     }
 
     let broadCount = 0;
-    if (!hasSubstantialOfficialPremise() && !hasSubstantialInstitutionalPremise()) {
+    if (!DISCOVER_RIGHTSHOLDER_SOURCES_ONLY &&
+        !hasSubstantialOfficialPremise() && !hasSubstantialInstitutionalPremise()) {
       const broad = await discoverOfficialStoryPagesBySearch(
         record, previous, { broad: true }
       ).catch(() => []);
@@ -3474,6 +3583,64 @@ async function getTmdbWork(record, imdbId, includeCredits = true) {
     detail,
     url: "https://www.themoviedb.org/" + (record.kind === "movie" ? "movie/" : "tv/") + candidate.id
   };
+}
+
+const tmdbRightsHolderMemo = new Map();
+
+async function getTmdbLinkedOfficialWebsites(tmdb, record) {
+  const apiKey = String(process.env.TMDB_API_KEY || "").trim();
+  const detail = tmdb?.detail;
+  if (!apiKey || !detail || !record) return [];
+
+  const organizations = [];
+  if (record.kind === "series" && Array.isArray(detail.networks)) {
+    for (const item of detail.networks) {
+      organizations.push({ type: "network", id: item?.id, name: item?.name, role: "broadcast network" });
+    }
+  }
+  for (const item of Array.isArray(detail.production_companies) ? detail.production_companies : []) {
+    organizations.push({ type: "company", id: item?.id, name: item?.name, role: "production company" });
+  }
+
+  const unique = [...new Map(organizations
+    .filter(item => Number.isSafeInteger(Number(item.id)) && Number(item.id) > 0)
+    .map(item => [item.type + ":" + item.id, item])).values()]
+    .slice(0, record.kind === "series" ? 3 : 2);
+
+  const blockedHosts = [
+    "facebook.com", "instagram.com", "twitter.com", "x.com", "youtube.com",
+    "youtu.be", "tiktok.com", "linkedin.com", "pinterest.com", "reddit.com",
+    "wikipedia.org", "wikidata.org", "imdb.com", "themoviedb.org",
+    "fandom.com", "wikia.com"
+  ];
+  const results = await Promise.all(unique.map(async item => {
+    const key = item.type + ":" + item.id;
+    if (tmdbRightsHolderMemo.has(key)) return tmdbRightsHolderMemo.get(key);
+    const job = (async () => {
+      const params = new URLSearchParams({ api_key: apiKey, language: "en-US" });
+      const path = item.type === "network" ? "/network/" : "/company/";
+      const entity = await requestJson(TMDB_BASE + path + encodeURIComponent(String(item.id)) +
+        "?" + params.toString()).catch(() => null);
+      const homepage = normalizeWikidataOfficialWebsiteUrl(entity?.homepage || "");
+      if (!homepage) return null;
+      let host = "";
+      try { host = new URL(homepage).hostname.toLowerCase().replace(/^www\./, ""); }
+      catch { return null; }
+      if (blockedHosts.some(domain => host === domain || host.endsWith("." + domain))) return null;
+      return {
+        url: homepage,
+        name: String(entity?.name || item.name || "").trim(),
+        role: "TMDB-linked " + item.role,
+        tmdbId: Number(item.id),
+        tmdbType: item.type
+      };
+    })();
+    tmdbRightsHolderMemo.set(key, job);
+    const result = await job;
+    if (!result) tmdbRightsHolderMemo.delete(key);
+    return result;
+  }));
+  return results.filter(Boolean);
 }
 
 function officialSynopsisCandidateScore(candidate) {
@@ -6269,13 +6436,13 @@ async function buildRecord(record, previous) {
   }
 
   const trustedImdbId = savedImdbId(record, previous);
-  const identity = REUSE_SAVED_OFFICIAL_SOURCES_ONLY
+  const identity = REUSE_SAVED_OFFICIAL_SOURCES_ONLY || DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
     ? (trustedImdbId ? { id: trustedImdbId } : null)
     : verifiedCinemetaIdentity(
         await resolveCinemeta(record, previous).catch(() => null),
         trustedImdbId
       );
-  const tvmaze = REUSE_SAVED_OFFICIAL_SOURCES_ONLY
+  const tvmaze = REUSE_SAVED_OFFICIAL_SOURCES_ONLY || DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
     ? null
     : await getTvmazeShow(record, trustedImdbId, !STORY_ONLY_MODE).catch(() => null);
   const resolvedImdbId = String(trustedImdbId || identity?.id || "");
@@ -6283,7 +6450,8 @@ async function buildRecord(record, previous) {
   // In story-only mode IMDb is read only to discover its official-sites links
   // and original synopsis description. storyOnlyEntryPatch preserves every
   // previously saved detail and award field unchanged.
-  const needsImdbPageDetails = !REUSE_SAVED_OFFICIAL_SOURCES_ONLY && validResolvedImdbId && (
+  const needsImdbPageDetails = !REUSE_SAVED_OFFICIAL_SOURCES_ONLY &&
+    !DISCOVER_RIGHTSHOLDER_SOURCES_ONLY && validResolvedImdbId && (
     (STORY_ONLY_MODE && forceOfficialStoryRefresh) ||
     (!STORY_ONLY_MODE && (forceStoryQualityRefresh ||
       hasMissingRequiredDetails(record, previous) ||
@@ -6294,7 +6462,9 @@ async function buildRecord(record, previous) {
     REUSE_SAVED_OFFICIAL_SOURCES_ONLY
       ? Promise.resolve(null)
       : getTmdbWork(record, resolvedImdbId, !STORY_ONLY_MODE).catch(() => null),
-    needsImdbPageDetails ? getImdbTitleDetails(record, resolvedImdbId).catch(() => null) : Promise.resolve(null)
+    needsImdbPageDetails && !DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
+      ? getImdbTitleDetails(record, resolvedImdbId).catch(() => null)
+      : Promise.resolve(null)
   ]);
   const finalImdbId = String(resolvedImdbId || tmdb?.imdbId || "");
   const wikidataBase = preloadedWikidata ||
@@ -6304,6 +6474,17 @@ async function buildRecord(record, previous) {
     ...wikidataBase,
     ...(wikidataStoryEntityByUid.get(recordUid(record)) || {})
   };
+  if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY && tmdb) {
+    const discoveredRightsHolders = await getTmdbLinkedOfficialWebsites(tmdb, record).catch(() => []);
+    if (discoveredRightsHolders.length) {
+      const existingLinks = wikidataStoryEntityByUid.get(recordUid(record)) || {};
+      wikidataStoryEntityByUid.set(recordUid(record), {
+        ...existingLinks,
+        tmdbLinkedOfficialWebsites: discoveredRightsHolders
+      });
+      wikidata.tmdbLinkedOfficialWebsites = discoveredRightsHolders;
+    }
+  }
   const curatedOfficialStory = preferredOfficialStory;
   const officialDiscovery = curatedOfficialStory
     ? { discovered: [], candidates: [], inspected: [] }
@@ -6625,6 +6806,12 @@ async function buildRecord(record, previous) {
         verifiedPremises: officialDiscovery.candidates.filter(item => item.discoverySource === "Wikidata-linked official rights-holder website").length
       },
       {
+        source: "TMDB-linked official rights-holder website",
+        available: Array.isArray(wikidata?.tmdbLinkedOfficialWebsites) && wikidata.tmdbLinkedOfficialWebsites.length > 0,
+        discovered: officialDiscovery.discovered.some(item => item.discoverySource === "TMDB-linked official rights-holder website"),
+        verifiedPremises: officialDiscovery.candidates.filter(item => item.discoverySource === "TMDB-linked official rights-holder website").length
+      },
+      {
         source: "Official-source web search",
         attempted: officialDiscovery.searchAttempted === true,
         discovered: officialDiscovery.discovered.filter(item => item.discoverySource === "Official-source web search").length,
@@ -6916,18 +7103,41 @@ if (process.argv.includes("--check")) {
   const previousP272Fixture = wikidataStoryEntityByUid.get(p272FixtureUid);
   wikidataStoryEntityByUid.set(p272FixtureUid, {
     entityId: "Q999999999",
-    linkedOfficialWebsites: [{ qid: "Q999999998", name: "Fixture Studio", url: "https://studio.example", role: "production company" }]
+    linkedOfficialWebsites: [{ qid: "Q999999998", name: "Fixture Studio", url: "https://studio.example", role: "production company" }],
+    tmdbLinkedOfficialWebsites: [{ name: "TMDB Fixture Network", url: "https://tmdb-linked.example/", role: "TMDB-linked broadcast network" }]
   });
   const p272TrustPassed =
     isWorkLinkedOfficialWebsite("https://studio.example/catalog/fixture", p272FixtureRecord) &&
     isOfficialStoryUrlForWork("https://press.studio.example/fixture", p272FixtureRecord) &&
+    isWorkLinkedOfficialWebsite("https://tmdb-linked.example/catalog/fixture", p272FixtureRecord) &&
+    isOfficialStoryUrlForWork("https://press.tmdb-linked.example/fixture", p272FixtureRecord) &&
     !isOfficialStoryUrlForWork("https://unrelated.example/fixture", p272FixtureRecord) &&
     !isWorkLinkedOfficialWebsite("http://studio.example/fixture", p272FixtureRecord) &&
     !isWorkLinkedOfficialWebsite("https://studio.example:8443/fixture", p272FixtureRecord);
+  const tmdbLinkedCandidateFixture = DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
+    ? officialSearchDomainsForWork(p272FixtureRecord, null).includes("tmdb-linked.example")
+    : collectOfficialStorySiteCandidates(
+        p272FixtureRecord, null, null, null,
+        { tmdbLinkedOfficialWebsites: [{ name: "TMDB Fixture Network", url: "https://tmdb-linked.example/", role: "broadcast network" }] }
+      ).some(item => item.url === "https://tmdb-linked.example/" &&
+        item.discoverySource === "TMDB-linked official rights-holder website");
+
+  const previouslyInspectedTmdbDomainsFixture = officialSearchDomainsForWork(
+    p272FixtureRecord,
+    { storyAudit: { inspectedSources: [{
+      source: "TMDB-linked official rights-holder website",
+      outcome: "official-page-premise-rejected",
+      url: "https://tmdb-linked.example/previous-title-page"
+    }] } }
+  );
+  if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY &&
+      previouslyInspectedTmdbDomainsFixture.includes("tmdb-linked.example")) {
+    throw new Error("New-source discovery must not search a rights-holder host already inspected for the same work.");
+  }
   if (previousP272Fixture) wikidataStoryEntityByUid.set(p272FixtureUid, previousP272Fixture);
   else wikidataStoryEntityByUid.delete(p272FixtureUid);
-  if (!p272TrustPassed) {
-    throw new Error("Wikidata P272/P750/P449 -> P856 official-rights-holder host scoping failed.");
+  if (!p272TrustPassed || !tmdbLinkedCandidateFixture) {
+    throw new Error("Wikidata/TMDB-linked rights-holder URLs must be identity-bound, scoped and discoverable.");
   }
   const waybackCaptureMatchingFixture =
     officialArchiveCaptureMatchesOriginal(
@@ -9522,6 +9732,7 @@ function buildOfficialSourceAudit(records, entriesByKey) {
     const direct = checks.find(item => item.source === "Official studio/platform/producer");
     const linked = checks.find(item => item.source === "Wikidata work official website");
     const companyLinked = checks.find(item => item.source === "Wikidata-linked official rights-holder website");
+    const tmdbCompanyLinked = checks.find(item => item.source === "TMDB-linked official rights-holder website");
     const search = checks.find(item => item.source === "Official-source web search");
     const archiveSearch = checks.find(item => item.source === "Institutional archive search");
     report.institutionalPagesDiscovered += Math.max(0, Number(archiveSearch?.discovered) || 0);
@@ -9530,11 +9741,13 @@ function buildOfficialSourceAudit(records, entriesByKey) {
     report.discoveredOfficialPages += Math.max(0, Number(direct?.discovered) || 0) +
       Math.max(0, Number(linked?.discovered) || 0) +
       Math.max(0, Number(companyLinked?.discovered) || 0) +
+      Math.max(0, Number(tmdbCompanyLinked?.discovered) || 0) +
       Math.max(0, Number(search?.discovered) || 0) +
       Math.max(0, Number(archiveSearch?.discovered) || 0);
     report.verifiedOfficialPages += Math.max(0, Number(direct?.verifiedPremises) || 0) +
       Math.max(0, Number(linked?.verifiedPremises) || 0) +
       Math.max(0, Number(companyLinked?.verifiedPremises) || 0) +
+      Math.max(0, Number(tmdbCompanyLinked?.verifiedPremises) || 0) +
       Math.max(0, Number(search?.verifiedPremises) || 0) +
       Math.max(0, Number(archiveSearch?.verifiedPremises) || 0);
     if (search?.attempted === true) report.searchAttempts++;
@@ -9553,6 +9766,7 @@ function buildOfficialSourceAudit(records, entriesByKey) {
       officialPagesDiscovered: Math.max(0, Number(direct?.discovered) || 0) +
         Math.max(0, Number(linked?.discovered) || 0) +
         Math.max(0, Number(companyLinked?.discovered) || 0) +
+        Math.max(0, Number(tmdbCompanyLinked?.discovered) || 0) +
         Math.max(0, Number(search?.discovered) || 0) +
         Math.max(0, Number(archiveSearch?.discovered) || 0),
       officialSearchAttempted: search?.attempted === true,
@@ -9562,6 +9776,7 @@ function buildOfficialSourceAudit(records, entriesByKey) {
       officialPremisesVerified: Math.max(0, Number(direct?.verifiedPremises) || 0) +
         Math.max(0, Number(linked?.verifiedPremises) || 0) +
         Math.max(0, Number(companyLinked?.verifiedPremises) || 0) +
+        Math.max(0, Number(tmdbCompanyLinked?.verifiedPremises) || 0) +
         Math.max(0, Number(search?.verifiedPremises) || 0) +
         Math.max(0, Number(archiveSearch?.verifiedPremises) || 0)
     };
