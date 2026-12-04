@@ -2044,26 +2044,37 @@ async function getOfficialReaderSynopsisCandidate(item, record) {
 }
 
 function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata = null) {
+  const workSite = normalizeWikidataOfficialWebsiteUrl(wikidata?.officialWebsite);
+  const linkedOrganizations = [
+    ...(Array.isArray(wikidata?.linkedOfficialWebsites) ? wikidata.linkedOfficialWebsites : []),
+    ...(Array.isArray(wikidata?.productionCompanyWebsites) ? wikidata.productionCompanyWebsites : [])
+  ].slice().sort((a, b) => {
+    const score = item => /(?:studio|production|producer|distributor|network|broadcaster|streaming|publisher)/i
+      .test(String(item?.role || "")) ? 1 : 0;
+    return score(b) - score(a);
+  });
+
+  // Prefer the exact work page, then title-specific links before generic
+  // corporate homepages. This keeps work-level links inside the five-URL cap.
   const discoveries = [
-    { url: tmdb?.detail?.homepage, discoverySource: "TMDB official homepage" },
+    ...(workSite ? [{
+      url: workSite,
+      discoverySource: "Wikidata work official website",
+      wikidataLinked: true
+    }] : []),
     { url: tvmaze?.show?.officialSite, discoverySource: "TVmaze officialSite" },
-    ...(normalizeWikidataOfficialWebsiteUrl(wikidata?.officialWebsite)
-      ? [{ url: normalizeWikidataOfficialWebsiteUrl(wikidata?.officialWebsite),
-          discoverySource: "Wikidata work official website", wikidataLinked: true }]
-      : []),
-    ...(Array.isArray(wikidata?.linkedOfficialWebsites)
-      ? wikidata.linkedOfficialWebsites.slice(0, 3).map(organization => ({
-          url: organization.url,
-          discoverySource: "Wikidata-linked official rights-holder website",
-          wikidataLinked: true,
-          companyQid: organization.qid,
-          companyName: organization.name,
-          organizationRole: organization.role
-        }))
-      : []),
     ...(Array.isArray(imdb?.officialSites) ? imdb.officialSites.map(url => ({
       url, discoverySource: "IMDb official-sites link"
-    })) : [])
+    })) : []),
+    { url: tmdb?.detail?.homepage, discoverySource: "TMDB official homepage" },
+    ...linkedOrganizations.slice(0, 2).map(organization => ({
+      url: organization.url,
+      discoverySource: "Wikidata-linked official rights-holder website",
+      wikidataLinked: true,
+      companyQid: organization.qid,
+      companyName: organization.name,
+      organizationRole: organization.role
+    }))
   ];
   const seen = new Set();
   const output = [];
@@ -2086,7 +2097,6 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
   }
   return output;
 }
-
 function officialSearchDomainForWork(record, entry) {
   const network = normalize([
     detailValue(entry, "الشبكة / منصة العرض"),
@@ -2158,20 +2168,30 @@ function officialSearchDomainForWork(record, entry) {
 
 function officialSearchDomainsForWork(record, entry) {
   const linked = wikidataStoryEntityByUid.get(recordUid(record)) || {};
-  const dynamic = [
-    ...(linked.officialWebsite ? [linked.officialWebsite] : []),
-    ...(Array.isArray(linked.linkedOfficialWebsites)
-      ? linked.linkedOfficialWebsites.map(item => item?.url) : []),
-    ...(Array.isArray(linked.productionCompanyWebsites)
-      ? linked.productionCompanyWebsites.map(item => item?.url) : [])
-  ].map(value => {
-    try { return new URL(normalizeWikidataOfficialWebsiteUrl(value)).hostname.toLowerCase().replace(/^www\./, ""); }
-    catch { return ""; }
-  }).filter(Boolean);
-  const network = officialSearchDomainForWork(record, entry);
-  return [...new Set([...dynamic, network].filter(Boolean))].slice(0, 3);
-}
+  const getHost = value => {
+    try {
+      const normalized = normalizeWikidataOfficialWebsiteUrl(value);
+      return normalized
+        ? new URL(normalized).hostname.toLowerCase().replace(/^www\\./, "")
+        : "";
+    } catch { return ""; }
+  };
 
+  // Search the exact work site and broadcaster/network before generic producer
+  // homepages so the three-domain query is not crowded by unrelated companies.
+  const workHost = getHost(linked.officialWebsite);
+  const network = officialSearchDomainForWork(record, entry);
+  const organizations = [
+    ...(Array.isArray(linked.linkedOfficialWebsites) ? linked.linkedOfficialWebsites : []),
+    ...(Array.isArray(linked.productionCompanyWebsites) ? linked.productionCompanyWebsites : [])
+  ].slice().sort((a, b) => {
+    const score = item => /(?:studio|production|producer|distributor|network|broadcaster|streaming|publisher)/i
+      .test(String(item?.role || "")) ? 1 : 0;
+    return score(b) - score(a);
+  });
+  const organizationHosts = organizations.map(item => getHost(item?.url)).filter(Boolean);
+  return [...new Set([workHost, network, ...organizationHosts].filter(Boolean))].slice(0, 3);
+}
 function officialSearchResultUrl(value) {
   const raw = decodeHtml(String(value || "").trim());
   if (!raw) return "";
@@ -6958,6 +6978,26 @@ if (process.argv.includes("--check")) {
     "", "https://www.primevideo.com/detail/0RM989AU3E4HTBJQGARZOGJ5KE",
     "Wikidata work official website"
   );
+  const workSpecificSourceOrderFixture = collectOfficialStorySiteCandidates(
+    { title: "Hannibal", year: 2013, kind: "series" },
+    { detail: { homepage: "https://www.primevideo.com/detail/hannibal" } },
+    { show: { officialSite: "https://www.hbo.com/hannibal" } },
+    { officialSites: ["https://www.netflix.com/title/80100172"] },
+    {
+      officialWebsite: "https://hannibal.example.com/",
+      linkedOfficialWebsites: [
+        { url: "https://www.warnerbros.com/", role: "production company" },
+        { url: "https://www.intercom.hu/", role: "local distributor" }
+      ]
+    }
+  );
+  const workSpecificSourceOrderAccepted =
+    workSpecificSourceOrderFixture.length === 5 &&
+    workSpecificSourceOrderFixture[0].discoverySource === "Wikidata work official website" &&
+    workSpecificSourceOrderFixture[1].discoverySource === "TVmaze officialSite" &&
+    workSpecificSourceOrderFixture[2].discoverySource === "IMDb official-sites link" &&
+    workSpecificSourceOrderFixture[3].discoverySource === "TMDB official homepage" &&
+    workSpecificSourceOrderFixture[4].discoverySource === "Wikidata-linked official rights-holder website";
   const metadataOnlyOfficialRejected = !isNarrativeOfficialPlot(
     "An acclaimed series starring a celebrated cast, created by a renowned filmmaker and released worldwide."
   );
@@ -6991,6 +7031,7 @@ if (process.argv.includes("--check")) {
       !primeVideoBodyCandidate?.official ||
       !primeVideoBodyCandidate.english.includes("Will Graham") ||
       /Episode 1|season-long war/.test(primeVideoBodyCandidate.english) ||
+      !workSpecificSourceOrderAccepted ||
       !metadataOnlyOfficialRejected ||
       !genericOfficialArabicRejected ||
       !officialArabicNarrativeAccepted ||
@@ -7003,6 +7044,8 @@ if (process.argv.includes("--check")) {
       afiArchiveTierValid,
       netflix: netflixBodyCandidate,
       primeVideo: primeVideoBodyCandidate,
+      workSpecificSourceOrder: workSpecificSourceOrderFixture,
+      workSpecificSourceOrderAccepted,
       metadataOnlyOfficialRejected,
       genericOfficialArabicRejected,
       officialArabicNarrativeAccepted,
@@ -7332,9 +7375,9 @@ if (process.argv.includes("--check")) {
     { officialSites: ["https://www.sonypictures.com/movies/her", "https://untrusted.example/alias"] }
   );
   if (officialSiteDiscoveryFixture.length !== 2 ||
-      officialSiteDiscoveryFixture[0].discoverySource !== "TMDB official homepage" ||
-      officialSiteDiscoveryFixture[1].discoverySource !== "IMDb official-sites link") {
-    throw new Error("Official-source discovery must keep only allow-listed studio/platform URLs from verified metadata providers.");
+      officialSiteDiscoveryFixture[0].discoverySource !== "IMDb official-sites link" ||
+      officialSiteDiscoveryFixture[1].discoverySource !== "TMDB official homepage") {
+    throw new Error("Official-source discovery must prioritize title-specific IMDb official-sites links before generic TMDB homepages.");
   }
   const officialFirstSelectionFixture = choosePlot(
     herIdentity,
