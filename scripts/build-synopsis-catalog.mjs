@@ -1333,13 +1333,13 @@ function isWorkLinkedOfficialWebsite(value, record) {
   const candidate = normalizeWikidataOfficialWebsiteUrl(value);
   if (!candidate || !record) return false;
   let candidateHost = "";
-  try { candidateHost = new URL(candidate).hostname.toLowerCase().replace(/^www\\./, ""); }
+  try { candidateHost = new URL(candidate).hostname.toLowerCase().replace(/^www\./, ""); }
   catch { return false; }
   return workLinkedOfficialWebsiteUrls(record).some(website => {
     const normalized = normalizeWikidataOfficialWebsiteUrl(website);
     if (!normalized) return false;
     try {
-      const linkedHost = new URL(normalized).hostname.toLowerCase().replace(/^www\\./, "");
+      const linkedHost = new URL(normalized).hostname.toLowerCase().replace(/^www\./, "");
       return candidateHost === linkedHost || candidateHost.endsWith("." + linkedHost);
     } catch {
       return false;
@@ -1999,7 +1999,7 @@ function officialSearchDomainsForWork(record, entry) {
     ...(Array.isArray(linked.productionCompanyWebsites)
       ? linked.productionCompanyWebsites.map(item => item?.url) : [])
   ].map(value => {
-    try { return new URL(normalizeWikidataOfficialWebsiteUrl(value)).hostname.toLowerCase().replace(/^www\\./, ""); }
+    try { return new URL(normalizeWikidataOfficialWebsiteUrl(value)).hostname.toLowerCase().replace(/^www\./, ""); }
     catch { return ""; }
   }).filter(Boolean);
   const network = officialSearchDomainForWork(record, entry);
@@ -4408,7 +4408,7 @@ async function preloadWikidataOfficialWebsites(records, previousRecords) {
       cached?.officialWebsite || storyEntity?.officialWebsite
     );
     if (cachedWebsite) cachedWebsiteByUid.set(uid, cachedWebsite);
-    if (!/^Q\\d+$/.test(qid)) {
+    if (!/^Q\d+$/.test(qid)) {
       if (cachedWebsite || Object.keys(storyEntity).length) {
         wikidataStoryEntityByUid.set(uid, {
           ...storyEntity,
