@@ -237,13 +237,19 @@ async function prepareCheckpointBranch() {
   // that merge, not later in the batch-processing setup.
   await command("git", ["config", "user.name", "github-actions[bot]"]);
   await command("git", ["config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"]);
-  await command("git", ["fetch", "origin", "+refs/heads/main:refs/remotes/origin/main"]);
+  // Fetch only main's full commit graph, with no blobs. The workflow checkout
+  // is shallow/partial; this is enough for merge-base and git-show while
+  // avoiding every unrelated remote branch and its historical assets.
+  await command("git", [
+    "fetch", "--no-tags", "--filter=blob:none", "--unshallow",
+    "origin", "+refs/heads/main:refs/remotes/origin/main"
+  ]);
   const remoteBranch = await command("git", [
     "ls-remote", "--heads", "origin", "refs/heads/" + CHECKPOINT_BRANCH
   ], { capture: true });
   if (remoteBranch.stdout.trim()) {
     await command("git", [
-      "fetch", "origin",
+      "fetch", "--no-tags", "--filter=blob:none", "origin",
       "+refs/heads/" + CHECKPOINT_BRANCH + ":refs/remotes/origin/" + CHECKPOINT_BRANCH
     ]);
     await command("git", [

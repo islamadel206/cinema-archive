@@ -6,7 +6,6 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/refresh-official-stories.yml"
       - "scripts/refresh-official-stories.mjs"
       - "scripts/build-synopsis-catalog.mjs"
   workflow_dispatch:
@@ -47,7 +46,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: main
-          fetch-depth: 0
+          fetch-depth: 1
+          filter: blob:none
 
       - name: Record pre-refresh baseline
         id: baseline
