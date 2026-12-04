@@ -16,7 +16,7 @@ const BATCH_SIZE = Math.max(50, Math.min(150, Number(process.env.STORY_REFRESH_B
 const PROGRESSIVE_PUBLISH_EVERY_BATCHES = 3;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-batched-official-sources-v10-requeue-unprocessed-prior-versions";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v11-two-reader-priority";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -120,6 +120,7 @@ async function loadTargets() {
     const previousFastVersions = new Set([
       "2026-12-04-batched-official-sources-v8-fast-reader-priority-publish",
       "2026-12-04-batched-official-sources-v9-translation-quality-retry"
+      , "2026-12-04-batched-official-sources-v10-requeue-unprocessed-prior-versions"
     ]);
     // v8/v9 records have already received the new reader and translation
     // pipeline. Do not pay for a duplicate attempt with the same code. v7/v6
