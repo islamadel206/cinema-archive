@@ -6,7 +6,6 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/refresh-official-stories.yml"
       - "scripts/refresh-official-stories.mjs"
       - "scripts/build-synopsis-catalog.mjs"
   workflow_dispatch:
@@ -22,8 +21,9 @@ permissions:
   actions: write
 
 concurrency:
-  group: cinema-official-story-refresh-v3
-  cancel-in-progress: true
+  # Serialize all catalog writers so generated audit/catalog JSON cannot race.
+  group: cinema-catalog-data-writes-main
+  cancel-in-progress: false
 
 jobs:
   refresh:
@@ -46,7 +46,8 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: main
-          fetch-depth: 0
+          fetch-depth: 1
+          filter: blob:none
 
       - name: Record pre-refresh baseline
         id: baseline
@@ -64,6 +65,7 @@ jobs:
           node scripts/build-synopsis-catalog.mjs --check
 
       - name: Refresh and progressively publish prioritized story batches
+        id: refresh
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
@@ -71,10 +73,12 @@ jobs:
           FORCE_STORY_REFRESH: ${{ inputs.force || false }}
           GH_TOKEN: ${{ github.token }}
           STORY_REFRESH_BATCH_SIZE: 100
-          SYNOPSIS_WORKERS: 12
-          OFFICIAL_SEARCH_INTERVAL_MS: 160
-          OFFICIAL_READER_MAX_PER_WORK: 3
-          OFFICIAL_READER_TIMEOUT_MS: 10000
+          SYNOPSIS_BATCH_SIZE: 100
+          SYNOPSIS_WORKERS: 8
+          OFFICIAL_SEARCH_INTERVAL_MS: 220
+          OFFICIAL_SEARCH_MAX_BYTES: 262144
+          OFFICIAL_READER_MAX_PER_WORK: 1
+          OFFICIAL_READER_TIMEOUT_MS: 8000
           OFFICIAL_READER_INTERVAL_MS: 150
           OFFICIAL_ARCHIVE_TIMEOUT_MS: 5000
           OFFICIAL_ARCHIVE_INTERVAL_MS: 250
@@ -83,12 +87,14 @@ jobs:
       - name: Prove cast, details and awards were not changed
         env:
           BASE_SHA: ${{ steps.baseline.outputs.sha }}
+          INTEGRITY_BASE_SHA: ${{ steps.refresh.outputs.integrity_baseline_sha || steps.baseline.outputs.sha }}
         run: |
-          git show "$BASE_SHA":assets/data/synopsis-catalog.json > /tmp/synopsis-before.json
-          git show "$BASE_SHA":assets/data/official-source-audit.json > /tmp/source-audit-before.json
+          git show "$INTEGRITY_BASE_SHA":assets/data/synopsis-catalog.json > /tmp/synopsis-before.json
+          git show "$INTEGRITY_BASE_SHA":assets/data/official-source-audit.json > /tmp/source-audit-before.json
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import { execFileSync } from 'node:child_process';
+          import { isDeepStrictEqual } from 'node:util';
 
           const before = JSON.parse(fs.readFileSync('/tmp/synopsis-before.json', 'utf8'));
           const after = JSON.parse(fs.readFileSync('assets/data/synopsis-catalog.json', 'utf8'));
@@ -102,15 +108,40 @@ jobs:
           }
 
           const stable = value => JSON.stringify(value ?? null);
+          const collectDiffs = (left, right, prefix = 'details', output = []) => {
+            if (isDeepStrictEqual(left, right)) return output;
+            if (Array.isArray(left) && Array.isArray(right)) {
+              if (left.length !== right.length) output.push(prefix + '.length: ' + left.length + ' -> ' + right.length);
+              for (let i = 0; i < Math.min(left.length, right.length); i++) collectDiffs(left[i], right[i], prefix + '[' + i + ']', output);
+              return output;
+            }
+            if (left && right && typeof left === 'object' && typeof right === 'object' &&
+                !Array.isArray(left) && !Array.isArray(right)) {
+              const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+              for (const key of keys) {
+                if (!(key in left)) output.push(prefix + '.' + key + ': missing -> ' + JSON.stringify(right[key]).slice(0, 180));
+                else if (!(key in right)) output.push(prefix + '.' + key + ': ' + JSON.stringify(left[key]).slice(0, 180) + ' -> missing');
+                else collectDiffs(left[key], right[key], prefix + '.' + key, output);
+                if (output.length >= 16) break;
+              }
+              return output;
+            }
+            output.push(prefix + ': ' + JSON.stringify(left).slice(0, 180) + ' -> ' + JSON.stringify(right).slice(0, 180));
+            return output;
+          };
           let storyChanges = 0;
           let sourceRankImprovements = 0;
           for (const uid of beforeIds) {
             const oldEntry = before.records[uid];
             const newEntry = after.records[uid];
-            if (stable(oldEntry.details) !== stable(newEntry.details)) {
-              throw new Error('Story-only refresh modified work details or cast: ' + uid);
+            if (!isDeepStrictEqual(oldEntry.details ?? null, newEntry.details ?? null)) {
+              const oldSavedAt = oldEntry.details?.savedAt ?? null;
+              const newSavedAt = newEntry.details?.savedAt ?? null;
+              const differences = collectDiffs(oldEntry.details ?? null, newEntry.details ?? null);
+              throw new Error('Story-only refresh modified work details or cast: ' + uid +
+                ' (savedAt ' + oldSavedAt + ' -> ' + newSavedAt + '; ' + differences.join(' | ') + ')');
             }
-            if (stable(oldEntry.awards) !== stable(newEntry.awards)) {
+            if (!isDeepStrictEqual(oldEntry.awards ?? null, newEntry.awards ?? null)) {
               throw new Error('Story-only refresh modified award data: ' + uid);
             }
             if (stable(oldEntry.plot) !== stable(newEntry.plot)) storyChanges++;

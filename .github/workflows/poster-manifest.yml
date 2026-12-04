@@ -24,7 +24,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: poster-manifest-main
+  group: cinema-catalog-data-writes-main
   cancel-in-progress: false
 
 jobs:
