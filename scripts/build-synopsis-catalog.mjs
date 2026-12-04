@@ -2263,6 +2263,21 @@ function officialSearchDomainsForWork(record, entry) {
     return score(b) - score(a);
   });
   const organizationHosts = organizations.map(item => getHost(item?.url)).filter(Boolean);
+  if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) {
+    const priorInspectedHosts = (Array.isArray(entry?.storyAudit?.inspectedSources)
+      ? entry.storyAudit.inspectedSources : [])
+      .map(item => getHost(item?.url)).filter(Boolean);
+    const previouslyLinkedHosts = [
+      linked.officialWebsite,
+      ...(Array.isArray(linked.linkedOfficialWebsites) ? linked.linkedOfficialWebsites.map(item => item?.url) : []),
+      ...(Array.isArray(linked.productionCompanyWebsites) ? linked.productionCompanyWebsites.map(item => item?.url) : [])
+    ].map(getHost).filter(Boolean);
+    const excluded = new Set([...priorInspectedHosts, ...previouslyLinkedHosts, network]);
+    const newTmdbHosts = (Array.isArray(linked.tmdbLinkedOfficialWebsites)
+      ? linked.tmdbLinkedOfficialWebsites : [])
+      .map(item => getHost(item?.url)).filter(host => host && !excluded.has(host));
+    return [...new Set(newTmdbHosts)].slice(0, 3);
+  }
   return [...new Set([workHost, network, ...organizationHosts].filter(Boolean))].slice(0, 3);
 }
 function officialSearchResultUrl(value) {
@@ -2488,13 +2503,15 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
   // in Wikidata; parseOfficialSearchResults still enforces the trusted-host,
   // exact-title and URL checks before any page can be fetched.
   if (options.archives === true) {
-    const archives = [
-      "catalog.afi.com", "bfi.org.uk", "tcm.com", "filmportal.de",
-      "cineuropa.org", "festival-cannes.com", "screenaustralia.gov.au",
-      "screenireland.ie", "kofic.or.kr", "koreanfilm.or.kr",
-      "kmdb.or.kr", "europeanfilmgateway.eu", "culture.gouv.fr",
-      "dfi.dk", "eyefilm.nl"
-    ];
+    const archives = DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
+      ? ["culture.gouv.fr", "dfi.dk", "eyefilm.nl"]
+      : [
+          "catalog.afi.com", "bfi.org.uk", "tcm.com", "filmportal.de",
+          "cineuropa.org", "festival-cannes.com", "screenaustralia.gov.au",
+          "screenireland.ie", "kofic.or.kr", "koreanfilm.or.kr",
+          "kmdb.or.kr", "europeanfilmgateway.eu", "culture.gouv.fr",
+          "dfi.dk", "eyefilm.nl"
+        ];
     const archiveQuery = [
       titleClause, String(year), kindLabel,
       "(synopsis OR plot OR story OR film database OR archive catalogue OR catalog)",
@@ -2504,6 +2521,7 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
   }
 
   if (options.broad === true) {
+    if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) return [];
     const broadQuery = [
       titleClause,
       String(year),
@@ -2512,6 +2530,8 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
     ].join(" ");
     return (await requestOfficialSearchResults(broadQuery, record)).slice(0, 5);
   }
+
+  if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY && !domains.length) return [];
 
   const primaryQuery = [
     titleClause,
@@ -2522,7 +2542,7 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
   ].filter(Boolean).join(" ");
 
   let candidates = await requestOfficialSearchResults(primaryQuery, record);
-  if (candidates.length) return candidates.slice(0, 5);
+  if (candidates.length || DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) return candidates.slice(0, 5);
 
   // A single wording retry keeps the linked studio domains but searches more
   // broadly for pages that describe the project without saying "synopsis".
@@ -2775,7 +2795,8 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
     }
 
     let broadCount = 0;
-    if (!hasSubstantialOfficialPremise() && !hasSubstantialInstitutionalPremise()) {
+    if (!DISCOVER_RIGHTSHOLDER_SOURCES_ONLY &&
+        !hasSubstantialOfficialPremise() && !hasSubstantialInstitutionalPremise()) {
       const broad = await discoverOfficialStoryPagesBySearch(
         record, previous, { broad: true }
       ).catch(() => []);
