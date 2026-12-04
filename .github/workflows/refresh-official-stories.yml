@@ -65,6 +65,7 @@ jobs:
           node scripts/build-synopsis-catalog.mjs --check
 
       - name: Refresh and progressively publish prioritized story batches
+        id: refresh
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
@@ -86,9 +87,10 @@ jobs:
       - name: Prove cast, details and awards were not changed
         env:
           BASE_SHA: ${{ steps.baseline.outputs.sha }}
+          INTEGRITY_BASE_SHA: ${{ steps.refresh.outputs.integrity_baseline_sha || steps.baseline.outputs.sha }}
         run: |
-          git show "$BASE_SHA":assets/data/synopsis-catalog.json > /tmp/synopsis-before.json
-          git show "$BASE_SHA":assets/data/official-source-audit.json > /tmp/source-audit-before.json
+          git show "$INTEGRITY_BASE_SHA":assets/data/synopsis-catalog.json > /tmp/synopsis-before.json
+          git show "$INTEGRITY_BASE_SHA":assets/data/official-source-audit.json > /tmp/source-audit-before.json
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import { execFileSync } from 'node:child_process';

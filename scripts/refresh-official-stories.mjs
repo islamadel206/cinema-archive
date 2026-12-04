@@ -244,6 +244,11 @@ async function prepareCheckpointBranch() {
     "fetch", "--no-tags", "--filter=blob:none", "--unshallow",
     "origin", "+refs/heads/main:refs/remotes/origin/main"
   ]);
+  const latestMainSha = (await command("git", [
+    "rev-parse", "refs/remotes/origin/main"
+  ], { capture: true })).stdout.trim();
+  if (!latestMainSha) throw new Error("Could not identify the latest main commit for integrity verification.");
+  await writeOutput("integrity_baseline_sha", latestMainSha);
   const remoteBranch = await command("git", [
     "ls-remote", "--heads", "origin", "refs/heads/" + CHECKPOINT_BRANCH
   ], { capture: true });
@@ -642,9 +647,8 @@ if (CHECK_ONLY) {
 }
 
 if (!targets.length) {
-  console.log("No eligible records need a retry. Recent failed attempts will not be repeated on every workflow run.");
+  console.log("No eligible records need another network retry. Preserving reconciled checkpoint improvements and continuing to the final integrity/publish gate.");
   await writeOutput("batch_commits", 0);
-  process.exit(0);
 }
 
 await command("git", ["config", "user.name", "github-actions[bot]"]);
