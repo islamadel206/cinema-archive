@@ -1,5 +1,6 @@
 import { readFile, writeFile, appendFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
+import { isDeepStrictEqual } from "node:util";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -220,6 +221,21 @@ async function reconcileConflictedStoryCheckpoint(checkpointSha, mainSha, baseSh
   };
 
   // synopsis-audit.json comes from the later main build; retain that report.
+  const mergeDetailsMismatches = Object.keys(mainCatalog.records || {}).filter(uid =>
+    !isDeepStrictEqual(
+      mergedCatalog.records?.[uid]?.details ?? null,
+      mainCatalog.records?.[uid]?.details ?? null
+    )
+  );
+  if (mergeDetailsMismatches.length) {
+    throw new Error("Checkpoint reconciliation mutated latest-main details: " +
+      mergeDetailsMismatches.slice(0, 10).join(", "));
+  }
+  const laLaLand = mainCatalog.records?.["ca-archive-movie-2016-la-la-land"];
+  console.log("Checkpoint merge refs · checkpoint " + checkpointSha +
+    " · latest main " + mainSha + " · common base " + baseSha +
+    " · La La Land latest-main details timestamp " +
+    String(laLaLand?.details?.savedAt || "unavailable"));
   await writeFile(CATALOG_PATH, JSON.stringify(mergedCatalog));
   await writeFile(AUDIT_PATH, JSON.stringify(mergedAudit));
   await writeFile(SYNOPSIS_AUDIT_PATH, JSON.stringify(mainSynopsisAudit));

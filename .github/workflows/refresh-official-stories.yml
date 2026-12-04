@@ -94,6 +94,7 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import { execFileSync } from 'node:child_process';
+          import { isDeepStrictEqual } from 'node:util';
 
           const before = JSON.parse(fs.readFileSync('/tmp/synopsis-before.json', 'utf8'));
           const after = JSON.parse(fs.readFileSync('assets/data/synopsis-catalog.json', 'utf8'));
@@ -112,10 +113,13 @@ jobs:
           for (const uid of beforeIds) {
             const oldEntry = before.records[uid];
             const newEntry = after.records[uid];
-            if (stable(oldEntry.details) !== stable(newEntry.details)) {
-              throw new Error('Story-only refresh modified work details or cast: ' + uid);
+            if (!isDeepStrictEqual(oldEntry.details ?? null, newEntry.details ?? null)) {
+              const oldSavedAt = oldEntry.details?.savedAt ?? null;
+              const newSavedAt = newEntry.details?.savedAt ?? null;
+              throw new Error('Story-only refresh modified work details or cast: ' + uid +
+                ' (savedAt ' + oldSavedAt + ' -> ' + newSavedAt + ')');
             }
-            if (stable(oldEntry.awards) !== stable(newEntry.awards)) {
+            if (!isDeepStrictEqual(oldEntry.awards ?? null, newEntry.awards ?? null)) {
               throw new Error('Story-only refresh modified award data: ' + uid);
             }
             if (stable(oldEntry.plot) !== stable(newEntry.plot)) storyChanges++;
