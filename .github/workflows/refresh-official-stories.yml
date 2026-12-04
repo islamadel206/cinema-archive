@@ -59,10 +59,12 @@ jobs:
           node-version: 24
 
       - name: Validate the story-only runner and source pipeline
+        env:
+          STORY_REFRESH_SOURCE_MODE: discover-new-tmdb-rightsholder-sources
         run: |
           node --check scripts/refresh-official-stories.mjs
           node scripts/refresh-official-stories.mjs --check
-          node scripts/build-synopsis-catalog.mjs --check
+          node scripts/build-synopsis-catalog.mjs --check --discover-rightsholder-sites-only
 
       - name: Refresh and progressively publish prioritized story batches
         id: refresh
