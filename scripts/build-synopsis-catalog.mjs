@@ -2450,43 +2450,42 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
     return additional.length;
   };
 
-  // Search is reserved for works whose current plot is below the original tier.
-  // First use exact-title searches restricted to known rights-holder domains.
+  // Search only unresolved ranks. Rights-holder search is followed by
+  // a bounded archive search for every unresolved work, even when an official
+  // page candidate exists: the candidate may later fail Arabic translation.
   if (process.argv.includes("--discover-official-sources") &&
       storySourceRank(previous?.plot) < 5) {
     searchAttempted = true;
     const searched = await discoverOfficialStoryPagesBySearch(record, previous).catch(() => []);
     const discoveredCount = await inspectSearchResults(searched);
 
-    // A title-matched page can still be a generic catalogue, news or cast page.
-    // When no sufficiently rich official premise was extracted, make one
-    // independent domain-agnostic search pass; accepted URLs remain constrained
-    // by the trusted-host and exact-work checks in the parser and page reader.
     const hasSubstantialOfficialPremise = allCandidates.some(item =>
       String(item.english || "").trim().length >= 240 ||
       String(item.arabic || "").trim().length >= 180
     );
+    let broadCount = 0;
     if (!hasSubstantialOfficialPremise) {
       const broad = await discoverOfficialStoryPagesBySearch(
         record, previous, { broad: true }
       ).catch(() => []);
-      const broadCount = await inspectSearchResults(broad);
+      broadCount = await inspectSearchResults(broad);
+    }
 
-      // National film archives and institutional catalogues preserve
-      // title-specific plot records that may outlive distributor pages.
-      const archiveResults = await discoverOfficialStoryPagesBySearch(
-        record, previous, { archives: true }
-      ).catch(() => []);
-      const archiveCount = await inspectSearchResults(archiveResults);
-      if (!broadCount && !archiveCount) {
-        allInspected.push({
-          source: "Official-source web search",
-          outcome: discoveredCount
-            ? "no-richer-official-or-archive-premise-after-broad-search"
-            : "no-trusted-official-or-archive-search-results",
-          discoverySource: "Official-source web search"
-        });
-      }
+    // National film archives and institutional catalogues preserve
+    // title-specific plot records that may outlive distributor pages.
+    const archiveResults = await discoverOfficialStoryPagesBySearch(
+      record, previous, { archives: true }
+    ).catch(() => []);
+    const archiveCount = await inspectSearchResults(archiveResults);
+
+    if (!broadCount && !archiveCount) {
+      allInspected.push({
+        source: "Official-source web search",
+        outcome: discoveredCount
+          ? "no-richer-official-or-archive-premise-after-broad-search"
+          : "no-trusted-official-or-archive-search-results",
+        discoverySource: "Official-source web search"
+      });
     }
   }
   if (!allDiscovered.length) {
