@@ -45,6 +45,11 @@ async function readJson(filePath) {
 
 async function prepareCheckpointBranch() {
   if (!BASE_SHA) throw new Error("BASE_SHA is required before preparing durable story checkpoints.");
+  // Resuming an existing checkpoint branch may require a merge commit when
+  // main has advanced since the last run. Configure the bot identity before
+  // that merge, not later in the batch-processing setup.
+  await command("git", ["config", "user.name", "github-actions[bot]"]);
+  await command("git", ["config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"]);
   await command("git", ["fetch", "origin", "+refs/heads/main:refs/remotes/origin/main"]);
   const remoteBranch = await command("git", [
     "ls-remote", "--heads", "origin", "refs/heads/" + CHECKPOINT_BRANCH
