@@ -1313,7 +1313,6 @@ function isEditorialStoryHost(hostname) {
     host === domain || host.endsWith("." + domain)
   );
 }
-
 function isOfficialStoryHost(hostname) {
   const host = String(hostname || "").toLowerCase().replace(/^www\./, "");
   return [...OFFICIAL_STORY_HOSTS].some(domain => host === domain || host.endsWith("." + domain));
@@ -1809,13 +1808,13 @@ async function requestWaybackOfficialSynopsis(item, record, imdbId, allowWikidat
       try { rows = JSON.parse(indexText); } catch { return null; }
       if (!Array.isArray(rows) || rows.length < 2 || !Array.isArray(rows[1])) return null;
       const [timestamp, capturedUrl] = rows[1].map(value => String(value || ""));
-      if (!/^\\d{14}$/.test(timestamp)) return null;
+      if (!/^\d{14}$/.test(timestamp)) return null;
 
       let captured;
       try { captured = new URL(capturedUrl); } catch { return null; }
-      const sameHost = captured.hostname.toLowerCase().replace(/^www\\./, "") ===
-        original.hostname.toLowerCase().replace(/^www\\./, "");
-      const trimSlash = value => value.length > 1 ? value.replace(/\\/+$/, "") : value;
+      const stripWww = value => value.toLowerCase().replace(/^www\./, "");
+      const sameHost = stripWww(captured.hostname) === stripWww(original.hostname);
+      const trimSlash = value => value.length > 1 ? value.replace(/\/+$/, "") : value;
       const samePath = trimSlash(captured.pathname) === trimSlash(original.pathname);
       if (!sameHost || !samePath || captured.search !== original.search) return null;
 
@@ -1833,7 +1832,7 @@ async function requestWaybackOfficialSynopsis(item, record, imdbId, allowWikidat
         });
         if (!response.ok) return null;
         const contentType = String(response.headers.get("content-type") || "").toLowerCase();
-        if (contentType && !/(?:text\\/html|application\\/xhtml\\+xml)/.test(contentType)) return null;
+        if (contentType && !/(?:text\/html|application\/xhtml\+xml)/.test(contentType)) return null;
         const html = await response.text();
         if (html.length < 300 || html.length > 3_000_000) return null;
 
@@ -1864,7 +1863,6 @@ async function requestWaybackOfficialSynopsis(item, record, imdbId, allowWikidat
   if (!result) officialArchiveMemo.delete(key);
   return result;
 }
-
 
 function officialReaderSourceMatches(originalUrl, reportedUrl, allowWikidataOfficialWebsite = false) {
   try {
@@ -5949,7 +5947,9 @@ async function buildRecord(record, previous) {
         translationChars: 0,
         t: now,
         spoilerFree: true,
-        quality: "official-source-original-premise",
+        quality: sourceCandidate.editorial
+          ? "source-verified-editorial-original-premise"
+          : "official-source-original-premise",
         verified: true,
         workTitle: normalize(record.title),
         workYear: Number(record.year),
@@ -6006,7 +6006,9 @@ async function buildRecord(record, previous) {
     }
     const safeArabic = sanitizeArabicPlotText(translated?.acceptedText || "", 2450, record);
     if (safeArabic.length < 120 ||
-        !(sourceCandidate.official ? isNarrativeOfficialArabicTranslation(safeArabic) : isNarrativeArabicPlot(safeArabic))) {
+        !((sourceCandidate.official || sourceCandidate.editorial)
+          ? isNarrativeOfficialArabicTranslation(safeArabic)
+          : isNarrativeArabicPlot(safeArabic))) {
       translationQualityFailure = true;
       if (sourceCandidate.official) inspectedSources.push({
         source: sourceCandidate.source,
