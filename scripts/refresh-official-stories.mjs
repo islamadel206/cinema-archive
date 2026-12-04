@@ -16,7 +16,7 @@ const BATCH_SIZE = Math.max(50, Math.min(150, Number(process.env.STORY_REFRESH_B
 const PROGRESSIVE_PUBLISH_EVERY_BATCHES = 3;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-batched-official-sources-v9-translation-quality-retry";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v10-requeue-unprocessed-prior-versions";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -117,14 +117,21 @@ async function loadTargets() {
       record.storyAudit.inspectedSources.some(item =>
         item?.outcome === "official-arabic-translation-rejected-by-quality-gate"
       );
-    // Revisit only the recent v8 attempts that were rejected by the old Arabic
-    // translation gate. All other recently attempted records remain in cooldown;
-    // once retried, the v9 marker prevents another retry loop on the next run.
+    const previousV8Attempt = previousRefreshVersion ===
+      "2026-12-04-batched-official-sources-v8-fast-reader-priority-publish";
     const retryRejectedOfficialTranslation =
       process.env.RETRY_OFFICIAL_TRANSLATION_REJECTIONS === "true" &&
-      previousRefreshVersion !== REFRESH_VERSION &&
-      hasOfficialTranslationQualityRejection;
-    if (!FORCE_REFRESH && attemptedRecently && !retryRejectedOfficialTranslation) {
+      previousV8Attempt && hasOfficialTranslationQualityRejection;
+
+    // Cool down only records actually processed by v8 or this exact v10 pass.
+    // Older v7 (and earlier) attempts must be eligible again: they have not
+    // received the faster IMDb/reader pipeline and were otherwise being
+    // incorrectly skipped merely because their timestamp was recent.
+    const shouldSkipRecentAttempt = attemptedRecently && (
+      previousRefreshVersion === REFRESH_VERSION ||
+      (previousV8Attempt && !retryRejectedOfficialTranslation)
+    );
+    if (!FORCE_REFRESH && shouldSkipRecentAttempt) {
       skippedRecentlyAttempted++;
       continue;
     }
