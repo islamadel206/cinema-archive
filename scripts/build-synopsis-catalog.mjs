@@ -9656,6 +9656,7 @@ function buildOfficialSourceAudit(records, entriesByKey) {
       officialPagesDiscovered: Math.max(0, Number(direct?.discovered) || 0) +
         Math.max(0, Number(linked?.discovered) || 0) +
         Math.max(0, Number(companyLinked?.discovered) || 0) +
+        Math.max(0, Number(tmdbCompanyLinked?.discovered) || 0) +
         Math.max(0, Number(search?.discovered) || 0) +
         Math.max(0, Number(archiveSearch?.discovered) || 0),
       officialSearchAttempted: search?.attempted === true,
@@ -9665,6 +9666,7 @@ function buildOfficialSourceAudit(records, entriesByKey) {
       officialPremisesVerified: Math.max(0, Number(direct?.verifiedPremises) || 0) +
         Math.max(0, Number(linked?.verifiedPremises) || 0) +
         Math.max(0, Number(companyLinked?.verifiedPremises) || 0) +
+        Math.max(0, Number(tmdbCompanyLinked?.verifiedPremises) || 0) +
         Math.max(0, Number(search?.verifiedPremises) || 0) +
         Math.max(0, Number(archiveSearch?.verifiedPremises) || 0)
     };
