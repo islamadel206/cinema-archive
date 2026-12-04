@@ -122,10 +122,10 @@ async function loadTargets() {
       "2026-12-04-batched-official-sources-v9-translation-quality-retry"
       , "2026-12-04-batched-official-sources-v10-requeue-unprocessed-prior-versions"
     ]);
-    // v8/v9 records have already received the new reader and translation
-    // pipeline. Do not pay for a duplicate attempt with the same code. v7/v6
-    // records are older and were not processed by the fast batch runner, so
-    // allow them back into the queue even when their timestamps are recent.
+    // v8-v10 records already received the fast reader/translation retries.
+    // v11 records are deliberately eligible again because this v13 pass adds
+    // exact-work URL ordering, institutional film archives and Wayback recovery.
+    // Do not recheck an entry completed by this exact v13 pipeline within cooldown.
     const shouldSkipRecentAttempt = attemptedRecently && (
       previousRefreshVersion === REFRESH_VERSION ||
       previousFastVersions.has(previousRefreshVersion)
