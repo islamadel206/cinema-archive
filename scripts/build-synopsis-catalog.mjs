@@ -27,7 +27,7 @@ const OFFICIAL_READER_TIMEOUT_MS = Math.max(
   5000, Math.min(12000, Number(process.env.OFFICIAL_READER_TIMEOUT_MS) || 9000)
 );
 const OFFICIAL_READER_MAX_PER_WORK = Math.max(
-  1, Math.min(2, Number(process.env.OFFICIAL_READER_MAX_PER_WORK) || 1)
+  1, Math.min(2, Number(process.env.OFFICIAL_READER_MAX_PER_WORK) || 2)
 );
 const OFFICIAL_ARCHIVE_TIMEOUT_MS = Math.max(
   3500, Math.min(7000, Number(process.env.OFFICIAL_ARCHIVE_TIMEOUT_MS) || 5000)
@@ -2644,7 +2644,10 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
     const archiveCount = await inspectSearchResults(archiveResults);
 
     let broadCount = 0;
-    if (!hasSubstantialOfficialPremise && !archiveCount) {
+    // An archive URL is only a discovery, not proof that its page exposes a usable plot.
+    // Keep the unrestricted trusted-publisher search enabled when archive pages are
+    // metadata-only, blocked, or fail the premise validator.
+    if (!hasSubstantialOfficialPremise) {
       const broad = await discoverOfficialStoryPagesBySearch(
         record, previous, { broad: true }
       ).catch(() => []);

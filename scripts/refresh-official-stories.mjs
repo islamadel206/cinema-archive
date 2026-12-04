@@ -12,11 +12,11 @@ const ALLOWED_PATHS = [
   "assets/data/synopsis-audit.json",
   "assets/data/official-source-audit.json"
 ];
-const BATCH_SIZE = Math.max(25, Math.min(100, Number(process.env.STORY_REFRESH_BATCH_SIZE) || 40));
+const BATCH_SIZE = Math.max(25, Math.min(100, Number(process.env.STORY_REFRESH_BATCH_SIZE) || 100));
 const PROGRESSIVE_PUBLISH_EVERY_BATCHES = 3;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-batched-official-sources-v13-archives-wayback-work-links";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v14-global-fallback-two-reader-checkpoints";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -117,19 +117,12 @@ async function loadTargets() {
       record.storyAudit.inspectedSources.some(item =>
         item?.outcome === "official-arabic-translation-rejected-by-quality-gate"
       );
-    const previousFastVersions = new Set([
-      "2026-12-04-batched-official-sources-v8-fast-reader-priority-publish",
-      "2026-12-04-batched-official-sources-v9-translation-quality-retry"
-      , "2026-12-04-batched-official-sources-v10-requeue-unprocessed-prior-versions"
-    ]);
-    // v8-v10 records already received the fast reader/translation retries.
-    // v11 records are deliberately eligible again because this v13 pass adds
-    // exact-work URL ordering, institutional film archives and Wayback recovery.
-    // Do not recheck an entry completed by this exact v13 pipeline within cooldown.
-    const shouldSkipRecentAttempt = attemptedRecently && (
-      previousRefreshVersion === REFRESH_VERSION ||
-      previousFastVersions.has(previousRefreshVersion)
-    );
+    // v14 changes source discovery materially: it no longer lets a failed archive
+    // URL suppress the global official-source search, and it can inspect two
+    // independent official pages per work. Revisit unresolved records processed by
+    // earlier v8-v13 runs; throttle only repeats of this exact v14 pipeline.
+    const shouldSkipRecentAttempt = attemptedRecently &&
+      previousRefreshVersion === REFRESH_VERSION;
     if (!FORCE_REFRESH && shouldSkipRecentAttempt) {
       skippedRecentlyAttempted++;
       continue;
