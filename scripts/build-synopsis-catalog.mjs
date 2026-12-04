@@ -2687,19 +2687,20 @@ function collectSavedOfficialStorySiteCandidates(record, previous = null) {
     let url;
     try { url = new URL(String(item?.url || "").trim()); } catch { continue; }
     if (url.protocol !== "https:" || url.username || url.password || url.port || url.hash) continue;
-    const discoverySource = String(item?.discoverySource || "").trim();
-    const wikidataLinked = discoverySource === "Wikidata work official website" ||
-      discoverySource === "Wikidata-linked official rights-holder website";
-    const trusted = isTrustedOfficialStoryUrl(url.href) ||
-      (wikidataLinked && isWikidataOfficialWebsiteUrl(url.href)) ||
+    const savedDiscoverySource = String(item?.discoverySource || "").trim();
+    const wikidataLinked = savedDiscoverySource === "Wikidata work official website" ||
+      savedDiscoverySource === "Wikidata-linked official rights-holder website" ||
       isWorkLinkedOfficialWebsite(url.href, record);
+    const trusted = isTrustedOfficialStoryUrl(url.href) ||
+      (wikidataLinked && isWikidataOfficialWebsiteUrl(url.href));
     if (!trusted || seen.has(url.href)) continue;
     seen.add(url.href);
     output.push({
       url: url.href,
       discoverySource: wikidataLinked
-        ? discoverySource
-        : (discoverySource || "Saved official-source audit")
+        ? (savedDiscoverySource === "Wikidata-linked official rights-holder website"
+          ? savedDiscoverySource : "Wikidata work official website")
+        : (savedDiscoverySource || "Saved official-source audit")
     });
   }
   return output;
