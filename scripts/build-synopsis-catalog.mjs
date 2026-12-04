@@ -3241,10 +3241,13 @@ function choosePlot(record, officialDiscovery, identity, tvmaze, tmdb, imdb) {
   for (const candidate of candidates) {
     const cleaned = removeNonPlotSentences(candidate.text);
     const english = premiseOnly(cleaned, 1900, EN_SPOILER_CUES);
-    if (candidate.official ? isNarrativeOfficialPlot(english) : isNarrativePlot(english)) {
+    if ((candidate.official || candidate.editorial)
+      ? isNarrativeOfficialPlot(english) : isNarrativePlot(english)) {
       inspected.push({
         source: candidate.source,
-        outcome: candidate.official ? "verified-official-narrative-candidate" : "narrative-candidate",
+        outcome: candidate.editorial
+          ? "verified-institutional-archive-narrative-candidate"
+          : (candidate.official ? "verified-official-narrative-candidate" : "narrative-candidate"),
         ...(candidate.discoverySource ? { discoverySource: candidate.discoverySource } : {})
       });
       accepted.push({ ...candidate, english });
@@ -3259,7 +3262,9 @@ function choosePlot(record, officialDiscovery, identity, tvmaze, tmdb, imdb) {
   }
   for (const candidate of rankedOfficialCandidates.filter(item => item?.arabic)) {
     const arabic = sanitizeArabicPlotText(candidate.arabic, 950, record);
-    if (arabic.length >= 100 && isNarrativeArabicPlot(arabic)) {
+    const narrativeValid = (candidate.official || candidate.editorial)
+      ? isNarrativeOfficialArabicPlot(arabic) : isNarrativeArabicPlot(arabic);
+    if (arabic.length >= 100 && narrativeValid) {
       acceptedArabic.push({ ...candidate, arabic });
     } else {
       inspected.push({
@@ -6160,11 +6165,15 @@ async function buildRecord(record, previous) {
     // heading and spoiler-cue checks as a legacy story before it is published.
     const finalStoryText = sanitizeArabicPlotText(plot.text, 950, record);
     const reviewIssues = storyQualityReviewIssues({ text: finalStoryText }, record);
+    const editorialStory = /source-verified editorial|official-source editorial/i
+      .test(String(plot?.translationProvider || ""));
     const finalNarrativeValid = plot?.sourceTier === "official-original"
       ? (["Official-source original Arabic", "Official-source editorial"].includes(plot?.translationProvider)
         ? isNarrativeOfficialArabicPlot(finalStoryText)
         : isNarrativeOfficialArabicTranslation(finalStoryText))
-      : isNarrativeArabicPlot(finalStoryText);
+      : (editorialStory
+        ? isNarrativeOfficialArabicPlot(finalStoryText)
+        : isNarrativeArabicPlot(finalStoryText));
     if (finalStoryText.length >= 120 && !reviewIssues.length && finalNarrativeValid) {
       plot = {
         ...plot,
