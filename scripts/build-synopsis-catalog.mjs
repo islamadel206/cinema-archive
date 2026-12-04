@@ -2264,6 +2264,28 @@ function parseOfficialSearchResults(html, record, discoverySource = "Official-so
   const seen = new Set();
   const expectedTitles = workTitleVariants(record)
     .map(normalize).filter(value => value.length >= 4);
+function officialSearchResultMatchesWork(titleValue, hrefValue, record) {
+  const resultTitle = normalize(cleanOfficialPageTitle(decodeHtml(String(titleValue || ""))));
+  const expectedTitles = workTitleVariants(record).map(normalize).filter(value => value.length >= 4);
+  if (expectedTitles.some(expected => resultTitle === expected || resultTitle.includes(expected))) {
+    return true;
+  }
+
+  // Archive indexes often display a generic result title such as "AFI | Catalog"
+  // even when the canonical path is work-specific (e.g. /Film/70240-WHIPLASH).
+  // Allow a title-bearing path slug only on the separately allowlisted editorial
+  // archive domains. The fetched page/reader still must pass exact work identity,
+  // release-year, media-type and narrative checks before it can be accepted.
+  let url;
+  try { url = new URL(String(hrefValue || "")); } catch { return false; }
+  if (!isEditorialStoryHost(url.hostname)) return false;
+  let path = "";
+  try { path = decodeURIComponent(url.pathname); } catch { path = url.pathname; }
+  const slug = normalize(path.split("/").filter(Boolean).pop()
+    .replace(/^\d+[-_\s]+/, "").replace(/[-_]+/g, " "));
+  return expectedTitles.some(expected => slug === expected || slug.includes(expected));
+}
+
   const addResult = (titleValue, hrefValue, snippetValue = "") => {
     const title = decodeHtml(String(titleValue || "")
       .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/i, "$1").trim());
@@ -2273,10 +2295,8 @@ function parseOfficialSearchResults(html, record, discoverySource = "Official-so
       .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/i, "$1").trim());
     const url = officialSearchResultUrl(href);
     if (!title || !url || !isOfficialStoryUrlForWork(url, record)) return;
-    const cleanedTitle = cleanOfficialPageTitle(title);
-    const resultTitle = normalize(cleanedTitle);
     if (!expectedTitles.length ||
-        !expectedTitles.some(expected => resultTitle === expected || resultTitle.includes(expected))) return;
+        !officialSearchResultMatchesWork(title, url, record)) return;
     if (seen.has(url)) return;
     seen.add(url);
     output.push({
@@ -2314,14 +2334,14 @@ function parseOfficialSearchResults(html, record, discoverySource = "Official-so
 
 function officialSearchSnippetCandidate(item, record) {
   if (!item || !isOfficialStoryUrlForWork(item.url, record) ||
-      !exactTitle(cleanOfficialPageTitle(item.searchTitle), record)) return null;
+      !officialSearchResultMatchesWork(item.searchTitle, item.url, record)) return null;
   const raw = String(item.snippet || "")
     .replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/i, "$1");
   if (!raw.trim()) return null;
   const cleaned = removeNonPlotSentences(decodeHtml(raw));
   const english = premiseOnly(cleaned, 1000, EN_SPOILER_CUES);
-  if (!isNarrativePlot(english)) return null;
   const editorial = isEditorialStoryHost(new URL(item.url).hostname);
+  if (!isNarrativeOfficialPlot(english)) return null;
   return {
     english,
     source: officialStorySourceName(item.url),
@@ -8385,6 +8405,26 @@ if (process.argv.includes("--check")) {
   if (wrongAliasResults.length !== 0) {
     throw new Error("Official-source title matching must reject unrelated title aliases.");
   }
+  const afiArchiveSearchFixture = [
+    "<rss><channel><item>",
+    "<title>AFI | Catalog</title>",
+    "<link>https://catalog.afi.com/Film/70240-WHIPLASH</link>",
+    "<description><![CDATA[At New York City's Shaffer Conservatory, nineteen-year-old Andrew Neiman is determined to become one of the greatest drummers in history. He attracts the attention of demanding bandleader Terence Fletcher and hopes to earn a place in the school's elite jazz ensemble. Andrew's ambition brings him into a challenging relationship with Fletcher as he works to prove himself.]]></description>",
+    "</item></channel></rss>"
+  ].join("");
+  const afiArchiveSearchRecord = { title: "Whiplash", originalTitle: "Whiplash", year: 2014, kind: "movie" };
+  const afiArchiveSearchResults = parseOfficialSearchResults(
+    afiArchiveSearchFixture, afiArchiveSearchRecord, "Institutional archive search"
+  );
+  const acceptedAfiArchiveSnippet = afiArchiveSearchResults.length
+    ? officialSearchSnippetCandidate(afiArchiveSearchResults[0], afiArchiveSearchRecord) : null;
+  const wrongAfiArchiveSearchResults = parseOfficialSearchResults([
+    "<rss><channel><item>",
+    "<title>AFI | Catalog</title>",
+    "<link>https://catalog.afi.com/Film/70240-ANOTHER-MOVIE</link>",
+    "<description><![CDATA[At New York City's Shaffer Conservatory, Andrew Neiman trains as a drummer.]]></description>",
+    "</item></channel></rss>"
+  ].join(""), afiArchiveSearchRecord, "Institutional archive search");
   const officialSearchSnippetFixture = [
     "<rss><channel><item>",
     "<title>The Revenant | 20th Century Studios</title>",
@@ -8398,6 +8438,13 @@ if (process.argv.includes("--check")) {
   const acceptedOfficialSnippet = officialSearchSnippetCandidate(
     officialSearchSnippetResults[0], officialSearchFixtureRecord
   );
+  if (afiArchiveSearchResults.length !== 1 ||
+      !acceptedAfiArchiveSnippet?.editorial ||
+      acceptedAfiArchiveSnippet.source !== "AFI Catalog" ||
+      !acceptedAfiArchiveSnippet.english.includes("Andrew Neiman") ||
+      wrongAfiArchiveSearchResults.length !== 0) {
+    throw new Error("Editorial archive result slugs must identify the exact work, while unrelated archive slugs remain rejected.");
+  }
   if (officialSearchSnippetResults.length !== 1 ||
       !officialSearchSnippetResults[0].snippet ||
       !acceptedOfficialSnippet?.official ||

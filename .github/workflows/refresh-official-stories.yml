@@ -197,9 +197,18 @@ jobs:
           git push origin HEAD:refs/heads/main
           echo "published=true" >> "$GITHUB_OUTPUT"
           echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          coverage_percent=$(node --input-type=module -e "import fs from 'node:fs'; const a=JSON.parse(fs.readFileSync('assets/data/official-source-audit.json','utf8')); process.stdout.write(String(Number(a.originalSourceCoveragePercent)||0));")
+          echo "source_coverage_percent=$coverage_percent" >> "$GITHUB_OUTPUT"
+          deployment_ready=$(node -e "process.stdout.write(Number(process.argv[1]) >= 90 ? 'true' : 'false')" "$coverage_percent")
+          echo "deployment_ready=$deployment_ready" >> "$GITHUB_OUTPUT"
+          if [[ "$deployment_ready" == "true" ]]; then
+            echo "Global original-source coverage is $coverage_percent%; the single production build is authorized."
+          else
+            echo "Global original-source coverage is $coverage_percent%; data is safely committed to main, but production build/deployment is held until 90%."
+          fi
 
-      - name: Build and deploy the refreshed story data
-        if: steps.commit.outputs.published == 'true'
+      - name: Build and deploy once global original-source coverage reaches 90%
+        if: steps.commit.outputs.published == 'true' && steps.commit.outputs.deployment_ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PUBLISHED_SHA: ${{ steps.commit.outputs.commit_sha }}

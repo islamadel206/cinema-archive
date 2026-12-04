@@ -16,7 +16,7 @@ const BATCH_SIZE = Math.max(25, Math.min(100, Number(process.env.STORY_REFRESH_B
 const PROGRESSIVE_PUBLISH_THRESHOLD = 0.90;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-batched-official-sources-v18-arabic-context-validation-repair";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v19-editorial-archive-result-identity-repair";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -144,11 +144,13 @@ async function loadTargets() {
       return (match?.[1] || "").split("/").filter(Boolean).length >= 2;
     });
     const hasSavedStoryHygieneIssue = hasOfficialStoryHygieneIssue(record);
-    // v17 also repairs source-verified entries whose saved plot still contains
-    // trailer CTAs, distribution/genre banners, exact repeated sentences, or
-    // episode-card copy. Source rank remains unchanged unless the text is rebuilt.
+    const hasEmptyInstitutionalArchiveSearch =
+      row.institutionalArchiveSearchAttempted === true &&
+      Math.max(0, Number(row.institutionalArchivePagesDiscovered) || 0) === 0;
+    // v19 repairs unresolved entries whose institutional archive results
+    // were previously lost because archive indexes used generic result titles.
     if (!hasOfficialTranslationQualityRejection && !hasWorkSpecificSkippedReader &&
-        !hasSavedStoryHygieneIssue) {
+        !hasSavedStoryHygieneIssue && !hasEmptyInstitutionalArchiveSearch) {
       skippedOutsideFocus++;
       continue;
     }
@@ -218,6 +220,10 @@ async function loadTargets() {
     skippedRecentlyAttempted,
     skippedOutsideFocus,
     existingStoryHygieneTargets,
+    archiveSearchRepairTargets: targets.filter(item =>
+      item.row?.institutionalArchiveSearchAttempted === true &&
+      Math.max(0, Number(item.row?.institutionalArchivePagesDiscovered) || 0) === 0
+    ).length,
     priorityTargets: targets.filter(item =>
       Number(item.row?.officialPremisesVerified) > 0
     ).length
@@ -338,53 +344,20 @@ async function persistBatch(batch, batchNumber, batchCount, baselineCatalog, bas
 }
 
 async function publishProgressiveCheckpoint(
-  batchNumber, batchCount, commitSha, processedCount, totalTargets
+  batchNumber, batchCount, commitSha, verifiedCount, totalRecords
 ) {
-  // Persist every batch to the checkpoint branch, but rebuild/publish the live
-  // site only once the refresh has completed at least 90% of its target queue.
-  // This separates cheap durable checkpoints from expensive production builds.
-  const previousCoverage = Math.max(0, processedCount - BATCH_SIZE) / Math.max(1, totalTargets);
-  const currentCoverage = processedCount / Math.max(1, totalTargets);
-  const reachedPublishThreshold =
-    previousCoverage < PROGRESSIVE_PUBLISH_THRESHOLD &&
-    currentCoverage >= PROGRESSIVE_PUBLISH_THRESHOLD;
-  if (!reachedPublishThreshold || batchNumber === batchCount || !commitSha) return false;
-
-  await command("git", ["fetch", "origin", "main"]);
-  const fastForwardSafe = await command(
-    "git", ["merge-base", "--is-ancestor", "origin/main", "HEAD"],
-    { allowFailure: true }
+  const currentCoverage = Math.max(0, Number(verifiedCount) || 0) /
+    Math.max(1, Number(totalRecords) || 0);
+  console.log(
+    "DURABLE STORY CHECKPOINT · batch " + batchNumber + "/" + batchCount +
+    " saved on " + CHECKPOINT_BRANCH + " · original-source coverage " +
+    (currentCoverage * 100).toFixed(2) + "% · production deployment remains held until " +
+    (PROGRESSIVE_PUBLISH_THRESHOLD * 100).toFixed(0) + "% of the complete catalog is source-verified."
   );
-  if (fastForwardSafe.code !== 0) {
-    // Merge independent main-branch changes into the durable checkpoint before
-    // publishing. This keeps a workflow/config-only main update from forcing
-    // the entire story batch to wait for a later run.
-    const merged = await command(
-      "git", ["merge", "--no-edit", "origin/main"],
-      { allowFailure: true }
-    );
-    if (merged.code !== 0) {
-      await command("git", ["merge", "--abort"], { allowFailure: true });
-      console.warn("Progressive publish deferred: main advanced and could not be merged cleanly; checkpoints remain on " + CHECKPOINT_BRANCH + ".");
-      return false;
-    }
-    console.log("Merged the latest main commit into the story checkpoint before progressive publish.");
-  }
-
-  await command("git", ["push", "origin", "HEAD:refs/heads/main"]);
-  const deployed = await command(
-    "gh", ["workflow", "run", "deploy-svelte.yml", "--ref", "main", "-f", "mode=fast-data"],
-    { allowFailure: true }
-  );
-  if (deployed.code !== 0) {
-    console.warn("Data checkpoint reached main, but the intermediate fast-data deployment could not be dispatched; final deployment will still run.");
-  } else {
-    console.log(
-      "PROGRESSIVE DATA PUBLISH · " + processedCount + "/" + totalTargets +
-      " works processed (" + (currentCoverage * 100).toFixed(1) + "%); the 90% checkpoint is on main and fast-data deployment was dispatched. Remaining works continue without rechecking completed batches."
-    );
-  }
-  return true;
+  // Do not push a partially improved catalog to main or rebuild the live site
+  // after reaching 90% of a small retry queue. Final deployment is gated against
+  // the full catalog in the workflow after all durable batches have completed.
+  return false;
 }
 
 async function writeOutput(key, value) {
@@ -395,14 +368,15 @@ async function writeOutput(key, value) {
 const CHECK_ONLY = process.argv.includes("--check");
 if (!CHECK_ONLY) await prepareCheckpointBranch();
 
-const { audit, catalog, targets, skippedRecentlyAttempted, skippedOutsideFocus, existingStoryHygieneTargets, priorityTargets } = await loadTargets();
+const { audit, catalog, targets, skippedRecentlyAttempted, skippedOutsideFocus, existingStoryHygieneTargets, archiveSearchRepairTargets, priorityTargets } = await loadTargets();
 const current = summarizeAudit(audit);
 console.log(
   "Official story-only refresh · current coverage " + current.verified + "/" +
   current.total + " (" + current.percent + "%) · " +
   targets.length + " focused retry targets · " + skippedRecentlyAttempted +
   " held for cooldown · " + skippedOutsideFocus + " outside this repair pass · " +
-  existingStoryHygieneTargets + " existing official-story hygiene repairs · " + priorityTargets +
+  existingStoryHygieneTargets + " existing official-story hygiene repairs · " +
+  archiveSearchRepairTargets + " archive-zero-result retries · " + priorityTargets +
   " with previously verified official premises prioritized · batch size " + BATCH_SIZE +
   (FORCE_REFRESH ? " · forced retry enabled." : ".")
 );
@@ -436,7 +410,7 @@ for (let offset = 0; offset < targets.length; offset += BATCH_SIZE) {
   );
   latestSummary = result.summary;
   if (result.commitSha) committedBatches++;
-  await publishProgressiveCheckpoint(batchNumber, batchCount, result.commitSha, offset + batch.length, targets.length);
+  await publishProgressiveCheckpoint(batchNumber, batchCount, result.commitSha, result.summary.verified, result.summary.total);
   const summaryPath = process.env.GITHUB_STEP_SUMMARY;
   if (summaryPath) {
     await appendFile(summaryPath,
