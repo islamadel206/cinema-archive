@@ -2161,8 +2161,9 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
       }] : [])
     ];
     for (const saved of savedSources) {
-      if (/wikipedia|cinemeta|stremio|\b(?:imdb|tmdb|tvmaze)\b|mymemory|google translate/i
-          .test(String(saved?.source || ""))) continue;
+      const savedSourceName = String(saved?.source || "");
+      if (/wikipedia|cinemeta|stremio|mymemory|google translate/i.test(savedSourceName) ||
+          /^(?:imdb|tmdb|tvmaze)(?:\\s|$)/i.test(savedSourceName)) continue;
       try {
         const url = new URL(String(saved?.url || "").trim());
         if (url.protocol !== "https:" || url.username || url.password || url.port) continue;
@@ -2296,9 +2297,11 @@ function officialSearchDomainsForWork(record, entry) {
       ...(Array.isArray(entry?.storyAudit?.inspectedSources)
         ? entry.storyAudit.inspectedSources : []),
       ...(entry?.plot?.sourceUrl ? [{ source: entry.plot.source, url: entry.plot.sourceUrl }] : [])
-    ].filter(item => !/wikipedia|cinemeta|stremio|\b(?:imdb|tmdb|tvmaze)\b|mymemory|google translate/i
-      .test(String(item?.source || "")))
-      .map(item => getHost(item?.url)).filter(Boolean);
+    ].filter(item => {
+      const sourceName = String(item?.source || "");
+      return !/wikipedia|cinemeta|stremio|mymemory|google translate/i.test(sourceName) &&
+        !/^(?:imdb|tmdb|tvmaze)(?:\\s|$)/i.test(sourceName);
+    }).map(item => getHost(item?.url)).filter(Boolean);
     const previouslyLinkedHosts = [
       linked.officialWebsite,
       ...(Array.isArray(linked.linkedOfficialWebsites) ? linked.linkedOfficialWebsites.map(item => item?.url) : []),
