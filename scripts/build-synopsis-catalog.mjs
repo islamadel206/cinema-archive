@@ -2186,7 +2186,7 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
         : (isTrustedOfficialStoryUrl(url.href) ? url.href : "");
       if (!normalized) continue;
       if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) {
-        const host = new URL(normalized).hostname.toLowerCase().replace(/^www\\./, "");
+        const host = new URL(normalized).hostname.toLowerCase().replace(/^www\./, "");
         if (previouslyInspectedUrls.has(normalized) || previouslyInspectedHosts.has(host)) continue;
       }
     } catch { continue; }
