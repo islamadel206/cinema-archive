@@ -14,7 +14,7 @@ const ALLOWED_PATHS = [
 ];
 const BATCH_SIZE = Math.max(50, Math.min(200, Number(process.env.STORY_REFRESH_BATCH_SIZE) || 150));
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-04-batched-official-sources-v2";
+const REFRESH_VERSION = "2026-12-04-batched-official-sources-v3-p272";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
