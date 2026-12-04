@@ -12,7 +12,7 @@ const ALLOWED_PATHS = [
   "assets/data/synopsis-audit.json",
   "assets/data/official-source-audit.json"
 ];
-const BATCH_SIZE = Math.max(50, Math.min(150, Number(process.env.STORY_REFRESH_BATCH_SIZE) || 120));
+const BATCH_SIZE = Math.max(25, Math.min(100, Number(process.env.STORY_REFRESH_BATCH_SIZE) || 40));
 const PROGRESSIVE_PUBLISH_EVERY_BATCHES = 3;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
