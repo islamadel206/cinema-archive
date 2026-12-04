@@ -72,6 +72,16 @@ publish() {
         echo "::error::Fast synopsis-data publishing cannot be combined with atomic add-work publishing."
         return 1
       fi
+      # Progressive story checkpoints may be merged with a newer main commit
+      # after the previous fast-data deployment. In that case HEAD is a merge
+      # commit: compare against its second parent (the prior main) to detect the
+      # story-data delta, not diff-tree's empty default merge diff.
+      local fast_data_base="HEAD^"
+      local parent_count
+      parent_count=$(git rev-list --parents -n 1 HEAD | wc -w | tr -d ' ')
+      if [[ "$parent_count" -gt 2 ]]; then
+        fast_data_base="HEAD^2"
+      fi
       while IFS= read -r changed_path; do
         [[ -z "$changed_path" ]] && continue
         fast_data_changed=$((fast_data_changed + 1))
@@ -87,7 +97,7 @@ publish() {
             return 1
             ;;
         esac
-      done < <(git diff-tree --no-commit-id --name-only -r HEAD)
+      done < <(git diff --name-only "$fast_data_base" HEAD)
       if [[ "$fast_data_changed" -eq 0 ]]; then
         echo "::error::Fast data deployment found no approved catalog-data files to publish."
         return 1
