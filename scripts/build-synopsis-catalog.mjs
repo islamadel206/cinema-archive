@@ -1288,8 +1288,24 @@ const OFFICIAL_STORY_HOSTS = new Set([
   "thespastudios.com",
   "sevenbucks.com", "filmnation.com", "templehillent.com", "rideback.com",
   "filmivast.com", "filmivast.se", "studiobabelsberg.com", "mk2films.com",
-  "sfstudios.se", "cjenm.com", "scottfree.com", "toho.co.jp"
+  "sfstudios.se", "cjenm.com", "scottfree.com", "toho.co.jp",
+  "tcm.com", "filmportal.de", "cineuropa.org", "festival-cannes.com",
+  "kmdb.or.kr", "europeanfilmgateway.eu"
 ]);
+
+const EDITORIAL_STORY_HOSTS = new Set([
+  "afi.com", "bfi.org.uk", "tcm.com", "filmportal.de", "cineuropa.org",
+  "festival-cannes.com", "screenaustralia.gov.au", "screenireland.ie",
+  "kofic.or.kr", "koreanfilm.or.kr", "kmdb.or.kr", "europeanfilmgateway.eu"
+]);
+
+function isEditorialStoryHost(hostname) {
+  const host = String(hostname || "").toLowerCase().replace(/^www\\./, "");
+  return [...EDITORIAL_STORY_HOSTS].some(domain =>
+    host === domain || host.endsWith("." + domain)
+  );
+}
+
 
 function isOfficialStoryHost(hostname) {
   const host = String(hostname || "").toLowerCase().replace(/^www\./, "");
@@ -1429,6 +1445,16 @@ function officialStorySourceName(urlValue) {
     [/skydance\.com$/, "Skydance"],
     [/amblin(?:entertainment)?\.com$/, "Amblin"],
     [/thespastudios\.com$/, "The SPA Studios"],
+    [/aficatalog\\.afi\\.com$|afi\\.com$/, "AFI Catalog"],
+    [/tcm\\.com$/, "Turner Classic Movies"],
+    [/filmportal\\.de$/, "Filmportal"],
+    [/cineuropa\\.org$/, "Cineuropa"],
+    [/festival-cannes\\.com$/, "Festival de Cannes"],
+    [/screenaustralia\\.gov\\.au$/, "Screen Australia"],
+    [/screenireland\\.ie$/, "Screen Ireland"],
+    [/kofic\\.or\\.kr$|koreanfilm\\.or\\.kr$/, "Korean Film Council"],
+    [/kmdb\\.or\\.kr$/, "Korean Movie Database"],
+    [/europeanfilmgateway\\.eu$/, "European Film Gateway"],
     [/bfi\.org\.uk$/, "BFI"],
     [/mubi\.com$/, "MUBI"],
     [/janusfilms\.com$/, "Janus Films"],
@@ -1665,18 +1691,19 @@ function parseOfficialSynopsisPage(html, record, imdbId, sourceUrl, discoverySou
     ...officialPageBodyDescriptionCandidates(html)
   ].map(value => decodeHtml(value)).filter(Boolean);
   const site = officialStorySourceName(sourceUrl);
+  const editorial = isEditorialStoryHost(new URL(sourceUrl).hostname);
   const orderedDescriptions = [...new Set(descriptions)].sort((a, b) => b.length - a.length);
   for (const description of orderedDescriptions) {
     if (/[\u0600-\u06ff]/.test(description)) {
       const arabic = premiseOnly(removeNonPlotSentences(description, "ar"), 950, AR_SPOILER_CUES);
       if (arabic.length >= 120 && isNarrativeOfficialArabicPlot(arabic)) {
-        return { arabic, source: site, url: sourceUrl, official: true, discoverySource };
+        return { arabic, source: site, url: sourceUrl, official: !editorial, editorial, discoverySource };
       }
       continue;
     }
     const english = premiseOnly(removeNonPlotSentences(description), 1900, EN_SPOILER_CUES);
     if (isNarrativeOfficialPlot(english)) {
-      return { english, source: site, url: sourceUrl, official: true, discoverySource };
+      return { english, source: site, url: sourceUrl, official: !editorial, editorial, discoverySource };
     }
   }
   return null;
@@ -1844,6 +1871,7 @@ function parseOfficialReaderSynopsis(content, record, requestedUrl, allowWikidat
   flush();
 
   const sourceName = officialStorySourceName(source);
+  const editorial = isEditorialStoryHost(new URL(source).hostname);
   for (const section of sections) {
     if (isOfficialReaderPageBoilerplate(section.raw, section.heading)) continue;
     const paragraph = cleanOfficialReaderMarkdown(section.raw).replace(/\s+/g, " ").trim();
@@ -1852,14 +1880,14 @@ function parseOfficialReaderSynopsis(content, record, requestedUrl, allowWikidat
     if (/[\u0600-\u06ff]/.test(paragraph)) {
       const arabic = sanitizeArabicPlotText(paragraph, 950, record);
       if (arabic.length >= 120 && isNarrativeOfficialArabicPlot(arabic)) {
-        return { arabic, source: sourceName, url: source, official: true,
+        return { arabic, source: sourceName, url: source, official: !editorial, editorial,
           discoverySource: discoverySource || "Official studio/platform" };
       }
       continue;
     }
     const english = premiseOnly(removeNonPlotSentences(paragraph), 1900, EN_SPOILER_CUES);
     if (isNarrativeOfficialPlot(english)) {
-      return { english, source: sourceName, url: source, official: true,
+      return { english, source: sourceName, url: source, official: !editorial, editorial,
         discoverySource: discoverySource || "Official studio/platform" };
     }
   }
@@ -2116,11 +2144,13 @@ function officialSearchSnippetCandidate(item, record) {
   const cleaned = removeNonPlotSentences(decodeHtml(raw));
   const english = premiseOnly(cleaned, 1000, EN_SPOILER_CUES);
   if (!isNarrativePlot(english)) return null;
+  const editorial = isEditorialStoryHost(new URL(item.url).hostname);
   return {
     english,
     source: officialStorySourceName(item.url),
     url: item.url,
-    official: true,
+    official: !editorial,
+    editorial,
     discoverySource: item.discoverySource || "Official-source web search"
   };
 }
@@ -2227,6 +2257,21 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
   // reveal a distributor, broadcaster or production-company domain not present
   // in Wikidata; parseOfficialSearchResults still enforces the trusted-host,
   // exact-title and URL checks before any page can be fetched.
+  if (options.archives === true) {
+    const archives = [
+      "aficatalog.afi.com", "bfi.org.uk", "tcm.com", "filmportal.de",
+      "cineuropa.org", "festival-cannes.com", "screenaustralia.gov.au",
+      "screenireland.ie", "kofic.or.kr", "koreanfilm.or.kr",
+      "kmdb.or.kr", "europeanfilmgateway.eu"
+    ];
+    const archiveQuery = [
+      titleClause, String(year), kindLabel,
+      "(synopsis OR plot OR story OR film database OR archive catalogue OR catalog)",
+      "(" + archives.map(domain => "site:" + domain).join(" OR ") + ")"
+    ].join(" ");
+    return (await requestOfficialSearchResults(archiveQuery, record)).slice(0, 5);
+  }
+
   if (options.broad === true) {
     const broadQuery = [
       titleClause,
@@ -2427,12 +2472,19 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
         record, previous, { broad: true }
       ).catch(() => []);
       const broadCount = await inspectSearchResults(broad);
-      if (!broadCount) {
+
+      // National film archives and institutional catalogues preserve
+      // title-specific plot records that may outlive distributor pages.
+      const archiveResults = await discoverOfficialStoryPagesBySearch(
+        record, previous, { archives: true }
+      ).catch(() => []);
+      const archiveCount = await inspectSearchResults(archiveResults);
+      if (!broadCount && !archiveCount) {
         allInspected.push({
           source: "Official-source web search",
           outcome: discoveredCount
-            ? "no-richer-official-premise-after-broad-search"
-            : "no-trusted-official-search-results",
+            ? "no-richer-official-or-archive-premise-after-broad-search"
+            : "no-trusted-official-or-archive-search-results",
           discoverySource: "Official-source web search"
         });
       }
@@ -5275,7 +5327,8 @@ function storySourceRank(plot) {
   const provider = String(plot?.translationProvider || "").toLowerCase();
   let host = "";
   try { host = new URL(String(plot?.sourceUrl || "")).hostname.toLowerCase(); } catch {}
-  if (/source-verified editorial|official-source editorial/.test(provider)) return 6;
+  if (/source-verified editorial|official-source editorial/.test(provider) ||
+      isEditorialStoryHost(host)) return 6;
   if (plot?.sourceTier === "official-original" || isOfficialStoryHost(host)) return 5;
   if (/wikipedia/.test(source) || /(?:^|\.)wikipedia\.org$/.test(host)) return 1;
   if (/imdb|tmdb|tvmaze|themoviedb/.test(source + " " + host)) return 4;
@@ -5761,8 +5814,10 @@ async function buildRecord(record, previous) {
         text: safeArabic,
         sourceUrl: sourceCandidate.url,
         source: sourceCandidate.source,
-        sourceTier: "official-original",
-        translationProvider: "Official-source original Arabic",
+        ...(sourceCandidate.official ? { sourceTier: "official-original" } : {}),
+        translationProvider: sourceCandidate.editorial
+          ? "Source-verified editorial" : "Official-source original Arabic",
+        ...(sourceCandidate.editorial ? { translationEngine: "Original Arabic archive text" } : {}),
         translationChars: 0,
         t: now,
         spoilerFree: true,
@@ -5804,7 +5859,7 @@ async function buildRecord(record, previous) {
       sourceCandidate.english,
       translatePlot,
       translateWithMyMemory,
-      { officialSource: sourceCandidate.official === true }
+      { officialSource: sourceCandidate.official === true || sourceCandidate.editorial === true }
     ).catch(() => null);
     translationProvider = translated?.provider || "";
     // Count every bounded MyMemory attempt, including rejected alternatives,
@@ -5841,7 +5896,9 @@ async function buildRecord(record, previous) {
       sourceUrl: sourceCandidate.url,
       source: sourceCandidate.source,
       ...(sourceCandidate.official ? { sourceTier: "official-original" } : {}),
-      translationProvider: translated.provider || "unknown",
+      translationProvider: sourceCandidate.editorial
+        ? "Source-verified editorial" : (translated.provider || "unknown"),
+      ...(sourceCandidate.editorial ? { translationEngine: translated.provider || "unknown" } : {}),
       translationChars: candidateTranslationChars,
       t: now,
       spoilerFree: true,
@@ -6255,6 +6312,21 @@ if (process.argv.includes("--check")) {
   else wikidataStoryEntityByUid.delete(p272FixtureUid);
   if (!p272TrustPassed) {
     throw new Error("Wikidata P272/P750/P449 -> P856 official-rights-holder host scoping failed.");
+  }
+  const editorialSourceTierFixture = storySourceRank({
+    source: "AFI Catalog",
+    sourceUrl: "https://catalog.afi.com/Film/12345-example",
+    translationProvider: "Google Translate"
+  });
+  const originalSourceTierFixture = storySourceRank({
+    source: "Netflix",
+    sourceUrl: "https://www.netflix.com/title/80100172",
+    sourceTier: "official-original",
+    translationProvider: "Google Translate"
+  });
+  if (editorialSourceTierFixture !== 6 || originalSourceTierFixture !== 5) {
+    throw new Error("Institutional archives must remain separate from rights-holder originals: " +
+      JSON.stringify({ editorialSourceTierFixture, originalSourceTierFixture }));
   }
   const checkpointFixtureKey = recordUid(herIdentity);
   const checkpointFixture = {
