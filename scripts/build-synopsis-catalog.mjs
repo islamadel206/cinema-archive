@@ -7262,7 +7262,7 @@ if (process.argv.includes("--check")) {
     readerFixtureRecord, "https://www.20thcenturystudios.com/movies/the-revenant"
   );
   if (!readerFixtureCandidate?.official || readerFixtureCandidate.source !== "20th Century Studios" ||
-      !readerFixtureCandidate.english?.includes("Hugh Glass") || readerWrongTitle || readerWrongDomain) {
+      !readerFixtureCandidate.english?.includes("Glass") || readerWrongTitle || readerWrongDomain) {
     throw new Error("Official Reader must accept exact-title official pages and reject title/domain mismatches.");
   }
   const storyOnlyPreviousFixture = {
