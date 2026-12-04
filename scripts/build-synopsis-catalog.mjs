@@ -1899,6 +1899,7 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
       ? wikidata.productionCompanyWebsites.slice(0, 2).map(company => ({
           url: company.url,
           discoverySource: "Wikidata-linked production company official website",
+          wikidataLinked: true,
           companyQid: company.qid,
           companyName: company.name
         }))
