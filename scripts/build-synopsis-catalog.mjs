@@ -7757,6 +7757,59 @@ if (process.argv.includes("--check")) {
     throw new Error("The explicit-English official translation fallback failed its strict Arabic narrative gate.");
   }
 
+  let nullAutoTranslationExplicitCalls = 0;
+  const nullAutoTranslationRecoveryFixture = await translatePlotWithQualityFallback(
+    "A verified English premise.",
+    async () => null,
+    async () => null,
+    {
+      officialSource: true,
+      explicitEnglishTranslator: async () => {
+        nullAutoTranslationExplicitCalls++;
+        return {
+          text: qualityFallbackArabic,
+          provider: "Google Translate (explicit English)",
+          charsUsed: 0
+        };
+      }
+    }
+  );
+  if (nullAutoTranslationExplicitCalls !== 1 ||
+      nullAutoTranslationRecoveryFixture.provider !== "Google Translate (explicit English)" ||
+      nullAutoTranslationRecoveryFixture.acceptedText !== qualityFallbackArabic ||
+      nullAutoTranslationRecoveryFixture.explicitEnglishFallbackAccepted !== true) {
+    throw new Error("A failed/null autodetect translation must still trigger the explicit-English official-source retry.");
+  }
+
+  const savedOfficialSourceReuseFixture = collectSavedOfficialStorySiteCandidates(
+    { title: "Fixture Work", year: 2020, kind: "movie" },
+    { storyAudit: { inspectedSources: [
+      {
+        source: "Netflix", outcome: "verified-official-premise",
+        discoverySource: "Official-source web search",
+        url: "https://www.netflix.com/title/1025140"
+      },
+      {
+        source: "spaced-out.org.uk", outcome: "official-page-and-reader-unavailable",
+        discoverySource: "Wikidata work official website",
+        url: "https://www.spaced-out.org.uk/"
+      },
+      {
+        source: "Wikipedia (Arabic)", outcome: "verified-arabic-narrative-candidate",
+        url: "https://ar.wikipedia.org/wiki/Fixture"
+      },
+      {
+        source: "TMDB", outcome: "narrative-candidate",
+        url: "https://www.themoviedb.org/movie/12345"
+      }
+    ] } }
+  );
+  if (savedOfficialSourceReuseFixture.length !== 2 ||
+      !savedOfficialSourceReuseFixture.some(item => item.url === "https://www.netflix.com/title/1025140") ||
+      !savedOfficialSourceReuseFixture.some(item => item.url === "https://www.spaced-out.org.uk/")) {
+    throw new Error("Saved official-source reuse must retain trusted studio URLs and previously identity-linked official URLs while excluding aggregators.");
+  }
+
   const studioStyleOfficialTranslationFixture =
     "بينما تكافح شركات الإنتاج لإنتاج أفلام تجذب الجمهور، يحاول رئيس استوديو جديد وفريقه الحفاظ على مكانتهم وسط منافسة شرسة، ويتعاملون مع مخرجين وممثلين وضغوط تجارية في هوليوود.";
   if (!isNarrativeOfficialArabicTranslation(studioStyleOfficialTranslationFixture)) {
