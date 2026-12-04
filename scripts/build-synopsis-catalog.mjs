@@ -6708,6 +6708,26 @@ if (process.argv.includes("--check")) {
     "", "https://www.primevideo.com/detail/0RM989AU3E4HTBJQGARZOGJ5KE",
     "Wikidata work official website"
   );
+  const workSpecificSourceOrderFixture = collectOfficialStorySiteCandidates(
+    { title: "Hannibal", year: 2013, kind: "series" },
+    { detail: { homepage: "https://www.primevideo.com/detail/hannibal" } },
+    { show: { officialSite: "https://www.hbo.com/hannibal" } },
+    { officialSites: ["https://www.netflix.com/title/80100172"] },
+    {
+      officialWebsite: "https://hannibal.example.com/",
+      linkedOfficialWebsites: [
+        { url: "https://www.warnerbros.com/", role: "production company" },
+        { url: "https://www.intercom.hu/", role: "local distributor" }
+      ]
+    }
+  );
+  const workSpecificSourceOrderAccepted =
+    workSpecificSourceOrderFixture.length === 5 &&
+    workSpecificSourceOrderFixture[0].discoverySource === "Wikidata work official website" &&
+    workSpecificSourceOrderFixture[1].discoverySource === "TVmaze officialSite" &&
+    workSpecificSourceOrderFixture[2].discoverySource === "IMDb official-sites link" &&
+    workSpecificSourceOrderFixture[3].discoverySource === "TMDB official homepage" &&
+    workSpecificSourceOrderFixture[4].discoverySource === "Wikidata-linked official rights-holder website";
   const metadataOnlyOfficialRejected = !isNarrativeOfficialPlot(
     "An acclaimed series starring a celebrated cast, created by a renowned filmmaker and released worldwide."
   );
@@ -6740,6 +6760,7 @@ if (process.argv.includes("--check")) {
       !primeVideoBodyCandidate?.official ||
       !primeVideoBodyCandidate.english.includes("Will Graham") ||
       /Episode 1|season-long war/.test(primeVideoBodyCandidate.english) ||
+      !workSpecificSourceOrderAccepted ||
       !metadataOnlyOfficialRejected ||
       !genericOfficialArabicRejected ||
       !officialArabicNarrativeAccepted ||
@@ -6750,6 +6771,8 @@ if (process.argv.includes("--check")) {
     throw new Error("Official-page body synopsis fixtures failed: " + JSON.stringify({
       netflix: netflixBodyCandidate,
       primeVideo: primeVideoBodyCandidate,
+      workSpecificSourceOrder: workSpecificSourceOrderFixture,
+      workSpecificSourceOrderAccepted,
       metadataOnlyOfficialRejected,
       genericOfficialArabicRejected,
       officialArabicNarrativeAccepted,
