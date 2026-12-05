@@ -60,6 +60,7 @@ const AWARDS_ONLY_REFRESH = process.argv.includes("--refresh-awards-only");
 const STORY_ONLY_MODE = process.argv.includes("--story-only");
 const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = process.argv.includes("--reuse-saved-official-sources-only");
 const DISCOVER_RIGHTSHOLDER_SOURCES_ONLY = process.argv.includes("--discover-rightsholder-sites-only");
+const RETRY_SKIPPED_OFFICIAL_READERS_ONLY = process.argv.includes("--retry-skipped-official-readers-only");
 const ONLY_UID = String(process.argv.find(argument => argument.startsWith("--only-uid="))?.slice("--only-uid=".length) || "").trim();
 const ONLY_UIDS = new Set([
   ...(ONLY_UID ? [ONLY_UID] : []),
@@ -2839,7 +2840,77 @@ function collectSavedOfficialStorySiteCandidates(record, previous = null) {
   return output;
 }
 
+function collectSkippedOfficialReaderRetryCandidates(record, previous = null) {
+  const inspected = Array.isArray(previous?.storyAudit?.inspectedSources)
+    ? previous.storyAudit.inspectedSources : [];
+  const output = [];
+  const seen = new Set();
+  for (const item of inspected) {
+    if (item?.outcome !== "official-reader-skipped-by-per-work-budget") continue;
+    let url;
+    try {
+      url = new URL(String(item?.url || "").trim());
+    } catch {
+      continue;
+    }
+    if (url.protocol !== "https:" || url.username || url.password || url.port) continue;
+    url.hash = "";
+    const normalized = url.href;
+    if (!isOfficialStoryUrlForWork(normalized, record) || seen.has(normalized)) continue;
+    seen.add(normalized);
+    output.push({
+      url: normalized,
+      discoverySource: String(item?.discoverySource || "Saved official-source audit")
+    });
+  }
+  return output;
+}
+
 async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb, wikidata = null, previous = null) {
+  if (RETRY_SKIPPED_OFFICIAL_READERS_ONLY) {
+    // Retry only trusted URLs whose reader fallback was skipped by the previous
+    // per-work budget. Do not refetch the page, reopen Wayback, or repeat search.
+    const discovered = collectSkippedOfficialReaderRetryCandidates(record, previous);
+    const selectedReaders = discovered.slice(0, OFFICIAL_READER_MAX_PER_WORK);
+    const deferredReaders = discovered.slice(OFFICIAL_READER_MAX_PER_WORK);
+    const results = await Promise.all(selectedReaders.map(async item => ({
+      item,
+      candidate: await getOfficialReaderSynopsisCandidate(item, record).catch(() => null)
+    })));
+    const inspected = results.map(({ item, candidate }) => ({
+      source: candidate?.source || officialStorySourceName(item.url),
+      outcome: candidate
+        ? (candidate.editorial
+          ? "verified-institutional-archive-reader-premise"
+          : "verified-official-reader-premise")
+        : "official-reader-retry-no-verified-premise",
+      discoverySource: item.discoverySource,
+      url: candidate?.url || item.url
+    }));
+    // Preserve over-budget candidates for a later bounded retry, while ensuring
+    // failed reader attempts are not silently queued again.
+    inspected.push(...deferredReaders.map(item => ({
+      source: officialStorySourceName(item.url),
+      outcome: "official-reader-skipped-by-per-work-budget",
+      discoverySource: item.discoverySource,
+      url: item.url
+    })));
+    return {
+      discovered: selectedReaders,
+      candidates: results.filter(item => item.candidate).map(item => ({
+        ...item.candidate,
+        discoverySource: item.item.discoverySource
+      })),
+      inspected,
+      searchAttempted: false,
+      archiveSearchAttempted: false,
+      broadOfficialSearchAttempted: false,
+      broadSearchDiscovered: 0,
+      broadSearchVerifiedPremises: 0,
+      searchedOfficialDomains: [],
+      searchedInstitutionalDomains: []
+    };
+  }
   const reuseSavedOnly = REUSE_SAVED_OFFICIAL_SOURCES_ONLY;
   const discovered = reuseSavedOnly
     ? collectSavedOfficialStorySiteCandidates(record, previous)
@@ -8261,6 +8332,33 @@ if (process.argv.includes("--check")) {
       !savedOfficialSourceReuseFixture.some(item => item.url === "https://www.netflix.com/title/1025140") ||
       !savedOfficialSourceReuseFixture.some(item => item.url === "https://www.spaced-out.org.uk/")) {
     throw new Error("Saved official-source reuse must retain trusted studio URLs and previously identity-linked official URLs while excluding aggregators.");
+  }
+
+  const skippedOfficialReaderRetryFixture = collectSkippedOfficialReaderRetryCandidates(
+    { title: "Fixture Work", year: 2020, kind: "movie" },
+    { storyAudit: { inspectedSources: [
+      {
+        source: "Netflix",
+        outcome: "official-reader-skipped-by-per-work-budget",
+        discoverySource: "Official-source web search",
+        url: "https://www.netflix.com/title/1025140"
+      },
+      {
+        source: "Wikipedia",
+        outcome: "official-reader-skipped-by-per-work-budget",
+        discoverySource: "Official-source web search",
+        url: "https://en.wikipedia.org/wiki/Fixture"
+      },
+      {
+        source: "Untrusted",
+        outcome: "official-reader-skipped-by-per-work-budget",
+        url: "https://untrusted.example/fixture"
+      }
+    ] } }
+  );
+  if (skippedOfficialReaderRetryFixture.length !== 1 ||
+      skippedOfficialReaderRetryFixture[0].url !== "https://www.netflix.com/title/1025140") {
+    throw new Error("Reader recovery must retry only unique, HTTPS, trusted official URLs previously skipped by the reader budget.");
   }
 
   const studioStyleOfficialTranslationFixture =
