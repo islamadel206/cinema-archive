@@ -14,7 +14,7 @@ const CURATED_DETAILS_PATH = path.join(ROOT, "assets/data/synopsis-curated-overr
 const STORY_REPAIR_BASELINE_PATH = path.join(ROOT, "assets/data/synopsis-story-repair-baseline.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v13-checkpoint-v32-expanded-major-studios";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v13-checkpoint-v33-verified-rightsholder-domains";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = Math.max(8, Math.min(16, Number(process.env.SYNOPSIS_WORKERS) || 12));
@@ -1329,6 +1329,7 @@ const OFFICIAL_STORY_HOSTS = new Set([
   "sevenbucks.com", "filmnation.com", "templehillent.com", "rideback.com",
   "agbo.com", "escapeartists.com", "film4productions.com",
   "jbfilms.com", "atomicmonster.com", "pwpic.com",
+  "ratpacentertainment.com", "northroadcompany.com", "vreg.com", "usanetwork.com",
   "filmivast.com", "filmivast.se", "studiobabelsberg.com", "mk2films.com",
   "sfstudios.se", "cjenm.com", "scottfree.com", "toho.co.jp",
   "tcm.com", "filmportal.de", "cineuropa.org", "festival-cannes.com",
@@ -1468,8 +1469,11 @@ function officialStorySourceName(urlValue) {
     [/hulu\.com$/, "Hulu"],
     [/(?:hbo|hbomax|max)\.com$/, "HBO / Max"],
     [/paramountglobalcontent\.com$/, "Paramount Global Content"],
-    [/paramountplus\.com$|paramountpictures\.com$|paramount\.com$|showtime\.com$|cbs\.com$/, "Paramount"],
+    [/paramountplus\.com$|paramountpictures\.com$|paramount\.com$|showtime\.com$/, "Paramount"],
+    [/cbs\.com$/, "CBS"],
     [/peacocktv\.com$|nbc\.com$/, "NBCUniversal"],
+    [/usanetwork\.com$/, "USA Network"],
+    [/cwtv\.com$/, "The CW"],
     [/abc\.com$/, "ABC"],
     [/fxnetworks\.com$/, "FX"],
     [/amcplus\.com$|amc\.com$/, "AMC"],
@@ -1484,6 +1488,7 @@ function officialStorySourceName(urlValue) {
     [/(?:sonypictures\.com|sonyclassics\.com)$/, "Sony Pictures"],
     [/20thcenturystudios\.com$/, "20th Century Studios"],
     [/searchlightpictures\.com$/, "Searchlight Pictures"],
+    [/mgm\.com$/, "MGM Studios"],
     [/universalpictures\.com$|universalpicturesathome\.com$|focusfeatures\.com$/, "Universal Pictures"],
     [/zdf-studios\.com$/, "ZDF Studios"],
     [/warnerbros\.com$|wbd\.com$/, "Warner Bros."],
@@ -1530,6 +1535,9 @@ function officialStorySourceName(urlValue) {
     [/blumhouse\.com$/, "Blumhouse"],
     [/newregency\.com$/, "New Regency"],
     [/workingtitlefilms\.com$/, "Working Title Films"],
+    [/ratpacentertainment\.com$/, "RatPac Entertainment"],
+    [/northroadcompany\.com$/, "North Road / Chernin Entertainment"],
+    [/vreg\.com$/, "Village Roadshow Pictures"],
     [/ufafiction\.com$/, "UFA Fiction"],
     [/sevenbucks\.com$/, "Seven Bucks Productions"],
     [/filmnation\.com$/, "FilmNation Entertainment"],
@@ -2338,9 +2346,17 @@ function officialSearchDomainsForMetadata(record, entry) {
     [/amblin/, "amblin.com"],
     [/spa studios|sergio pablos/, "thespastudios.com"],
     [/hbo|home box office|max/, "hbo.com"],
+    [/\babc\b(?!\s+australia)|american broadcasting/, "abc.com"],
+    [/\bcbs\b|cbs studios|columbia broadcasting/, "cbs.com"],
+    [/\bnbc\b|nbcuniversal|national broadcasting company/, "nbc.com"],
+    [/\busa network\b/, "usanetwork.com"],
+    [/\bthe cw\b|\bcw network\b/, "cwtv.com"],
+    [/\bmbs\b|mainichi broadcasting/, "mbs.jp"],
     [/amazon mgm studios/, "amazonmgmstudios.com"],
+    [/\bmgm\b|metro goldwyn mayer/, "mgm.com"],
     [/amazon studios/, "amazonstudios.com"],
-    [/amazon|prime video|mgm/, "primevideo.com"],
+    [/\bprime video\b/, "primevideo.com"],
+    [/\bamazon\b(?!\s+(?:mgm|studios)\b)/, "primevideo.com"],
     [/hulu/, "hulu.com"],
     [/paramount\+|paramount plus/, "paramountplus.com"],
     [/paramount pictures|paramount television|paramount global content|paramount/, "paramountpictures.com"],
@@ -2374,6 +2390,9 @@ function officialSearchDomainsForMetadata(record, entry) {
     [/janus/, "janusfilms.com"],
     [/curzon/, "curzon.com"],
     [/seven bucks/, "sevenbucks.com"],
+    [/ratpac/, "ratpacentertainment.com"],
+    [/village roadshow/, "vreg.com"],
+    [/chernin entertainment|north road/, "northroadcompany.com"],
     [/film.?nation/, "filmnation.com"],
     [/temple hill/, "templehillent.com"],
     [/rideback/, "rideback.com"],
@@ -7381,13 +7400,15 @@ if (process.argv.includes("--check")) {
     title: "Multi-Rightsholder Domain Fixture",
     year: 2026,
     kind: "movie",
-    network: "Netflix",
-    productionCompany: "Warner Bros. Pictures, AGBO, Escape Artists, Film4 Productions, Jerry Bruckheimer Films, Atomic Monster, Perfect World Pictures"
+    network: "Netflix, ABC, CBS, NBC, USA Network, The CW, MBS",
+    productionCompany: "Warner Bros. Pictures, AGBO, Escape Artists, Film4 Productions, Jerry Bruckheimer Films, Atomic Monster, Perfect World Pictures, RatPac-Dune Entertainment, Village Roadshow Pictures, Chernin Entertainment"
   };
   const mappedRightsholderDomains = officialSearchDomainsForMetadata(multiRightsholderFixture, null);
   const expectedRightsholderDomains = [
-    "netflix.com", "warnerbros.com", "agbo.com", "escapeartists.com",
-    "film4productions.com", "jbfilms.com", "atomicmonster.com", "pwpic.com"
+    "netflix.com", "abc.com", "cbs.com", "nbc.com", "usanetwork.com", "cwtv.com", "mbs.jp",
+    "warnerbros.com", "agbo.com", "escapeartists.com", "film4productions.com",
+    "jbfilms.com", "atomicmonster.com", "pwpic.com", "ratpacentertainment.com",
+    "vreg.com", "northroadcompany.com"
   ];
   if (expectedRightsholderDomains.some(host => !mappedRightsholderDomains.includes(host))) {
     throw new Error("Metadata search must retain every matching network and production-company domain: " +
@@ -7400,10 +7421,26 @@ if (process.argv.includes("--check")) {
     throw new Error("Metadata-to-domain mappings must resolve only to trusted official hosts: " +
       untrustedMappedDomains.join(", "));
   }
-  for (const host of ["agbo.com", "escapeartists.com", "film4productions.com", "jbfilms.com", "atomicmonster.com", "pwpic.com"]) {
-    if (!isTrustedOfficialStoryUrl("https://" + host + "/productions/example")) {
-      throw new Error("Verified production-company domain is not trusted: " + host);
+  for (const host of expectedRightsholderDomains) {
+    const sampleUrl = "https://" + host + "/productions/example";
+    if (!isTrustedOfficialStoryUrl(sampleUrl) || storySourceRank({ sourceUrl: sampleUrl }) !== 7) {
+      throw new Error("Verified rights-holder domain must be trusted and rank-7: " + host);
     }
+  }
+  const standaloneMgmDomains = officialSearchDomainsForMetadata({
+    title: "MGM Mapping Fixture", year: 2026, kind: "movie", productionCompany: "MGM"
+  }, null);
+  if (!standaloneMgmDomains.includes("mgm.com") || standaloneMgmDomains.includes("primevideo.com")) {
+    throw new Error("MGM metadata must map to MGM, never to Prime Video: " +
+      JSON.stringify(standaloneMgmDomains));
+  }
+  const spelledOutMgmDomains = officialSearchDomainsForMetadata({
+    title: "Metro-Goldwyn-Mayer Mapping Fixture", year: 2026, kind: "movie",
+    productionCompany: "Metro-Goldwyn-Mayer"
+  }, null);
+  if (!spelledOutMgmDomains.includes("mgm.com") || spelledOutMgmDomains.includes("primevideo.com")) {
+    throw new Error("Metro-Goldwyn-Mayer spelling must map to mgm.com after normalization: " +
+      JSON.stringify(spelledOutMgmDomains));
   }
 
   const rankGuardRecord = { title: "Source Rank Guard Fixture", year: 2007, kind: "movie" };
