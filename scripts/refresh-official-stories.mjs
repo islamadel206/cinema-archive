@@ -25,6 +25,24 @@ const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = SOURCE_MODE === "saved-only";
 const DISCOVER_RIGHTSHOLDER_SOURCES_ONLY = SOURCE_MODE === "discover-new-tmdb-rightsholder-sources";
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
+const onlyFlagIndex = process.argv.findIndex(argument => argument === "--only");
+const onlyFlagValue = onlyFlagIndex >= 0 ? String(process.argv[onlyFlagIndex + 1] || "") : "";
+const onlyEqualsValue = String(process.argv.find(argument => argument.startsWith("--only=")) || "").slice("--only=".length);
+const ONLY_UIDS = new Set([onlyFlagValue, onlyEqualsValue].flatMap(value =>
+  value.split(",").map(uid => uid.trim()).filter(Boolean)
+));
+const SAMPLE_MODE = ONLY_UIDS.size > 0;
+const SHARD_INDEX = Number(process.env.STORY_REFRESH_SHARD_INDEX || 0);
+const SHARD_COUNT = Number(process.env.STORY_REFRESH_SHARD_COUNT || 4);
+const SAMPLE_RESULT_PATH = String(process.env.SAMPLE_RESULT_PATH || "").trim();
+if (SAMPLE_MODE && ONLY_UIDS.size > 20) {
+  throw new Error("--only is sample-only and accepts at most 20 UIDs; full scans must use the separate approved workflow.");
+}
+if (SAMPLE_MODE && (!Number.isInteger(SHARD_INDEX) || SHARD_INDEX < 0 ||
+    !Number.isInteger(SHARD_COUNT) || SHARD_COUNT !== 4 || SHARD_INDEX >= SHARD_COUNT)) {
+  throw new Error("Sample mode requires one of four valid matrix shards (0..3).");
+}
+
 
 function decodeCapturedStdout(chunks) {
   // Decode only after all process bytes are joined; decoding each stream chunk
@@ -401,6 +419,30 @@ async function loadTargets() {
   let existingStoryHygieneTargets = 0;
   const now = Date.now();
 
+  if (SAMPLE_MODE) {
+    const rowsByUid = new Map((Array.isArray(audit.records) ? audit.records : [])
+      .map(row => [String(row?.uid || ""), row]));
+    const requested = [...ONLY_UIDS];
+    for (const uidValue of requested) {
+      const uid = validateUid(uidValue);
+      const record = catalog.records[uid];
+      const row = rowsByUid.get(uid);
+      if (!record || !row) {
+        throw new Error("Sample UID must resolve in both the catalog and official-source audit: " + uid);
+      }
+      targets.push({ uid, row, originalOrder: requested.indexOf(uid) });
+    }
+    const shardTargets = targets.filter(item => item.originalOrder % SHARD_COUNT === SHARD_INDEX);
+    console.log("Sample matrix shard " + SHARD_INDEX + "/" + SHARD_COUNT +
+      " · selected " + shardTargets.length + " of " + ONLY_UIDS.size + " requested works.");
+    return {
+      audit, catalog, targets: shardTargets.map(item => item.uid),
+      skippedRecentlyAttempted: 0, skippedOutsideFocus: 0,
+      existingStoryHygieneTargets: 0, archiveSearchRepairTargets: 0,
+      priorityTargets: shardTargets.filter(item => Number(item.row?.officialPremisesVerified) > 0).length
+    };
+  }
+
   for (const row of sourceRows) {
     const uid = validateUid(row?.uid);
     const sourceRank = Number(row?.sourceRank);
@@ -635,19 +677,21 @@ async function persistBatch(batch, batchNumber, batchCount, baselineCatalog, bas
   );
   await assertOnlyAllowedFilesChanged();
 
-  await command("git", ["add", "--", ...ALLOWED_PATHS]);
-  await command("git", ["diff", "--cached", "--check"]);
-  const staged = await command("git", ["diff", "--cached", "--quiet"], { allowFailure: true });
   let commitSha = "";
-  if (staged.code === 1) {
-    await command("git", [
-      "commit", "--quiet", "-m",
-      "chore: refresh official synopsis batch " + batchNumber + "/" + batchCount + " [story-refresh]"
-    ]);
-    await command("git", ["push", "origin", "HEAD:refs/heads/" + CHECKPOINT_BRANCH]);
-    commitSha = (await command("git", ["rev-parse", "HEAD"], { capture: true })).stdout.trim();
-  } else if (staged.code !== 0) {
-    throw new Error("Could not inspect staged story-data changes.");
+  if (!SAMPLE_MODE) {
+    await command("git", ["add", "--", ...ALLOWED_PATHS]);
+    await command("git", ["diff", "--cached", "--check"]);
+    const staged = await command("git", ["diff", "--cached", "--quiet"], { allowFailure: true });
+    if (staged.code === 1) {
+      await command("git", [
+        "commit", "--quiet", "-m",
+        "chore: refresh official synopsis batch " + batchNumber + "/" + batchCount + " [story-refresh]"
+      ]);
+      await command("git", ["push", "origin", "HEAD:refs/heads/" + CHECKPOINT_BRANCH]);
+      commitSha = (await command("git", ["rev-parse", "HEAD"], { capture: true })).stdout.trim();
+    } else if (staged.code !== 0) {
+      throw new Error("Could not inspect staged story-data changes.");
+    }
   }
 
   const summary = summarizeAudit(currentAudit);
@@ -688,7 +732,7 @@ async function writeOutput(key, value) {
 }
 
 const CHECK_ONLY = process.argv.includes("--check");
-if (!CHECK_ONLY) await prepareCheckpointBranch();
+if (!CHECK_ONLY && !SAMPLE_MODE) await prepareCheckpointBranch();
 
 const { audit, catalog, targets, skippedRecentlyAttempted, skippedOutsideFocus, existingStoryHygieneTargets, archiveSearchRepairTargets, priorityTargets } = await loadTargets();
 const current = summarizeAudit(audit);
@@ -705,7 +749,8 @@ console.log(
   existingStoryHygieneTargets + " existing official-story hygiene repairs · " +
   archiveSearchRepairTargets + " archive-zero-result retries · " + priorityTargets +
   " with previously verified official premises prioritized · batch size " + BATCH_SIZE +
-  (FORCE_REFRESH ? " · forced retry enabled." : ".")
+  (FORCE_REFRESH ? " · forced retry enabled." : ".") +
+  (SAMPLE_MODE ? " · SAMPLE ONLY: no checkpoint branch, commit, push, main update or deployment." : "")
 );
 
 if (process.env.GITHUB_STEP_SUMMARY) {
@@ -758,6 +803,66 @@ for (let offset = 0; offset < targets.length; offset += BATCH_SIZE) {
   }
 }
 
+if (SAMPLE_MODE) {
+  const afterAudit = await readJson(AUDIT_PATH);
+  const afterCatalog = await readJson(CATALOG_PATH);
+  const beforeRows = new Map((audit.records || []).map(row => [row.uid, row]));
+  const afterRows = new Map((afterAudit.records || []).map(row => [row.uid, row]));
+  const items = targets.map(uid => {
+    const before = beforeRows.get(uid);
+    const after = afterRows.get(uid);
+    const entry = afterCatalog.records?.[uid];
+    if (!before || !after || !entry) throw new Error("Sample result is missing an audited record: " + uid);
+    return {
+      uid, title: after.title, year: after.year, kind: after.kind,
+      sourceBefore: before.source || "", sourceUrlBefore: before.sourceUrl || "",
+      sourceRankBefore: Number(before.sourceRank) || 0,
+      sourceAfter: after.source || "", sourceUrlAfter: after.sourceUrl || "",
+      sourceRankAfter: Number(after.sourceRank) || 0,
+      storyQualityReviewRequired: entry.plot?.qualityReviewRequired === true,
+      storyQualityReviewIssues: Array.isArray(entry.plot?.qualityReviewIssues)
+        ? entry.plot.qualityReviewIssues : [],
+      storyPreview: String(entry.plot?.text || "").slice(0, 260)
+    };
+  });
+  const beforeSampleVerified = items.filter(item => item.sourceRankBefore >= 6).length;
+  const afterSampleVerified = items.filter(item => item.sourceRankAfter >= 6).length;
+  const sampleResult = {
+    shardIndex: SHARD_INDEX,
+    shardCount: SHARD_COUNT,
+    baseline: {
+      verified: Number(audit.originalSourceVerified) || 0,
+      total: Number(audit.total) || 0,
+      percent: Number(audit.originalSourceCoveragePercent) || 0
+    },
+    shardAfter: {
+      verified: Number(afterAudit.originalSourceVerified) || 0,
+      total: Number(afterAudit.total) || 0,
+      percent: Number(afterAudit.originalSourceCoveragePercent) || 0
+    },
+    sample: {
+      total: items.length,
+      beforeVerified: beforeSampleVerified,
+      beforePercent: Number((beforeSampleVerified / Math.max(1, items.length) * 100).toFixed(2)),
+      afterVerified: afterSampleVerified,
+      afterPercent: Number((afterSampleVerified / Math.max(1, items.length) * 100).toFixed(2))
+    },
+    items
+  };
+  if (SAMPLE_RESULT_PATH) {
+    const { mkdir, writeFile } = await import("node:fs/promises");
+    const outputDir = path.dirname(SAMPLE_RESULT_PATH);
+    await mkdir(outputDir, { recursive: true });
+    await writeFile(SAMPLE_RESULT_PATH, JSON.stringify(sampleResult, null, 2));
+  }
+  console.log("SAMPLE ORIGINAL-SOURCE COVERAGE · before " +
+    sampleResult.sample.beforeVerified + "/" + items.length + " (" +
+    sampleResult.sample.beforePercent + "%) · after " +
+    sampleResult.sample.afterVerified + "/" + items.length + " (" +
+    sampleResult.sample.afterPercent + "%).");
+  console.log("SAMPLE RESULT: " + JSON.stringify(sampleResult));
+}
+
 const headSha = (await command("git", ["rev-parse", "HEAD"], { capture: true })).stdout.trim();
 const changedSinceBaseline = await command(
   "git", ["diff", "--quiet", BASE_SHA, "HEAD", "--", ...ALLOWED_PATHS],
@@ -769,7 +874,9 @@ if (changedSinceBaseline.code !== 0 && changedSinceBaseline.code !== 1) {
 await writeOutput("batch_commits", committedBatches);
 await writeOutput("final_commit_sha", headSha);
 console.log(
-  "ALL STORY BATCHES COMPLETE · " + latestSummary.verified + "/" +
-  latestSummary.total + " official/source-verified (" + latestSummary.percent +
-  "%) · " + latestSummary.remaining + " still need stronger original sources."
+  (SAMPLE_MODE ? "SAMPLE SHARDS COMPLETE" : "ALL STORY BATCHES COMPLETE") + " · " +
+  latestSummary.verified + "/" + latestSummary.total + " official/source-verified (" +
+  latestSummary.percent + "%) · " + latestSummary.remaining +
+  " still need stronger original sources." +
+  (SAMPLE_MODE ? " · No files were committed or merged." : "")
 );
