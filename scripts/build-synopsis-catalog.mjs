@@ -1326,6 +1326,8 @@ const OFFICIAL_STORY_HOSTS = new Set([
   "disneyanimation.com", "skydance.com", "amblin.com", "amblinentertainment.com",
   "thespastudios.com",
   "sevenbucks.com", "filmnation.com", "templehillent.com", "rideback.com",
+  "agbo.com", "escapeartists.com", "film4productions.com",
+  "jbfilms.com", "atomicmonster.com", "pwpic.com",
   "filmivast.com", "filmivast.se", "studiobabelsberg.com", "mk2films.com",
   "sfstudios.se", "cjenm.com", "scottfree.com", "toho.co.jp",
   "tcm.com", "filmportal.de", "cineuropa.org", "festival-cannes.com",
@@ -1525,7 +1527,14 @@ function officialStorySourceName(urlValue) {
     [/sfstudios\.se$/, "SF Studios"],
     [/cjenm\.com$/, "CJ ENM"],
     [/scottfree\.com$/, "Scott Free Productions"],
-    [/toho\.co\.jp$/, "TOHO"]
+    [/toho\.co\.jp$/, "TOHO"],
+    [/agbo\.com$/, "AGBO"],
+    [/escapeartists\.com$/, "Escape Artists"],
+    [/film4productions\.com$/, "Film4 Productions"],
+    [/jbfilms\.com$/, "Jerry Bruckheimer Films"],
+    [/atomicmonster\.com$/, "Atomic Monster"],
+    [/pwpic\.com$/, "Perfect World Pictures"],
+    [/miramax\.com$/, "Miramax"]
   ];
   return labels.find(([pattern]) => pattern.test(host))?.[1] || host || "Official production source";
 }
@@ -2241,8 +2250,8 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
   }
   return output;
 }
-function officialSearchDomainForWork(record, entry) {
-  const network = normalize([
+function officialSearchDomainsForMetadata(record, entry) {
+  const metadata = normalize([
     detailValue(entry, "الشبكة / منصة العرض"),
     detailValue(entry, "شركة الإنتاج"),
     record?.network,
@@ -2252,7 +2261,7 @@ function officialSearchDomainForWork(record, entry) {
     record?.platform,
     record?.netflix ? "Netflix" : ""
   ].filter(Boolean).join(" "));
-  const matches = [
+  const mappings = [
     [/netflix|نتفليكس/, "netflix.com"],
     [/walt disney animation|disney animation/, "disneyanimation.com"],
     [/pixar/, "pixar.com"],
@@ -2264,9 +2273,13 @@ function officialSearchDomainForWork(record, entry) {
     [/amblin/, "amblin.com"],
     [/spa studios|sergio pablos/, "thespastudios.com"],
     [/hbo|home box office|max/, "hbo.com"],
+    [/amazon mgm studios/, "amazonmgmstudios.com"],
+    [/amazon studios/, "amazonstudios.com"],
     [/amazon|prime video|mgm/, "primevideo.com"],
     [/hulu/, "hulu.com"],
-    [/paramount|showtime/, "paramountpictures.com"],
+    [/paramount\+|paramount plus/, "paramountplus.com"],
+    [/paramount pictures|paramount television|paramount global content|paramount/, "paramountpictures.com"],
+    [/showtime/, "showtime.com"],
     [/bbc/, "bbc.co.uk"],
     [/fx networks|fx/, "fxnetworks.com"],
     [/amc/, "amc.com"],
@@ -2305,11 +2318,21 @@ function officialSearchDomainForWork(record, entry) {
     [/sf studios/, "sfstudios.se"],
     [/cj enm|cjenm|cj entertainment/, "cjenm.com"],
     [/scott free/, "scottfree.com"],
-    [/\btoho\b/, "toho.co.jp"]
+    [/\btoho\b/, "toho.co.jp"],
+    [/\bagbo\b/, "agbo.com"],
+    [/escape artists/, "escapeartists.com"],
+    [/film\s*4 productions|film4/, "film4productions.com"],
+    [/jerry bruckheimer/, "jbfilms.com"],
+    [/atomic monster/, "atomicmonster.com"],
+    [/perfect world pictures|pwpic/, "pwpic.com"],
+    [/annapurna/, "annapurna.com"],
+    [/miramax/, "miramax.com"],
+    [/\bmrc\b/, "mrcstudios.com"]
   ];
-  return matches.find(([pattern]) => pattern.test(network))?.[1] || "";
+  return [...new Set(
+    mappings.filter(([pattern]) => pattern.test(metadata)).map(([, host]) => host)
+  )];
 }
-
 function officialSearchDomainsForWork(record, entry) {
   const linked = wikidataStoryEntityByUid.get(recordUid(record)) || {};
   const getHost = value => {
@@ -2321,10 +2344,11 @@ function officialSearchDomainsForWork(record, entry) {
     } catch { return ""; }
   };
 
-  // Search the exact work site and broadcaster/network before production and
-  // distribution companies linked to this title.
+  // Search the exact work site, every mapped network/production-company domain,
+  // then independently Wikidata-linked rights holders. The final eight-host cap
+  // keeps each combined search query bounded even when a work has many producers.
   const workHost = getHost(linked.officialWebsite);
-  const network = officialSearchDomainForWork(record, entry);
+  const metadataDomains = officialSearchDomainsForMetadata(record, entry);
   const organizations = [
     ...(Array.isArray(linked.linkedOfficialWebsites) ? linked.linkedOfficialWebsites : []),
     ...(Array.isArray(linked.productionCompanyWebsites) ? linked.productionCompanyWebsites : []),
@@ -2335,7 +2359,7 @@ function officialSearchDomainsForWork(record, entry) {
     return score(b) - score(a);
   });
   const organizationHosts = organizations.map(item => getHost(item?.url)).filter(Boolean);
-  const candidateHosts = [...new Set([workHost, network, ...organizationHosts].filter(Boolean))];
+  const candidateHosts = [...new Set([workHost, ...metadataDomains, ...organizationHosts].filter(Boolean))];
   if (!DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) return candidateHosts.slice(0, 3);
 
   // A previously inspected homepage must not blacklist its entire studio:
@@ -2866,7 +2890,7 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
   // Search only unresolved ranks. Search linked rights-holder domains once per
   // work, and never fetch an exact URL that this work already had inspected.
   if (!reuseSavedOnly && process.argv.includes("--discover-official-sources") &&
-      storySourceRank(previous?.plot) < 5) {
+      storySourceRank(previous?.plot) < 7) {
     const officialDomains = DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
       ? officialSearchDomainsForWork(record, previous)
       : [];
@@ -6309,7 +6333,7 @@ function checkpointEntryNeedsRefresh(
   // pass revisits only stories below the official/source-verified tier.
   if (refreshStoryQuality) return true;
   const entry = checkpoint.records[recordUid(record)];
-  if (refreshOfficialStories && (storySourceRank(entry?.plot) < 5 || !isVerifiedStory(entry, record))) return true;
+  if (refreshOfficialStories && (storySourceRank(entry?.plot) < 7 || !isVerifiedStory(entry, record))) return true;
   if (!refreshMissing) return false;
   // A checkpoint confirms that a record was processed, not that its story exists.
   // New curated official plots must also replace previously verified but weaker translations or aggregator synopses.
@@ -6517,7 +6541,7 @@ async function buildRecord(record, previous) {
     normalize(previous?.plot?.text) === normalize(preferredOfficialStory.text);
   const forceStoryQualityRefresh = process.argv.includes("--refresh-story-quality");
   const forceOfficialStoryRefresh = process.argv.includes("--refresh-official-stories") &&
-    storySourceRank(previous?.plot) < 5;
+    storySourceRank(previous?.plot) < 7;
   const forceMissingRefresh = forceStoryQualityRefresh || forceOfficialStoryRefresh ||
     (process.argv.includes("--refresh-missing-details") &&
       (missingCoreDetails || missingPlot || creditReviewDue));
@@ -7177,6 +7201,35 @@ if (process.argv.includes("--check")) {
     }
   }
 
+  const multiRightsholderFixture = {
+    title: "Multi-Rightsholder Domain Fixture",
+    year: 2026,
+    kind: "movie",
+    network: "Netflix",
+    productionCompany: "Warner Bros. Pictures, AGBO, Escape Artists, Film4 Productions, Jerry Bruckheimer Films, Atomic Monster, Perfect World Pictures"
+  };
+  const mappedRightsholderDomains = officialSearchDomainsForMetadata(multiRightsholderFixture, null);
+  const expectedRightsholderDomains = [
+    "netflix.com", "warnerbros.com", "agbo.com", "escapeartists.com",
+    "film4productions.com", "jbfilms.com", "atomicmonster.com", "pwpic.com"
+  ];
+  if (expectedRightsholderDomains.some(host => !mappedRightsholderDomains.includes(host))) {
+    throw new Error("Metadata search must retain every matching network and production-company domain: " +
+      JSON.stringify({ expectedRightsholderDomains, mappedRightsholderDomains }));
+  }
+  const untrustedMappedDomains = mappedRightsholderDomains.filter(host =>
+    !isTrustedOfficialStoryUrl("https://" + host + "/productions/example")
+  );
+  if (untrustedMappedDomains.length) {
+    throw new Error("Metadata-to-domain mappings must resolve only to trusted official hosts: " +
+      untrustedMappedDomains.join(", "));
+  }
+  for (const host of ["agbo.com", "escapeartists.com", "film4productions.com", "jbfilms.com", "atomicmonster.com", "pwpic.com"]) {
+    if (!isTrustedOfficialStoryUrl("https://" + host + "/productions/example")) {
+      throw new Error("Verified production-company domain is not trusted: " + host);
+    }
+  }
+
   const rankGuardRecord = { title: "Source Rank Guard Fixture", year: 2007, kind: "movie" };
   const originalRankGuardPlot = {
     text: "Original rights-holder premise.",
@@ -7330,6 +7383,21 @@ if (process.argv.includes("--check")) {
     );
   if (!waybackCaptureMatchingFixture) {
     throw new Error("Wayback snapshots must match the original host, work-specific path and query.");
+  }
+  const editorialRetryFixture = storySourceRank({
+    source: "AFI Catalog",
+    sourceUrl: "https://catalog.afi.com/Film/12345-example"
+  });
+  if (editorialRetryFixture !== 6 || !(editorialRetryFixture < 7)) {
+    throw new Error("Editorial-source stories must remain eligible for primary rights-holder upgrades.");
+  }
+  const separatedSourceCoverageFixture = calculateOfficialSourceCoverage(1, 1, 2);
+  if (separatedSourceCoverageFixture.primaryOriginalSourceVerified !== 1 ||
+      separatedSourceCoverageFixture.primaryOriginalSourceCoveragePercent !== 50 ||
+      separatedSourceCoverageFixture.trustedSourceVerified !== 2 ||
+      separatedSourceCoverageFixture.trustedSourceCoveragePercent !== 100) {
+    throw new Error("Editorial archive sources must not inflate primary original-source coverage: " +
+      JSON.stringify(separatedSourceCoverageFixture));
   }
   const editorialSourceTierFixture = storySourceRank({
     source: "AFI Catalog",
@@ -9888,6 +9956,23 @@ console.log("Normalized " + normalizedWikidataAwardEventIds +
 
 }
 
+function calculateOfficialSourceCoverage(originalOfficial, sourceVerifiedEditorial, total) {
+  const denominator = Math.max(1, Number(total) || 0);
+  const primaryOriginalSourceVerified = Math.max(0, Number(originalOfficial) || 0);
+  const trustedSourceVerified = primaryOriginalSourceVerified +
+    Math.max(0, Number(sourceVerifiedEditorial) || 0);
+  return {
+    primaryOriginalSourceVerified,
+    primaryOriginalSourceCoveragePercent: Number(
+      (primaryOriginalSourceVerified / denominator * 100).toFixed(2)
+    ),
+    trustedSourceVerified,
+    trustedSourceCoveragePercent: Number(
+      (trustedSourceVerified / denominator * 100).toFixed(2)
+    )
+  };
+}
+
 function buildOfficialSourceAudit(records, entriesByKey) {
   const report = {
     schemaVersion: 1, generatedAt: new Date(now).toISOString(), total: records.length,
@@ -9896,7 +9981,7 @@ function buildOfficialSourceAudit(records, entriesByKey) {
     discoveredOfficialPages: 0, verifiedOfficialPages: 0, searchAttempts: 0, searchVerifiedPages: 0,
     broadSearchAttempts: 0, broadSearchDiscovered: 0, broadSearchVerifiedPages: 0,
     institutionalPagesDiscovered: 0, institutionalPremisesVerified: 0, institutionalSearchAttempts: 0,
-    records: [], recordsNeedingOriginalSource: [], recordsUsingWikipedia: []
+    records: [], recordsNeedingOriginalSource: [], recordsNeedingPrimaryOriginalSource: [], recordsUsingWikipedia: []
   };
   for (const record of records) {
     const uid = recordUid(record), entry = entriesByKey[uid], plot = entry?.plot || {};
@@ -9964,15 +10049,21 @@ function buildOfficialSourceAudit(records, entriesByKey) {
     };
     report.records.push(row);
     if (rank < 5) report.recordsNeedingOriginalSource.push(row);
+    if (rank < 7) report.recordsNeedingPrimaryOriginalSource.push(row);
     if (rank === 1) report.recordsUsingWikipedia.push(row);
   }
-  report.originalSourceVerified = report.originalOfficial + report.sourceVerifiedEditorial;
-  report.originalSourceCoveragePercent = Number(
-    (report.originalSourceVerified / Math.max(1, report.total) * 100).toFixed(2)
+  const coverageMetrics = calculateOfficialSourceCoverage(
+    report.originalOfficial, report.sourceVerifiedEditorial, report.total
   );
+  // Keep the legacy combined metric for compatibility; the deployment gate
+  // must use primaryOriginalSourceCoveragePercent (rank 7 only).
+  report.originalSourceVerified = coverageMetrics.trustedSourceVerified;
+  report.originalSourceCoveragePercent = coverageMetrics.trustedSourceCoveragePercent;
+  Object.assign(report, coverageMetrics);
   const sortByWork = (a, b) => a.year - b.year || a.title.localeCompare(b.title) || a.uid.localeCompare(b.uid);
   report.records.sort(sortByWork);
   report.recordsNeedingOriginalSource.sort(sortByWork);
+  report.recordsNeedingPrimaryOriginalSource.sort(sortByWork);
   report.recordsUsingWikipedia.sort(sortByWork);
   return report;
 }
@@ -10014,8 +10105,13 @@ console.log("OFFICIAL SOURCE AUDIT: " + JSON.stringify({
   originalSourceVerified: officialSourceReport.originalSourceVerified,
   total: officialSourceReport.total,
   originalSourceCoveragePercent: officialSourceReport.originalSourceCoveragePercent,
+  primaryOriginalSourceCoveragePercent: officialSourceReport.primaryOriginalSourceCoveragePercent,
+  primaryOriginalSourceVerified: officialSourceReport.primaryOriginalSourceVerified,
+  trustedSourceCoveragePercent: officialSourceReport.trustedSourceCoveragePercent,
+  trustedSourceVerified: officialSourceReport.trustedSourceVerified,
   originalOfficial: officialSourceReport.originalOfficial,
   sourceVerifiedEditorial: officialSourceReport.sourceVerifiedEditorial,
+  stillNeedsPrimaryOriginalSource: officialSourceReport.recordsNeedingPrimaryOriginalSource.length,
   wikipediaFallbacks: officialSourceReport.encyclopediaFallback,
   referenceDatabase: officialSourceReport.referenceDatabase,
   verifiedOfficialPages: officialSourceReport.verifiedOfficialPages,

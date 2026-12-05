@@ -211,12 +211,19 @@ jobs:
             throw new Error('Story-only refresh touched unexpected files: ' + unexpected.join(', '));
           }
 
-          const coverageBefore = Number(beforeAudit.originalSourceCoveragePercent) || 0;
-          const coverageAfter = Number(afterAudit.originalSourceCoveragePercent) || 0;
+          const primaryOriginalCoverage = audit => {
+            const verified = Number(audit.primaryOriginalSourceVerified ?? audit.originalOfficial ?? 0);
+            const total = Math.max(1, Number(audit.total) || 0);
+            return Number.isFinite(Number(audit.primaryOriginalSourceCoveragePercent))
+              ? Number(audit.primaryOriginalSourceCoveragePercent)
+              : Number((Math.max(0, verified) / total * 100).toFixed(2));
+          };
+          const coverageBefore = primaryOriginalCoverage(beforeAudit);
+          const coverageAfter = primaryOriginalCoverage(afterAudit);
           if (coverageAfter < coverageBefore) {
-            throw new Error('Original-source coverage dropped: ' + coverageBefore + '% -> ' + coverageAfter + '%.');
+            throw new Error('Primary original-source coverage dropped: ' + coverageBefore + '% -> ' + coverageAfter + '%.');
           }
-          console.log('Original-source coverage: ' + coverageBefore + '% -> ' + coverageAfter + '%');
+          console.log('Primary original-source coverage: ' + coverageBefore + '% -> ' + coverageAfter + '%');
 
           console.log(JSON.stringify({
             recordsPreserved: beforeIds.length,
@@ -224,7 +231,8 @@ jobs:
             awardRecordsChanged: 0,
             storyRecordsChanged: storyChanges,
             sourceRankImprovements,
-            stillNeedingOriginalSource: afterAudit.recordsNeedingOriginalSource?.length ?? null
+            stillNeedingPrimaryOriginalSource: afterAudit.recordsNeedingPrimaryOriginalSource?.length ?? afterAudit.recordsNeedingOriginalSource?.length ?? null,
+            editorialArchiveVerifiedSeparately: afterAudit.sourceVerifiedEditorial ?? null
           }, null, 2));
           NODE
 
@@ -267,7 +275,7 @@ jobs:
           # partial story data to main. Persist the complete checkpoint branch;
           # only the fast-data publisher may move main after the 90% gate.
           git push origin HEAD:refs/heads/story-refresh-checkpoints
-          coverage_percent=$(node --input-type=module -e "import fs from 'node:fs'; const a=JSON.parse(fs.readFileSync('assets/data/official-source-audit.json','utf8')); process.stdout.write(String(Number(a.originalSourceCoveragePercent)||0));")
+          coverage_percent=$(node --input-type=module -e "import fs from 'node:fs'; const a=JSON.parse(fs.readFileSync('assets/data/official-source-audit.json','utf8')); const total=Math.max(1,Number(a.total)||0); const verified=Number(a.primaryOriginalSourceVerified ?? a.originalOfficial ?? 0); const value=Number.isFinite(Number(a.primaryOriginalSourceCoveragePercent)) ? Number(a.primaryOriginalSourceCoveragePercent) : Number((Math.max(0,verified)/total*100).toFixed(2)); process.stdout.write(String(value));")
           echo "source_coverage_percent=$coverage_percent" >> "$GITHUB_OUTPUT"
           echo "checkpoint_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "checkpoint_saved=true" >> "$GITHUB_OUTPUT"
@@ -276,10 +284,10 @@ jobs:
           if [[ "$deployment_ready" == "true" ]]; then
             echo "published=true" >> "$GITHUB_OUTPUT"
             echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-            echo "Original-source coverage is $coverage_percent%; authorize one production build from the saved checkpoint branch."
+            echo "Primary original-source coverage is $coverage_percent%; authorize one production build from the saved checkpoint branch."
           else
             echo "published=false" >> "$GITHUB_OUTPUT"
-            echo "Coverage is $coverage_percent%; checkpoint is durable on story-refresh-checkpoints. main is unchanged and GitHub Pages is not redeployed."
+            echo "Primary original-source coverage is $coverage_percent%; checkpoint is durable on story-refresh-checkpoints. main is unchanged and GitHub Pages is not redeployed."
           fi
 
       - name: Automatically dispatch the next bounded story batch
