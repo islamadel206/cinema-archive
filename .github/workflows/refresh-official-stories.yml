@@ -126,10 +126,12 @@ jobs:
           );
           const baseline = reports[0].baseline;
           for (const report of reports) {
-            if (report.baseline.verified !== baseline.verified ||
-                report.baseline.total !== baseline.total ||
-                report.baseline.percent !== baseline.percent) {
-              throw new Error('The four shards did not start from the same source-coverage baseline.');
+            if (report.baseline.primaryVerified !== baseline.primaryVerified ||
+                report.baseline.primaryPercent !== baseline.primaryPercent ||
+                report.baseline.trustedVerified !== baseline.trustedVerified ||
+                report.baseline.trustedPercent !== baseline.trustedPercent ||
+                report.baseline.total !== baseline.total) {
+              throw new Error('The four shards did not start from the same primary/trusted source baseline.');
             }
           }
 
@@ -141,21 +143,31 @@ jobs:
             throw new Error('The sample must contain exactly 20 unique UIDs, each returned by one shard.');
           }
           const ordered = requested.map(uid => unique.get(uid));
-          const beforeVerified = ordered.filter(item => item.sourceRankBefore >= 6).length;
-          const afterVerified = ordered.filter(item => item.sourceRankAfter >= 6).length;
-          const netChange = ordered.reduce((sum, item) =>
+          const beforePrimary = ordered.filter(item => item.sourceRankBefore >= 7).length;
+          const afterPrimary = ordered.filter(item => item.sourceRankAfter >= 7).length;
+          const primaryNetChange = ordered.reduce((sum, item) =>
+            sum + Number(item.sourceRankAfter >= 7) - Number(item.sourceRankBefore >= 7), 0);
+          const beforeTrusted = ordered.filter(item => item.sourceRankBefore >= 6).length;
+          const afterTrusted = ordered.filter(item => item.sourceRankAfter >= 6).length;
+          const trustedNetChange = ordered.reduce((sum, item) =>
             sum + Number(item.sourceRankAfter >= 6) - Number(item.sourceRankBefore >= 6), 0);
-          const afterGlobalVerified = baseline.verified + netChange;
-          const beforeGlobalPercent = Number((baseline.verified / Math.max(1, baseline.total) * 100).toFixed(2));
-          const afterGlobalPercent = Number((afterGlobalVerified / Math.max(1, baseline.total) * 100).toFixed(2));
+          const afterPrimaryGlobal = baseline.primaryVerified + primaryNetChange;
+          const afterTrustedGlobal = baseline.trustedVerified + trustedNetChange;
+          const beforePrimaryPercent = Number((baseline.primaryVerified / Math.max(1, baseline.total) * 100).toFixed(2));
+          const afterPrimaryPercent = Number((afterPrimaryGlobal / Math.max(1, baseline.total) * 100).toFixed(2));
+          const beforeTrustedPercent = Number((baseline.trustedVerified / Math.max(1, baseline.total) * 100).toFixed(2));
+          const afterTrustedPercent = Number((afterTrustedGlobal / Math.max(1, baseline.total) * 100).toFixed(2));
           const summary = [
             '# Official-source sample — 20 works',
             '',
             '| Metric | Before | After sample |',
             '|---|---:|---:|',
-            '| Original-source works in sample | ' + beforeVerified + '/20 (' + (beforeVerified * 5).toFixed(2) + '%) | ' + afterVerified + '/20 (' + (afterVerified * 5).toFixed(2) + '%) |',
-            '| Full catalog coverage (projected from the 20 changed UIDs) | ' + beforeGlobalPercent + '% | ' + afterGlobalPercent + '% |',
-            '| Verified source count | ' + baseline.verified + '/' + baseline.total + ' | ' + afterGlobalVerified + '/' + baseline.total + ' |',
+            '| Primary original sources in sample (rank 7) | ' + beforePrimary + '/20 (' + (beforePrimary * 5).toFixed(2) + '%) | ' + afterPrimary + '/20 (' + (afterPrimary * 5).toFixed(2) + '%) |',
+            '| Trusted sources in sample (rank 6+, includes editorial) | ' + beforeTrusted + '/20 (' + (beforeTrusted * 5).toFixed(2) + '%) | ' + afterTrusted + '/20 (' + (afterTrusted * 5).toFixed(2) + '%) |',
+            '| Full catalog primary original-source coverage (projected) | ' + beforePrimaryPercent + '% | ' + afterPrimaryPercent + '% |',
+            '| Full catalog trusted-source coverage (projected) | ' + beforeTrustedPercent + '% | ' + afterTrustedPercent + '% |',
+            '| Primary original-source count | ' + baseline.primaryVerified + '/' + baseline.total + ' | ' + afterPrimaryGlobal + '/' + baseline.total + ' |',
+            '| Trusted source count | ' + baseline.trustedVerified + '/' + baseline.total + ' | ' + afterTrustedGlobal + '/' + baseline.total + ' |',
             '',
             '| Work | Type / year | Source rank | Source after sample | URL |',
             '|---|---|---:|---|---|',
@@ -170,14 +182,16 @@ jobs:
                 ' | ' + source + ' | ' + (url ? '<' + url + '>' : '—') + ' |';
             }),
             '',
+            'Primary original-source coverage counts rank 7 only. Trusted-source coverage counts ranks 6–7 and includes source-verified editorial material.',
             'Story-only guard: cast, details, and awards are preserved by the runner integrity check.',
             'Publication guard: this is a sample-only run. No files are committed, merged into main, or deployed.'
           ].join(String.fromCharCode(10));
 
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + String.fromCharCode(10));
           console.log(summary);
-          console.log('Global no-regression check: ' + afterGlobalPercent + '% >= ' + beforeGlobalPercent + '%');
-          if (afterGlobalPercent < beforeGlobalPercent) {
-            throw new Error('Original-source coverage regressed below the baseline; sample rejected.');
+          console.log('Primary-original no-regression check: ' + afterPrimaryPercent + '% >= ' + beforePrimaryPercent + '%');
+          console.log('Trusted-source no-regression check: ' + afterTrustedPercent + '% >= ' + beforeTrustedPercent + '%');
+          if (afterPrimaryPercent < beforePrimaryPercent || afterTrustedPercent < beforeTrustedPercent) {
+            throw new Error('Primary original-source or trusted-source coverage regressed below the baseline; sample rejected.');
           }
           NODE
