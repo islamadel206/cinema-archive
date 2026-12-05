@@ -7384,6 +7384,14 @@ if (process.argv.includes("--check")) {
   if (!waybackCaptureMatchingFixture) {
     throw new Error("Wayback snapshots must match the original host, work-specific path and query.");
   }
+  const separatedSourceCoverageFixture = calculateOfficialSourceCoverage(1, 1, 2);
+  if (separatedSourceCoverageFixture.primaryOriginalSourceVerified !== 1 ||
+      separatedSourceCoverageFixture.primaryOriginalSourceCoveragePercent !== 50 ||
+      separatedSourceCoverageFixture.trustedSourceVerified !== 2 ||
+      separatedSourceCoverageFixture.trustedSourceCoveragePercent !== 100) {
+    throw new Error("Editorial archive sources must not inflate primary original-source coverage: " +
+      JSON.stringify(separatedSourceCoverageFixture));
+  }
   const editorialSourceTierFixture = storySourceRank({
     source: "AFI Catalog",
     sourceUrl: "https://catalog.afi.com/Film/12345-example",
@@ -9941,6 +9949,23 @@ console.log("Normalized " + normalizedWikidataAwardEventIds +
 
 }
 
+function calculateOfficialSourceCoverage(originalOfficial, sourceVerifiedEditorial, total) {
+  const denominator = Math.max(1, Number(total) || 0);
+  const primaryOriginalSourceVerified = Math.max(0, Number(originalOfficial) || 0);
+  const trustedSourceVerified = primaryOriginalSourceVerified +
+    Math.max(0, Number(sourceVerifiedEditorial) || 0);
+  return {
+    primaryOriginalSourceVerified,
+    primaryOriginalSourceCoveragePercent: Number(
+      (primaryOriginalSourceVerified / denominator * 100).toFixed(2)
+    ),
+    trustedSourceVerified,
+    trustedSourceCoveragePercent: Number(
+      (trustedSourceVerified / denominator * 100).toFixed(2)
+    )
+  };
+}
+
 function buildOfficialSourceAudit(records, entriesByKey) {
   const report = {
     schemaVersion: 1, generatedAt: new Date(now).toISOString(), total: records.length,
@@ -9949,7 +9974,7 @@ function buildOfficialSourceAudit(records, entriesByKey) {
     discoveredOfficialPages: 0, verifiedOfficialPages: 0, searchAttempts: 0, searchVerifiedPages: 0,
     broadSearchAttempts: 0, broadSearchDiscovered: 0, broadSearchVerifiedPages: 0,
     institutionalPagesDiscovered: 0, institutionalPremisesVerified: 0, institutionalSearchAttempts: 0,
-    records: [], recordsNeedingOriginalSource: [], recordsUsingWikipedia: []
+    records: [], recordsNeedingOriginalSource: [], recordsNeedingPrimaryOriginalSource: [], recordsUsingWikipedia: []
   };
   for (const record of records) {
     const uid = recordUid(record), entry = entriesByKey[uid], plot = entry?.plot || {};
@@ -10017,15 +10042,21 @@ function buildOfficialSourceAudit(records, entriesByKey) {
     };
     report.records.push(row);
     if (rank < 5) report.recordsNeedingOriginalSource.push(row);
+    if (rank < 7) report.recordsNeedingPrimaryOriginalSource.push(row);
     if (rank === 1) report.recordsUsingWikipedia.push(row);
   }
-  report.originalSourceVerified = report.originalOfficial + report.sourceVerifiedEditorial;
-  report.originalSourceCoveragePercent = Number(
-    (report.originalSourceVerified / Math.max(1, report.total) * 100).toFixed(2)
+  const coverageMetrics = calculateOfficialSourceCoverage(
+    report.originalOfficial, report.sourceVerifiedEditorial, report.total
   );
+  // Keep the legacy combined metric for compatibility; the deployment gate
+  // must use primaryOriginalSourceCoveragePercent (rank 7 only).
+  report.originalSourceVerified = coverageMetrics.trustedSourceVerified;
+  report.originalSourceCoveragePercent = coverageMetrics.trustedSourceCoveragePercent;
+  Object.assign(report, coverageMetrics);
   const sortByWork = (a, b) => a.year - b.year || a.title.localeCompare(b.title) || a.uid.localeCompare(b.uid);
   report.records.sort(sortByWork);
   report.recordsNeedingOriginalSource.sort(sortByWork);
+  report.recordsNeedingPrimaryOriginalSource.sort(sortByWork);
   report.recordsUsingWikipedia.sort(sortByWork);
   return report;
 }
@@ -10067,6 +10098,8 @@ console.log("OFFICIAL SOURCE AUDIT: " + JSON.stringify({
   originalSourceVerified: officialSourceReport.originalSourceVerified,
   total: officialSourceReport.total,
   originalSourceCoveragePercent: officialSourceReport.originalSourceCoveragePercent,
+  primaryOriginalSourceCoveragePercent: officialSourceReport.primaryOriginalSourceCoveragePercent,
+  primaryOriginalSourceVerified: officialSourceReport.primaryOriginalSourceVerified,
   originalOfficial: officialSourceReport.originalOfficial,
   sourceVerifiedEditorial: officialSourceReport.sourceVerifiedEditorial,
   wikipediaFallbacks: officialSourceReport.encyclopediaFallback,
