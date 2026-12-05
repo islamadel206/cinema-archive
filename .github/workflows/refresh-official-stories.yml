@@ -16,6 +16,15 @@ on:
         required: false
         default: 100
         type: number
+      source_pass:
+        description: "Choose a bounded source-recovery pass; none of these modes reruns cast, details or awards"
+        required: false
+        default: discover-new-rightsholder-sites
+        type: choice
+        options:
+          - discover-new-rightsholder-sites
+          - untouched-only
+          - skipped-reader-recovery
       continue_batches:
         description: "Automatically dispatch the next bounded batch until the eligible queue is exhausted or coverage reaches 90%"
         required: false
@@ -75,7 +84,9 @@ jobs:
         run: |
           node --check scripts/refresh-official-stories.mjs
           node scripts/refresh-official-stories.mjs --check
+          node --check scripts/build-synopsis-catalog.mjs
           node scripts/build-synopsis-catalog.mjs --check --discover-rightsholder-sites-only
+          node scripts/build-synopsis-catalog.mjs --check --retry-skipped-official-readers-only
           node scripts/sync-story-audit.mjs --check
 
       - name: Refresh and progressively publish prioritized story batches
@@ -92,8 +103,8 @@ jobs:
           SYNOPSIS_WORKERS: 8
           OFFICIAL_SEARCH_INTERVAL_MS: 220
           OFFICIAL_SEARCH_MAX_BYTES: 131072
-          OFFICIAL_READER_MAX_PER_WORK: 1
-          STORY_REFRESH_SOURCE_MODE: discover-new-tmdb-rightsholder-sources
+          OFFICIAL_READER_MAX_PER_WORK: ${{ inputs.source_pass == 'skipped-reader-recovery' && '3' || '1' }}
+          STORY_REFRESH_SOURCE_MODE: ${{ inputs.source_pass == 'skipped-reader-recovery' && 'retry-skipped-official-readers-only' || (inputs.source_pass == 'untouched-only' && 'discover-never-searched-rightsholders' || 'discover-new-tmdb-rightsholder-sources') }}
           OFFICIAL_READER_TIMEOUT_MS: 7000
           OFFICIAL_READER_INTERVAL_MS: 180
           OFFICIAL_ARCHIVE_TIMEOUT_MS: 4500
@@ -295,11 +306,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NEXT_BATCH_SIZE: ${{ inputs.max_works || 100 }}
+          NEXT_SOURCE_PASS: ${{ inputs.source_pass || 'discover-new-rightsholder-sites' }}
         run: |
-          echo "Dispatching the next bounded story batch: up to $NEXT_BATCH_SIZE works."
+          echo "Dispatching the next bounded story batch: up to $NEXT_BATCH_SIZE works ($NEXT_SOURCE_PASS)."
           gh workflow run refresh-official-stories.yml --repo islamadel206/cinema-archive --ref main \
             -f mode=batch \
             -f max_works="$NEXT_BATCH_SIZE" \
+            -f source_pass="$NEXT_SOURCE_PASS" \
             -f continue_batches=true
 
       - name: Build and deploy once global original-source coverage reaches 90%
