@@ -16,6 +16,11 @@ on:
         required: false
         default: 100
         type: number
+      continue_batches:
+        description: "Automatically dispatch the next bounded batch until the eligible queue is exhausted or coverage reaches 90%"
+        required: false
+        default: true
+        type: boolean
       force:
         description: "Recheck recently attempted works after changing the source-discovery pipeline"
         required: false
@@ -270,6 +275,18 @@ jobs:
           else
             echo "Global original-source coverage is $coverage_percent%; data is safely committed to main, but production build/deployment is held until 90%."
           fi
+
+      - name: Automatically dispatch the next bounded story batch
+        if: steps.commit.outputs.published == 'true' && steps.commit.outputs.deployment_ready != 'true' && inputs.mode != 'full' && inputs.continue_batches && steps.refresh.outputs.selected_works != '0' && steps.refresh.outputs.deferred_by_run_limit != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEXT_BATCH_SIZE: ${{ inputs.max_works || 100 }}
+        run: |
+          echo "Dispatching the next bounded story batch: up to $NEXT_BATCH_SIZE works."
+          gh workflow run refresh-official-stories.yml --repo islamadel206/cinema-archive --ref main \
+            -f mode=batch \
+            -f max_works="$NEXT_BATCH_SIZE" \
+            -f continue_batches=true
 
       - name: Build and deploy once global original-source coverage reaches 90%
         if: steps.commit.outputs.published == 'true' && steps.commit.outputs.deployment_ready == 'true'
