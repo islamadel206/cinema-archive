@@ -6750,7 +6750,7 @@ async function buildRecord(record, previous) {
   }
   const wikipediaLink = wikidataWikipediaPagesByUid.get(recordUid(record)) || null;
   let wikipediaLeadChecked = false;
-  if (!REUSE_SAVED_OFFICIAL_SOURCES_ONLY && !plot && !englishCandidates.length && !officialArabicCandidates.length) {
+  if (!REUSE_SAVED_OFFICIAL_SOURCES_ONLY && !RETRY_SKIPPED_OFFICIAL_READERS_ONLY && !plot && !englishCandidates.length && !officialArabicCandidates.length) {
     const wikipediaCandidate = await getWikidataWikipediaCandidate(record);
     wikipediaLeadChecked = true;
     inspectedSources.push({
