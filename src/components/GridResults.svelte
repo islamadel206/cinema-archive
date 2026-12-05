@@ -355,14 +355,16 @@
 
               <div class="poster-actions">
                 <button data-lite-action="story" class="story-action" type="button">القصة</button>
-                <button data-lite-action="favorite" class:active={favoriteIdentities.has(workIdentity(record))}
-                  class="icon-action favorite-action" type="button"
+                <button data-lite-action="favorite"
+                  class={`icon-action favorite-action${favoriteIdentities.has(workIdentity(record)) ? ' active' : ''}`}
+                  type="button"
                   aria-label={favoriteIdentities.has(workIdentity(record)) ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
                   aria-pressed={favoriteIdentities.has(workIdentity(record))}>
                   {favoriteIdentities.has(workIdentity(record)) ? '♥' : '♡'}
                 </button>
-                <button data-lite-action="watched" class:active={watchedIdentities.has(workIdentity(record))}
-                  class="icon-action watched-action" type="button"
+                <button data-lite-action="watched"
+                  class={`icon-action watched-action${watchedIdentities.has(workIdentity(record)) ? ' active' : ''}`}
+                  type="button"
                   aria-label={watchedIdentities.has(workIdentity(record)) ? 'إلغاء المشاهدة' : 'تمييز كمشاهَد'}
                   aria-pressed={watchedIdentities.has(workIdentity(record))}>
                   {watchedIdentities.has(workIdentity(record)) ? '✓' : '○'}
@@ -457,14 +459,16 @@
 
           <div class="poster-actions">
             <button data-lite-action="story" class="story-action" type="button">القصة</button>
-            <button data-lite-action="favorite" class:active={favoriteIdentities.has(workIdentity(record))}
-              class="icon-action favorite-action" type="button"
+            <button data-lite-action="favorite"
+              class={`icon-action favorite-action${favoriteIdentities.has(workIdentity(record)) ? ' active' : ''}`}
+              type="button"
               aria-label={favoriteIdentities.has(workIdentity(record)) ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
               aria-pressed={favoriteIdentities.has(workIdentity(record))}>
               {favoriteIdentities.has(workIdentity(record)) ? '♥' : '♡'}
             </button>
-            <button data-lite-action="watched" class:active={watchedIdentities.has(workIdentity(record))}
-              class="icon-action watched-action" type="button"
+            <button data-lite-action="watched"
+              class={`icon-action watched-action${watchedIdentities.has(workIdentity(record)) ? ' active' : ''}`}
+              type="button"
               aria-label={watchedIdentities.has(workIdentity(record)) ? 'إلغاء المشاهدة' : 'تمييز كمشاهَد'}
               aria-pressed={watchedIdentities.has(workIdentity(record))}>
               {watchedIdentities.has(workIdentity(record)) ? '✓' : '○'}
