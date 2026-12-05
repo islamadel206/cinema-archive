@@ -10,7 +10,7 @@ const AUDIT = path.join(ROOT, "assets/data/official-source-audit.json");
 const CATALOG = path.join(ROOT, "assets/data/synopsis-catalog.json");
 const SUMMARY = process.env.GITHUB_STEP_SUMMARY || "";
 const REPORT = path.join(ROOT, "source-pipeline-report.json");
-const VERSION = "2026-12-05-v31-official-story-quality-quarantine-and-identity-checks";
+const VERSION = "2026-12-05-v32-synopsis-quality-gates";
 const MIN_PRIMARY_SOURCE_COVERAGE_PERCENT = 90;
 
 const git = args => execFileSync("git", args, {
