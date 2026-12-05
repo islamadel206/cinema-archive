@@ -947,10 +947,11 @@ try {
     cards: document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card').length,
     fullPosterComponents: document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card[data-poster-renderer="full"]').length,
     litePosterCards: document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card[data-poster-renderer="lite"]').length,
+    domElements: document.querySelectorAll('*').length,
     eagerPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[loading="eager"]').length,
     highPriorityPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[fetchpriority="high"]').length,
-    optimizedWebpPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card picture source[type="image/webp"][srcset*="format=webp"]').length,
-    eagerOptimizedWebpPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[loading="eager"]').length,
+    optimizedWebpPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[srcset*="format=webp"]').length,
+    eagerOptimizedWebpPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[loading="eager"][srcset*="format=webp"]').length,
     title: document.querySelector('.results-heading h1')?.textContent?.trim(),
     records: document.querySelector('.result-count b')?.textContent?.trim()
   }));
@@ -965,7 +966,10 @@ try {
     'First-load poster preparation must stay bounded instead of eagerly fetching every year at once: ' +
     initial.eagerPosters);
   assert.ok(initial.optimizedWebpPosters >= 14 && initial.eagerOptimizedWebpPosters >= 14,
-    'Every first-screen poster must advertise an explicitly WebP-transformed Worker source while retaining a direct CDN fallback.');
+    'Every first-screen poster must advertise an explicitly WebP-transformed Worker srcset while retaining a direct CDN fallback.');
+  assert.ok(initial.domElements <= 5400,
+    'The lightweight poster renderer must keep initial DOM size bounded after removing redundant picture and placeholder wrappers: ' +
+    initial.domElements);
   assert.ok(initial.cards <= Number(initial.records),
     'The result grid must not create cards outside the complete filtered result set.');
   assert.ok(initial.fullPosterComponents >= 14 && initial.fullPosterComponents <= 96 &&
