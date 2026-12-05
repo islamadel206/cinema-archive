@@ -43,6 +43,10 @@ const OFFICIAL_ARCHIVE_INTERVAL_MS = Math.max(
 );
 const SUCCESS_TTL = 30 * 864e5;
 const RETRY_TTL = 3 * 864e5;
+const OFFICIAL_HOST_FAILURE_TTL_MS = 30 * 864e5;
+const REQUEST_CACHE_TTL_MS = 7 * 864e5;
+const REQUEST_CACHE_MAX_ENTRIES = 3500;
+const REQUEST_CACHE_PATH = path.join(ROOT, ".github/cache/official-story-request-cache.json");
 const AWARDS_REFRESH_TTL = 90 * 864e5;
 const DATA_PIPELINE_VERSION = "2026-12-quality-v13-global-original-source-priority-and-search";
 const WIKIDATA_DETAILS_BATCH_SIZE = 24;
@@ -61,8 +65,12 @@ const STORY_ONLY_MODE = process.argv.includes("--story-only");
 const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = process.argv.includes("--reuse-saved-official-sources-only");
 const DISCOVER_RIGHTSHOLDER_SOURCES_ONLY = process.argv.includes("--discover-rightsholder-sites-only");
 const ONLY_UID = String(process.argv.find(argument => argument.startsWith("--only-uid="))?.slice("--only-uid=".length) || "").trim();
+const onlyFlagIndex = process.argv.findIndex(argument => argument === "--only");
+const onlyFlagValue = onlyFlagIndex >= 0 ? String(process.argv[onlyFlagIndex + 1] || "") : "";
+const onlyEqualsValue = String(process.argv.find(argument => argument.startsWith("--only=")) || "").slice("--only=".length);
 const ONLY_UIDS = new Set([
   ...(ONLY_UID ? [ONLY_UID] : []),
+  ...[onlyFlagValue, onlyEqualsValue].flatMap(value => value.split(",").map(uid => uid.trim()).filter(Boolean)),
   ...String(process.argv.find(argument => argument.startsWith("--only-uids="))?.slice("--only-uids=".length) || "")
     .split(",").map(value => value.trim()).filter(Boolean)
 ]);
@@ -81,6 +89,10 @@ let myMemoryCharsUsed = 0;
 let myMemoryRunCharsUsed = 0;
 let completed = 0;
 const requestMemo = new Map();
+let persistentRequestCachePromise = null;
+let persistentRequestCache = { version: 1, entries: {} };
+let persistentRequestCacheDirty = false;
+let persistentRequestCacheWrites = 0;
 const tvmazeMemo = new Map();
 const awardDbMemo = new Map();
 const oscarBaseMemo = new Map();
@@ -1144,9 +1156,69 @@ function exactTvmaze(show, record) {
   return !!show && exactTitle(show.name, record) && firstYear(show.premiered) === Number(record.year);
 }
 function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+function publicRequestCacheKey(urlValue) {
+  try {
+    const url = new URL(String(urlValue));
+    for (const key of ["api_key", "apikey", "access_token", "token", "auth"]) url.searchParams.delete(key);
+    return createHash("sha256").update(url.href).digest("hex");
+  } catch {
+    return createHash("sha256").update(String(urlValue)).digest("hex");
+  }
+}
+
+async function loadPersistentRequestCache() {
+  if (!persistentRequestCachePromise) {
+    persistentRequestCachePromise = (async () => {
+      try {
+        const parsed = JSON.parse(await readFile(REQUEST_CACHE_PATH, "utf8"));
+        const entries = parsed?.entries && typeof parsed.entries === "object" ? parsed.entries : {};
+        const fresh = {};
+        for (const [key, item] of Object.entries(entries)) {
+          if (Number(item?.expiresAt || 0) > Date.now() && item &&
+              Object.prototype.hasOwnProperty.call(item, "value")) fresh[key] = item;
+        }
+        persistentRequestCache = { version: 1, entries: fresh };
+      } catch {
+        persistentRequestCache = { version: 1, entries: {} };
+      }
+      return persistentRequestCache;
+    })();
+  }
+  return persistentRequestCachePromise;
+}
+
+async function persistRequestCacheEntry(url, value) {
+  await loadPersistentRequestCache();
+  persistentRequestCache.entries[publicRequestCacheKey(url)] = {
+    cachedAt: Date.now(), expiresAt: Date.now() + REQUEST_CACHE_TTL_MS, value
+  };
+  persistentRequestCache.entries = Object.fromEntries(
+    Object.entries(persistentRequestCache.entries)
+      .sort((a, b) => Number(b[1]?.cachedAt || 0) - Number(a[1]?.cachedAt || 0))
+      .slice(0, REQUEST_CACHE_MAX_ENTRIES)
+  );
+  persistentRequestCacheDirty = true;
+  persistentRequestCacheWrites++;
+}
+
+async function flushPersistentRequestCache() {
+  if (!persistentRequestCacheDirty) return;
+  await loadPersistentRequestCache();
+  await mkdir(path.dirname(REQUEST_CACHE_PATH), { recursive: true });
+  const temporary = REQUEST_CACHE_PATH + ".tmp";
+  await writeFile(temporary, JSON.stringify(persistentRequestCache));
+  await rename(temporary, REQUEST_CACHE_PATH);
+  persistentRequestCacheDirty = false;
+}
+
 async function requestJson(url, lane = "general") {
   if (requestMemo.has(url)) return requestMemo.get(url);
   const job = (async () => {
+    await loadPersistentRequestCache();
+    const cached = persistentRequestCache.entries[publicRequestCacheKey(url)];
+    if (cached && Number(cached.expiresAt || 0) > Date.now()) return cached.value;
     if (lane === "tvmaze") {
       const wait = Math.max(0, tvmazeNextAt - Date.now());
       tvmazeNextAt = Date.now() + wait + 480;
@@ -1188,7 +1260,10 @@ async function requestJson(url, lane = "general") {
           return null;
         }
         if (!response.ok) return null;
-        return await response.json();
+        const payload = await response.json();
+        await persistRequestCacheEntry(url, payload);
+        if (persistentRequestCacheWrites >= 8) await flushPersistentRequestCache();
+        return payload;
       } catch {
         if (attempt === 1) return null;
         await sleep(350);
@@ -1203,6 +1278,7 @@ async function requestJson(url, lane = "general") {
   if (!result) requestMemo.delete(url);
   return result;
 }
+
 function typeMatchesSuggestion(item, record) {
   const type = String(item?.qid || "").toLowerCase().replace(/[^a-z]/g, "");
   if (!type) return false;
@@ -1522,6 +1598,11 @@ function officialStorySourceName(urlValue) {
   return labels.find(([pattern]) => pattern.test(host))?.[1] || host || "Official production source";
 }
 
+function officialPageHeadHtml(html) {
+  const match = String(html || "").match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
+  return match ? match[0] : "";
+}
+
 function officialPageMeta(html) {
   const output = {};
   for (const tag of String(html || "").match(/<meta\b[^>]*>/gi) || []) {
@@ -1724,6 +1805,8 @@ function parseOfficialSynopsisPage(html, record, imdbId, sourceUrl, discoverySou
   const trustedSource = isTrustedOfficialStoryUrl(sourceUrl) ||
     (allowWikidataOfficialWebsite && isWikidataOfficialWebsiteUrl(sourceUrl));
   if (!trustedSource || typeof html !== "string" || !html.trim()) return null;
+  const headHtml = officialPageHeadHtml(html);
+  const headMeta = officialPageMeta(headHtml);
   const meta = officialPageMeta(html);
   const htmlTitle = decodeHtml(String(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] || ""));
   const pageTitles = [
@@ -1732,33 +1815,59 @@ function parseOfficialSynopsisPage(html, record, imdbId, sourceUrl, discoverySou
   ].filter(Boolean);
   if (isSeasonScopedOfficialSeriesPage(record, pageTitles.join("\n"), sourceUrl)) return null;
   const nodes = officialPageJsonLdNodes(html);
+  const headNodes = headHtml ? officialPageJsonLdNodes(headHtml) : [];
   const matchedNodes = nodes.filter(node => officialPageIdentity(node, pageTitles, record, imdbId));
+  const matchedHeadNodes = headNodes.filter(node =>
+    officialPageIdentity(node, pageTitles, record, imdbId)
+  );
   const hasExactMetaTitle = pageTitles.some(value => exactTitle(cleanOfficialPageTitle(value), record));
   const hasConflictingIdentity = officialPageHasConflictingWorkIdentity(nodes, record, imdbId, sourceUrl);
-  // Exact official work titles can coexist with unrelated generic JSON-LD.
-  // Explicit page-bound identity conflicts still reject the candidate.
+  // Keep the same exact title/year/type/IMDb checks before considering text.
   if (!matchedNodes.length && (!hasExactMetaTitle || hasConflictingIdentity)) return null;
 
-  const descriptions = [
+  const site = officialStorySourceName(sourceUrl);
+  const editorial = isEditorialStoryHost(new URL(sourceUrl).hostname);
+  const toCandidate = value => {
+    const description = decodeHtml(value).replace(/\s+/g, " ").trim();
+    if (description.length < 55 || description.length > 9000 ||
+        isOfficialReaderPageBoilerplate(description)) return null;
+    if (/[\u0600-\u06ff]/.test(description)) {
+      const arabic = premiseOnly(removeNonPlotSentences(description, "ar"), 950, AR_SPOILER_CUES);
+      return arabic.length >= 120 && isNarrativeOfficialArabicPlot(arabic)
+        ? { arabic, source: site, url: sourceUrl, official: !editorial, editorial, discoverySource }
+        : null;
+    }
+    const english = premiseOnly(removeNonPlotSentences(description), 1900, EN_SPOILER_CUES);
+    return isNarrativeOfficialPlot(english)
+      ? { english, source: site, url: sourceUrl, official: !editorial, editorial, discoverySource }
+      : null;
+  };
+
+  // Head metadata is evaluated before any body extraction.
+  const headDescriptions = [
+    headMeta["og:description"],
+    ...matchedHeadNodes.map(node => node.description || node.abstract || node.articleBody || ""),
+    headMeta.description,
+    headMeta["twitter:description"]
+  ];
+  for (const description of headDescriptions) {
+    const candidate = toCandidate(description);
+    if (candidate) return candidate;
+  }
+
+  // Body parsing is only a fallback, with the same identity and boilerplate gates.
+  const bodyDescriptions = [
     ...matchedNodes.map(node => node.description || node.abstract || node.articleBody || ""),
     meta.description, meta["og:description"], meta["twitter:description"],
     ...officialPageBodyDescriptionCandidates(html)
-  ].map(value => decodeHtml(value)).filter(Boolean);
-  const site = officialStorySourceName(sourceUrl);
-  const editorial = isEditorialStoryHost(new URL(sourceUrl).hostname);
-  const orderedDescriptions = [...new Set(descriptions)].sort((a, b) => b.length - a.length);
-  for (const description of orderedDescriptions) {
-    if (/[\u0600-\u06ff]/.test(description)) {
-      const arabic = premiseOnly(removeNonPlotSentences(description, "ar"), 950, AR_SPOILER_CUES);
-      if (arabic.length >= 120 && isNarrativeOfficialArabicPlot(arabic)) {
-        return { arabic, source: site, url: sourceUrl, official: !editorial, editorial, discoverySource };
-      }
-      continue;
-    }
-    const english = premiseOnly(removeNonPlotSentences(description), 1900, EN_SPOILER_CUES);
-    if (isNarrativeOfficialPlot(english)) {
-      return { english, source: site, url: sourceUrl, official: !editorial, editorial, discoverySource };
-    }
+  ];
+  const seen = new Set(headDescriptions.map(value => decodeHtml(value).replace(/\s+/g, " ").trim()));
+  for (const description of bodyDescriptions) {
+    const normalized = decodeHtml(description).replace(/\s+/g, " ").trim();
+    if (!normalized || seen.has(normalized)) continue;
+    seen.add(normalized);
+    const candidate = toCandidate(normalized);
+    if (candidate) return candidate;
   }
   return null;
 }
@@ -1808,7 +1917,7 @@ async function requestOfficialStoryPage(urlValue, allowWikidataOfficialWebsite =
   })();
   officialPageMemo.set(key, job);
   const result = await job;
-  if (!result) officialPageMemo.delete(key);
+  // Retain null results during this run to avoid refetching the same failed URL.
   return result;
 }
 
@@ -2141,6 +2250,42 @@ async function getOfficialReaderSynopsisCandidate(item, record) {
   return parseOfficialReaderSynopsis(content, record, item.url, allowWikidataOfficialWebsite, item.discoverySource);
 }
 
+function officialHostFromUrl(value) {
+  try { return new URL(String(value || "")).hostname.toLowerCase().replace(/^www\./, ""); }
+  catch { return ""; }
+}
+
+function isOfficialHostFailureCached(previous, urlValue) {
+  const host = officialHostFromUrl(urlValue);
+  if (!host) return false;
+  const cache = previous?.storyAudit?.officialHostFailureCache;
+  const entry = cache && typeof cache === "object" ? cache[host] : null;
+  const attemptedAt = Number(typeof entry === "number" ? entry : entry?.attemptedAt || 0);
+  return attemptedAt > 0 && Date.now() >= attemptedAt &&
+    Date.now() - attemptedAt < OFFICIAL_HOST_FAILURE_TTL_MS;
+}
+
+function buildOfficialHostFailureCache(previous, officialDiscovery) {
+  const prior = previous?.storyAudit?.officialHostFailureCache;
+  const cache = prior && typeof prior === "object" ? { ...prior } : {};
+  const nowTime = Date.now();
+  for (const [host, item] of Object.entries(cache)) {
+    const attemptedAt = Number(typeof item === "number" ? item : item?.attemptedAt || 0);
+    if (!attemptedAt || nowTime < attemptedAt ||
+        nowTime - attemptedAt >= OFFICIAL_HOST_FAILURE_TTL_MS) delete cache[host];
+  }
+  const successes = new Set((officialDiscovery?.candidates || [])
+    .map(item => officialHostFromUrl(item?.url)).filter(Boolean));
+  for (const host of successes) delete cache[host];
+  const failed = /^(?:official-page-unavailable|official-page-premise-rejected|official-page-identity-conflict-rejected|official-page-and-reader-unavailable|official-page-or-reader-premise-rejected|official-page-identity-conflict-and-reader-rejected)$/;
+  for (const item of officialDiscovery?.inspected || []) {
+    const host = officialHostFromUrl(item?.url);
+    if (!host || !failed.test(String(item?.outcome || "")) || successes.has(host)) continue;
+    cache[host] = { attemptedAt: nowTime, reason: String(item.outcome) };
+  }
+  return cache;
+}
+
 function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata = null, previous = null) {
   const workSite = normalizeWikidataOfficialWebsiteUrl(wikidata?.officialWebsite);
   const linkedOrganizations = [
@@ -2154,13 +2299,25 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
 
   // Prefer the exact work page, then title-specific links before generic
   // corporate homepages. This keeps work-level links inside the five-URL cap.
+  const netflixId = String(
+    record?.netflixId || record?.netflix_id || record?.netflixTitleId ||
+    record?.watchProviders?.netflix?.id || record?.providers?.netflix?.id || ""
+  ).trim();
+  const savedNetflixUrl = /^ca-netflix-/i.test(recordUid(record)) &&
+    /^https:\/\/(?:www\.)?netflix\.com\/title\/\d+/i.test(String(previous?.plot?.sourceUrl || ""))
+    ? String(previous.plot.sourceUrl) : "";
+  const netflixUrl = savedNetflixUrl ||
+    (/^\d{5,14}$/.test(netflixId) ? "https://www.netflix.com/title/" + netflixId : "");
   const discoveries = [
+    ...(netflixUrl ? [{ url: netflixUrl, discoverySource: "Netflix collection title page" }] : []),
     ...(workSite ? [{
       url: workSite,
       discoverySource: "Wikidata work official website",
       wikidataLinked: true
     }] : []),
     { url: tvmaze?.show?.officialSite, discoverySource: "TVmaze officialSite" },
+    { url: tvmaze?.show?.network?.officialSite, discoverySource: "TVmaze network officialSite" },
+    { url: tvmaze?.show?.webChannel?.officialSite, discoverySource: "TVmaze webChannel officialSite" },
     ...(Array.isArray(imdb?.officialSites) ? imdb.officialSites.map(url => ({
       url, discoverySource: "IMDb official-sites link"
     })) : []),
@@ -2221,6 +2378,7 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
         ? normalizeWikidataOfficialWebsiteUrl(url.href)
         : (isTrustedOfficialStoryUrl(url.href) ? url.href : "");
       if (!normalized) continue;
+      if (isOfficialHostFailureCached(previous, normalized)) continue;
       if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) {
         const host = new URL(normalized).hostname.toLowerCase().replace(/^www\./, "");
         if (previouslyInspectedUrls.has(normalized) || previouslyInspectedHosts.has(host)) continue;
@@ -2843,7 +3001,8 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
     const additional = [];
     for (const item of searched) {
       const url = normalizeAuditedUrl(item?.url);
-      if (!url || known.has(url) || previouslyInspectedUrls.has(url)) continue;
+      if (!url || known.has(url) || previouslyInspectedUrls.has(url) ||
+          isOfficialHostFailureCached(previous, url)) continue;
       known.add(url);
       additional.push(item);
     }
@@ -6883,6 +7042,7 @@ async function buildRecord(record, previous) {
     ])],
     broadOfficialSearchAttempted: previous?.storyAudit?.broadOfficialSearchAttempted === true ||
       officialDiscovery.broadOfficialSearchAttempted === true,
+    officialHostFailureCache: buildOfficialHostFailureCache(previous, officialDiscovery),
     sourceChecks: [
       { source: "IMDb", available: !!(imdb?.description || imdb?.meta?.description), attempted: needsImdbPageDetails },
       { source: "Cinemeta", available: !!identity?.meta?.description, identityVerified: !!identity?.id },
@@ -9394,7 +9554,8 @@ if (process.argv.includes("--prune-stale")) {
     records: retainedRecords
   };
   await mkdir(path.dirname(OUT_PATH), { recursive: true });
-  await writeFile(OUT_PATH, JSON.stringify(output));
+  await flushPersistentRequestCache();
+await writeFile(OUT_PATH, JSON.stringify(output));
   await writeFile(STORY_AUDIT_PATH, JSON.stringify(storyReport));
   await rm(CHECKPOINT_PATH, { force: true });
   console.log(JSON.stringify({
