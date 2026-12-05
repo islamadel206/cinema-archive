@@ -2398,12 +2398,13 @@ function officialSearchResultMatchesWork(titleValue, hrefValue, record) {
 
   // Archive indexes often display a generic result title such as "AFI | Catalog"
   // even when the canonical path is work-specific (e.g. /Film/70240-WHIPLASH).
-  // Allow a title-bearing path slug only on the separately allowlisted editorial
-  // archive domains. The fetched page/reader still must pass exact work identity,
-  // release-year, media-type and narrative checks before it can be accepted.
+  // Official studios and institutional archives sometimes expose generic search
+  // result titles ("Studio | Films"). Permit an exact work-title URL slug only
+  // when the destination is already on a trusted official/editorial host. The
+  // fetched page/reader must still pass title, year, media-type and plot checks.
   let url;
   try { url = new URL(String(hrefValue || "")); } catch { return false; }
-  if (!isEditorialStoryHost(url.hostname)) return false;
+  if (!isOfficialStoryUrlForWork(url.href, record)) return false;
   let path = "";
   try { path = decodeURIComponent(url.pathname); } catch { path = url.pathname; }
   const slug = normalize(path.split("/").filter(Boolean).pop()
@@ -2640,10 +2641,12 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
 
   const primarySource = "Official-source web search";
   let candidates = await requestOfficialSearchResults(primaryQuery, record, primarySource);
-  if (candidates.length || DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) return candidates.slice(0, 5);
+  if (candidates.length) return candidates.slice(0, 5);
 
-  // A single wording retry keeps the linked studio domains but searches more
-  // broadly for pages that describe the project without saying "synopsis".
+  // When the first query has no trusted exact-title result, retry once with
+  // broader wording while keeping the same linked rights-holder domains. This
+  // also applies to the targeted new-rightsholder pass; it does not reopen a
+  // domain that the work's audit has already recorded as searched.
   const backupQuery = [
     titleClause,
     String(year),
@@ -9247,6 +9250,14 @@ if (process.argv.includes("--check")) {
     "<description><![CDATA[At New York City's Shaffer Conservatory, Andrew Neiman trains as a drummer.]]></description>",
     "</item></channel></rss>"
   ].join(""), afiArchiveSearchRecord, "Institutional archive search");
+  const officialSlugSearchResults = parseOfficialSearchResults([
+    "<rss><channel><item>",
+    "<title>Sony Pictures | Films</title>",
+    "<link>https://www.sonypictures.com/movies/the-revenant</link>",
+    "<description><![CDATA[The Revenant follows frontiersman Hugh Glass as he fights for survival after a brutal bear attack, while seeking to return to his family and confront the man who betrayed him.]]></description>",
+    "</item></channel></rss>"
+  ].join(""), officialSearchFixtureRecord);
+
   const officialSearchSnippetFixture = [
     "<rss><channel><item>",
     "<title>The Revenant | 20th Century Studios</title>",
@@ -9271,7 +9282,9 @@ if (process.argv.includes("--check")) {
       !officialSearchSnippetResults[0].snippet ||
       !acceptedOfficialSnippet?.official ||
       acceptedOfficialSnippet.source !== "20th Century Studios" ||
-      !acceptedOfficialSnippet.english.includes("Hugh Glass")) {
+      !acceptedOfficialSnippet.english.includes("Hugh Glass") ||
+      officialSlugSearchResults.length !== 1 ||
+      !officialSlugSearchResults[0].url.endsWith("/the-revenant")) {
     throw new Error("A long, narrative Bing RSS excerpt from an exact-title official studio page must pass the validated snippet fallback.");
   }
   const rejectedShortSnippet = officialSearchSnippetCandidate({
