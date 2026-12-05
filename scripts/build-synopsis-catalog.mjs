@@ -2063,13 +2063,17 @@ function isOfficialReaderPageBoilerplate(value, heading = "") {
   const raw = String(value || "").trim();
   const section = String(heading || "").trim();
   const combined = section + "\n" + raw;
-  const uiNoise = /(?:you may also like|may also like|recommended for you|related titles|similar titles|more like this|trending now|now trending|popular on netflix|continue watching|watch now|watch trailers?|watch the trailer|learn more|discover more|see trailers?|قد يعجبك(?:\s+أيضًا|\s+أيضا)?|قد تعجبك|شاهد أيضًا|شاهد ايضا|شاهد المقطورات|شاهد المقطع الدعائي|شاهد العروض الترويجية|تعرف على المزيد|تعرّف على المزيد|اعرف المزيد|الرائج\s+الآن|يتجه\s+الآن|الأكثر\s+مشاهدة|مقترح لك|مزيد من الأعمال المشابهة|\bcookie (?:settings?|preferences?|notice|policy)\b|\bprivacy (?:notice|choices?)\b|\bdo not sell or share\b|\btargeted advertising\b|\ba plan to suit your needs\b|\bstandard with ads\b|\bterms (?:and|&) conditions\b|\bavailable to users? aged? 18\+\b|ملفات\s+تعريف\s+الارتباط|الكوكيز|تفضيلات\s+إلغاء\s+الاشتراك|إلغاء\s+الاشتراك\s+في\s+بعض|سياسة\s+الخصوصية|إعدادات\s+الخصوصية|المعلومات\s+الشخصية|معرفات\s+الأجهزة|الإعلانات\s+المستهدفة|السماح\s+بالبيع|يجب\s+أن\s+يكون\s+عمرك|الولايات\s+المتحدة\s+فقط|خطة\s+(?:تناسب|تلائم)\s+احتياجاتك|عرض\s+ترويجي\s+صالح|معلومات\s+الاتصال\s+المباشرة|إرسال\s+النموذج\s+أدناه|شروط\s+العرض|قابل\s+للتغيير\s+ويمكن\s+تعديله)/iu;
+  const uiNoise = /(?:you may also like|may also like|recommended for you|related titles|similar titles|more like this|trending now|now trending|popular on netflix|continue watching|watch now|join now|join the fight|play now|play for free|download now|start streaming|watch trailers?|watch the trailer|learn more|discover more|see trailers?|more ways to watch|more viewing options|قد يعجبك(?:\s+أيضًا|\s+أيضا)?|قد تعجبك|شاهد أيضًا|شاهد ايضا|شاهد المقطورات|شاهد المقطع الدعائي|شاهد العروض الترويجية|تعرف على المزيد|تعرّف على المزيد|اعرف المزيد|انضم إلى|انضم الآن|انضموا إلى|العب الآن|ابدأ اللعب|حمّل الآن|نزّل الآن|ابدأ المشاهدة|ابدأ البث|المزيد من طرق المشاهدة|طرق مشاهدة إضافية|الرائج\s+الآن|يتجه\s+الآن|الأكثر\s+مشاهدة|مقترح لك|مزيد من الأعمال المشابهة|\bcookie (?:settings?|preferences?|notice|policy)\b|\bprivacy (?:notice|choices?)\b|\bdo not sell or share\b|\btargeted advertising\b|\ba plan to suit your needs\b|\bstandard with ads\b|\bterms (?:and|&) conditions\b|\bavailable to users? aged? 18\+\b|ملفات\s+تعريف\s+الارتباط|الكوكيز|تفضيلات\s+إلغاء\s+الاشتراك|إلغاء\s+الاشتراك\s+في\s+بعض|سياسة\s+الخصوصية|إعدادات\s+الخصوصية|المعلومات\s+الشخصية|معرفات\s+الأجهزة|الإعلانات\s+المستهدفة|السماح\s+بالبيع|يجب\s+أن\s+يكون\s+عمرك|الولايات\s+المتحدة\s+فقط|خطة\s+(?:تناسب|تلائم)\s+احتياجاتك|عرض\s+ترويجي\s+صالح|معلومات\s+الاتصال\s+المباشرة|إرسال\s+النموذج\s+أدناه|شروط\s+العرض|قابل\s+للتغيير\s+ويمكن\s+تعديله)/iu;
   const legalOrCommerceNotice = /(?:\bcookie (?:settings?|preferences?|notice|policy)\b|\bwe use cookies\b|\byour cookie preferences\b|\bprivacy notice\b|\bprivacy choices\b|\bpersonal information\b|\bdo not sell or share\b|\btargeted advertising\b|\bterms (?:and|&) conditions\b|ملفات\s+تعريف\s+الارتباط|الكوكيز|تفضيلات\s+إلغاء\s+الاشتراك|إلغاء\s+الاشتراك\s+في\s+بعض|سياسة\s+الخصوصية|إعدادات\s+الخصوصية|المعلومات\s+الشخصية|معرفات\s+الأجهزة|الإعلانات\s+المستهدفة|السماح\s+بالبيع|يجب\s+أن\s+يكون\s+عمرك|الولايات\s+المتحدة\s+فقط|معلومات\s+الاتصال\s+المباشرة|إرسال\s+النموذج\s+أدناه|عرض\s+ترويجي\s+صالح|السعر\s+المخفض|التزام\s+سنوي)/iu;
+  const platformMetadata = /(?:\bTV-(?:Y7|G|PG|14|MA)\b|\bPG-13\b|more ways to watch|more viewing options|المزيد من طرق المشاهدة|طرق مشاهدة إضافية)/iu;
+  const unrelatedFranchisePromotion = /\b(?:fortnite|galactus|nexus\s+war)\b/iu;
   const episodeHeading = /^(?:s\d{1,2}\s*e\d{1,3}\b|season(?:\s+\d+)?\b|episode(?:\s+\d+)?\b|episodes\b|الموسم(?:\s*[0-9٠-٩]+)?\b|الحلقة(?:\s*[0-9٠-٩]+)?\b|الحلقات\b)/iu;
   const creditsHeading = /^(?:cast|full cast|top cast|starring|credits|full credits|producers?|executive producers?|الممثلون|الممثلين|طاقم التمثيل|الاعتمادات|المنتجون|الطاقم)\s*[:：]?\s*$/iu;
   const episodePage = /\/s\d{1,2}\/e\d{1,3}\b|\/(?:season|episode)[/_-]\d+/iu;
   return uiNoise.test(combined) ||
     legalOrCommerceNotice.test(combined) ||
+    platformMetadata.test(combined) ||
+    unrelatedFranchisePromotion.test(combined) ||
     episodeHeading.test(section) ||
     creditsHeading.test(section) ||
     episodePage.test(raw) ||
@@ -6244,6 +6248,8 @@ function storySourceRank(plot) {
   try { host = new URL(String(plot?.sourceUrl || "")).hostname.toLowerCase(); } catch {}
   // Rights-holder/platform/producer copy outranks institutional archive
   // descriptions; editorial sources remain the verified secondary tier.
+  if (plot?.qualityReviewRequired === true ||
+      (Array.isArray(plot?.qualityReviewIssues) && plot.qualityReviewIssues.length > 0)) return 3;
   if ((plot?.sourceTier === "official-original" && !isEditorialStoryHost(host)) ||
       (isOfficialStoryHost(host) && !isEditorialStoryHost(host))) return 7;
   if (/source-verified editorial|official-source editorial/.test(provider) ||
@@ -6310,6 +6316,13 @@ function storyQualityReviewIssues(plot, record = null) {
   if (/(?:تحتوي هذه الحلقة|هذه الحلقة|في هذه الحلقة|ملخص الحلقة|الحلقة رقم\s*[0-9٠-٩]+|this episode(?: features| synopsis)?|episode synopsis)/iu.test(text)) {
     issues.push("episode-specific-description");
   }
+  if (/(?:\bTV-(?:Y7|G|PG|14|MA)\b|\bPG-13\b|more ways to watch|more viewing options|المزيد من طرق المشاهدة|طرق مشاهدة إضافية)/iu.test(text)) {
+    issues.push("official-page-rating-or-streaming-metadata");
+  }
+  if (/(?:\bfortnite\b|\bgalactus\b|\bnexus\s+war\b)/iu.test(text) &&
+      !/(?:\bfortnite\b|\bgalactus\b|\bnexus\s+war\b)/iu.test(String(record?.title || ""))) {
+    issues.push("unrelated-franchise-promotional-content");
+  }
   if (/^\s*(?:ملخص\s+(?:المؤامرة|القصة|الحبكة|الأحداث)|مؤامرة|المؤامرة|الفرضية|ملخص|الحبكة|القصة|الملخص|plot(?: summary| synopsis)?|synopsis|premise|story|summary|overview)\s*(?:[:：]|\[|$)/iu.test(text)) {
     issues.push("section-heading-or-encyclopedia-lead");
   }
@@ -6367,9 +6380,9 @@ function crossWorkDuplicateStoryUids(records, entriesByKey) {
     const textKey = normalize(text);
     if (!textKey) continue;
     const imdbId = savedImdbId(record, entry);
-    const identity = imdbId
-      ? "imdb:" + imdbId
-      : "work:" + [normalize(record.title), Number(record.year), record.kind].join("|");
+    const identity = "work:" + [
+      normalize(record.title), Number(record.year), record.kind
+    ].join("|");
     const group = groups.get(textKey) || [];
     group.push({ uid, identity });
     groups.set(textKey, group);
@@ -6382,8 +6395,39 @@ function crossWorkDuplicateStoryUids(records, entriesByKey) {
   return duplicates;
 }
 
+function crossWorkSharedOfficialSourceUrlUids(records, entriesByKey) {
+  const groups = new Map();
+  for (const record of records) {
+    const uid = recordUid(record);
+    const plot = entriesByKey[uid]?.plot;
+    if (plot?.verified !== true || plot?.sourceTier !== "official-original") continue;
+    let key = "";
+    try {
+      const url = new URL(String(plot.sourceUrl || ""));
+      if (url.protocol !== "https:" || url.username || url.password || url.port) continue;
+      url.hash = "";
+      url.search = "";
+      url.hostname = url.hostname.toLowerCase().replace(/^www\./, "");
+      url.pathname = url.pathname.replace(/\/+$/, "");
+      key = url.href;
+    } catch {}
+    if (!key) continue;
+    const identity = [normalize(record.title), Number(record.year), record.kind].join("|");
+    const group = groups.get(key) || [];
+    group.push({ uid, identity });
+    groups.set(key, group);
+  }
+  const duplicates = new Set();
+  for (const group of groups.values()) {
+    if (new Set(group.map(item => item.identity)).size < 2) continue;
+    for (const item of group) duplicates.add(item.uid);
+  }
+  return duplicates;
+}
+
 function markSavedStoryQualityDefects(records, entriesByKey) {
   const crossWorkDuplicates = crossWorkDuplicateStoryUids(records, entriesByKey);
+  const crossWorkSharedUrls = crossWorkSharedOfficialSourceUrlUids(records, entriesByKey);
   let marked = 0;
   for (const record of records) {
     const uid = recordUid(record);
@@ -6391,6 +6435,7 @@ function markSavedStoryQualityDefects(records, entriesByKey) {
     if (!entry?.plot?.text) continue;
     const issues = storyQualityReviewIssues(entry.plot, record);
     if (crossWorkDuplicates.has(uid)) issues.push("cross-work-identical-synopsis");
+    if (crossWorkSharedUrls.has(uid)) issues.push("cross-work-shared-official-source-url");
     const uniqueIssues = [...new Set(issues)];
     if (!uniqueIssues.length) continue;
     entry.plot = {
@@ -6405,12 +6450,18 @@ function markSavedStoryQualityDefects(records, entriesByKey) {
       status: "review",
       reason: crossWorkDuplicates.has(uid)
         ? "cross-work-identical-synopsis"
-        : "saved-story-failed-expanded-quality-gate",
+        : (crossWorkSharedUrls.has(uid)
+          ? "cross-work-shared-official-source-url"
+          : "saved-story-failed-expanded-quality-gate"),
       attemptedAt: now
     };
     marked++;
   }
-  return { marked, crossWorkDuplicates: crossWorkDuplicates.size };
+  return {
+    marked,
+    crossWorkDuplicates: crossWorkDuplicates.size,
+    crossWorkSharedSourceUrls: crossWorkSharedUrls.size
+  };
 }
 
 function repairLegacyStory(plot, record = null) {
@@ -7441,6 +7492,51 @@ if (process.argv.includes("--check")) {
   if (!spelledOutMgmDomains.includes("mgm.com") || spelledOutMgmDomains.includes("primevideo.com")) {
     throw new Error("Metro-Goldwyn-Mayer spelling must map to mgm.com after normalization: " +
       JSON.stringify(spelledOutMgmDomains));
+  }
+
+  const secretInvasionFixture = [
+    "Title: Secret Invasion | Marvel",
+    "URL Source: https://www.marvel.com/tv-shows/secret-invasion/1",
+    "Markdown Content:",
+    "## Secret Invasion",
+    "كيف يمكنك إعادة تجميع المنتقمون؟ الحرب لإنقاذ الواقع تبدأ الآن. لقد وصلت المعرفة والأساطير والأبطال من Marvel إلى Fortnite. انضم إلى القتال وواجه Galactus لإنقاذ الواقع بأكمله. انضم إلى Fortnite Nexus War الآن!"
+  ].join("\n");
+  const rejectedCrossFranchisePromo = parseOfficialReaderSynopsis(
+    secretInvasionFixture,
+    { title: "Secret Invasion", year: 2023, kind: "series" },
+    "https://www.marvel.com/tv-shows/secret-invasion/1"
+  );
+  const grandTourFixture = [
+    "Title: The Grand Tour | Prime Video",
+    "URL Source: https://www.amazon.com/dp/B086VXCTGW/",
+    "Markdown Content:",
+    "## The Grand Tour",
+    "يقود جيريمي كلاركسون وريتشارد هاموند وجيمس ماي مغامرة سيارات حول العالم، ويخوضون تحديات ومنافسات متنوعة في رحلاتهم.",
+    "TV-14 ساعتان ودقيقتان 22 ديسمبر 2016 المزيد من طرق المشاهدة"
+  ].join("\n");
+  const rejectedStreamingMetadata = parseOfficialReaderSynopsis(
+    grandTourFixture,
+    { title: "The Grand Tour", year: 2016, kind: "series" },
+    "https://www.amazon.com/dp/B086VXCTGW/"
+  );
+  if (rejectedCrossFranchisePromo || rejectedStreamingMetadata) {
+    throw new Error("Official-source parsing must reject cross-franchise promotions and streaming metadata in place of a work synopsis.");
+  }
+
+  const sharedSourceWorkA = { title: "Carrie", year: 2013, kind: "movie" };
+  const sharedSourceWorkB = { title: "Carrie", year: 2026, kind: "series" };
+  const sharedSourceUidA = recordUid(sharedSourceWorkA);
+  const sharedSourceUidB = recordUid(sharedSourceWorkB);
+  const sharedSourceEntries = {
+    [sharedSourceUidA]: { plot: { verified: true, sourceTier: "official-original", sourceUrl: "https://www.primevideo.com/detail/0QHLPZ8O1W9VTEDNG03QCGAPI2" } },
+    [sharedSourceUidB]: { plot: { verified: true, sourceTier: "official-original", sourceUrl: "https://primevideo.com/detail/0QHLPZ8O1W9VTEDNG03QCGAPI2/?ref_=shared" } }
+  };
+  const sharedSourceQuarantine = crossWorkSharedOfficialSourceUrlUids(
+    [sharedSourceWorkA, sharedSourceWorkB], sharedSourceEntries
+  );
+  if (sharedSourceQuarantine.size !== 2 ||
+      storySourceRank(sharedSourceEntries[sharedSourceUidA].plot) >= 7) {
+    throw new Error("A single rights-holder URL must never verify different work identities.");
   }
 
   const rankGuardRecord = { title: "Source Rank Guard Fixture", year: 2007, kind: "movie" };
@@ -10321,7 +10417,8 @@ function buildOfficialSourceAudit(records, entriesByKey) {
 const savedStoryQualityResult = markSavedStoryQualityDefects(uniqueRecords, Object.fromEntries(entries));
 console.log("Saved-story quality quarantine: " + savedStoryQualityResult.marked +
   " records held for review · " + savedStoryQualityResult.crossWorkDuplicates +
-  " share identical synopses across different IMDb identities.");
+  " share identical synopses · " + savedStoryQualityResult.crossWorkSharedSourceUrls +
+  " reuse one official source URL across different works.");
 
 let plotCount = 0, detailsCount = 0, completeDetailsCount = 0, oscarCount = 0;
 let awardDbCount = 0, wikidataCount = 0, otherAwardCount = 0;
