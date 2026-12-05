@@ -44,6 +44,7 @@ const OFFICIAL_ARCHIVE_INTERVAL_MS = Math.max(
 const SUCCESS_TTL = 30 * 864e5;
 const RETRY_TTL = 3 * 864e5;
 const OFFICIAL_HOST_FAILURE_TTL_MS = 30 * 864e5;
+const OFFICIAL_SOURCE_PARSER_VERSION = "head-first-v1";
 const REQUEST_CACHE_TTL_MS = 7 * 864e5;
 const REQUEST_CACHE_MAX_ENTRIES = 3500;
 const REQUEST_CACHE_PATH = path.resolve(String(
@@ -2263,17 +2264,11 @@ function isOfficialHostFailureCached(previous, urlValue) {
   if (!host) return false;
   const cache = previous?.storyAudit?.officialHostFailureCache;
   const entry = cache && typeof cache === "object" ? cache[host] : null;
-  const explicitAttemptedAt = Number(typeof entry === "number" ? entry : entry?.attemptedAt || 0);
-  if (explicitAttemptedAt > 0 && Date.now() >= explicitAttemptedAt &&
-      Date.now() - explicitAttemptedAt < OFFICIAL_HOST_FAILURE_TTL_MS) return true;
-  // Migrate prior runs that recorded a failed host before the TTL cache existed.
-  const lastAuditAt = Number(previous?.storyAudit?.attemptedAt || 0);
-  const oldFailures = Array.isArray(previous?.storyAudit?.inspectedSources)
-    ? previous.storyAudit.inspectedSources : [];
-  return lastAuditAt > 0 && Date.now() >= lastAuditAt &&
-    Date.now() - lastAuditAt < OFFICIAL_HOST_FAILURE_TTL_MS &&
-    oldFailures.some(item => officialHostFromUrl(item?.url) === host &&
-      /^(?:official-page-unavailable|official-page-premise-rejected|official-page-identity-conflict-rejected|official-page-and-reader-unavailable|official-page-or-reader-premise-rejected|official-page-identity-conflict-and-reader-rejected)$/.test(String(item?.outcome || "")));
+  if (!entry || typeof entry !== "object" ||
+      entry.parserVersion !== OFFICIAL_SOURCE_PARSER_VERSION) return false;
+  const attemptedAt = Number(entry.attemptedAt || 0);
+  return attemptedAt > 0 && Date.now() >= attemptedAt &&
+    Date.now() - attemptedAt < OFFICIAL_HOST_FAILURE_TTL_MS;
 }
 
 function buildOfficialHostFailureCache(previous, officialDiscovery) {
@@ -2292,7 +2287,11 @@ function buildOfficialHostFailureCache(previous, officialDiscovery) {
   for (const item of officialDiscovery?.inspected || []) {
     const host = officialHostFromUrl(item?.url);
     if (!host || !failed.test(String(item?.outcome || "")) || successes.has(host)) continue;
-    cache[host] = { attemptedAt: nowTime, reason: String(item.outcome) };
+    cache[host] = {
+      attemptedAt: nowTime,
+      reason: String(item.outcome),
+      parserVersion: OFFICIAL_SOURCE_PARSER_VERSION
+    };
   }
   return cache;
 }
