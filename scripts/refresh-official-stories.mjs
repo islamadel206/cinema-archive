@@ -837,27 +837,42 @@ if (SAMPLE_MODE) {
       storyPreview: String(entry.plot?.text || "").slice(0, 260)
     };
   });
-  const beforeSampleVerified = items.filter(item => item.sourceRankBefore >= 6).length;
-  const afterSampleVerified = items.filter(item => item.sourceRankAfter >= 6).length;
+  const beforePrimaryVerified = items.filter(item => item.sourceRankBefore >= 7).length;
+  const afterPrimaryVerified = items.filter(item => item.sourceRankAfter >= 7).length;
+  const beforeTrustedVerified = items.filter(item => item.sourceRankBefore >= 6).length;
+  const afterTrustedVerified = items.filter(item => item.sourceRankAfter >= 6).length;
+  const total = Number(audit.total) || 0;
+  const primaryBefore = Number(audit.primaryOriginalSourceVerified ?? audit.originalOfficial) || 0;
+  const primaryAfter = Number(afterAudit.primaryOriginalSourceVerified ?? afterAudit.originalOfficial) || 0;
+  const trustedBefore = Number(audit.originalSourceVerified) || 0;
+  const trustedAfter = Number(afterAudit.originalSourceVerified) || 0;
   const sampleResult = {
     shardIndex: SHARD_INDEX,
     shardCount: SHARD_COUNT,
     baseline: {
-      verified: Number(audit.originalSourceVerified) || 0,
-      total: Number(audit.total) || 0,
-      percent: Number(audit.originalSourceCoveragePercent) || 0
+      primaryVerified: primaryBefore,
+      primaryPercent: Number((primaryBefore / Math.max(1, total) * 100).toFixed(2)),
+      trustedVerified: trustedBefore,
+      trustedPercent: Number((trustedBefore / Math.max(1, total) * 100).toFixed(2)),
+      total
     },
     shardAfter: {
-      verified: Number(afterAudit.originalSourceVerified) || 0,
-      total: Number(afterAudit.total) || 0,
-      percent: Number(afterAudit.originalSourceCoveragePercent) || 0
+      primaryVerified: primaryAfter,
+      primaryPercent: Number((primaryAfter / Math.max(1, total) * 100).toFixed(2)),
+      trustedVerified: trustedAfter,
+      trustedPercent: Number((trustedAfter / Math.max(1, total) * 100).toFixed(2)),
+      total
     },
     sample: {
       total: items.length,
-      beforeVerified: beforeSampleVerified,
-      beforePercent: Number((beforeSampleVerified / Math.max(1, items.length) * 100).toFixed(2)),
-      afterVerified: afterSampleVerified,
-      afterPercent: Number((afterSampleVerified / Math.max(1, items.length) * 100).toFixed(2))
+      beforePrimaryVerified,
+      beforePrimaryPercent: Number((beforePrimaryVerified / Math.max(1, items.length) * 100).toFixed(2)),
+      afterPrimaryVerified,
+      afterPrimaryPercent: Number((afterPrimaryVerified / Math.max(1, items.length) * 100).toFixed(2)),
+      beforeTrustedVerified,
+      beforeTrustedPercent: Number((beforeTrustedVerified / Math.max(1, items.length) * 100).toFixed(2)),
+      afterTrustedVerified,
+      afterTrustedPercent: Number((afterTrustedVerified / Math.max(1, items.length) * 100).toFixed(2))
     },
     items
   };
@@ -867,11 +882,16 @@ if (SAMPLE_MODE) {
     await mkdir(outputDir, { recursive: true });
     await writeFile(SAMPLE_RESULT_PATH, JSON.stringify(sampleResult, null, 2));
   }
-  console.log("SAMPLE ORIGINAL-SOURCE COVERAGE · before " +
-    sampleResult.sample.beforeVerified + "/" + items.length + " (" +
-    sampleResult.sample.beforePercent + "%) · after " +
-    sampleResult.sample.afterVerified + "/" + items.length + " (" +
-    sampleResult.sample.afterPercent + "%).");
+  console.log("SAMPLE PRIMARY ORIGINAL-SOURCE COVERAGE (rank 7) · before " +
+    sampleResult.sample.beforePrimaryVerified + "/" + items.length + " (" +
+    sampleResult.sample.beforePrimaryPercent + "%) · after " +
+    sampleResult.sample.afterPrimaryVerified + "/" + items.length + " (" +
+    sampleResult.sample.afterPrimaryPercent + "%).");
+  console.log("SAMPLE TRUSTED SOURCE COVERAGE (rank 6+, includes editorial) · before " +
+    sampleResult.sample.beforeTrustedVerified + "/" + items.length + " (" +
+    sampleResult.sample.beforeTrustedPercent + "%) · after " +
+    sampleResult.sample.afterTrustedVerified + "/" + items.length + " (" +
+    sampleResult.sample.afterTrustedPercent + "%).");
   console.log("SAMPLE RESULT: " + JSON.stringify(sampleResult));
 }
 
