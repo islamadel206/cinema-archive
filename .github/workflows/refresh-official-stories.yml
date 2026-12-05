@@ -77,12 +77,12 @@ jobs:
         run: node scripts/refresh-official-stories.mjs --only "$SAMPLE_UIDS"
 
       - name: Upload this shard's isolated result
-        if: always() && hashFiles('${{ runner.temp }}/official-story-sample-${{ matrix.shard }}.json') != ''
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: official-story-sample-${{ matrix.shard }}
           path: ${{ runner.temp }}/official-story-sample-${{ matrix.shard }}.json
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 7
 
   compare-sample:
