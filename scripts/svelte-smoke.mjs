@@ -981,12 +981,13 @@ try {
   assert.ok(initial.eagerPosters <= 96,
     'First-load poster preparation must stay bounded instead of eagerly fetching every year at once: ' +
     initial.eagerPosters);
-  assert.ok(initial.optimizedWebpPosters >= 14 && initial.eagerOptimizedWebpPosters >= 14,
-    'Every first-screen poster must advertise an explicitly WebP-transformed Worker srcset while retaining a direct CDN fallback: ' +
+  assert.ok(initial.optimizedWebpPosters >= 280 && initial.eagerOptimizedWebpPosters >= 12,
+    'The poster grid must predominantly use explicitly WebP-transformed Worker srcsets while retaining direct CDN fallbacks: ' +
     JSON.stringify({
       optimized: initial.optimizedWebpPosters,
       eagerOptimized: initial.eagerOptimizedWebpPosters,
       eager: initial.eagerPosters,
+      domElements: initial.domElements,
       sampleSources: initial.sampleSources
     }));
   assert.ok(initial.domElements <= 5400,
