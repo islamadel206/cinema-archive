@@ -2938,14 +2938,20 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
     if (!broadAlreadySearched &&
         !hasSubstantialOfficialPremise() && !hasSubstantialInstitutionalPremise()) {
       broadOfficialSearchAttempted = true;
+      const searchPremisesBeforeBroad = allCandidates.filter(item =>
+        item.discoverySource === "Official-source web search"
+      ).length;
       const broad = await discoverOfficialStoryPagesBySearch(
         record, previous, { broad: true }
       ).catch(() => []);
       broadCount = await inspectSearchResults(broad);
       broadSearchDiscovered = broadCount;
-      broadSearchVerifiedPremises = allCandidates.filter(item =>
+      const searchPremisesAfterBroad = allCandidates.filter(item =>
         item.discoverySource === "Official-source web search"
       ).length;
+      broadSearchVerifiedPremises = Math.max(
+        0, searchPremisesAfterBroad - searchPremisesBeforeBroad
+      );
       allInspected.push({
         source: "Official-source web search",
         outcome: broadCount
@@ -7241,6 +7247,10 @@ if (process.argv.includes("--check")) {
   const previouslySearchedTmdbDomainsFixture = officialSearchDomainsForWork(
     p272FixtureRecord,
     { storyAudit: { searchedOfficialDomains: ["tmdb-linked.example"] } }
+  );
+  const eightLinkedDomainsFixture = officialSearchDomainsForWork(
+    p272FixtureRecord,
+    null
   );
   if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY &&
       (!genericHomepageInspectionFixture.includes("studio.example") ||
