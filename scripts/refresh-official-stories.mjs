@@ -413,7 +413,11 @@ function hasOfficialStoryHygieneIssue(entry) {
 async function loadTargets() {
   const audit = await readJson(AUDIT_PATH);
   const catalog = await readJson(CATALOG_PATH);
-  const sourceRows = audit?.recordsNeedingPrimaryOriginalSource ?? audit?.recordsNeedingOriginalSource;
+  const sourceRows = Array.isArray(audit?.recordsNeedingPrimaryOriginalSource)
+    ? audit.recordsNeedingPrimaryOriginalSource
+    : (Array.isArray(audit?.records)
+      ? audit.records.filter(row => Number(row?.sourceRank) < 7)
+      : audit?.recordsNeedingOriginalSource);
   const total = Number(audit?.total);
   if (!Number.isSafeInteger(total) || total < 1 ||
       !Array.isArray(sourceRows) || sourceRows.length > total ||
