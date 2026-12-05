@@ -6,7 +6,7 @@ PUBLISH_SCRIPT="$ROOT/scripts/publish-pages.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-grep -Fq 'git fetch --quiet --no-tags --deepen=1 origin +refs/heads/main:refs/remotes/origin/main' "$PUBLISH_SCRIPT" || {
+grep -Fq 'git fetch --quiet --no-tags --deepen=2 origin +refs/heads/main:refs/remotes/origin/main' "$PUBLISH_SCRIPT" || {
   echo "Fast-data publishing must deepen the shallow checkout before inspecting changed files." >&2
   exit 1
 }
