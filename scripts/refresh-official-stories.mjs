@@ -751,11 +751,13 @@ console.log(
   current.total + " (" + current.percent + "%) · " +
   targets.length + " unresolved works queued · " + skippedRecentlyAttempted +
   " held for cooldown · " + skippedOutsideFocus + " outside this repair pass" +
-  (REUSE_SAVED_OFFICIAL_SOURCES_ONLY
-    ? " · saved-source reuse only (no new searches)"
-    : (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
-      ? " · new TMDB rights-holder + institutional-source discovery; skip every previously inspected host"
-      : " · discovery search enabled")) + " · " +
+  (SAMPLE_MODE
+    ? " · direct work/platform/network/studio pages only (no broad web search)"
+    : (REUSE_SAVED_OFFICIAL_SOURCES_ONLY
+      ? " · saved-source reuse only (no new searches)"
+      : (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
+        ? " · new TMDB rights-holder + institutional-source discovery; skip every previously inspected host"
+        : " · discovery search enabled"))) + " · "
   existingStoryHygieneTargets + " existing official-story hygiene repairs · " +
   archiveSearchRepairTargets + " archive-zero-result retries · " + priorityTargets +
   " with previously verified official premises prioritized · batch size " + BATCH_SIZE +
