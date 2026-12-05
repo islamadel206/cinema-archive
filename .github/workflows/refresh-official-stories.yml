@@ -84,6 +84,8 @@ jobs:
         run: |
           node --check scripts/refresh-official-stories.mjs
           node scripts/refresh-official-stories.mjs --check
+          STORY_REFRESH_SOURCE_MODE=discover-never-searched-rightsholders node scripts/refresh-official-stories.mjs --check
+          STORY_REFRESH_SOURCE_MODE=retry-skipped-official-readers-only node scripts/refresh-official-stories.mjs --check
           node --check scripts/build-synopsis-catalog.mjs
           node scripts/build-synopsis-catalog.mjs --check --discover-rightsholder-sites-only
           node scripts/build-synopsis-catalog.mjs --check --retry-skipped-official-readers-only
