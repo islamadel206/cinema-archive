@@ -47,14 +47,14 @@ jobs:
   build-and-publish:
     # The add-work workflow builds and publishes its own catalog-only commit on
     # the same runner, so do not start a second competing deployment for it.
-    if: ${{ github.event_name != 'push' || (!contains(github.event.head_commit.message, '[catalog-only:') && !contains(github.event.head_commit.message, '[story-refresh]')) }}
+    if: ${{ github.event_name != 'push' || (!contains(github.event.head_commit.message, '[catalog-only:') && !contains(github.event.head_commit.message, '[story-refresh]') && !contains(github.event.head_commit.message, '[prebuilt-pages]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.ref }}
       - name: Set up Node.js with dependency caching
         uses: actions/setup-node@v7
         with:
@@ -70,4 +70,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PUBLISH_FAST_DATA: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'fast-data' && 'true' || 'false' }}
+          PUBLISH_BASE_REF: ${{ github.ref_name }}
         run: bash scripts/publish-pages.sh
