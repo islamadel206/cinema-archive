@@ -30,7 +30,7 @@ const RETRY_COOLDOWN_MS = 30 * 864e5;
 // v28 opens one targeted retry generation so previously attempted works can be searched on newly mapped rights-holder sites.
 // The version bump reopens each unresolved title once, while saved URL/domain history
 // still prevents fetching a previously inspected page or repeating an old archive search.
-const REFRESH_VERSION = "2026-12-05-v28-multi-rightsholder-domain-discovery";
+const REFRESH_VERSION = "2026-12-05-v29-global-rightsholder-and-film-archive-discovery";
 const SOURCE_MODE = String(process.env.STORY_REFRESH_SOURCE_MODE || "saved-only");
 const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = SOURCE_MODE === "saved-only";
 const RETRY_SKIPPED_OFFICIAL_READERS_ONLY = SOURCE_MODE === "retry-skipped-official-readers-only";
