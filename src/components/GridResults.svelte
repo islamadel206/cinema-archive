@@ -111,10 +111,7 @@
 
   function markLitePosterReady(image: HTMLImageElement): void {
     const card = image.closest<HTMLElement>('.poster-card');
-    if (card) {
-      card.dataset.posterReady = 'true';
-      delete card.dataset.posterFailed;
-    }
+    if (card) card.dataset.posterReady = 'true';
   }
 
   function onLiteImageLoad(event: Event): void {
