@@ -204,8 +204,24 @@ async function reconcileConflictedStoryCheckpoint(checkpointSha, mainSha, baseSh
     if (Object.prototype.hasOwnProperty.call(rankCounts, rank)) rankCounts[rank]++;
     else rankCounts.other++;
   }
-  const originalSourceVerified = rankCounts[7] + rankCounts[6];
+  const coverageMetrics = (() => {
+    const total = Math.max(1, mergedRows.length);
+    const primaryOriginalSourceVerified = rankCounts[7];
+    const trustedSourceVerified = rankCounts[7] + rankCounts[6];
+    return {
+      primaryOriginalSourceVerified,
+      primaryOriginalSourceCoveragePercent: Number(
+        (primaryOriginalSourceVerified / total * 100).toFixed(2)
+      ),
+      trustedSourceVerified,
+      trustedSourceCoveragePercent: Number(
+        (trustedSourceVerified / total * 100).toFixed(2)
+      )
+    };
+  })();
+  const originalSourceVerified = coverageMetrics.trustedSourceVerified;
   const recordsNeedingOriginalSource = mergedRows.filter(row => Number(row.sourceRank) < 5);
+  const recordsNeedingPrimaryOriginalSource = mergedRows.filter(row => Number(row.sourceRank) < 7);
   const recordsUsingWikipedia = mergedRows.filter(row => Number(row.sourceRank) === 1);
   const searchVerifiedPages = Object.values(mergedCatalog.records || {}).reduce((total, entry) => {
     const check = (entry?.storyAudit?.sourceChecks || [])
@@ -252,11 +268,11 @@ async function reconcileConflictedStoryCheckpoint(checkpointSha, mainSha, baseSh
       row.institutionalArchiveSearchAttempted === true).length,
     records: mergedRows,
     recordsNeedingOriginalSource,
+    recordsNeedingPrimaryOriginalSource,
     recordsUsingWikipedia,
     originalSourceVerified,
-    originalSourceCoveragePercent: Number(
-      (originalSourceVerified / Math.max(1, mergedRows.length) * 100).toFixed(2)
-    )
+    originalSourceCoveragePercent: coverageMetrics.trustedSourceCoveragePercent,
+    ...coverageMetrics
   };
 
   // synopsis-audit.json comes from the later main build; retain that report.
@@ -397,7 +413,7 @@ function hasOfficialStoryHygieneIssue(entry) {
 async function loadTargets() {
   const audit = await readJson(AUDIT_PATH);
   const catalog = await readJson(CATALOG_PATH);
-  const sourceRows = audit?.recordsNeedingOriginalSource;
+  const sourceRows = audit?.recordsNeedingPrimaryOriginalSource ?? audit?.recordsNeedingOriginalSource;
   const total = Number(audit?.total);
   if (!Number.isSafeInteger(total) || total < 1 ||
       !Array.isArray(sourceRows) || sourceRows.length > total ||
@@ -415,8 +431,8 @@ async function loadTargets() {
   for (const row of sourceRows) {
     const uid = validateUid(row?.uid);
     const sourceRank = Number(row?.sourceRank);
-    if (!Number.isFinite(sourceRank) || sourceRank >= 5) {
-      throw new Error("A source-verified record was unexpectedly included in the refresh queue: " + uid);
+    if (!Number.isFinite(sourceRank) || sourceRank >= 7) {
+      throw new Error("A primary-original-source-verified record was unexpectedly included in the refresh queue: " + uid);
     }
     if (seen.has(uid)) throw new Error("Duplicate UID in official-source refresh queue: " + uid);
     seen.add(uid);
@@ -548,12 +564,22 @@ async function loadTargets() {
 }
 
 function summarizeAudit(audit) {
+  const primaryVerified = Number.isFinite(Number(audit?.primaryOriginalSourceVerified))
+    ? Number(audit.primaryOriginalSourceVerified)
+    : Math.max(0, Number(audit?.originalOfficial) || 0);
+  const total = Number(audit?.total || 0);
+  const primaryPercent = Number.isFinite(Number(audit?.primaryOriginalSourceCoveragePercent))
+    ? Number(audit.primaryOriginalSourceCoveragePercent)
+    : Number((primaryVerified / Math.max(1, total) * 100).toFixed(2));
+  const primaryQueue = audit?.recordsNeedingPrimaryOriginalSource ??
+    audit?.recordsNeedingOriginalSource;
   return {
-    verified: Number(audit?.originalSourceVerified || 0),
-    total: Number(audit?.total || 0),
-    percent: Number(audit?.originalSourceCoveragePercent || 0),
-    remaining: Array.isArray(audit?.recordsNeedingOriginalSource)
-      ? audit.recordsNeedingOriginalSource.length : null,
+    verified: primaryVerified,
+    total,
+    percent: primaryPercent,
+    remaining: Array.isArray(primaryQueue) ? primaryQueue.length : null,
+    trustedVerified: Number(audit?.trustedSourceVerified ?? audit?.originalSourceVerified ?? 0),
+    trustedPercent: Number(audit?.trustedSourceCoveragePercent ?? audit?.originalSourceCoveragePercent ?? 0),
     broadSearchAttempts: Number(audit?.broadSearchAttempts || 0),
     broadSearchVerifiedPages: Number(audit?.broadSearchVerifiedPages || 0)
   };
