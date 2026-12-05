@@ -27,13 +27,15 @@ const MAX_WORKS_PER_RUN = (() => {
 const PROGRESSIVE_PUBLISH_THRESHOLD = 0.90;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-// v27 activates new national film catalogues and institutional collection records.
+// v28 opens one targeted retry generation so previously attempted works can be searched on newly mapped rights-holder sites.
 // The version bump reopens each unresolved title once, while saved URL/domain history
 // still prevents fetching a previously inspected page or repeating an old archive search.
-const REFRESH_VERSION = "2026-12-05-v27-national-film-catalogue-expansion";
+const REFRESH_VERSION = "2026-12-05-v29-global-rightsholder-and-film-archive-discovery";
 const SOURCE_MODE = String(process.env.STORY_REFRESH_SOURCE_MODE || "saved-only");
 const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = SOURCE_MODE === "saved-only";
-const DISCOVER_RIGHTSHOLDER_SOURCES_ONLY = SOURCE_MODE === "discover-new-tmdb-rightsholder-sources";
+const RETRY_SKIPPED_OFFICIAL_READERS_ONLY = SOURCE_MODE === "retry-skipped-official-readers-only";
+const NEVER_SEARCHED_RIGHTSHOLDERS_ONLY = SOURCE_MODE === "discover-never-searched-rightsholders";
+const DISCOVER_RIGHTSHOLDER_SOURCES_ONLY = SOURCE_MODE === "discover-new-tmdb-rightsholder-sources" || NEVER_SEARCHED_RIGHTSHOLDERS_ONLY;
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -204,8 +206,24 @@ async function reconcileConflictedStoryCheckpoint(checkpointSha, mainSha, baseSh
     if (Object.prototype.hasOwnProperty.call(rankCounts, rank)) rankCounts[rank]++;
     else rankCounts.other++;
   }
-  const originalSourceVerified = rankCounts[7] + rankCounts[6];
+  const coverageMetrics = (() => {
+    const total = Math.max(1, mergedRows.length);
+    const primaryOriginalSourceVerified = rankCounts[7];
+    const trustedSourceVerified = rankCounts[7] + rankCounts[6];
+    return {
+      primaryOriginalSourceVerified,
+      primaryOriginalSourceCoveragePercent: Number(
+        (primaryOriginalSourceVerified / total * 100).toFixed(2)
+      ),
+      trustedSourceVerified,
+      trustedSourceCoveragePercent: Number(
+        (trustedSourceVerified / total * 100).toFixed(2)
+      )
+    };
+  })();
+  const originalSourceVerified = coverageMetrics.trustedSourceVerified;
   const recordsNeedingOriginalSource = mergedRows.filter(row => Number(row.sourceRank) < 5);
+  const recordsNeedingPrimaryOriginalSource = mergedRows.filter(row => Number(row.sourceRank) < 7);
   const recordsUsingWikipedia = mergedRows.filter(row => Number(row.sourceRank) === 1);
   const searchVerifiedPages = Object.values(mergedCatalog.records || {}).reduce((total, entry) => {
     const check = (entry?.storyAudit?.sourceChecks || [])
@@ -252,11 +270,11 @@ async function reconcileConflictedStoryCheckpoint(checkpointSha, mainSha, baseSh
       row.institutionalArchiveSearchAttempted === true).length,
     records: mergedRows,
     recordsNeedingOriginalSource,
+    recordsNeedingPrimaryOriginalSource,
     recordsUsingWikipedia,
     originalSourceVerified,
-    originalSourceCoveragePercent: Number(
-      (originalSourceVerified / Math.max(1, mergedRows.length) * 100).toFixed(2)
-    )
+    originalSourceCoveragePercent: coverageMetrics.trustedSourceCoveragePercent,
+    ...coverageMetrics
   };
 
   // synopsis-audit.json comes from the later main build; retain that report.
@@ -397,7 +415,11 @@ function hasOfficialStoryHygieneIssue(entry) {
 async function loadTargets() {
   const audit = await readJson(AUDIT_PATH);
   const catalog = await readJson(CATALOG_PATH);
-  const sourceRows = audit?.recordsNeedingOriginalSource;
+  const sourceRows = Array.isArray(audit?.recordsNeedingPrimaryOriginalSource)
+    ? audit.recordsNeedingPrimaryOriginalSource
+    : (Array.isArray(audit?.records)
+      ? audit.records.filter(row => Number(row?.sourceRank) < 7)
+      : audit?.recordsNeedingOriginalSource);
   const total = Number(audit?.total);
   if (!Number.isSafeInteger(total) || total < 1 ||
       !Array.isArray(sourceRows) || sourceRows.length > total ||
@@ -415,8 +437,8 @@ async function loadTargets() {
   for (const row of sourceRows) {
     const uid = validateUid(row?.uid);
     const sourceRank = Number(row?.sourceRank);
-    if (!Number.isFinite(sourceRank) || sourceRank >= 5) {
-      throw new Error("A source-verified record was unexpectedly included in the refresh queue: " + uid);
+    if (!Number.isFinite(sourceRank) || sourceRank >= 7) {
+      throw new Error("A primary-original-source-verified record was unexpectedly included in the refresh queue: " + uid);
     }
     if (seen.has(uid)) throw new Error("Duplicate UID in official-source refresh queue: " + uid);
     seen.add(uid);
@@ -439,20 +461,44 @@ async function loadTargets() {
       const match = String(item?.url || "").match(/^https:\/\/[^/]+(\/[^?#]*)?/i);
       return (match?.[1] || "").split("/").filter(Boolean).length >= 2;
     });
+    const searchedOfficialDomains = Array.isArray(record?.storyAudit?.searchedOfficialDomains)
+      ? record.storyAudit.searchedOfficialDomains : [];
+    const searchedInstitutionalDomains = Array.isArray(record?.storyAudit?.searchedInstitutionalDomains)
+      ? record.storyAudit.searchedInstitutionalDomains : [];
+    const hasAnyRecordedOfficialSearch =
+      row.officialSearchAttempted === true ||
+      row.institutionalArchiveSearchAttempted === true ||
+      record?.storyAudit?.broadOfficialSearchAttempted === true ||
+      searchedOfficialDomains.length > 0 ||
+      searchedInstitutionalDomains.length > 0;
     const hasSavedStoryHygieneIssue = hasOfficialStoryHygieneIssue(record);
     const hasEmptyInstitutionalArchiveSearch =
       row.institutionalArchiveSearchAttempted === true &&
       Math.max(0, Number(row.institutionalArchivePagesDiscovered) || 0) === 0;
     // v19 repairs unresolved entries whose institutional archive results
     // were previously lost because archive indexes used generic result titles.
-    if (!DISCOVER_RIGHTSHOLDER_SOURCES_ONLY && !hasOfficialTranslationQualityRejection &&
+    if (RETRY_SKIPPED_OFFICIAL_READERS_ONLY) {
+      if (!hasWorkSpecificSkippedReader) {
+        skippedOutsideFocus++;
+        continue;
+      }
+    } else if (NEVER_SEARCHED_RIGHTSHOLDERS_ONLY) {
+      if (hasAnyRecordedOfficialSearch) {
+        skippedOutsideFocus++;
+        continue;
+      }
+    } else if (!DISCOVER_RIGHTSHOLDER_SOURCES_ONLY && !hasOfficialTranslationQualityRejection &&
         !hasWorkSpecificSkippedReader && !hasSavedStoryHygieneIssue &&
         !hasEmptyInstitutionalArchiveSearch) {
       skippedOutsideFocus++;
       continue;
     }
+    // These two modes intentionally reopen only records whose missing source
+    // work has not yet been attempted in that specific recovery pass.
     const shouldSkipRecentAttempt = attemptedRecently &&
-      previousRefreshVersion === REFRESH_VERSION;
+      previousRefreshVersion === REFRESH_VERSION &&
+      !RETRY_SKIPPED_OFFICIAL_READERS_ONLY &&
+      !NEVER_SEARCHED_RIGHTSHOLDERS_ONLY;
     if (!FORCE_REFRESH && shouldSkipRecentAttempt) {
       skippedRecentlyAttempted++;
       continue;
@@ -548,12 +594,22 @@ async function loadTargets() {
 }
 
 function summarizeAudit(audit) {
+  const primaryVerified = Number.isFinite(Number(audit?.primaryOriginalSourceVerified))
+    ? Number(audit.primaryOriginalSourceVerified)
+    : Math.max(0, Number(audit?.originalOfficial) || 0);
+  const total = Number(audit?.total || 0);
+  const primaryPercent = Number.isFinite(Number(audit?.primaryOriginalSourceCoveragePercent))
+    ? Number(audit.primaryOriginalSourceCoveragePercent)
+    : Number((primaryVerified / Math.max(1, total) * 100).toFixed(2));
+  const primaryQueue = audit?.recordsNeedingPrimaryOriginalSource ??
+    audit?.recordsNeedingOriginalSource;
   return {
-    verified: Number(audit?.originalSourceVerified || 0),
-    total: Number(audit?.total || 0),
-    percent: Number(audit?.originalSourceCoveragePercent || 0),
-    remaining: Array.isArray(audit?.recordsNeedingOriginalSource)
-      ? audit.recordsNeedingOriginalSource.length : null,
+    verified: primaryVerified,
+    total,
+    percent: primaryPercent,
+    remaining: Array.isArray(primaryQueue) ? primaryQueue.length : null,
+    trustedVerified: Number(audit?.trustedSourceVerified ?? audit?.originalSourceVerified ?? 0),
+    trustedPercent: Number(audit?.trustedSourceCoveragePercent ?? audit?.originalSourceCoveragePercent ?? 0),
     broadSearchAttempts: Number(audit?.broadSearchAttempts || 0),
     broadSearchVerifiedPages: Number(audit?.broadSearchVerifiedPages || 0)
   };
@@ -619,7 +675,9 @@ async function persistBatch(batch, batchNumber, batchCount, baselineCatalog, bas
     "--refresh-official-stories",
     argument
   ];
-  if (REUSE_SAVED_OFFICIAL_SOURCES_ONLY) {
+  if (RETRY_SKIPPED_OFFICIAL_READERS_ONLY) {
+    builderArgs.push("--retry-skipped-official-readers-only");
+  } else if (REUSE_SAVED_OFFICIAL_SOURCES_ONLY) {
     builderArgs.push("--reuse-saved-official-sources-only");
   } else {
     builderArgs.push("--discover-official-sources");
@@ -666,9 +724,9 @@ async function persistBatch(batch, batchNumber, batchCount, baselineCatalog, bas
     "PERSISTED CHECKPOINT BATCH " + batchNumber + "/" + batchCount +
     " · processed " + batch.length + " works" +
     " · story fields changed " + integrity.storyChanges +
-    " · official-source coverage " + summary.verified + "/" + summary.total +
+    " · primary original-source coverage " + summary.verified + "/" + summary.total +
     " (" + summary.percent + "%)" +
-    " · still below original-source tier " + summary.remaining +
+    " · still needing primary original sources " + summary.remaining +
     " · broad searches attempted " + summary.broadSearchAttempts +
     " · broad source pages verified " + summary.broadSearchVerifiedPages +
     (commitSha ? " · commit " + commitSha : " · no data diff to commit")
@@ -683,7 +741,7 @@ async function publishProgressiveCheckpoint(
     Math.max(1, Number(totalRecords) || 0);
   console.log(
     "DURABLE STORY CHECKPOINT · batch " + batchNumber + "/" + batchCount +
-    " saved on " + CHECKPOINT_BRANCH + " · original-source coverage " +
+    " saved on " + CHECKPOINT_BRANCH + " · primary original-source coverage " +
     (currentCoverage * 100).toFixed(2) + "% · production deployment remains held until " +
     (PROGRESSIVE_PUBLISH_THRESHOLD * 100).toFixed(0) + "% of the complete catalog is source-verified."
   );
@@ -713,17 +771,21 @@ const targets = MAX_WORKS_PER_RUN
 const deferredByRunLimit = eligibleTargets.length - targets.length;
 const current = summarizeAudit(audit);
 console.log(
-  "Official story-only refresh · current coverage " + current.verified + "/" +
+  "Official story-only refresh · primary original-source coverage " + current.verified + "/" +
   current.total + " (" + current.percent + "%) · " +
   targets.length + " selected from " + eligibleTargets.length +
   " eligible unresolved works · " + deferredByRunLimit + " deferred to a later manual run · " +
   skippedRecentlyAttempted + " held for cooldown · " + skippedOutsideFocus +
   " outside this repair pass" +
-  (REUSE_SAVED_OFFICIAL_SOURCES_ONLY
-    ? " · saved-source reuse only (no new searches)"
-    : (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
-      ? " · new TMDB rights-holder + institutional-source discovery; skip every previously inspected host"
-      : " · discovery search enabled")) + " · " +
+  (RETRY_SKIPPED_OFFICIAL_READERS_ONLY
+    ? " · saved skipped-reader recovery only; no page refetches or new searches"
+    : (NEVER_SEARCHED_RIGHTSHOLDERS_ONLY
+      ? " · untouched-only rights-holder discovery; previously searched works are excluded"
+      : (REUSE_SAVED_OFFICIAL_SOURCES_ONLY
+        ? " · saved-source reuse only (no new searches)"
+        : (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
+          ? " · new TMDB rights-holder + institutional-source discovery; skip every previously inspected host"
+          : " · discovery search enabled")))) + " · " +
   existingStoryHygieneTargets + " existing official-story hygiene repairs · " +
   archiveSearchRepairTargets + " archive-zero-result retries · " + priorityTargets +
   " with previously verified official premises prioritized · internal batch size " + BATCH_SIZE +
@@ -733,11 +795,11 @@ console.log(
 
 if (process.env.GITHUB_STEP_SUMMARY) {
   await appendFile(process.env.GITHUB_STEP_SUMMARY,
-    "\n| Run selection | Works | Original-source coverage | Still below original tier |\n|---|---:|---:|---:|\n" +
+    "\n| Run selection | Works | Primary original-source coverage | Still needing primary original source |\n|---|---:|---:|---:|\n" +
     "| Selected from eligible queue | " + targets.length + " / " + eligibleTargets.length +
     " | " + current.percent + "% | " + current.remaining + " |\n" +
     "| Deferred to next manual run | " + deferredByRunLimit + " | — | — |\n" +
-    "\n| Batch | Works processed | Original-source coverage | Still below original tier |\n|---:|---:|---:|---:|\n"
+    "\n| Batch | Works processed | Primary original-source coverage | Still needing primary original source |\n|---:|---:|---:|---:|\n"
   );
 }
 
@@ -802,5 +864,5 @@ await writeOutput("final_commit_sha", headSha);
 console.log(
   "ALL STORY BATCHES COMPLETE · " + latestSummary.verified + "/" +
   latestSummary.total + " official/source-verified (" + latestSummary.percent +
-  "%) · " + latestSummary.remaining + " still need stronger original sources."
+  "%) · " + latestSummary.remaining + " still need primary original sources."
 );

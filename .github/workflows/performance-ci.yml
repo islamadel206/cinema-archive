@@ -140,6 +140,16 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Run focused backend and add-work safety tests
         run: npm run test:worker
+      - name: Validate bounded official story source recovery modes
+        run: |
+          node --check scripts/build-synopsis-catalog.mjs
+          node --check scripts/refresh-official-stories.mjs
+          node scripts/build-synopsis-catalog.mjs --check --discover-rightsholder-sites-only
+          node scripts/build-synopsis-catalog.mjs --check --retry-skipped-official-readers-only
+          node scripts/refresh-official-stories.mjs --check
+          STORY_REFRESH_SOURCE_MODE=discover-never-searched-rightsholders node scripts/refresh-official-stories.mjs --check
+          STORY_REFRESH_SOURCE_MODE=retry-skipped-official-readers-only node scripts/refresh-official-stories.mjs --check
+
       - name: Check changed source syntax and whitespace
         run: |
           git diff --check

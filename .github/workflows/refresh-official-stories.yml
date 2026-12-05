@@ -16,8 +16,27 @@ on:
         required: false
         default: 100
         type: number
+      source_pass:
+        description: "Choose a bounded source-recovery pass, or automatic-recovery to run each safe pass in sequence"
+        required: false
+        default: discover-new-rightsholder-sites
+        type: choice
+        options:
+          - discover-new-rightsholder-sites
+          - untouched-only
+          - skipped-reader-recovery
+          - automatic-recovery
+      auto_stage:
+        description: "Internal resume stage for automatic-recovery; leave at discover-new-rightsholder-sites when starting a new cycle"
+        required: false
+        default: discover-new-rightsholder-sites
+        type: choice
+        options:
+          - discover-new-rightsholder-sites
+          - untouched-only
+          - skipped-reader-recovery
       continue_batches:
-        description: "Automatically dispatch the next bounded batch until the eligible queue is exhausted or coverage reaches 90%"
+        description: "Continue bounded batches; automatic-recovery also advances through each safe source pass until the queue is exhausted or coverage reaches 90%"
         required: false
         default: true
         type: boolean
@@ -75,7 +94,11 @@ jobs:
         run: |
           node --check scripts/refresh-official-stories.mjs
           node scripts/refresh-official-stories.mjs --check
+          STORY_REFRESH_SOURCE_MODE=discover-never-searched-rightsholders node scripts/refresh-official-stories.mjs --check
+          STORY_REFRESH_SOURCE_MODE=retry-skipped-official-readers-only node scripts/refresh-official-stories.mjs --check
+          node --check scripts/build-synopsis-catalog.mjs
           node scripts/build-synopsis-catalog.mjs --check --discover-rightsholder-sites-only
+          node scripts/build-synopsis-catalog.mjs --check --retry-skipped-official-readers-only
           node scripts/sync-story-audit.mjs --check
 
       - name: Refresh and progressively publish prioritized story batches
@@ -92,8 +115,8 @@ jobs:
           SYNOPSIS_WORKERS: 8
           OFFICIAL_SEARCH_INTERVAL_MS: 220
           OFFICIAL_SEARCH_MAX_BYTES: 131072
-          OFFICIAL_READER_MAX_PER_WORK: 1
-          STORY_REFRESH_SOURCE_MODE: discover-new-tmdb-rightsholder-sources
+          OFFICIAL_READER_MAX_PER_WORK: ${{ (inputs.source_pass == 'skipped-reader-recovery' || (inputs.source_pass == 'automatic-recovery' && inputs.auto_stage == 'skipped-reader-recovery')) && '3' || '1' }}
+          STORY_REFRESH_SOURCE_MODE: ${{ (inputs.source_pass == 'skipped-reader-recovery' || (inputs.source_pass == 'automatic-recovery' && inputs.auto_stage == 'skipped-reader-recovery')) && 'retry-skipped-official-readers-only' || ((inputs.source_pass == 'untouched-only' || (inputs.source_pass == 'automatic-recovery' && inputs.auto_stage == 'untouched-only')) && 'discover-never-searched-rightsholders' || 'discover-new-tmdb-rightsholder-sources') }}
           OFFICIAL_READER_TIMEOUT_MS: 7000
           OFFICIAL_READER_INTERVAL_MS: 180
           OFFICIAL_ARCHIVE_TIMEOUT_MS: 4500
@@ -211,12 +234,19 @@ jobs:
             throw new Error('Story-only refresh touched unexpected files: ' + unexpected.join(', '));
           }
 
-          const coverageBefore = Number(beforeAudit.originalSourceCoveragePercent) || 0;
-          const coverageAfter = Number(afterAudit.originalSourceCoveragePercent) || 0;
+          const primaryOriginalCoverage = audit => {
+            const verified = Number(audit.primaryOriginalSourceVerified ?? audit.originalOfficial ?? 0);
+            const total = Math.max(1, Number(audit.total) || 0);
+            return Number.isFinite(Number(audit.primaryOriginalSourceCoveragePercent))
+              ? Number(audit.primaryOriginalSourceCoveragePercent)
+              : Number((Math.max(0, verified) / total * 100).toFixed(2));
+          };
+          const coverageBefore = primaryOriginalCoverage(beforeAudit);
+          const coverageAfter = primaryOriginalCoverage(afterAudit);
           if (coverageAfter < coverageBefore) {
-            throw new Error('Original-source coverage dropped: ' + coverageBefore + '% -> ' + coverageAfter + '%.');
+            throw new Error('Primary original-source coverage dropped: ' + coverageBefore + '% -> ' + coverageAfter + '%.');
           }
-          console.log('Original-source coverage: ' + coverageBefore + '% -> ' + coverageAfter + '%');
+          console.log('Primary original-source coverage: ' + coverageBefore + '% -> ' + coverageAfter + '%');
 
           console.log(JSON.stringify({
             recordsPreserved: beforeIds.length,
@@ -224,7 +254,8 @@ jobs:
             awardRecordsChanged: 0,
             storyRecordsChanged: storyChanges,
             sourceRankImprovements,
-            stillNeedingOriginalSource: afterAudit.recordsNeedingOriginalSource?.length ?? null
+            stillNeedingPrimaryOriginalSource: afterAudit.recordsNeedingPrimaryOriginalSource?.length ?? afterAudit.recordsNeedingOriginalSource?.length ?? null,
+            editorialArchiveVerifiedSeparately: afterAudit.sourceVerifiedEditorial ?? null
           }, null, 2));
           NODE
 
@@ -240,6 +271,7 @@ jobs:
           if git diff --quiet "$BASE_SHA" HEAD -- assets/data/synopsis-catalog.json assets/data/synopsis-audit.json assets/data/official-source-audit.json; then
             echo "published=false" >> "$GITHUB_OUTPUT"
             echo "checkpoint_saved=false" >> "$GITHUB_OUTPUT"
+            echo "deployment_ready=false" >> "$GITHUB_OUTPUT"
             echo "No new synopsis data changed; no Pages publication is needed."
             exit 0
           fi
@@ -267,7 +299,7 @@ jobs:
           # partial story data to main. Persist the complete checkpoint branch;
           # only the fast-data publisher may move main after the 90% gate.
           git push origin HEAD:refs/heads/story-refresh-checkpoints
-          coverage_percent=$(node --input-type=module -e "import fs from 'node:fs'; const a=JSON.parse(fs.readFileSync('assets/data/official-source-audit.json','utf8')); process.stdout.write(String(Number(a.originalSourceCoveragePercent)||0));")
+          coverage_percent=$(node --input-type=module -e "import fs from 'node:fs'; const a=JSON.parse(fs.readFileSync('assets/data/official-source-audit.json','utf8')); const total=Math.max(1,Number(a.total)||0); const verified=Number(a.primaryOriginalSourceVerified ?? a.originalOfficial ?? 0); const value=Number.isFinite(Number(a.primaryOriginalSourceCoveragePercent)) ? Number(a.primaryOriginalSourceCoveragePercent) : Number((Math.max(0,verified)/total*100).toFixed(2)); process.stdout.write(String(value));")
           echo "source_coverage_percent=$coverage_percent" >> "$GITHUB_OUTPUT"
           echo "checkpoint_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "checkpoint_saved=true" >> "$GITHUB_OUTPUT"
@@ -276,23 +308,51 @@ jobs:
           if [[ "$deployment_ready" == "true" ]]; then
             echo "published=true" >> "$GITHUB_OUTPUT"
             echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-            echo "Original-source coverage is $coverage_percent%; authorize one production build from the saved checkpoint branch."
+            echo "Primary original-source coverage is $coverage_percent%; authorize one production build from the saved checkpoint branch."
           else
             echo "published=false" >> "$GITHUB_OUTPUT"
-            echo "Coverage is $coverage_percent%; checkpoint is durable on story-refresh-checkpoints. main is unchanged and GitHub Pages is not redeployed."
+            echo "Primary original-source coverage is $coverage_percent%; checkpoint is durable on story-refresh-checkpoints. main is unchanged and GitHub Pages is not redeployed."
           fi
 
-      - name: Automatically dispatch the next bounded story batch
-        if: steps.commit.outputs.checkpoint_saved == 'true' && steps.commit.outputs.deployment_ready != 'true' && inputs.mode != 'full' && inputs.continue_batches && steps.refresh.outputs.selected_works != '0' && steps.refresh.outputs.deferred_by_run_limit != '0'
+      - name: Continue batches or advance automatic recovery
+        if: steps.commit.outputs.deployment_ready != 'true' && inputs.mode != 'full' && inputs.continue_batches && (inputs.source_pass == 'automatic-recovery' || (steps.commit.outputs.checkpoint_saved == 'true' && steps.refresh.outputs.selected_works != '0' && steps.refresh.outputs.deferred_by_run_limit != '0'))
         env:
           GH_TOKEN: ${{ github.token }}
           NEXT_BATCH_SIZE: ${{ inputs.max_works || 100 }}
+          SOURCE_PASS: ${{ inputs.source_pass || 'discover-new-rightsholder-sites' }}
+          AUTO_STAGE: ${{ inputs.auto_stage || 'discover-new-rightsholder-sites' }}
+          DEFERRED_BY_RUN_LIMIT: ${{ steps.refresh.outputs.deferred_by_run_limit || '0' }}
         run: |
-          echo "Dispatching the next bounded story batch: up to $NEXT_BATCH_SIZE works."
-          gh workflow run refresh-official-stories.yml --repo islamadel206/cinema-archive --ref main \
-            -f mode=batch \
-            -f max_works="$NEXT_BATCH_SIZE" \
-            -f continue_batches=true
+          if [[ "$SOURCE_PASS" == "automatic-recovery" ]]; then
+            if [[ "$DEFERRED_BY_RUN_LIMIT" != "0" ]]; then
+              next_stage="$AUTO_STAGE"
+            else
+              case "$AUTO_STAGE" in
+                discover-new-rightsholder-sites) next_stage="untouched-only" ;;
+                untouched-only) next_stage="skipped-reader-recovery" ;;
+                skipped-reader-recovery) next_stage="" ;;
+                *) echo "::error::Unknown automatic recovery stage: $AUTO_STAGE"; exit 1 ;;
+              esac
+            fi
+            if [[ -z "$next_stage" ]]; then
+              echo "All automatic recovery passes are complete. No full-catalog rescan or additional production build will be started."
+              exit 0
+            fi
+            echo "Continuing automatic recovery: stage $next_stage, up to $NEXT_BATCH_SIZE works."
+            gh workflow run refresh-official-stories.yml --repo islamadel206/cinema-archive --ref main \
+              -f mode=batch \
+              -f max_works="$NEXT_BATCH_SIZE" \
+              -f source_pass=automatic-recovery \
+              -f auto_stage="$next_stage" \
+              -f continue_batches=true
+          elif [[ "$DEFERRED_BY_RUN_LIMIT" != "0" ]]; then
+            echo "Dispatching the next bounded story batch: up to $NEXT_BATCH_SIZE works ($SOURCE_PASS)."
+            gh workflow run refresh-official-stories.yml --repo islamadel206/cinema-archive --ref main \
+              -f mode=batch \
+              -f max_works="$NEXT_BATCH_SIZE" \
+              -f source_pass="$SOURCE_PASS" \
+              -f continue_batches=true
+          fi
 
       - name: Build and deploy once global original-source coverage reaches 90%
         if: steps.commit.outputs.published == 'true' && steps.commit.outputs.deployment_ready == 'true'

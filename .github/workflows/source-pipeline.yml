@@ -1,0 +1,84 @@
+name: Complete CINÉMA ARCHIVE source recovery and publish
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/source-pipeline.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  pages: write
+
+concurrency:
+  group: cinema-archive-source-pipeline
+  cancel-in-progress: false
+
+jobs:
+  source-recovery-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out the archive
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install pinned dependencies once
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate the pipeline before network work
+        env:
+          BASE_SHA: ${{ github.sha }}
+          STORY_REFRESH_MAX_WORKS: "0"
+          STORY_REFRESH_BATCH_SIZE: "100"
+        run: |
+          node --check scripts/run-source-pipeline.mjs
+          node --check scripts/refresh-official-stories.mjs
+          node --check scripts/build-synopsis-catalog.mjs
+          STORY_REFRESH_SOURCE_MODE=discover-new-tmdb-rightsholder-sources node scripts/refresh-official-stories.mjs --check
+          STORY_REFRESH_SOURCE_MODE=discover-never-searched-rightsholders node scripts/refresh-official-stories.mjs --check
+          STORY_REFRESH_SOURCE_MODE=retry-skipped-official-readers-only node scripts/refresh-official-stories.mjs --check
+          STORY_REFRESH_SOURCE_MODE=saved-only node scripts/refresh-official-stories.mjs --check
+          node scripts/build-synopsis-catalog.mjs --check --discover-rightsholder-sites-only
+          node scripts/build-synopsis-catalog.mjs --check --retry-skipped-official-readers-only
+          node scripts/sync-story-audit.mjs --check
+          npm run check
+
+      - name: Discover original sources, recover skipped pages, audit and publish once
+        env:
+          BASE_SHA: ${{ github.sha }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
+          GH_TOKEN: ${{ github.token }}
+          SYNOPSIS_BATCH_SIZE: "100"
+          SYNOPSIS_WORKERS: "8"
+          OFFICIAL_SEARCH_INTERVAL_MS: "220"
+          OFFICIAL_SEARCH_MAX_BYTES: "131072"
+          OFFICIAL_READER_TIMEOUT_MS: "7000"
+          OFFICIAL_READER_INTERVAL_MS: "180"
+          OFFICIAL_ARCHIVE_TIMEOUT_MS: "4500"
+          OFFICIAL_ARCHIVE_INTERVAL_MS: "300"
+          OFFICIAL_PAGE_MAX_BYTES: "524288"
+          OFFICIAL_READER_MAX_BYTES: "184320"
+        run: node scripts/run-source-pipeline.mjs
+
+      - name: Upload the final audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cinema-archive-source-pipeline-report
+          path: source-pipeline-report.json
+          if-no-files-found: ignore
+          retention-days: 30
