@@ -696,9 +696,9 @@ async function persistBatch(batch, batchNumber, batchCount, baselineCatalog, bas
     "PERSISTED CHECKPOINT BATCH " + batchNumber + "/" + batchCount +
     " · processed " + batch.length + " works" +
     " · story fields changed " + integrity.storyChanges +
-    " · official-source coverage " + summary.verified + "/" + summary.total +
+    " · primary original-source coverage " + summary.verified + "/" + summary.total +
     " (" + summary.percent + "%)" +
-    " · still below original-source tier " + summary.remaining +
+    " · still needing primary original sources " + summary.remaining +
     " · broad searches attempted " + summary.broadSearchAttempts +
     " · broad source pages verified " + summary.broadSearchVerifiedPages +
     (commitSha ? " · commit " + commitSha : " · no data diff to commit")
@@ -713,7 +713,7 @@ async function publishProgressiveCheckpoint(
     Math.max(1, Number(totalRecords) || 0);
   console.log(
     "DURABLE STORY CHECKPOINT · batch " + batchNumber + "/" + batchCount +
-    " saved on " + CHECKPOINT_BRANCH + " · original-source coverage " +
+    " saved on " + CHECKPOINT_BRANCH + " · primary original-source coverage " +
     (currentCoverage * 100).toFixed(2) + "% · production deployment remains held until " +
     (PROGRESSIVE_PUBLISH_THRESHOLD * 100).toFixed(0) + "% of the complete catalog is source-verified."
   );
@@ -743,7 +743,7 @@ const targets = MAX_WORKS_PER_RUN
 const deferredByRunLimit = eligibleTargets.length - targets.length;
 const current = summarizeAudit(audit);
 console.log(
-  "Official story-only refresh · current coverage " + current.verified + "/" +
+  "Official story-only refresh · primary original-source coverage " + current.verified + "/" +
   current.total + " (" + current.percent + "%) · " +
   targets.length + " selected from " + eligibleTargets.length +
   " eligible unresolved works · " + deferredByRunLimit + " deferred to a later manual run · " +
@@ -763,11 +763,11 @@ console.log(
 
 if (process.env.GITHUB_STEP_SUMMARY) {
   await appendFile(process.env.GITHUB_STEP_SUMMARY,
-    "\n| Run selection | Works | Original-source coverage | Still below original tier |\n|---|---:|---:|---:|\n" +
+    "\n| Run selection | Works | Primary original-source coverage | Still needing primary original source |\n|---|---:|---:|---:|\n" +
     "| Selected from eligible queue | " + targets.length + " / " + eligibleTargets.length +
     " | " + current.percent + "% | " + current.remaining + " |\n" +
     "| Deferred to next manual run | " + deferredByRunLimit + " | — | — |\n" +
-    "\n| Batch | Works processed | Original-source coverage | Still below original tier |\n|---:|---:|---:|---:|\n"
+    "\n| Batch | Works processed | Primary original-source coverage | Still needing primary original source |\n|---:|---:|---:|---:|\n"
   );
 }
 
@@ -832,5 +832,5 @@ await writeOutput("final_commit_sha", headSha);
 console.log(
   "ALL STORY BATCHES COMPLETE · " + latestSummary.verified + "/" +
   latestSummary.total + " official/source-verified (" + latestSummary.percent +
-  "%) · " + latestSummary.remaining + " still need stronger original sources."
+  "%) · " + latestSummary.remaining + " still need primary original sources."
 );
