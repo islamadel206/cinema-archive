@@ -757,7 +757,7 @@ console.log(
       ? " · saved-source reuse only (no new searches)"
       : (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
         ? " · new TMDB rights-holder + institutional-source discovery; skip every previously inspected host"
-        : " · discovery search enabled"))) + " · "
+        : " · discovery search enabled"))) + " · " +
   existingStoryHygieneTargets + " existing official-story hygiene repairs · " +
   archiveSearchRepairTargets + " archive-zero-result retries · " + priorityTargets +
   " with previously verified official premises prioritized · batch size " + BATCH_SIZE +
