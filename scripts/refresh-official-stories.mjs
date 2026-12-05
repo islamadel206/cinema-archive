@@ -15,6 +15,15 @@ const ALLOWED_PATHS = [
   "assets/data/official-source-audit.json"
 ];
 const BATCH_SIZE = Math.max(25, Math.min(100, Number(process.env.STORY_REFRESH_BATCH_SIZE) || 100));
+const MAX_WORKS_PER_RUN = (() => {
+  const raw = String(process.env.STORY_REFRESH_MAX_WORKS ?? "100").trim().toLowerCase();
+  if (raw === "0" || raw === "all") return 0;
+  const value = Number(raw || 100);
+  if (!Number.isSafeInteger(value) || value < 1 || value > 250) {
+    throw new Error("STORY_REFRESH_MAX_WORKS must be 1–250, 0, or 'all'.");
+  }
+  return value;
+})();
 const PROGRESSIVE_PUBLISH_THRESHOLD = 0.90;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
@@ -690,13 +699,24 @@ async function writeOutput(key, value) {
 const CHECK_ONLY = process.argv.includes("--check");
 if (!CHECK_ONLY) await prepareCheckpointBranch();
 
-const { audit, catalog, targets, skippedRecentlyAttempted, skippedOutsideFocus, existingStoryHygieneTargets, archiveSearchRepairTargets, priorityTargets } = await loadTargets();
+const loaded = await loadTargets();
+const {
+  audit, catalog, skippedRecentlyAttempted, skippedOutsideFocus,
+  existingStoryHygieneTargets, archiveSearchRepairTargets, priorityTargets
+} = loaded;
+const eligibleTargets = loaded.targets;
+const targets = MAX_WORKS_PER_RUN
+  ? eligibleTargets.slice(0, MAX_WORKS_PER_RUN)
+  : eligibleTargets;
+const deferredByRunLimit = eligibleTargets.length - targets.length;
 const current = summarizeAudit(audit);
 console.log(
   "Official story-only refresh · current coverage " + current.verified + "/" +
   current.total + " (" + current.percent + "%) · " +
-  targets.length + " unresolved works queued · " + skippedRecentlyAttempted +
-  " held for cooldown · " + skippedOutsideFocus + " outside this repair pass" +
+  targets.length + " selected from " + eligibleTargets.length +
+  " eligible unresolved works · " + deferredByRunLimit + " deferred to a later manual run · " +
+  skippedRecentlyAttempted + " held for cooldown · " + skippedOutsideFocus +
+  " outside this repair pass" +
   (REUSE_SAVED_OFFICIAL_SOURCES_ONLY
     ? " · saved-source reuse only (no new searches)"
     : (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
@@ -704,12 +724,19 @@ console.log(
       : " · discovery search enabled")) + " · " +
   existingStoryHygieneTargets + " existing official-story hygiene repairs · " +
   archiveSearchRepairTargets + " archive-zero-result retries · " + priorityTargets +
-  " with previously verified official premises prioritized · batch size " + BATCH_SIZE +
+  " with previously verified official premises prioritized · internal batch size " + BATCH_SIZE +
+  (MAX_WORKS_PER_RUN ? " · per-run cap " + MAX_WORKS_PER_RUN : " · full-queue mode") +
   (FORCE_REFRESH ? " · forced retry enabled." : ".")
 );
 
 if (process.env.GITHUB_STEP_SUMMARY) {
-  await appendFile(process.env.GITHUB_STEP_SUMMARY, "\n| Batch | Works processed | Original-source coverage | Still below original tier |\n|---:|---:|---:|---:|\n");
+  await appendFile(process.env.GITHUB_STEP_SUMMARY,
+    "\n| Run selection | Works | Original-source coverage | Still below original tier |\n|---|---:|---:|---:|\n" +
+    "| Selected from eligible queue | " + targets.length + " / " + eligibleTargets.length +
+    " | " + current.percent + "% | " + current.remaining + " |\n" +
+    "| Deferred to next manual run | " + deferredByRunLimit + " | — | — |\n" +
+    "\n| Batch | Works processed | Original-source coverage | Still below original tier |\n|---:|---:|---:|---:|\n"
+  );
 }
 
 if (CHECK_ONLY) {
@@ -767,6 +794,8 @@ if (changedSinceBaseline.code !== 0 && changedSinceBaseline.code !== 1) {
   throw new Error("Could not verify the final story-data commit range.");
 }
 await writeOutput("batch_commits", committedBatches);
+await writeOutput("selected_works", targets.length);
+await writeOutput("deferred_by_run_limit", deferredByRunLimit);
 await writeOutput("final_commit_sha", headSha);
 console.log(
   "ALL STORY BATCHES COMPLETE · " + latestSummary.verified + "/" +
