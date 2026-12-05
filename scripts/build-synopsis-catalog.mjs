@@ -2339,7 +2339,7 @@ function officialSearchDomainsForWork(record, entry) {
       .map(value => String(value || "").trim().toLowerCase().replace(/^www\./, ""))
       .filter(Boolean)
   );
-  return candidateHosts.filter(host => !previouslySearchedHosts.has(host)).slice(0, 3);
+  return candidateHosts.filter(host => !previouslySearchedHosts.has(host)).slice(0, 8);
 }
 function officialSearchResultUrl(value) {
   const raw = decodeHtml(String(value || "").trim());
@@ -2584,14 +2584,15 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
   }
 
   if (options.broad === true) {
-    if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) return [];
     const broadQuery = [
       titleClause,
       String(year),
       kindLabel,
-      "(official synopsis OR original synopsis OR plot OR story OR premise OR press kit OR production notes)"
+      "(official synopsis OR original synopsis OR plot OR story OR premise OR press kit OR production notes OR film synopsis OR series synopsis)"
     ].join(" ");
-    return (await requestOfficialSearchResults(broadQuery, record)).slice(0, 5);
+    return (await requestOfficialSearchResults(
+      broadQuery, record, "Official-source web search"
+    )).slice(0, 5);
   }
 
   if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY && !domains.length) return [];
@@ -2816,6 +2817,9 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
   const allCandidates = primary.candidates.slice();
   let searchAttempted = false;
   let archiveSearchAttempted = false;
+  let broadOfficialSearchAttempted = false;
+  let broadSearchDiscovered = 0;
+  let broadSearchVerifiedPremises = 0;
   let searchedOfficialDomains = [];
   let searchedInstitutionalDomains = [];
 
@@ -2930,12 +2934,25 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
       }
     }
 
-    if (!DISCOVER_RIGHTSHOLDER_SOURCES_ONLY &&
+    const broadAlreadySearched = previous?.storyAudit?.broadOfficialSearchAttempted === true;
+    if (!broadAlreadySearched &&
         !hasSubstantialOfficialPremise() && !hasSubstantialInstitutionalPremise()) {
+      broadOfficialSearchAttempted = true;
       const broad = await discoverOfficialStoryPagesBySearch(
         record, previous, { broad: true }
       ).catch(() => []);
       broadCount = await inspectSearchResults(broad);
+      broadSearchDiscovered = broadCount;
+      broadSearchVerifiedPremises = allCandidates.filter(item =>
+        item.discoverySource === "Official-source web search"
+      ).length;
+      allInspected.push({
+        source: "Official-source web search",
+        outcome: broadCount
+          ? "broad-official-search-returned-trusted-pages"
+          : "broad-official-search-no-trusted-results",
+        discoverySource: "Official-source web search"
+      });
     }
 
     if ((searchAttempted || archiveSearchAttempted) &&
@@ -2953,6 +2970,7 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
   return {
     discovered: allDiscovered, candidates: allCandidates,
     inspected: allInspected, searchAttempted, archiveSearchAttempted,
+    broadOfficialSearchAttempted, broadSearchDiscovered, broadSearchVerifiedPremises,
     searchedOfficialDomains, searchedInstitutionalDomains
   };
 }
@@ -6856,6 +6874,8 @@ async function buildRecord(record, previous) {
       ...(Array.isArray(officialDiscovery.searchedInstitutionalDomains)
         ? officialDiscovery.searchedInstitutionalDomains : [])
     ])],
+    broadOfficialSearchAttempted: previous?.storyAudit?.broadOfficialSearchAttempted === true ||
+      officialDiscovery.broadOfficialSearchAttempted === true,
     sourceChecks: [
       { source: "IMDb", available: !!(imdb?.description || imdb?.meta?.description), attempted: needsImdbPageDetails },
       { source: "Cinemeta", available: !!identity?.meta?.description, identityVerified: !!identity?.id },
@@ -6899,6 +6919,12 @@ async function buildRecord(record, previous) {
         attempted: officialDiscovery.archiveSearchAttempted === true,
         discovered: officialDiscovery.discovered.filter(item => item.discoverySource === "Institutional archive search").length,
         verifiedPremises: officialDiscovery.candidates.filter(item => item.discoverySource === "Institutional archive search").length
+      },
+      {
+        source: "Broad official-source web search",
+        attempted: officialDiscovery.broadOfficialSearchAttempted === true,
+        discovered: Number(officialDiscovery.broadSearchDiscovered) || 0,
+        verifiedPremises: Number(officialDiscovery.broadSearchVerifiedPremises) || 0
       },
       { source: "Wikipedia", available: !!(wikipediaLink?.title && candidate?.source === "Wikipedia"), linked: !!wikipediaLink?.title },
       { source: "Wikipedia (Arabic)", available: !!arabicCandidate, linked: !!wikipediaLink?.arabicTitle },
@@ -9809,6 +9835,7 @@ function buildOfficialSourceAudit(records, entriesByKey) {
     originalOfficial: 0, sourceVerifiedEditorial: 0, officialOrIndustry: 0,
     referenceDatabase: 0, aggregator: 0, encyclopediaFallback: 0, otherOrUnknown: 0,
     discoveredOfficialPages: 0, verifiedOfficialPages: 0, searchAttempts: 0, searchVerifiedPages: 0,
+    broadSearchAttempts: 0, broadSearchDiscovered: 0, broadSearchVerifiedPages: 0,
     institutionalPagesDiscovered: 0, institutionalPremisesVerified: 0, institutionalSearchAttempts: 0,
     records: [], recordsNeedingOriginalSource: [], recordsUsingWikipedia: []
   };
@@ -9821,6 +9848,7 @@ function buildOfficialSourceAudit(records, entriesByKey) {
     const companyLinked = checks.find(item => item.source === "Wikidata-linked official rights-holder website");
     const tmdbCompanyLinked = checks.find(item => item.source === "TMDB-linked official rights-holder website");
     const search = checks.find(item => item.source === "Official-source web search");
+    const broadSearch = checks.find(item => item.source === "Broad official-source web search");
     const archiveSearch = checks.find(item => item.source === "Institutional archive search");
     report.institutionalPagesDiscovered += Math.max(0, Number(archiveSearch?.discovered) || 0);
     report.institutionalPremisesVerified += Math.max(0, Number(archiveSearch?.verifiedPremises) || 0);
@@ -9839,6 +9867,9 @@ function buildOfficialSourceAudit(records, entriesByKey) {
       Math.max(0, Number(archiveSearch?.verifiedPremises) || 0);
     if (search?.attempted === true) report.searchAttempts++;
     report.searchVerifiedPages += Math.max(0, Number(search?.verifiedPremises) || 0);
+    if (broadSearch?.attempted === true) report.broadSearchAttempts++;
+    report.broadSearchDiscovered += Math.max(0, Number(broadSearch?.discovered) || 0);
+    report.broadSearchVerifiedPages += Math.max(0, Number(broadSearch?.verifiedPremises) || 0);
     if (rank === 7) report.originalOfficial++;
     else if (rank === 6) report.sourceVerifiedEditorial++;
     else if (rank === 4) report.referenceDatabase++;
@@ -9855,8 +9886,10 @@ function buildOfficialSourceAudit(records, entriesByKey) {
         Math.max(0, Number(companyLinked?.discovered) || 0) +
         Math.max(0, Number(tmdbCompanyLinked?.discovered) || 0) +
         Math.max(0, Number(search?.discovered) || 0) +
-        Math.max(0, Number(archiveSearch?.discovered) || 0),
-      officialSearchAttempted: search?.attempted === true,
+        Math.max(0, Number(archiveSearch?.discovered) || 0) +
+        Math.max(0, Number(broadSearch?.discovered) || 0),
+      officialSearchAttempted: search?.attempted === true || broadSearch?.attempted === true,
+      broadOfficialSearchAttempted: broadSearch?.attempted === true,
       institutionalArchiveSearchAttempted: archiveSearch?.attempted === true,
       institutionalArchivePagesDiscovered: Math.max(0, Number(archiveSearch?.discovered) || 0),
       institutionalArchivePremisesVerified: Math.max(0, Number(archiveSearch?.verifiedPremises) || 0),
@@ -9865,7 +9898,8 @@ function buildOfficialSourceAudit(records, entriesByKey) {
         Math.max(0, Number(companyLinked?.verifiedPremises) || 0) +
         Math.max(0, Number(tmdbCompanyLinked?.verifiedPremises) || 0) +
         Math.max(0, Number(search?.verifiedPremises) || 0) +
-        Math.max(0, Number(archiveSearch?.verifiedPremises) || 0)
+        Math.max(0, Number(archiveSearch?.verifiedPremises) || 0) +
+        Math.max(0, Number(broadSearch?.verifiedPremises) || 0)
     };
     report.records.push(row);
     if (rank < 5) report.recordsNeedingOriginalSource.push(row);
