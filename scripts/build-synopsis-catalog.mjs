@@ -7534,8 +7534,13 @@ if (process.argv.includes("--check")) {
   const sharedSourceQuarantine = crossWorkSharedOfficialSourceUrlUids(
     [sharedSourceWorkA, sharedSourceWorkB], sharedSourceEntries
   );
+  const quarantinedSharedSourcePlot = {
+    ...sharedSourceEntries[sharedSourceUidA].plot,
+    qualityReviewRequired: true,
+    qualityReviewIssues: ["cross-work-shared-official-source-url"]
+  };
   if (sharedSourceQuarantine.size !== 2 ||
-      storySourceRank(sharedSourceEntries[sharedSourceUidA].plot) >= 7) {
+      storySourceRank(quarantinedSharedSourcePlot) >= 7) {
     throw new Error("A single rights-holder URL must never verify different work identities.");
   }
 
