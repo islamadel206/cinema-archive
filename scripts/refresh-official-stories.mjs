@@ -321,13 +321,22 @@ async function prepareCheckpointBranch() {
   // that merge, not later in the batch-processing setup.
   await command("git", ["config", "user.name", "github-actions[bot]"]);
   await command("git", ["config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"]);
-  // Fetch only main's full commit graph, with no blobs. The workflow checkout
-  // is shallow/partial; this is enough for merge-base and git-show while
-  // avoiding every unrelated remote branch and its historical assets.
-  await command("git", [
-    "fetch", "--no-tags", "--filter=blob:none", "--unshallow",
-    "origin", "+refs/heads/main:refs/remotes/origin/main"
-  ]);
+  // Fetch only main's commit graph, without blobs. GitHub checkout may
+  // already have supplied a complete history (for example, when a runner or
+  // cache reuses a full repository). --unshallow is valid only for shallow
+  // repositories; using it unconditionally aborts otherwise-valid runs.
+  const shallowRepository = (await command("git", [
+    "rev-parse", "--is-shallow-repository"
+  ], { capture: true })).stdout.trim() === "true";
+  const mainFetchArgs = ["fetch", "--no-tags", "--filter=blob:none"];
+  if (shallowRepository) {
+    mainFetchArgs.push("--unshallow");
+    console.log("Checkpoint setup · shallow repository detected; fetching complete main history.");
+  } else {
+    console.log("Checkpoint setup · complete repository history detected; fetching latest main without --unshallow.");
+  }
+  mainFetchArgs.push("origin", "+refs/heads/main:refs/remotes/origin/main");
+  await command("git", mainFetchArgs);
   const latestMainSha = (await command("git", [
     "rev-parse", "refs/remotes/origin/main"
   ], { capture: true })).stdout.trim();
