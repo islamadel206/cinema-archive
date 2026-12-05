@@ -92,7 +92,9 @@
   }
 
   function externalSearch(record: CatalogRecord): string {
-    return `https://egydead.fyi/?s=${encodeURIComponent(record.title + (record.imdb_id ? '' : ' ' + record.year))}`;
+    const hasImdbId = /^tt\\d{5,12}$/.test(record.imdb_id || '') ||
+      /^tt\\d{5,12}$/.test(record.poster?.id || '');
+    return `https://egydead.fyi/?s=${encodeURIComponent(record.title + (hasImdbId ? '' : ' ' + record.year))}`;
   }
 
   function initials(record: CatalogRecord): string {
