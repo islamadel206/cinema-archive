@@ -27,9 +27,10 @@ const MAX_WORKS_PER_RUN = (() => {
 const PROGRESSIVE_PUBLISH_THRESHOLD = 0.90;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-// v26 expands institutional discovery to every approved editorial archive host.
-// Existing official and broad-search hosts remain excluded, so this is a new-source pass rather than a duplicate search.
-const REFRESH_VERSION = "2026-12-05-v26-expanded-institutional-archive-discovery";
+// v27 activates new national film catalogues and institutional collection records.
+// The version bump reopens each unresolved title once, while saved URL/domain history
+// still prevents fetching a previously inspected page or repeating an old archive search.
+const REFRESH_VERSION = "2026-12-05-v27-national-film-catalogue-expansion";
 const SOURCE_MODE = String(process.env.STORY_REFRESH_SOURCE_MODE || "saved-only");
 const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = SOURCE_MODE === "saved-only";
 const DISCOVER_RIGHTSHOLDER_SOURCES_ONLY = SOURCE_MODE === "discover-new-tmdb-rightsholder-sources";
