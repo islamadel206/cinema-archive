@@ -45,6 +45,17 @@
     activeCandidates.slice(0, INITIAL_FULL_CARD_COUNT).map(record => record.uid)
   ));
   const fullCardIds = $derived(new Set([...initialFullCardIds, ...hydratedCardIds]));
+
+  // Preserve the initial/full first row when the selected year changes so
+  // previously painted poster DOM and decoded images are never replaced.
+  $effect(() => {
+    const retained = new Set(hydratedCardIds);
+    for (const uid of initialFullCardIds) retained.add(uid);
+    if (retained.size !== hydratedCardIds.length) {
+      hydratedCardIds = [...retained];
+    }
+  });
+
   const orderById = $derived(new Map(records.map((record, index) => [record.uid, index])));
   const activePositionById = $derived(new Map(
     activeCandidates.map((record, index) => [record.uid, index + 1])
