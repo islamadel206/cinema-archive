@@ -1326,6 +1326,8 @@ const OFFICIAL_STORY_HOSTS = new Set([
   "disneyanimation.com", "skydance.com", "amblin.com", "amblinentertainment.com",
   "thespastudios.com",
   "sevenbucks.com", "filmnation.com", "templehillent.com", "rideback.com",
+  "agbo.com", "escapeartists.com", "film4productions.com",
+  "jbfilms.com", "atomicmonster.com", "pwpic.com",
   "filmivast.com", "filmivast.se", "studiobabelsberg.com", "mk2films.com",
   "sfstudios.se", "cjenm.com", "scottfree.com", "toho.co.jp",
   "tcm.com", "filmportal.de", "cineuropa.org", "festival-cannes.com",
@@ -1525,7 +1527,14 @@ function officialStorySourceName(urlValue) {
     [/sfstudios\.se$/, "SF Studios"],
     [/cjenm\.com$/, "CJ ENM"],
     [/scottfree\.com$/, "Scott Free Productions"],
-    [/toho\.co\.jp$/, "TOHO"]
+    [/toho\.co\.jp$/, "TOHO"],
+    [/agbo\.com$/, "AGBO"],
+    [/escapeartists\.com$/, "Escape Artists"],
+    [/film4productions\.com$/, "Film4 Productions"],
+    [/jbfilms\.com$/, "Jerry Bruckheimer Films"],
+    [/atomicmonster\.com$/, "Atomic Monster"],
+    [/pwpic\.com$/, "Perfect World Pictures"],
+    [/miramax\.com$/, "Miramax"]
   ];
   return labels.find(([pattern]) => pattern.test(host))?.[1] || host || "Official production source";
 }
@@ -2241,8 +2250,8 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
   }
   return output;
 }
-function officialSearchDomainForWork(record, entry) {
-  const network = normalize([
+function officialSearchDomainsForMetadata(record, entry) {
+  const metadata = normalize([
     detailValue(entry, "الشبكة / منصة العرض"),
     detailValue(entry, "شركة الإنتاج"),
     record?.network,
@@ -2252,7 +2261,7 @@ function officialSearchDomainForWork(record, entry) {
     record?.platform,
     record?.netflix ? "Netflix" : ""
   ].filter(Boolean).join(" "));
-  const matches = [
+  const mappings = [
     [/netflix|نتفليكس/, "netflix.com"],
     [/walt disney animation|disney animation/, "disneyanimation.com"],
     [/pixar/, "pixar.com"],
@@ -2266,7 +2275,7 @@ function officialSearchDomainForWork(record, entry) {
     [/hbo|home box office|max/, "hbo.com"],
     [/amazon|prime video|mgm/, "primevideo.com"],
     [/hulu/, "hulu.com"],
-    [/paramount|showtime/, "paramountpictures.com"],
+    [/paramount\+|paramount plus|paramount|showtime/, "paramountpictures.com"],
     [/bbc/, "bbc.co.uk"],
     [/fx networks|fx/, "fxnetworks.com"],
     [/amc/, "amc.com"],
@@ -2305,11 +2314,21 @@ function officialSearchDomainForWork(record, entry) {
     [/sf studios/, "sfstudios.se"],
     [/cj enm|cjenm|cj entertainment/, "cjenm.com"],
     [/scott free/, "scottfree.com"],
-    [/\btoho\b/, "toho.co.jp"]
+    [/\btoho\b/, "toho.co.jp"],
+    [/\bagbo\b/, "agbo.com"],
+    [/escape artists/, "escapeartists.com"],
+    [/film\s*4 productions|film4/, "film4productions.com"],
+    [/jerry bruckheimer/, "jbfilms.com"],
+    [/atomic monster/, "atomicmonster.com"],
+    [/perfect world pictures|pwpic/, "pwpic.com"],
+    [/annapurna/, "annapurna.com"],
+    [/miramax/, "miramax.com"],
+    [/\bmrc\b/, "mrcstudios.com"]
   ];
-  return matches.find(([pattern]) => pattern.test(network))?.[1] || "";
+  return [...new Set(
+    mappings.filter(([pattern]) => pattern.test(metadata)).map(([, host]) => host)
+  )];
 }
-
 function officialSearchDomainsForWork(record, entry) {
   const linked = wikidataStoryEntityByUid.get(recordUid(record)) || {};
   const getHost = value => {
@@ -2324,7 +2343,7 @@ function officialSearchDomainsForWork(record, entry) {
   // Search the exact work site and broadcaster/network before production and
   // distribution companies linked to this title.
   const workHost = getHost(linked.officialWebsite);
-  const network = officialSearchDomainForWork(record, entry);
+  const metadataDomains = officialSearchDomainsForMetadata(record, entry);
   const organizations = [
     ...(Array.isArray(linked.linkedOfficialWebsites) ? linked.linkedOfficialWebsites : []),
     ...(Array.isArray(linked.productionCompanyWebsites) ? linked.productionCompanyWebsites : []),
@@ -2335,7 +2354,7 @@ function officialSearchDomainsForWork(record, entry) {
     return score(b) - score(a);
   });
   const organizationHosts = organizations.map(item => getHost(item?.url)).filter(Boolean);
-  const candidateHosts = [...new Set([workHost, network, ...organizationHosts].filter(Boolean))];
+  const candidateHosts = [...new Set([workHost, ...metadataDomains, ...organizationHosts].filter(Boolean))];
   if (!DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) return candidateHosts.slice(0, 3);
 
   // A previously inspected homepage must not blacklist its entire studio:
@@ -7174,6 +7193,28 @@ if (process.argv.includes("--check")) {
     }
     if (!isEditorialStoryHost(host)) {
       throw new Error("New institutional catalogue host is not assigned to the editorial source tier: " + host);
+    }
+  }
+
+  const multiRightsholderFixture = {
+    title: "Multi-Rightsholder Domain Fixture",
+    year: 2026,
+    kind: "movie",
+    network: "Netflix",
+    productionCompany: "Warner Bros. Pictures, AGBO, Escape Artists, Film4 Productions, Jerry Bruckheimer Films, Atomic Monster, Perfect World Pictures"
+  };
+  const mappedRightsholderDomains = officialSearchDomainsForMetadata(multiRightsholderFixture, null);
+  const expectedRightsholderDomains = [
+    "netflix.com", "warnerbros.com", "agbo.com", "escapeartists.com",
+    "film4productions.com", "jbfilms.com", "atomicmonster.com", "pwpic.com"
+  ];
+  if (expectedRightsholderDomains.some(host => !mappedRightsholderDomains.includes(host))) {
+    throw new Error("Metadata search must retain every matching network and production-company domain: " +
+      JSON.stringify({ expectedRightsholderDomains, mappedRightsholderDomains }));
+  }
+  for (const host of ["agbo.com", "escapeartists.com", "film4productions.com", "jbfilms.com", "atomicmonster.com", "pwpic.com"]) {
+    if (!isTrustedOfficialStoryUrl("https://" + host + "/productions/example")) {
+      throw new Error("Verified production-company domain is not trusted: " + host);
     }
   }
 
