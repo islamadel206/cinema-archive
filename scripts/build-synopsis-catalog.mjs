@@ -2901,14 +2901,19 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
        String(item.arabic || "").trim().length >= 180)
     );
 
-    const previouslySearchedArchiveDomains = new Set(
-      (Array.isArray(previous?.storyAudit?.searchedInstitutionalDomains)
-        ? previous.storyAudit.searchedInstitutionalDomains : [])
-        .map(value => String(value || "").trim().toLowerCase().replace(/^www\./, ""))
-        .filter(Boolean)
-    );
+    // Expand beyond the three archives used by v25. These domains are all
+    // independently allowlisted as editorial sources and already have strict
+    // title/year/media-type/narrative identity checks before acceptance.
+    // Also exclude hosts already searched as work-linked rights holders.
+    const previouslySearchedArchiveDomains = new Set([
+      ...(Array.isArray(previous?.storyAudit?.searchedInstitutionalDomains)
+        ? previous.storyAudit.searchedInstitutionalDomains : []),
+      ...(Array.isArray(previous?.storyAudit?.searchedOfficialDomains)
+        ? previous.storyAudit.searchedOfficialDomains : [])
+    ].map(value => String(value || "").trim().toLowerCase().replace(/^www\./, ""))
+      .filter(Boolean));
     const archiveDomains = DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
-      ? ["culture.gouv.fr", "dfi.dk", "eyefilm.nl"].filter(host => !previouslySearchedArchiveDomains.has(host))
+      ? [...EDITORIAL_STORY_HOSTS].filter(host => !previouslySearchedArchiveDomains.has(host))
       : [];
 
     if (!hasSubstantialOfficialPremise() &&
