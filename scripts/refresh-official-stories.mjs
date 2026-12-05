@@ -27,10 +27,10 @@ const MAX_WORKS_PER_RUN = (() => {
 const PROGRESSIVE_PUBLISH_THRESHOLD = 0.90;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-// v27 activates new national film catalogues and institutional collection records.
+// v28 opens one targeted retry generation so previously attempted works can be searched on newly mapped rights-holder sites.
 // The version bump reopens each unresolved title once, while saved URL/domain history
 // still prevents fetching a previously inspected page or repeating an old archive search.
-const REFRESH_VERSION = "2026-12-05-v27-national-film-catalogue-expansion";
+const REFRESH_VERSION = "2026-12-05-v28-multi-rightsholder-domain-discovery";
 const SOURCE_MODE = String(process.env.STORY_REFRESH_SOURCE_MODE || "saved-only");
 const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = SOURCE_MODE === "saved-only";
 const DISCOVER_RIGHTSHOLDER_SOURCES_ONLY = SOURCE_MODE === "discover-new-tmdb-rightsholder-sources";
