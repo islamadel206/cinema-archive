@@ -2273,9 +2273,13 @@ function officialSearchDomainsForMetadata(record, entry) {
     [/amblin/, "amblin.com"],
     [/spa studios|sergio pablos/, "thespastudios.com"],
     [/hbo|home box office|max/, "hbo.com"],
+    [/amazon mgm studios/, "amazonmgmstudios.com"],
+    [/amazon studios/, "amazonstudios.com"],
     [/amazon|prime video|mgm/, "primevideo.com"],
     [/hulu/, "hulu.com"],
-    [/paramount\+|paramount plus|paramount|showtime/, "paramountpictures.com"],
+    [/paramount\+|paramount plus/, "paramountplus.com"],
+    [/paramount pictures|paramount television|paramount global content|paramount/, "paramountpictures.com"],
+    [/showtime/, "showtime.com"],
     [/bbc/, "bbc.co.uk"],
     [/fx networks|fx/, "fxnetworks.com"],
     [/amc/, "amc.com"],
@@ -2340,8 +2344,9 @@ function officialSearchDomainsForWork(record, entry) {
     } catch { return ""; }
   };
 
-  // Search the exact work site and broadcaster/network before production and
-  // distribution companies linked to this title.
+  // Search the exact work site, every mapped network/production-company domain,
+  // then independently Wikidata-linked rights holders. The final eight-host cap
+  // keeps each combined search query bounded even when a work has many producers.
   const workHost = getHost(linked.officialWebsite);
   const metadataDomains = officialSearchDomainsForMetadata(record, entry);
   const organizations = [
@@ -7211,6 +7216,13 @@ if (process.argv.includes("--check")) {
   if (expectedRightsholderDomains.some(host => !mappedRightsholderDomains.includes(host))) {
     throw new Error("Metadata search must retain every matching network and production-company domain: " +
       JSON.stringify({ expectedRightsholderDomains, mappedRightsholderDomains }));
+  }
+  const untrustedMappedDomains = mappedRightsholderDomains.filter(host =>
+    !isTrustedOfficialStoryUrl("https://" + host + "/productions/example")
+  );
+  if (untrustedMappedDomains.length) {
+    throw new Error("Metadata-to-domain mappings must resolve only to trusted official hosts: " +
+      untrustedMappedDomains.join(", "));
   }
   for (const host of ["agbo.com", "escapeartists.com", "film4productions.com", "jbfilms.com", "atomicmonster.com", "pwpic.com"]) {
     if (!isTrustedOfficialStoryUrl("https://" + host + "/productions/example")) {
