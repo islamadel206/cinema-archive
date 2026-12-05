@@ -367,6 +367,30 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .poster-frame img[hidden] { display: none !important; }
 .poster-frame > .poster-lite-fallback { position: absolute; inset: 0; }
 .poster-frame > .poster-placeholder[hidden] { display: none !important; }
+.poster-card-lite[data-poster-failed="true"] .poster-frame::before,
+.poster-card-lite[data-poster-failed="true"] .poster-frame::after {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  z-index: 0;
+  display: block;
+  overflow-wrap: anywhere;
+  text-align: center;
+  pointer-events: none;
+}
+.poster-card-lite[data-poster-failed="true"] .poster-frame::before {
+  top: 31%;
+  color: #d0aa76;
+  font: 900 40px/1 Arial, sans-serif;
+  content: attr(data-fallback-initial);
+}
+.poster-card-lite[data-poster-failed="true"] .poster-frame::after {
+  top: 57%;
+  color: #ded2d1;
+  font-size: 10px;
+  line-height: 1.5;
+  content: attr(data-fallback-title);
+}
 .poster-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; padding: 12px; background: linear-gradient(150deg,#32212b,#12151d); text-align: center; }
 .poster-placeholder b { color: #d0aa76; font-family: Arial,sans-serif; font-size: 40px; font-weight: 900; }
 .poster-placeholder span { max-width: 100%; color: #ded2d1; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
