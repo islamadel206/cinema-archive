@@ -1,15 +1,21 @@
 name: Refresh original story sources (story-only)
 
 on:
-  # The first push of this workflow starts the initial source-upgrade pass.
-  # Later runs can be started manually from the Actions tab.
-  push:
-    branches: [main]
-    paths:
-      - "scripts/refresh-official-stories.mjs"
-      - "scripts/build-synopsis-catalog.mjs"
   workflow_dispatch:
     inputs:
+      mode:
+        description: "Run one bounded batch, or explicitly process the complete eligible queue"
+        required: false
+        default: batch
+        type: choice
+        options:
+          - batch
+          - full
+      max_works:
+        description: "Maximum works in this run when mode=batch (1–250)"
+        required: false
+        default: 100
+        type: number
       force:
         description: "Recheck recently attempted works after changing the source-discovery pipeline"
         required: false
@@ -76,6 +82,7 @@ jobs:
           FORCE_STORY_REFRESH: ${{ inputs.force || false }}
           GH_TOKEN: ${{ github.token }}
           STORY_REFRESH_BATCH_SIZE: 100
+          STORY_REFRESH_MAX_WORKS: ${{ inputs.mode == 'full' && '0' || inputs.max_works || '100' }}
           SYNOPSIS_BATCH_SIZE: 100
           SYNOPSIS_WORKERS: 8
           OFFICIAL_SEARCH_INTERVAL_MS: 220
