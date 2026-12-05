@@ -8444,6 +8444,84 @@ if (process.argv.includes("--check")) {
     officialPageFixtureHtml, herIdentity, "tt1798709",
     "https://www.netflix.com/title/999999", "TMDB official homepage"
   );
+  const headPriorityFixtureHtml = '<html><head>' +
+    '<title>Her | Official Site</title><meta property="og:title" content="Her">' +
+    '<meta property="og:description" content="The story follows a lonely man who develops an unexpected relationship with an advanced operating system while searching for a new connection in a changing city.">' +
+    '<script type="application/ld+json">' + JSON.stringify({
+      "@type": "Movie", "url": "https://www.netflix.com/title/999999",
+      "sameAs": ["https://www.imdb.com/title/tt1798709/"], "name": "Her",
+      "datePublished": "2013-10-12",
+      "description": "An alternate premise follows a detective who investigates a series of crimes in a coastal town."
+    }) + '</script></head><body><p>We use cookies to improve your experience. Your cookie preferences and privacy choices may be stored on your device. Please review our terms and privacy notice.</p></body></html>';
+  const headPriorityCandidate = parseOfficialSynopsisPage(
+    headPriorityFixtureHtml, herIdentity, "tt1798709", "https://www.netflix.com/title/999999"
+  );
+  const jsonLdHeadFixtureHtml = '<html><head><title>Her</title>' +
+    '<meta property="og:title" content="Her">' +
+    '<script type="application/ld+json">' + JSON.stringify({
+      "@type": "Movie", "url": "https://www.netflix.com/title/999999",
+      "sameAs": ["https://www.imdb.com/title/tt1798709/"], "name": "Her",
+      "datePublished": "2013-10-12",
+      "description": "The story follows a lonely man who develops an unexpected relationship with an advanced operating system while searching for a new connection in a changing city."
+    }) + '</script></head><body><p>We use cookies to improve your experience. Your cookie preferences and privacy choices may be stored on your device. Please review our terms and privacy notice.</p></body></html>';
+  const jsonLdHeadCandidate = parseOfficialSynopsisPage(
+    jsonLdHeadFixtureHtml, herIdentity, "tt1798709", "https://www.netflix.com/title/999999"
+  );
+  const cookieOnlyFixture = parseOfficialSynopsisPage(
+    '<html><head><title>Her</title><meta property="og:title" content="Her"></head>' +
+    '<body><p>We use cookies to improve your experience. Your cookie preferences and privacy choices may be stored on your device. Please review our terms and privacy notice.</p></body></html>',
+    herIdentity, "tt1798709", "https://www.netflix.com/title/999999"
+  );
+  if (!headPriorityCandidate?.english?.includes("lonely man") ||
+      headPriorityCandidate.english.includes("detective") ||
+      !jsonLdHeadCandidate?.english?.includes("lonely man") || cookieOnlyFixture) {
+    throw new Error("Official synopsis parser must prefer head og:description, then head JSON-LD description, and reject cookie-only body text.");
+  }
+  const directSourceFixture = collectOfficialStorySiteCandidates(
+    { title: "Sample Series", year: 2020, kind: "series", netflix: true, netflixId: "80236318" },
+    null,
+    { show: {
+      officialSite: "https://www.hbo.com/barry",
+      network: { officialSite: "https://www.bbc.co.uk/programmes" }
+    } },
+    null, null, null
+  );
+  if (!directSourceFixture.some(item => item.discoverySource === "Netflix collection title page") ||
+      !directSourceFixture.some(item => item.discoverySource === "TVmaze network officialSite")) {
+    throw new Error("Direct source discovery must include Netflix collection title pages and TVmaze network websites.");
+  }
+  const cachedFailureFixture = {
+    storyAudit: {
+      attemptedAt: Date.now(),
+      inspectedSources: [{
+        url: "https://www.netflix.com/title/999999",
+        outcome: "official-page-premise-rejected"
+      }]
+    }
+  };
+  const expiredFailureFixture = {
+    storyAudit: {
+      attemptedAt: Date.now() - OFFICIAL_HOST_FAILURE_TTL_MS - 1000,
+      inspectedSources: [{
+        url: "https://www.netflix.com/title/999999",
+        outcome: "official-page-premise-rejected"
+      }]
+    }
+  };
+  if (!isOfficialHostFailureCached(cachedFailureFixture, "https://www.netflix.com/title/999999") ||
+      isOfficialHostFailureCached(expiredFailureFixture, "https://www.netflix.com/title/999999")) {
+    throw new Error("Per-work official host failures must be cached for the configured TTL and expire afterward.");
+  }
+  const duplicateStoryFixture = "تدور أحداث القصة حول محقق يعود إلى مدينته الساحلية بعد سنوات طويلة، ليجد قضية غامضة ترتبط باختفاء صديق قديم. ومع ظهور أدلة جديدة، يتعاون مع صحفية محلية لكشف شبكة من الأسرار والخيارات الصعبة التي تهدد مستقبل السكان.";
+  const duplicateWorkA = { title: "Sample Work A", year: 2020, kind: "movie" };
+  const duplicateWorkB = { title: "Sample Work B", year: 2021, kind: "series" };
+  const duplicateWorkEntries = {
+    [recordUid(duplicateWorkA)]: { plot: { verified: true, text: duplicateStoryFixture } },
+    [recordUid(duplicateWorkB)]: { plot: { verified: true, text: duplicateStoryFixture } }
+  };
+  if (crossWorkDuplicateStoryUids([duplicateWorkA, duplicateWorkB], duplicateWorkEntries).size !== 2) {
+    throw new Error("Identical synopses assigned to different works must be quarantined for both records.");
+  }
   const rejectedOfficialHost = parseOfficialSynopsisPage(
     officialPageFixtureHtml, herIdentity, "tt1798709",
     "https://untrusted.example/her", "TMDB official homepage"
@@ -10160,6 +10238,7 @@ const output = {
   records: Object.fromEntries(entries)
 };
 await mkdir(path.dirname(OUT_PATH), { recursive: true });
+await flushPersistentRequestCache();
 await writeFile(OUT_PATH, JSON.stringify(output));
 await writeFile(STORY_AUDIT_PATH, JSON.stringify(storyReport));
 await writeFile(OFFICIAL_SOURCE_AUDIT_PATH, JSON.stringify(officialSourceReport));
