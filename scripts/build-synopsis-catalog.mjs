@@ -2065,8 +2065,8 @@ function isOfficialReaderPageBoilerplate(value, heading = "") {
   const combined = section + "\n" + raw;
   const uiNoise = /(?:you may also like|may also like|recommended for you|related titles|similar titles|more like this|trending now|now trending|popular on netflix|continue watching|watch now|join now|join the fight|play now|play for free|download now|start streaming|watch trailers?|watch the trailer|learn more|discover more|see trailers?|more ways to watch|more viewing options|قد يعجبك(?:\s+أيضًا|\s+أيضا)?|قد تعجبك|شاهد أيضًا|شاهد ايضا|شاهد المقطورات|شاهد المقطع الدعائي|شاهد العروض الترويجية|تعرف على المزيد|تعرّف على المزيد|اعرف المزيد|انضم إلى|انضم الآن|انضموا إلى|العب الآن|ابدأ اللعب|حمّل الآن|نزّل الآن|ابدأ المشاهدة|ابدأ البث|المزيد من طرق المشاهدة|طرق مشاهدة إضافية|الرائج\s+الآن|يتجه\s+الآن|الأكثر\s+مشاهدة|مقترح لك|مزيد من الأعمال المشابهة|\bcookie (?:settings?|preferences?|notice|policy)\b|\bprivacy (?:notice|choices?)\b|\bdo not sell or share\b|\btargeted advertising\b|\ba plan to suit your needs\b|\bstandard with ads\b|\bterms (?:and|&) conditions\b|\bavailable to users? aged? 18\+\b|ملفات\s+تعريف\s+الارتباط|الكوكيز|تفضيلات\s+إلغاء\s+الاشتراك|إلغاء\s+الاشتراك\s+في\s+بعض|سياسة\s+الخصوصية|إعدادات\s+الخصوصية|المعلومات\s+الشخصية|معرفات\s+الأجهزة|الإعلانات\s+المستهدفة|السماح\s+بالبيع|يجب\s+أن\s+يكون\s+عمرك|الولايات\s+المتحدة\s+فقط|خطة\s+(?:تناسب|تلائم)\s+احتياجاتك|عرض\s+ترويجي\s+صالح|معلومات\s+الاتصال\s+المباشرة|إرسال\s+النموذج\s+أدناه|شروط\s+العرض|قابل\s+للتغيير\s+ويمكن\s+تعديله)/iu;
   const legalOrCommerceNotice = /(?:\bcookie (?:settings?|preferences?|notice|policy)\b|\bwe use cookies\b|\byour cookie preferences\b|\bprivacy notice\b|\bprivacy choices\b|\bpersonal information\b|\bdo not sell or share\b|\btargeted advertising\b|\bterms (?:and|&) conditions\b|ملفات\s+تعريف\s+الارتباط|الكوكيز|تفضيلات\s+إلغاء\s+الاشتراك|إلغاء\s+الاشتراك\s+في\s+بعض|سياسة\s+الخصوصية|إعدادات\s+الخصوصية|المعلومات\s+الشخصية|معرفات\s+الأجهزة|الإعلانات\s+المستهدفة|السماح\s+بالبيع|يجب\s+أن\s+يكون\s+عمرك|الولايات\s+المتحدة\s+فقط|معلومات\s+الاتصال\s+المباشرة|إرسال\s+النموذج\s+أدناه|عرض\s+ترويجي\s+صالح|السعر\s+المخفض|التزام\s+سنوي)/iu;
-  const platformMetadata = /(?:\\bTV-(?:Y7|G|PG|14|MA)\\b|\\bPG-13\\b|more ways to watch|more viewing options|المزيد من طرق المشاهدة|طرق مشاهدة إضافية)/iu;
-  const unrelatedFranchisePromotion = /\\b(?:fortnite|galactus|nexus\\s+war)\\b/iu;
+  const platformMetadata = /(?:\bTV-(?:Y7|G|PG|14|MA)\b|\bPG-13\b|more ways to watch|more viewing options|المزيد من طرق المشاهدة|طرق مشاهدة إضافية)/iu;
+  const unrelatedFranchisePromotion = /\b(?:fortnite|galactus|nexus\s+war)\b/iu;
   const episodeHeading = /^(?:s\d{1,2}\s*e\d{1,3}\b|season(?:\s+\d+)?\b|episode(?:\s+\d+)?\b|episodes\b|الموسم(?:\s*[0-9٠-٩]+)?\b|الحلقة(?:\s*[0-9٠-٩]+)?\b|الحلقات\b)/iu;
   const creditsHeading = /^(?:cast|full cast|top cast|starring|credits|full credits|producers?|executive producers?|الممثلون|الممثلين|طاقم التمثيل|الاعتمادات|المنتجون|الطاقم)\s*[:：]?\s*$/iu;
   const episodePage = /\/s\d{1,2}\/e\d{1,3}\b|\/(?:season|episode)[/_-]\d+/iu;
@@ -6407,8 +6407,8 @@ function crossWorkSharedOfficialSourceUrlUids(records, entriesByKey) {
       if (url.protocol !== "https:" || url.username || url.password || url.port) continue;
       url.hash = "";
       url.search = "";
-      url.hostname = url.hostname.toLowerCase().replace(/^www\\./, "");
-      url.pathname = url.pathname.replace(/\\/+$/, "");
+      url.hostname = url.hostname.toLowerCase().replace(/^www\./, "");
+      url.pathname = url.pathname.replace(/\/+$/, "");
       key = url.href;
     } catch {}
     if (!key) continue;
