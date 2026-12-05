@@ -950,8 +950,16 @@ try {
     domElements: document.querySelectorAll('*').length,
     eagerPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[loading="eager"]').length,
     highPriorityPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[fetchpriority="high"]').length,
-    optimizedWebpPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[srcset*="format=webp"]').length,
-    eagerOptimizedWebpPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[loading="eager"][srcset*="format=webp"]').length,
+    optimizedWebpPosters: document.querySelectorAll(
+      '.archive-current-results:not([hidden]) .results-grid .poster-card picture source[type="image/webp"][srcset*="format=webp"], ' +
+      '.archive-current-results:not([hidden]) .results-grid .poster-card img[srcset*="format=webp"]'
+    ).length,
+    eagerOptimizedWebpPosters: [...document.querySelectorAll(
+      '.archive-current-results:not([hidden]) .results-grid .poster-card img[loading="eager"]'
+    )].filter(image =>
+      image.getAttribute('srcset')?.includes('format=webp') ||
+      image.closest('picture')?.querySelector('source[type="image/webp"][srcset*="format=webp"]')
+    ).length,
     title: document.querySelector('.results-heading h1')?.textContent?.trim(),
     records: document.querySelector('.result-count b')?.textContent?.trim()
   }));
