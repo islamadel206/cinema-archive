@@ -8537,20 +8537,24 @@ if (process.argv.includes("--check")) {
   }
   const cachedFailureFixture = {
     storyAudit: {
-      attemptedAt: Date.now(),
-      inspectedSources: [{
-        url: "https://www.netflix.com/title/999999",
-        outcome: "official-page-premise-rejected"
-      }]
+      officialHostFailureCache: {
+        "netflix.com": {
+          attemptedAt: Date.now(),
+          reason: "official-page-premise-rejected",
+          parserVersion: OFFICIAL_SOURCE_PARSER_VERSION
+        }
+      }
     }
   };
   const expiredFailureFixture = {
     storyAudit: {
-      attemptedAt: Date.now() - OFFICIAL_HOST_FAILURE_TTL_MS - 1000,
-      inspectedSources: [{
-        url: "https://www.netflix.com/title/999999",
-        outcome: "official-page-premise-rejected"
-      }]
+      officialHostFailureCache: {
+        "netflix.com": {
+          attemptedAt: Date.now() - OFFICIAL_HOST_FAILURE_TTL_MS - 1000,
+          reason: "official-page-premise-rejected",
+          parserVersion: OFFICIAL_SOURCE_PARSER_VERSION
+        }
+      }
     }
   };
   if (!isOfficialHostFailureCached(cachedFailureFixture, "https://www.netflix.com/title/999999") ||
