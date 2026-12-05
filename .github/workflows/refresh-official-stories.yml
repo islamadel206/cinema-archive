@@ -116,7 +116,7 @@ jobs:
           import path from 'node:path';
 
           const files = fs.readdirSync(process.env.REPORT_DIR)
-            .filter(name => /^official-story-sample-\\d+\\.json$/.test(name))
+            .filter(name => /^official-story-sample-[0-9]+[.]json$/.test(name))
             .sort();
           if (files.length !== 4) {
             throw new Error('Expected four shard reports, received ' + files.length + '.');
@@ -160,9 +160,11 @@ jobs:
             '| Work | Type / year | Source rank | Source after sample | URL |',
             '|---|---|---:|---|---|',
             ...ordered.map(item => {
-              const title = String(item.title || item.uid).replace(/\\|/g, '\\\\|').replace(/[\\r\\n]+/g, ' ');
-              const source = String(item.sourceAfter || 'No verified source').replace(/\\|/g, '\\\\|');
-              const url = String(item.sourceUrlAfter || '').replace(/\\|/g, '%7C');
+              const title = String(item.title || item.uid)
+                .split('|').join('/').split(String.fromCharCode(13)).join(' ')
+                .split(String.fromCharCode(10)).join(' ');
+              const source = String(item.sourceAfter || 'No verified source').split('|').join('/');
+              const url = String(item.sourceUrlAfter || '').split('|').join('%7C');
               return '| ' + title + ' | ' + item.kind + ' / ' + item.year +
                 ' | ' + item.sourceRankBefore + ' → ' + item.sourceRankAfter +
                 ' | ' + source + ' | ' + (url ? '<' + url + '>' : '—') + ' |';
@@ -170,9 +172,9 @@ jobs:
             '',
             'Story-only guard: cast, details, and awards are preserved by the runner integrity check.',
             'Publication guard: this is a sample-only run. No files are committed, merged into main, or deployed.'
-          ].join('\\n');
+          ].join(String.fromCharCode(10));
 
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + String.fromCharCode(10));
           console.log(summary);
           console.log('Global no-regression check: ' + afterGlobalPercent + '% >= ' + beforeGlobalPercent + '%');
           if (afterGlobalPercent < beforeGlobalPercent) {
