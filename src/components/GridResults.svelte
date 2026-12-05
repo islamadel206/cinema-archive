@@ -87,21 +87,29 @@
   function posterLinks(record: CatalogRecord) {
     const poster = posterSet(record);
     if (!poster) return null;
-    const original = poster.src;
-    const fallback = originalSourceUrl(record.poster?.f) || original;
-    const cardWebp = deliveryUrl(original, 'card', 'webp');
-    const retinaWebp = fallback !== original ? deliveryUrl(fallback, 'retina', 'webp') : '';
-    const src = cardWebp || original;
-    const srcset = cardWebp
-      ? (retinaWebp ? `${cardWebp} 342w, ${retinaWebp} 684w` : `${cardWebp} 342w`)
-      : (poster.srcset || undefined);
-    return { src, srcset, original, fallback };
+    const fallback = originalSourceUrl(record.poster?.f) || poster.src;
+    const cardWebp = deliveryUrl(poster.src, 'card', 'webp');
+    const retinaWebp = deliveryUrl(fallback, 'retina', 'webp');
+    return {
+      src: poster.src,
+      srcset: poster.srcset || undefined,
+      fallback,
+      webpSrcset: cardWebp
+        ? (fallback !== poster.src && retinaWebp
+          ? `${cardWebp} 342w, ${retinaWebp} 684w`
+          : `${cardWebp} 342w`)
+        : ''
+    };
   }
 
   function externalSearch(record: CatalogRecord): string {
     const hasImdbId = /^tt\\d{5,12}$/.test(record.imdb_id || '') ||
       /^tt\\d{5,12}$/.test(record.poster?.id || '');
     return `https://egydead.fyi/?s=${encodeURIComponent(record.title + (hasImdbId ? '' : ' ' + record.year))}`;
+  }
+
+  function initials(record: CatalogRecord): string {
+    return (record.title.match(/[A-Za-z0-9\u0600-\u06ff]/)?.[0] || 'C').toUpperCase();
   }
 
   function rating(record: CatalogRecord): string {
@@ -124,9 +132,8 @@
     const image = event.currentTarget as HTMLImageElement;
     const original = image.dataset.originalSource || '';
     const fallback = image.dataset.fallbackSource || '';
-    // The lite card uses one responsive image instead of a picture/source pair.
-    // Remove a failed CDN srcset before falling back to the direct image URL.
-    image.removeAttribute('srcset');
+    const picture = image.closest('picture');
+    picture?.querySelector('source')?.remove();
 
     if (image.dataset.directFallbackUsed !== 'true' && original && safeImageUrl(original)) {
       image.dataset.directFallbackUsed = 'true';
@@ -141,8 +148,8 @@
     }
 
     image.hidden = true;
-    const card = image.closest<HTMLElement>('.poster-card');
-    if (card) card.dataset.posterFailed = 'true';
+    const placeholder = image.closest('.poster-frame')?.querySelector<HTMLElement>('.poster-lite-fallback');
+    if (placeholder) placeholder.hidden = false;
     markLitePosterReady(image);
   }
 
@@ -288,14 +295,17 @@
               data-record-year={record.year}
               data-poster-ready={poster ? 'false' : 'true'}
               data-poster-renderer="lite"
-              data-record-title={record.title}
-              data-poster-failed={!poster ? 'true' : undefined}
               data-year-stable={activeYear !== 'all' && cardActive ? 'true' : undefined}
               hidden={!cardActive}>
               <a class="poster-link" href={externalSearch(record)} target="_blank"
                 rel="noopener noreferrer" referrerpolicy="no-referrer">
-                <div class="poster-frame" data-fallback-title={record.title} data-fallback-initial={(record.title.match(/[A-Za-z0-9\u0600-\u06ff]/)?.[0] || 'C').toUpperCase()}>
+                <div class="poster-frame">
                   {#if poster}
+                    <picture class="poster-picture">
+                      {#if poster.webpSrcset}
+                        <source type="image/webp" srcset={poster.webpSrcset}
+                          sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw" />
+                      {/if}
                       <img
                         src={poster.src}
                         srcset={poster.srcset}
@@ -307,12 +317,22 @@
                         fetchpriority={sectionActive && cardActive && cardIndex < 8 ? 'high' : prewarm ? 'low' : 'auto'}
                         decoding="async"
                         referrerpolicy="strict-origin-when-cross-origin"
-                        data-original-source={poster.original}
+                        data-original-source={poster.src}
                         data-fallback-source={poster.fallback}
                         onload={onLiteImageLoad}
                         onerror={onLiteImageError}
                       />
-                    {/if}
+                    </picture>
+                    <div class="poster-placeholder poster-lite-fallback" aria-hidden="true" hidden>
+                      <b>{initials(record)}</b>
+                      <span>{record.title}</span>
+                    </div>
+                  {:else}
+                    <div class="poster-placeholder" aria-hidden="true">
+                      <b>{initials(record)}</b>
+                      <span>{record.title}</span>
+                    </div>
+                  {/if}
                   {#if rating(record)}
                     <span class="poster-rating">★ {rating(record)}</span>
                   {/if}
@@ -380,14 +400,17 @@
           data-record-id={record.uid}
           data-record-year={record.year}
           data-poster-ready={poster ? 'false' : 'true'}
-          data-poster-renderer="lite"
-          data-record-title={record.title}
-          data-poster-failed={!poster ? 'true' : undefined}>
+          data-poster-renderer="lite">
           <a class="poster-link" href={externalSearch(record)} target="_blank"
             rel="noopener noreferrer" referrerpolicy="no-referrer">
-            <div class="poster-frame" data-fallback-title={record.title} data-fallback-initial={(record.title.match(/[A-Za-z0-9\u0600-\u06ff]/)?.[0] || 'C').toUpperCase()}>
+            <div class="poster-frame">
               {#if poster}
-                <img
+                <picture class="poster-picture">
+                  {#if poster.webpSrcset}
+                    <source type="image/webp" srcset={poster.webpSrcset}
+                      sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw" />
+                  {/if}
+                  <img
                     src={poster.src}
                     srcset={poster.srcset}
                     sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
@@ -398,12 +421,22 @@
                     fetchpriority={index < 8 ? 'high' : 'auto'}
                     decoding="async"
                     referrerpolicy="strict-origin-when-cross-origin"
-                    data-original-source={poster.original}
+                    data-original-source={poster.src}
                     data-fallback-source={poster.fallback}
                     onload={onLiteImageLoad}
                     onerror={onLiteImageError}
                   />
-                {/if}
+                </picture>
+                <div class="poster-placeholder poster-lite-fallback" aria-hidden="true" hidden>
+                  <b>{initials(record)}</b>
+                  <span>{record.title}</span>
+                </div>
+              {:else}
+                <div class="poster-placeholder" aria-hidden="true">
+                  <b>{initials(record)}</b>
+                  <span>{record.title}</span>
+                </div>
+              {/if}
               {#if rating(record)}
                 <span class="poster-rating">★ {rating(record)}</span>
               {/if}
