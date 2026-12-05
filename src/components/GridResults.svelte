@@ -165,18 +165,16 @@
       if (!pendingHydration.size) return;
       const next = new Set(hydratedCardIds);
       for (const [uid, shouldHydrate] of pendingHydration) {
-        if (!shouldHydrate) {
-          next.delete(uid);
-          continue;
-        }
+        if (!shouldHydrate) continue;
         // An IntersectionObserver callback can race a section/year switch.
-        // Never hydrate a card after its grid or year group has been hidden.
+        // Keep observing skipped cards; they will be promoted when visible again.
         if (!sectionActive) continue;
         const card = gridElement?.querySelector<HTMLElement>(
           '.poster-card[data-record-id="' + uid + '"]'
         );
         if (!card || card.hidden || card.closest('[hidden]')) continue;
         next.add(uid);
+        cardObserver?.unobserve(card);
       }
       pendingHydration.clear();
       if (next.size !== hydratedCardIds.length ||
@@ -208,13 +206,9 @@
         const uid = card.dataset.recordId || '';
         if (!uid) continue;
 
-        if (entry.isIntersecting) {
-          // Hydrate once when a card approaches the viewport, then leave it
-          // mounted for the rest of the session to preserve decoded images and
-          // make reverse scrolling / section switches instant.
-          pendingHydration.set(uid, true);
-          cardObserver?.unobserve(card);
-        }
+        // Delay unobserve until the scheduled flush confirms that the card
+        // still belongs to the active, visible section/year.
+        pendingHydration.set(uid, entry.isIntersecting);
       }
       scheduleHydrationFlush();
     }, { rootMargin: HYDRATION_ROOT_MARGIN, threshold: 0 });
