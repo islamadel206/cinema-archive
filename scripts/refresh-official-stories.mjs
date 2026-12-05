@@ -654,7 +654,11 @@ async function persistBatch(batch, batchNumber, batchCount, baselineCatalog, bas
     builderArgs.push("--reuse-saved-official-sources-only");
   } else {
     builderArgs.push("--discover-official-sources");
-    if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) builderArgs.push("--discover-rightsholder-sites-only");
+    if (SAMPLE_MODE) {
+      builderArgs.push("--direct-official-sources-only");
+    } else if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY) {
+      builderArgs.push("--discover-rightsholder-sites-only");
+    }
   }
   await command(process.execPath, builderArgs);
 
@@ -696,7 +700,7 @@ async function persistBatch(batch, batchNumber, batchCount, baselineCatalog, bas
 
   const summary = summarizeAudit(currentAudit);
   console.log(
-    "PERSISTED CHECKPOINT BATCH " + batchNumber + "/" + batchCount +
+    (SAMPLE_MODE ? "SAMPLE BATCH " : "PERSISTED CHECKPOINT BATCH ") + batchNumber + "/" + batchCount +
     " · processed " + batch.length + " works" +
     " · story fields changed " + integrity.storyChanges +
     " · official-source coverage " + summary.verified + "/" + summary.total +
@@ -714,6 +718,12 @@ async function publishProgressiveCheckpoint(
 ) {
   const currentCoverage = Math.max(0, Number(verifiedCount) || 0) /
     Math.max(1, Number(totalRecords) || 0);
+  if (SAMPLE_MODE) {
+    console.log("SAMPLE CHECKPOINT HELD · batch " + batchNumber + "/" + batchCount +
+      " · original-source coverage " + (currentCoverage * 100).toFixed(2) +
+      "% · no branch write or deployment.");
+    return false;
+  }
   console.log(
     "DURABLE STORY CHECKPOINT · batch " + batchNumber + "/" + batchCount +
     " saved on " + CHECKPOINT_BRANCH + " · original-source coverage " +
