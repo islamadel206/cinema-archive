@@ -18,7 +18,7 @@ const BATCH_SIZE = Math.max(25, Math.min(100, Number(process.env.STORY_REFRESH_B
 const PROGRESSIVE_PUBLISH_THRESHOLD = 0.90;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-const REFRESH_VERSION = "2026-12-05-v24-linked-rightsholder-domain-search-and-dedup";
+const REFRESH_VERSION = "2026-12-05-v25-broad-official-source-discovery";
 const SOURCE_MODE = String(process.env.STORY_REFRESH_SOURCE_MODE || "saved-only");
 const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = SOURCE_MODE === "saved-only";
 const DISCOVER_RIGHTSHOLDER_SOURCES_ONLY = SOURCE_MODE === "discover-new-tmdb-rightsholder-sources";
@@ -172,6 +172,8 @@ async function reconcileConflictedStoryCheckpoint(checkpointSha, mainSha, baseSh
         Number(row.institutionalArchivePremisesVerified) || 0,
         Number(checkpointRow.institutionalArchivePremisesVerified) || 0
       );
+      row.broadOfficialSearchAttempted = row.broadOfficialSearchAttempted === true ||
+        checkpointRow.broadOfficialSearchAttempted === true;
     }
     row.uid = uid;
     row.officialSource = Number(row.sourceRank) >= 5;
@@ -198,6 +200,16 @@ async function reconcileConflictedStoryCheckpoint(checkpointSha, mainSha, baseSh
       .find(item => item?.source === "Official-source web search");
     return total + Math.max(0, Number(check?.verifiedPremises) || 0);
   }, 0);
+  const broadSearchVerifiedPages = Object.values(mergedCatalog.records || {}).reduce((total, entry) => {
+    const check = (entry?.storyAudit?.sourceChecks || [])
+      .find(item => item?.source === "Broad official-source web search");
+    return total + Math.max(0, Number(check?.verifiedPremises) || 0);
+  }, 0);
+  const broadSearchDiscovered = Object.values(mergedCatalog.records || {}).reduce((total, entry) => {
+    const check = (entry?.storyAudit?.sourceChecks || [])
+      .find(item => item?.source === "Broad official-source web search");
+    return total + Math.max(0, Number(check?.discovered) || 0);
+  }, 0);
   const mergedAudit = {
     ...mainAudit,
     generatedAt: new Date().toISOString(),
@@ -215,6 +227,11 @@ async function reconcileConflictedStoryCheckpoint(checkpointSha, mainSha, baseSh
       sum + Math.max(0, Number(row.officialPremisesVerified) || 0), 0),
     searchAttempts: mergedRows.filter(row => row.officialSearchAttempted === true).length,
     searchVerifiedPages,
+    broadSearchAttempts: Object.values(mergedCatalog.records || {}).filter(entry =>
+      entry?.storyAudit?.broadOfficialSearchAttempted === true
+    ).length,
+    broadSearchDiscovered,
+    broadSearchVerifiedPages,
     institutionalPagesDiscovered: mergedRows.reduce((sum, row) =>
       sum + Math.max(0, Number(row.institutionalArchivePagesDiscovered) || 0), 0),
     institutionalPremisesVerified: mergedRows.reduce((sum, row) =>
@@ -524,7 +541,9 @@ function summarizeAudit(audit) {
     total: Number(audit?.total || 0),
     percent: Number(audit?.originalSourceCoveragePercent || 0),
     remaining: Array.isArray(audit?.recordsNeedingOriginalSource)
-      ? audit.recordsNeedingOriginalSource.length : null
+      ? audit.recordsNeedingOriginalSource.length : null,
+    broadSearchAttempts: Number(audit?.broadSearchAttempts || 0),
+    broadSearchVerifiedPages: Number(audit?.broadSearchVerifiedPages || 0)
   };
 }
 
@@ -638,6 +657,8 @@ async function persistBatch(batch, batchNumber, batchCount, baselineCatalog, bas
     " · official-source coverage " + summary.verified + "/" + summary.total +
     " (" + summary.percent + "%)" +
     " · still below original-source tier " + summary.remaining +
+    " · broad searches attempted " + summary.broadSearchAttempts +
+    " · broad source pages verified " + summary.broadSearchVerifiedPages +
     (commitSha ? " · commit " + commitSha : " · no data diff to commit")
   );
   return { summary, commitSha };
