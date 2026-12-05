@@ -44,9 +44,18 @@ publish() {
         echo "::error::Invalid fast-data source branch: $fast_data_base_ref"
         return 1
       fi
-      git fetch --quiet --no-tags --deepen=2 origin +refs/heads/main:refs/remotes/origin/main
-      if [[ "$fast_data_base_ref" != "main" ]]; then
-        git fetch --quiet --no-tags --deepen=2 origin "+refs/heads/$fast_data_base_ref:refs/remotes/origin/$fast_data_base_ref"
+      if [[ "$fast_data_base_ref" == "main" ]]; then
+        git fetch --quiet --no-tags --deepen=2 origin +refs/heads/main:refs/remotes/origin/main
+      else
+        # A checkpoint can contain many durable commits since the main baseline.
+        # Fetch the commit graph (without unrelated blobs) so merge-base and the
+        # final fast-forward push are reliable even from a depth-one checkout.
+        if [[ "$(git rev-parse --is-shallow-repository)" == "true" ]]; then
+          git fetch --quiet --no-tags --filter=blob:none --unshallow origin +refs/heads/main:refs/remotes/origin/main
+        else
+          git fetch --quiet --no-tags --filter=blob:none origin +refs/heads/main:refs/remotes/origin/main
+        fi
+        git fetch --quiet --no-tags --filter=blob:none origin "+refs/heads/$fast_data_base_ref:refs/remotes/origin/$fast_data_base_ref"
       fi
     else
       git fetch --quiet origin main
