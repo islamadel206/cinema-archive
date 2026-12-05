@@ -1,272 +1,181 @@
-name: Refresh original story sources (story-only)
+name: Sample official story source refresh (20 works)
 
 on:
-  # The first push of this workflow starts the initial source-upgrade pass.
-  # Later runs can be started manually from the Actions tab.
-  push:
-    branches: [main]
-    paths:
-      - "scripts/refresh-official-stories.mjs"
-      - "scripts/build-synopsis-catalog.mjs"
   workflow_dispatch:
     inputs:
-      force:
-        description: "Recheck recently attempted works after changing the source-discovery pipeline"
-        required: false
-        default: false
-        type: boolean
+      sample_uids:
+        description: "Exactly 20 catalog UIDs; each is processed once across four shards"
+        required: true
+        default: "ca-popularity-movie-2009-dogtooth-community,ca-popularity-series-2010-borgen-community,ca-netflix-series-2013-hemlock-grove,ca-archive-movie-2013-carrie,ca-archive-series-2016-designated-survivor,ca-archive-series-2016-westworld,ca-archive-series-2017-godless,ca-archive-series-2018-manifest,ca-archive-series-2018-you,ca-archive-series-2019-russian-doll,ca-archive-series-2016-stranger-things,ca-popularity-movie-1994-chungking-express-community,ca-popularity-movie-1998-run-lola-run-community,ca-popularity-series-1999-spaced-community,ca-popularity-movie-2000-battle-royale-community,ca-popularity-movie-2003-memories-of-murder-community,ca-popularity-series-2003-carnivale-community,ca-popularity-series-2004-deadwood-community,ca-popularity-movie-2005-a-bittersweet-life-community,ca-popularity-movie-2000-crouching-tiger-hidden-dragon-community"
+        type: string
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
+  actions: read
 
 concurrency:
-  # Serialize all catalog writers so generated audit/catalog JSON cannot race.
-  group: cinema-catalog-data-writes-main
+  group: cinema-official-story-sample
   cancel-in-progress: false
 
 jobs:
-  refresh:
+  sample:
+    name: "Sample shard ${{ matrix.shard }} / 4"
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
-      - name: Cancel superseded story refresh runs
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          stale_runs=$(gh run list --repo islamadel206/cinema-archive --workflow refresh-official-stories.yml --branch main --limit 50 --json databaseId,status --jq ".[] | select(.databaseId < ${GITHUB_RUN_ID} and .status != \"completed\") | .databaseId")
-          if [[ -n "$stale_runs" ]]; then
-            while IFS= read -r stale_run; do
-              [[ -z "$stale_run" ]] && continue
-              echo "Cancelling superseded story refresh run $stale_run"
-              gh run cancel "$stale_run" --repo islamadel206/cinema-archive || true
-            done <<< "$stale_runs"
-          fi
-      - name: Check out the latest archive
+      - name: Check out the selected branch
         uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.ref }}
           fetch-depth: 1
-          filter: blob:none
-
-      - name: Record pre-refresh baseline
-        id: baseline
-        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 24
 
-      - name: Validate the story-only runner and source pipeline
-        env:
-          STORY_REFRESH_SOURCE_MODE: discover-new-tmdb-rightsholder-sources
+      - name: Restore per-shard request cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/official-story-request-cache.json
+          key: cinema-official-story-requests-${{ runner.os }}-${{ github.ref_name }}-shard-${{ matrix.shard }}
+          restore-keys: |
+            cinema-official-story-requests-${{ runner.os }}-${{ github.ref_name }}-shard-${{ matrix.shard }}-
+
+      - name: Validate code and parser fixtures
         run: |
           node --check scripts/refresh-official-stories.mjs
+          node --check scripts/build-synopsis-catalog.mjs
           node scripts/refresh-official-stories.mjs --check
-          node scripts/build-synopsis-catalog.mjs --check --discover-rightsholder-sites-only
+          node scripts/build-synopsis-catalog.mjs --check
 
-      - name: Refresh and progressively publish prioritized story batches
-        id: refresh
+      - name: Process only this shard's sample UIDs
         env:
+          BASE_SHA: ${{ github.sha }}
+          SAMPLE_UIDS: ${{ inputs.sample_uids }}
+          SAMPLE_RESULT_PATH: ${{ runner.temp }}/official-story-sample-${{ matrix.shard }}.json
+          OFFICIAL_SOURCE_REQUEST_CACHE_PATH: ${{ runner.temp }}/official-story-request-cache.json
+          STORY_REFRESH_SHARD_INDEX: ${{ matrix.shard }}
+          STORY_REFRESH_SHARD_COUNT: 4
+          STORY_REFRESH_SOURCE_MODE: direct-official-sources-only
+          STORY_REFRESH_BATCH_SIZE: 25
+          SYNOPSIS_BATCH_SIZE: 25
+          SYNOPSIS_WORKERS: 8
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
-          BASE_SHA: ${{ steps.baseline.outputs.sha }}
-          FORCE_STORY_REFRESH: ${{ inputs.force || false }}
-          GH_TOKEN: ${{ github.token }}
-          STORY_REFRESH_BATCH_SIZE: 100
-          SYNOPSIS_BATCH_SIZE: 100
-          SYNOPSIS_WORKERS: 8
-          OFFICIAL_SEARCH_INTERVAL_MS: 220
-          OFFICIAL_SEARCH_MAX_BYTES: 131072
           OFFICIAL_READER_MAX_PER_WORK: 1
-          STORY_REFRESH_SOURCE_MODE: discover-new-tmdb-rightsholder-sources
+          OFFICIAL_PAGE_MAX_BYTES: 524288
+          OFFICIAL_READER_MAX_BYTES: 184320
           OFFICIAL_READER_TIMEOUT_MS: 7000
           OFFICIAL_READER_INTERVAL_MS: 180
           OFFICIAL_ARCHIVE_TIMEOUT_MS: 4500
           OFFICIAL_ARCHIVE_INTERVAL_MS: 300
-          OFFICIAL_PAGE_MAX_BYTES: 524288
-          OFFICIAL_READER_MAX_BYTES: 184320
-        run: node scripts/refresh-official-stories.mjs
+        run: node scripts/refresh-official-stories.mjs --only "$SAMPLE_UIDS"
 
-      - name: Prove cast, details and awards were not changed
-        env:
-          BASE_SHA: ${{ steps.baseline.outputs.sha }}
-          INTEGRITY_BASE_SHA: ${{ steps.refresh.outputs.integrity_baseline_sha || steps.baseline.outputs.sha }}
+      - name: Upload this shard's isolated result
+        if: always() && hashFiles('${{ runner.temp }}/official-story-sample-${{ matrix.shard }}.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: official-story-sample-${{ matrix.shard }}
+          path: ${{ runner.temp }}/official-story-sample-${{ matrix.shard }}.json
+          if-no-files-found: error
+          retention-days: 7
+
+  compare-sample:
+    name: Compare the 20-work sample against the baseline
+    runs-on: ubuntu-latest
+    needs: [sample]
+    if: always()
+    steps:
+      - name: Download the four shard reports
+        if: needs.sample.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: official-story-sample-*
+          path: ${{ runner.temp }}/official-story-sample-results
+          merge-multiple: true
+
+      - name: Fail clearly when any shard did not finish
+        if: needs.sample.result != 'success'
         run: |
-          git show "$INTEGRITY_BASE_SHA":assets/data/synopsis-catalog.json > /tmp/synopsis-before.json
-          git show "$INTEGRITY_BASE_SHA":assets/data/official-source-audit.json > /tmp/source-audit-before.json
+          echo "One or more sample shards failed. No catalog data was committed, merged, or deployed."
+          exit 1
+
+      - name: Calculate combined sample coverage and enforce the no-regression gate
+        if: needs.sample.result == 'success'
+        env:
+          SAMPLE_UIDS: ${{ inputs.sample_uids }}
+          REPORT_DIR: ${{ runner.temp }}/official-story-sample-results
+        run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
-          import { execFileSync } from 'node:child_process';
-          import { isDeepStrictEqual } from 'node:util';
+          import path from 'node:path';
 
-          const before = JSON.parse(fs.readFileSync('/tmp/synopsis-before.json', 'utf8'));
-          const after = JSON.parse(fs.readFileSync('assets/data/synopsis-catalog.json', 'utf8'));
-          const beforeAudit = JSON.parse(fs.readFileSync('/tmp/source-audit-before.json', 'utf8'));
-          const afterAudit = JSON.parse(fs.readFileSync('assets/data/official-source-audit.json', 'utf8'));
-          const beforeIds = Object.keys(before.records || {}).sort();
-          const afterIds = Object.keys(after.records || {}).sort();
-
-          if (JSON.stringify(beforeIds) !== JSON.stringify(afterIds)) {
-            throw new Error('Story-only refresh changed the catalog record set.');
+          const files = fs.readdirSync(process.env.REPORT_DIR)
+            .filter(name => /^official-story-sample-\\d+\\.json$/.test(name))
+            .sort();
+          if (files.length !== 4) {
+            throw new Error('Expected four shard reports, received ' + files.length + '.');
           }
-
-          const stable = value => JSON.stringify(value ?? null);
-          const collectDiffs = (left, right, prefix = 'details', output = []) => {
-            if (isDeepStrictEqual(left, right)) return output;
-            if (Array.isArray(left) && Array.isArray(right)) {
-              if (left.length !== right.length) output.push(prefix + '.length: ' + left.length + ' -> ' + right.length);
-              for (let i = 0; i < Math.min(left.length, right.length); i++) collectDiffs(left[i], right[i], prefix + '[' + i + ']', output);
-              return output;
-            }
-            if (left && right && typeof left === 'object' && typeof right === 'object' &&
-                !Array.isArray(left) && !Array.isArray(right)) {
-              const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
-              for (const key of keys) {
-                if (!(key in left)) output.push(prefix + '.' + key + ': missing -> ' + JSON.stringify(right[key]).slice(0, 180));
-                else if (!(key in right)) output.push(prefix + '.' + key + ': ' + JSON.stringify(left[key]).slice(0, 180) + ' -> missing');
-                else collectDiffs(left[key], right[key], prefix + '.' + key, output);
-                if (output.length >= 16) break;
-              }
-              return output;
-            }
-            output.push(prefix + ': ' + JSON.stringify(left).slice(0, 180) + ' -> ' + JSON.stringify(right).slice(0, 180));
-            return output;
-          };
-          let storyChanges = 0;
-          let sourceRankImprovements = 0;
-          for (const uid of beforeIds) {
-            const oldEntry = before.records[uid];
-            const newEntry = after.records[uid];
-            if (!isDeepStrictEqual(oldEntry.details ?? null, newEntry.details ?? null)) {
-              const oldSavedAt = oldEntry.details?.savedAt ?? null;
-              const newSavedAt = newEntry.details?.savedAt ?? null;
-              const differences = collectDiffs(oldEntry.details ?? null, newEntry.details ?? null);
-              throw new Error('Story-only refresh modified work details or cast: ' + uid +
-                ' (savedAt ' + oldSavedAt + ' -> ' + newSavedAt + '; ' + differences.join(' | ') + ')');
-            }
-            if (!isDeepStrictEqual(oldEntry.awards ?? null, newEntry.awards ?? null)) {
-              throw new Error('Story-only refresh modified award data: ' + uid);
-            }
-            if (stable(oldEntry.plot) !== stable(newEntry.plot)) storyChanges++;
-          }
-
-          const oldRanks = new Map((beforeAudit.records || []).map(row => [row.uid, Number(row.sourceRank)]));
-          const newRanks = new Map((afterAudit.records || []).map(row => [row.uid, Number(row.sourceRank)]));
-          for (const [uid, oldRank] of oldRanks) {
-            const newRank = newRanks.get(uid);
-            if (!Number.isFinite(newRank)) throw new Error('Missing source-audit row after refresh: ' + uid);
-            const previousEntry = before.records?.[uid];
-            const refreshedEntry = after.records?.[uid];
-            const explicitlyQualityRejected = [previousEntry, refreshedEntry].some(entry =>
-              entry?.plot?.qualityReviewRequired === true ||
-              (Array.isArray(entry?.plot?.qualityReviewIssues) && entry.plot.qualityReviewIssues.length > 0));
-            if (newRank < oldRank && !explicitlyQualityRejected) {
-              throw new Error('Official-source rank regressed without a quality-gate rejection for ' +
-                uid + ': ' + oldRank + ' -> ' + newRank);
-            }
-            if (newRank > oldRank) sourceRankImprovements++;
-          }
-
-          // Ask Git for raw path names directly. Parsing porcelain status columns
-          // is fragile for paths beginning with status-like characters or whitespace.
-          const baseSha = process.env.BASE_SHA;
-          if (!baseSha) throw new Error('Missing baseline SHA for story-only integrity verification.');
-          const trackedChanges = execFileSync('git', ['diff', '--name-only', baseSha, 'HEAD'], { encoding: 'utf8' })
-            .split(/\r?\n/).filter(Boolean);
-          const untrackedChanges = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], { encoding: 'utf8' })
-            .split(/\r?\n/).filter(Boolean);
-          const changedPaths = [...new Set([...trackedChanges, ...untrackedChanges])];
-          const allowed = new Set([
-            'assets/data/synopsis-catalog.json',
-            'assets/data/synopsis-audit.json',
-            'assets/data/official-source-audit.json'
-          ]);
-          // Progressive fast-data deployments compile these exact generated
-          // site outputs on main. They are not source/catalog edits and must not
-          // make the story-only integrity gate reject a valid checkpoint.
-          const generatedDeployOutput = filePath =>
-            filePath === 'index.html' ||
-            /^assets\/(?:export|main|vite-entry)-[A-Za-z0-9_-]+\.js$/.test(filePath) ||
-            /^data\/(?:build-info|catalog|missing-posters|people-index|story-audit|synopsis-index)\.json$/.test(filePath) ||
-            /^data\/synopsis\/\d{4}\.json$/.test(filePath);
-          const unexpected = changedPaths.filter(filePath =>
-            !allowed.has(filePath) && !generatedDeployOutput(filePath)
+          const reports = files.map(name =>
+            JSON.parse(fs.readFileSync(path.join(process.env.REPORT_DIR, name), 'utf8'))
           );
-          if (unexpected.length) {
-            throw new Error('Story-only refresh touched unexpected files: ' + unexpected.join(', '));
+          const baseline = reports[0].baseline;
+          for (const report of reports) {
+            if (report.baseline.verified !== baseline.verified ||
+                report.baseline.total !== baseline.total ||
+                report.baseline.percent !== baseline.percent) {
+              throw new Error('The four shards did not start from the same source-coverage baseline.');
+            }
           }
 
-          console.log(JSON.stringify({
-            recordsPreserved: beforeIds.length,
-            castAndDetailsChanged: 0,
-            awardRecordsChanged: 0,
-            storyRecordsChanged: storyChanges,
-            sourceRankImprovements,
-            stillNeedingOriginalSource: afterAudit.recordsNeedingOriginalSource?.length ?? null
-          }, null, 2));
+          const requested = process.env.SAMPLE_UIDS.split(',').map(uid => uid.trim()).filter(Boolean);
+          const items = reports.flatMap(report => report.items || []);
+          const unique = new Map(items.map(item => [item.uid, item]));
+          if (requested.length !== 20 || unique.size !== 20 ||
+              requested.some(uid => !unique.has(uid))) {
+            throw new Error('The sample must contain exactly 20 unique UIDs, each returned by one shard.');
+          }
+          const ordered = requested.map(uid => unique.get(uid));
+          const beforeVerified = ordered.filter(item => item.sourceRankBefore >= 6).length;
+          const afterVerified = ordered.filter(item => item.sourceRankAfter >= 6).length;
+          const netChange = ordered.reduce((sum, item) =>
+            sum + Number(item.sourceRankAfter >= 6) - Number(item.sourceRankBefore >= 6), 0);
+          const afterGlobalVerified = baseline.verified + netChange;
+          const beforeGlobalPercent = Number((baseline.verified / Math.max(1, baseline.total) * 100).toFixed(2));
+          const afterGlobalPercent = Number((afterGlobalVerified / Math.max(1, baseline.total) * 100).toFixed(2));
+          const summary = [
+            '# Official-source sample — 20 works',
+            '',
+            '| Metric | Before | After sample |',
+            '|---|---:|---:|',
+            '| Original-source works in sample | ' + beforeVerified + '/20 (' + (beforeVerified * 5).toFixed(2) + '%) | ' + afterVerified + '/20 (' + (afterVerified * 5).toFixed(2) + '%) |',
+            '| Full catalog coverage (projected from the 20 changed UIDs) | ' + beforeGlobalPercent + '% | ' + afterGlobalPercent + '% |',
+            '| Verified source count | ' + baseline.verified + '/' + baseline.total + ' | ' + afterGlobalVerified + '/' + baseline.total + ' |',
+            '',
+            '| Work | Type / year | Source rank | Source after sample | URL |',
+            '|---|---|---:|---|---|',
+            ...ordered.map(item => {
+              const title = String(item.title || item.uid).replace(/\\|/g, '\\\\|').replace(/[\\r\\n]+/g, ' ');
+              const source = String(item.sourceAfter || 'No verified source').replace(/\\|/g, '\\\\|');
+              const url = String(item.sourceUrlAfter || '').replace(/\\|/g, '%7C');
+              return '| ' + title + ' | ' + item.kind + ' / ' + item.year +
+                ' | ' + item.sourceRankBefore + ' → ' + item.sourceRankAfter +
+                ' | ' + source + ' | ' + (url ? '<' + url + '>' : '—') + ' |';
+            }),
+            '',
+            'Story-only guard: cast, details, and awards are preserved by the runner integrity check.',
+            'Publication guard: this is a sample-only run. No files are committed, merged into main, or deployed.'
+          ].join('\\n');
+
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\\n');
+          console.log(summary);
+          console.log('Global no-regression check: ' + afterGlobalPercent + '% >= ' + beforeGlobalPercent + '%');
+          if (afterGlobalPercent < beforeGlobalPercent) {
+            throw new Error('Original-source coverage regressed below the baseline; sample rejected.');
+          }
           NODE
-
-      - name: Run strict synopsis quality audit
-        run: npm run audit:synopsis:strict
-
-      - name: Confirm and publish all durable story batches once
-        id: commit
-        env:
-          BASE_SHA: ${{ steps.baseline.outputs.sha }}
-        run: |
-          git diff --check "$BASE_SHA" HEAD
-          if git diff --quiet "$BASE_SHA" HEAD -- assets/data/synopsis-catalog.json assets/data/synopsis-audit.json assets/data/official-source-audit.json; then
-            echo "published=false" >> "$GITHUB_OUTPUT"
-            echo "No synopsis data changed; no deployment is needed."
-            git push origin --delete story-refresh-checkpoints || true
-            exit 0
-          fi
-          if [[ -n "$(git status --porcelain)" ]]; then
-            echo "::error::Uncommitted files remain after the batch refresh."
-            git status --short
-            exit 1
-          fi
-          git fetch origin main
-          if ! git merge-base --is-ancestor origin/main HEAD; then
-            if ! git merge --no-edit origin/main; then
-              conflicted_paths="$(git diff --name-only --diff-filter=U || true)"
-              git merge --abort || true
-              echo "::error::Main advanced and its changes conflict with the story checkpoint. Durable checkpoints are preserved for a safe retry."
-              printf '%s\n' "$conflicted_paths"
-              exit 1
-            fi
-          fi
-          git push origin HEAD:refs/heads/main
-          echo "published=true" >> "$GITHUB_OUTPUT"
-          echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          coverage_percent=$(node --input-type=module -e "import fs from 'node:fs'; const a=JSON.parse(fs.readFileSync('assets/data/official-source-audit.json','utf8')); process.stdout.write(String(Number(a.originalSourceCoveragePercent)||0));")
-          echo "source_coverage_percent=$coverage_percent" >> "$GITHUB_OUTPUT"
-          deployment_ready=$(node -e "process.stdout.write(Number(process.argv[1]) >= 90 ? 'true' : 'false')" "$coverage_percent")
-          echo "deployment_ready=$deployment_ready" >> "$GITHUB_OUTPUT"
-          if [[ "$deployment_ready" == "true" ]]; then
-            echo "Global original-source coverage is $coverage_percent%; the single production build is authorized."
-          else
-            echo "Global original-source coverage is $coverage_percent%; data is safely committed to main, but production build/deployment is held until 90%."
-          fi
-
-      - name: Build and deploy once global original-source coverage reaches 90%
-        if: steps.commit.outputs.published == 'true' && steps.commit.outputs.deployment_ready == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PUBLISHED_SHA: ${{ steps.commit.outputs.commit_sha }}
-        run: |
-          gh workflow run deploy-svelte.yml --ref main -f mode=fast-data
-          run_id=""
-          for attempt in $(seq 1 30); do
-            run_id=$(gh run list --workflow deploy-svelte.yml --branch main --event workflow_dispatch --commit "$PUBLISHED_SHA" --limit 5 --json databaseId --jq '.[0].databaseId // empty')
-            if [[ -n "$run_id" ]]; then break; fi
-            sleep 2
-          done
-          if [[ -z "$run_id" ]]; then
-            echo "::error::The fast data deployment was dispatched but its run could not be located."
-            exit 1
-          fi
-          gh run watch "$run_id" --exit-status
-          git push origin --delete story-refresh-checkpoints || true
