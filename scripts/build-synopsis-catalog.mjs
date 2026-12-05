@@ -2890,7 +2890,7 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
   // Search only unresolved ranks. Search linked rights-holder domains once per
   // work, and never fetch an exact URL that this work already had inspected.
   if (!reuseSavedOnly && process.argv.includes("--discover-official-sources") &&
-      storySourceRank(previous?.plot) < 5) {
+      storySourceRank(previous?.plot) < 7) {
     const officialDomains = DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
       ? officialSearchDomainsForWork(record, previous)
       : [];
@@ -6333,7 +6333,7 @@ function checkpointEntryNeedsRefresh(
   // pass revisits only stories below the official/source-verified tier.
   if (refreshStoryQuality) return true;
   const entry = checkpoint.records[recordUid(record)];
-  if (refreshOfficialStories && (storySourceRank(entry?.plot) < 5 || !isVerifiedStory(entry, record))) return true;
+  if (refreshOfficialStories && (storySourceRank(entry?.plot) < 7 || !isVerifiedStory(entry, record))) return true;
   if (!refreshMissing) return false;
   // A checkpoint confirms that a record was processed, not that its story exists.
   // New curated official plots must also replace previously verified but weaker translations or aggregator synopses.
@@ -6541,7 +6541,7 @@ async function buildRecord(record, previous) {
     normalize(previous?.plot?.text) === normalize(preferredOfficialStory.text);
   const forceStoryQualityRefresh = process.argv.includes("--refresh-story-quality");
   const forceOfficialStoryRefresh = process.argv.includes("--refresh-official-stories") &&
-    storySourceRank(previous?.plot) < 5;
+    storySourceRank(previous?.plot) < 7;
   const forceMissingRefresh = forceStoryQualityRefresh || forceOfficialStoryRefresh ||
     (process.argv.includes("--refresh-missing-details") &&
       (missingCoreDetails || missingPlot || creditReviewDue));
@@ -7383,6 +7383,13 @@ if (process.argv.includes("--check")) {
     );
   if (!waybackCaptureMatchingFixture) {
     throw new Error("Wayback snapshots must match the original host, work-specific path and query.");
+  }
+  const editorialRetryFixture = storySourceRank({
+    source: "AFI Catalog",
+    sourceUrl: "https://catalog.afi.com/Film/12345-example"
+  });
+  if (editorialRetryFixture !== 6 || !(editorialRetryFixture < 7)) {
+    throw new Error("Editorial-source stories must remain eligible for primary rights-holder upgrades.");
   }
   const separatedSourceCoverageFixture = calculateOfficialSourceCoverage(1, 1, 2);
   if (separatedSourceCoverageFixture.primaryOriginalSourceVerified !== 1 ||
