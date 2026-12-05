@@ -2353,7 +2353,7 @@ function officialSearchDomainsForMetadata(record, entry) {
     [/\bthe cw\b|\bcw network\b/, "cwtv.com"],
     [/\bmbs\b|mainichi broadcasting/, "mbs.jp"],
     [/amazon mgm studios/, "amazonmgmstudios.com"],
-    [/\bmgm\b|metro-goldwyn-mayer/, "mgm.com"],
+    [/\bmgm\b|metro goldwyn mayer/, "mgm.com"],
     [/amazon studios/, "amazonstudios.com"],
     [/\bprime video\b/, "primevideo.com"],
     [/\bamazon\b(?!\s+(?:mgm|studios)\b)/, "primevideo.com"],
@@ -7433,6 +7433,14 @@ if (process.argv.includes("--check")) {
   if (!standaloneMgmDomains.includes("mgm.com") || standaloneMgmDomains.includes("primevideo.com")) {
     throw new Error("MGM metadata must map to MGM, never to Prime Video: " +
       JSON.stringify(standaloneMgmDomains));
+  }
+  const spelledOutMgmDomains = officialSearchDomainsForMetadata({
+    title: "Metro-Goldwyn-Mayer Mapping Fixture", year: 2026, kind: "movie",
+    productionCompany: "Metro-Goldwyn-Mayer"
+  }, null);
+  if (!spelledOutMgmDomains.includes("mgm.com") || spelledOutMgmDomains.includes("primevideo.com")) {
+    throw new Error("Metro-Goldwyn-Mayer spelling must map to mgm.com after normalization: " +
+      JSON.stringify(spelledOutMgmDomains));
   }
 
   const rankGuardRecord = { title: "Source Rank Guard Fixture", year: 2007, kind: "movie" };
