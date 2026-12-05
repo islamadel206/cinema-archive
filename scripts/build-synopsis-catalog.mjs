@@ -1357,7 +1357,28 @@ async function getTvmazeShow(record, trustedImdbId = "", includeCredits = true) 
       ? "https://api.tvmaze.com/shows/" + selected.id + "?embed[]=cast&embed[]=crew&embed[]=seasons"
       : "https://api.tvmaze.com/shows/" + selected.id;
     const detail = await requestJson(detailUrl, "tvmaze");
-    const show = exactTvmaze(detail, record) ? detail : selected;
+    const baseShow = exactTvmaze(detail, record) ? detail : selected;
+    const show = { ...baseShow };
+    const networkId = Number(show?.network?.id);
+    if (Number.isSafeInteger(networkId) && networkId > 0) {
+      const network = await requestJson(
+        "https://api.tvmaze.com/networks/" + networkId, "tvmaze"
+      ).catch(() => null);
+      if (Number(network?.id) === networkId &&
+          normalize(network?.name) === normalize(show?.network?.name)) {
+        show.network = { ...show.network, officialSite: network.officialSite || "" };
+      }
+    }
+    const webChannelId = Number(show?.webChannel?.id);
+    if (Number.isSafeInteger(webChannelId) && webChannelId > 0) {
+      const webChannel = await requestJson(
+        "https://api.tvmaze.com/webchannels/" + webChannelId, "tvmaze"
+      ).catch(() => null);
+      if (Number(webChannel?.id) === webChannelId &&
+          normalize(webChannel?.name) === normalize(show?.webChannel?.name)) {
+        show.webChannel = { ...show.webChannel, officialSite: webChannel.officialSite || "" };
+      }
+    }
     return { show, url: show.url || selected.url || ("https://www.tvmaze.com/shows/" + selected.id) };
   })();
   tvmazeMemo.set(key, job);
@@ -2313,9 +2334,9 @@ function collectOfficialStorySiteCandidates(record, tmdb, tvmaze, imdb, wikidata
     record?.netflixId || record?.netflix_id || record?.netflixTitleId ||
     record?.watchProviders?.netflix?.id || record?.providers?.netflix?.id || ""
   ).trim();
-  const savedNetflixUrl = /^ca-netflix-/i.test(recordUid(record)) &&
+  const savedNetflixUrl =
     /^https:\/\/(?:www\.)?netflix\.com\/title\/\d+/i.test(String(previous?.plot?.sourceUrl || ""))
-    ? String(previous.plot.sourceUrl) : "";
+      ? String(previous.plot.sourceUrl) : "";
   const netflixUrl = savedNetflixUrl ||
     (/^\d{5,14}$/.test(netflixId) ? "https://www.netflix.com/title/" + netflixId : "");
   const discoveries = [
@@ -6327,11 +6348,15 @@ function crossWorkDuplicateStoryUids(records, entriesByKey) {
   return duplicates;
 }
 
-function markSavedStoryQualityDefects(records, entriesByKey) {
+function markSavedStoryQualityDefects(records, entriesByKey, scopeRecords = records) {
+  // Compare against every current work, but in targeted/sample builds mutate
+  // only the requested records. This keeps sample runs from rewriting other stories.
   const crossWorkDuplicates = crossWorkDuplicateStoryUids(records, entriesByKey);
+  const scopedUids = new Set(scopeRecords.map(recordUid));
   let marked = 0;
   for (const record of records) {
     const uid = recordUid(record);
+    if (!scopedUids.has(uid)) continue;
     const entry = entriesByKey[uid];
     if (!entry?.plot?.text) continue;
     const issues = storyQualityReviewIssues(entry.plot, record);
@@ -10207,7 +10232,9 @@ function buildOfficialSourceAudit(records, entriesByKey) {
   return report;
 }
 
-const savedStoryQualityResult = markSavedStoryQualityDefects(uniqueRecords, Object.fromEntries(entries));
+const savedStoryQualityResult = markSavedStoryQualityDefects(
+  uniqueRecords, Object.fromEntries(entries), HAS_TARGET_UIDS ? targetRecords : uniqueRecords
+);
 console.log("Saved-story quality quarantine: " + savedStoryQualityResult.marked +
   " records held for review · " + savedStoryQualityResult.crossWorkDuplicates +
   " share identical synopses across different IMDb identities.");
