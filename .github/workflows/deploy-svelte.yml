@@ -69,6 +69,6 @@ jobs:
       - name: Build and publish the site
         env:
           GH_TOKEN: ${{ github.token }}
-          PUBLISH_FAST_DATA: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'fast-data' && 'true' || 'false' }}
-          PUBLISH_BASE_REF: ${{ github.ref_name }}
+          PUBLISH_FAST_DATA: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'fast-data') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-checkpoint]')) }}
+          PUBLISH_BASE_REF: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-checkpoint]') && 'story-refresh-checkpoints' || github.ref_name }}
         run: bash scripts/publish-pages.sh
