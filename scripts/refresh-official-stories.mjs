@@ -380,6 +380,35 @@ async function prepareCheckpointBranch() {
         await command("git", ["merge", "--abort"], { allowFailure: true });
         throw error;
       }
+    } else {
+      // A checkpoint branch may already contain every main commit while its
+      // later story-only commits still overwrite stronger stories now on main.
+      // A clean/ancestor merge does not raise a Git conflict, so reconcile
+      // every work explicitly instead of trusting commit ancestry alone.
+      const mainSha = (await command("git", [
+        "rev-parse", "refs/remotes/origin/main"
+      ], { capture: true })).stdout.trim();
+      const baseSha = (await command("git", [
+        "merge-base", checkpointSha, mainSha
+      ], { capture: true })).stdout.trim();
+      if (!baseSha || !mainSha) {
+        throw new Error("Could not identify the common base for clean checkpoint reconciliation.");
+      }
+      try {
+        await reconcileConflictedStoryCheckpoint(checkpointSha, mainSha, baseSha);
+        await command("git", ["add", "--", ...ALLOWED_PATHS]);
+        const staged = await command("git", ["diff", "--cached", "--quiet"], { allowFailure: true });
+        if (staged.code === 1) {
+          await command("git", [
+            "commit", "-m", "chore: reconcile story checkpoints with latest main"
+          ]);
+        } else if (staged.code !== 0) {
+          throw new Error("Could not check whether reconciled story data needs a checkpoint commit.");
+        }
+      } catch (error) {
+        await command("git", ["merge", "--abort"], { allowFailure: true });
+        throw error;
+      }
     }
     console.log("Resumed durable story checkpoints from origin/" + CHECKPOINT_BRANCH + ".");
   } else {
