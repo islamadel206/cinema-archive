@@ -36,10 +36,18 @@ publish() {
       # safely when a different deployment or maintenance commit lands meanwhile.
       git fetch --quiet --no-tags --depth=50 origin +refs/heads/main:refs/remotes/origin/main
     elif [[ "$source_fast_data" == "true" ]]; then
-      # The fast-data allowlist compares HEAD with its parent. A default
-      # actions/checkout depth of one makes diff-tree report no changed paths,
-      # so deepen by only one commit before validating the exact file allowlist.
-      git fetch --quiet --no-tags --deepen=1 origin +refs/heads/main:refs/remotes/origin/main
+      # The fast-data publisher normally builds main. At the 90% story gate it
+      # instead builds the durable checkpoint branch, then publishes that exact
+      # data plus compiled output to main in one push.
+      local fast_data_base_ref="${PUBLISH_BASE_REF:-main}"
+      if ! git check-ref-format --branch "$fast_data_base_ref" >/dev/null 2>&1; then
+        echo "::error::Invalid fast-data source branch: $fast_data_base_ref"
+        return 1
+      fi
+      git fetch --quiet --no-tags --deepen=2 origin +refs/heads/main:refs/remotes/origin/main
+      if [[ "$fast_data_base_ref" != "main" ]]; then
+        git fetch --quiet --no-tags --deepen=2 origin "+refs/heads/$fast_data_base_ref:refs/remotes/origin/$fast_data_base_ref"
+      fi
     else
       git fetch --quiet origin main
     fi
@@ -56,6 +64,17 @@ publish() {
       fi
       if [[ "$stashed_changes" == "true" ]]; then
         git stash pop --index --quiet
+      fi
+    elif [[ "$source_fast_data" == "true" ]]; then
+      git reset --quiet --hard "refs/remotes/origin/$fast_data_base_ref"
+      if [[ "$fast_data_base_ref" != "main" ]]; then
+        # Pick up any main-branch changes that landed while the checkpoint was
+        # being built. Fail closed on conflicts rather than overwriting them.
+        if ! git merge --no-edit origin/main; then
+          echo "::error::Could not safely merge the latest main into the story checkpoint."
+          git merge --abort || true
+          return 1
+        fi
       fi
     else
       git reset --quiet --hard FETCH_HEAD
@@ -86,7 +105,7 @@ publish() {
         [[ -z "$changed_path" ]] && continue
         fast_data_changed=$((fast_data_changed + 1))
         case "$changed_path" in
-          assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json|assets/data/official-source-audit.json)
+          assets/data/synopsis-catalog.json|assets/data/synopsis-audit.json|assets/data/official-source-audit.json|data/story-audit.json)
             fast_data_synopsis=true
             ;;
           assets/data/ratings.json)
@@ -347,6 +366,8 @@ NODE
       else
         git commit --quiet -m "feat: add verified work to archive [catalog-only:${catalog_uid}]"
       fi
+    elif [[ "$fast_data" == "true" ]]; then
+      git commit --quiet -m "chore: publish built CINÉMA ARCHIVE site [prebuilt-pages]"
     else
       git commit --quiet -m "chore: publish built CINÉMA ARCHIVE site"
     fi
