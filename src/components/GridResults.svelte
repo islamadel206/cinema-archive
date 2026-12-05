@@ -197,12 +197,11 @@
         if (!uid) continue;
 
         if (entry.isIntersecting) {
+          // Hydrate once when a card approaches the viewport, then leave it
+          // mounted for the rest of the session to preserve decoded images and
+          // make reverse scrolling / section switches instant.
           pendingHydration.set(uid, true);
-        } else {
-          // Keep a visited section/year mounted while it is hidden. It makes
-          // returning to that section instant and preserves its decoded images.
-          if (card.closest('[hidden]')) continue;
-          pendingHydration.set(uid, false);
+          cardObserver?.unobserve(card);
         }
       }
       scheduleHydrationFlush();
@@ -357,7 +356,6 @@
     {/each}
   {:else}
     {#each activeCandidates as record, index (record.uid)}
-      {@const poster = posterLinks(record)}
       {@const globalIndex = orderById.get(record.uid) ?? index}
       {@const fullCard = fullCardIds.has(record.uid)}
       {#if fullCard}
@@ -375,6 +373,7 @@
           onStory={() => onStory(record)}
         />
       {:else}
+        {@const poster = posterLinks(record)}
         <article class="poster-card poster-card-lite"
           style:order={index}
           data-record-id={record.uid}
