@@ -227,7 +227,7 @@
   }
 </script>
 
-<article class="poster-card" style:order={gridOrder} data-record-id={record.uid}
+<article class="poster-card" style:order={gridOrder} data-poster-renderer="full" data-record-id={record.uid}
   data-record-year={record.year} data-poster-ready={posterReady ? 'true' : 'false'}
   data-year-stable={stableLayout ? 'true' : undefined}
   hidden={hidden}
@@ -249,7 +249,7 @@
           alt="بوستر {record.title}"
           width="342"
           height="513"
-          loading={sectionActive && ((visible && (index < 14 || stableLayout)) || prewarm || scrollPreloaded) ? 'eager' : 'lazy'}
+          loading={sectionActive && ((visible && index < 14) || prewarm || scrollPreloaded) ? 'eager' : 'lazy'}
           fetchpriority={sectionActive && visible && index < 8 ? 'high' : prewarm ? 'low' : scrollPreloaded ? 'auto' : sectionActive && visible ? 'auto' : 'low'}
           decoding="async"
           referrerpolicy="strict-origin-when-cross-origin"

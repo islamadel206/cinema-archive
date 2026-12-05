@@ -945,6 +945,8 @@ try {
   );
   const initial = await page.evaluate(() => ({
     cards: document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card').length,
+    fullPosterComponents: document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card[data-poster-renderer="full"]').length,
+    litePosterCards: document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card[data-poster-renderer="lite"]').length,
     eagerPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[loading="eager"]').length,
     highPriorityPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[fetchpriority="high"]').length,
     optimizedWebpPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card picture source[type="image/webp"][srcset*="format=webp"]').length,
@@ -966,6 +968,10 @@ try {
     'Every first-screen poster must advertise an explicitly WebP-transformed Worker source while retaining a direct CDN fallback.');
   assert.ok(initial.cards <= Number(initial.records),
     'The result grid must not create cards outside the complete filtered result set.');
+  assert.ok(initial.fullPosterComponents >= 14 && initial.fullPosterComponents <= 96 &&
+    initial.litePosterCards > 0,
+    'The initial view must keep the complete archive available while hydrating only a bounded set of full Svelte poster components: ' +
+    JSON.stringify({ full: initial.fullPosterComponents, lite: initial.litePosterCards, total: initial.cards }));
 
   // A poster still outside the viewport must be promoted to eager loading
   // while it is in the scroll-ahead buffer, then decode before it is reached.
@@ -977,7 +983,6 @@ try {
       .sort((a, b) => a.rect.top - b.rect.top);
     const candidate = candidates[0];
     if (!candidate) return null;
-    candidate.image.dataset.scrollAheadFixture = 'true';
     const documentTop = candidate.rect.top + scrollY;
     window.scrollTo({
       top: Math.max(0, documentTop - innerHeight - 500),
@@ -991,12 +996,16 @@ try {
   });
   assert.ok(scrollAheadTarget?.recordId,
     'The first archive load must expose a lazy poster outside the initial scroll-ahead window.');
-  await page.waitForFunction(() => {
-    const image = document.querySelector('img[data-scroll-ahead-fixture="true"]');
+  await page.waitForFunction(recordId => {
+    const card = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card')]
+      .find(item => item.getAttribute('data-record-id') === recordId);
+    const image = card?.querySelector('img');
     return !!image && image.loading === 'eager';
-  }, null, { timeout: 5000 });
-  const scrollAheadPromoted = await page.evaluate(() => {
-    const image = document.querySelector('img[data-scroll-ahead-fixture="true"]');
+  }, scrollAheadTarget.recordId, { timeout: 5000 });
+  const scrollAheadPromoted = await page.evaluate(recordId => {
+    const card = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card')]
+      .find(item => item.getAttribute('data-record-id') === recordId);
+    const image = card?.querySelector('img') || null;
     const rect = image?.getBoundingClientRect();
     return {
       loading: image?.loading || '',
@@ -1005,7 +1014,7 @@ try {
       decoded: !!image?.complete && image.naturalWidth > 0,
       ready: image?.closest('.poster-card')?.getAttribute('data-poster-ready') === 'true'
     };
-  });
+  }, scrollAheadTarget.recordId);
   assert.equal(scrollAheadPromoted.loading, 'eager',
     'A near-future poster must be promoted before it enters the viewport.');
   assert.ok(scrollAheadPromoted.top > scrollAheadPromoted.viewportBottom,
