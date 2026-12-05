@@ -46,7 +46,8 @@ const RETRY_TTL = 3 * 864e5;
 const OFFICIAL_HOST_FAILURE_TTL_MS = 30 * 864e5;
 const OFFICIAL_SOURCE_PARSER_VERSION = "head-first-v1";
 const REQUEST_CACHE_TTL_MS = 7 * 864e5;
-const REQUEST_CACHE_MAX_ENTRIES = 3500;
+const REQUEST_CACHE_MAX_ENTRIES = 400;
+const REQUEST_CACHE_MAX_ENTRY_BYTES = 180 * 1024;
 const REQUEST_CACHE_PATH = path.resolve(String(
   process.env.OFFICIAL_SOURCE_REQUEST_CACHE_PATH ||
   path.join(process.env.RUNNER_TEMP || path.join(ROOT, ".github/cache"), "official-story-request-cache.json")
@@ -1194,7 +1195,14 @@ async function loadPersistentRequestCache() {
   return persistentRequestCachePromise;
 }
 
+async function getPersistentRequestCacheValue(url) {
+  await loadPersistentRequestCache();
+  const entry = persistentRequestCache.entries[publicRequestCacheKey(url)];
+  return entry && Number(entry.expiresAt || 0) > Date.now() ? entry.value : undefined;
+}
+
 async function persistRequestCacheEntry(url, value) {
+  if (Buffer.byteLength(JSON.stringify(value), "utf8") > REQUEST_CACHE_MAX_ENTRY_BYTES) return;
   await loadPersistentRequestCache();
   persistentRequestCache.entries[publicRequestCacheKey(url)] = {
     cachedAt: Date.now(), expiresAt: Date.now() + REQUEST_CACHE_TTL_MS, value
@@ -1905,6 +1913,16 @@ async function requestOfficialStoryPage(urlValue, allowWikidataOfficialWebsite =
   const key = url.href;
   if (officialPageMemo.has(key)) return officialPageMemo.get(key);
   const job = (async () => {
+    const cached = await getPersistentRequestCacheValue(key);
+    if (cached?.kind === "official-html" && typeof cached.html === "string") {
+      const cachedUrl = String(cached.url || key);
+      const cachedHost = new URL(cachedUrl).hostname.toLowerCase().replace(/^www\./, "");
+      const originalHost = url.hostname.toLowerCase().replace(/^www\./, "");
+      const allowed = isTrustedOfficialStoryUrl(cachedUrl) ||
+        (allowWikidataOfficialWebsite && isWikidataOfficialWebsiteUrl(cachedUrl) &&
+          cachedHost === originalHost);
+      if (allowed) return { html: cached.html, url: cachedUrl };
+    }
     const host = url.hostname.toLowerCase();
     const wait = Math.max(0, Number(officialPageNextAtByHost.get(host) || 0) - Date.now());
     officialPageNextAtByHost.set(host, Date.now() + wait + 160);
@@ -1933,6 +1951,7 @@ async function requestOfficialStoryPage(urlValue, allowWikidataOfficialWebsite =
       if (contentType && !/(?:text\/html|application\/xhtml\+xml)/.test(contentType)) return null;
       const html = await readResponseTextLimited(response, OFFICIAL_PAGE_MAX_BYTES);
       if (html.length < 300) return null;
+      await persistRequestCacheEntry(key, { kind: "official-html", html, url: finalUrl });
       return { html, url: finalUrl };
     } catch {
       return null;
@@ -2243,6 +2262,10 @@ async function requestOfficialReaderContent(urlValue, allowWikidataOfficialWebsi
   const timer = setTimeout(() => controller.abort(), OFFICIAL_READER_TIMEOUT_MS);
   try {
     const endpoint = "https://r.jina.ai/" + original.href;
+    const cached = await getPersistentRequestCacheValue(endpoint);
+    if (cached?.kind === "official-reader" && typeof cached.content === "string") {
+      return cached.content;
+    }
     const response = await fetch(endpoint, {
       signal: controller.signal,
       redirect: "follow",
@@ -2257,6 +2280,7 @@ async function requestOfficialReaderContent(urlValue, allowWikidataOfficialWebsi
     if (!response.ok) return null;
     const content = await readResponseTextLimited(response, OFFICIAL_READER_MAX_BYTES);
     if (content.length < 180) return null;
+    await persistRequestCacheEntry(endpoint, { kind: "official-reader", content });
     return content;
   } catch {
     return null;
