@@ -10,7 +10,7 @@ const AUDIT = path.join(ROOT, "assets/data/official-source-audit.json");
 const CATALOG = path.join(ROOT, "assets/data/synopsis-catalog.json");
 const SUMMARY = process.env.GITHUB_STEP_SUMMARY || "";
 const REPORT = path.join(ROOT, "source-pipeline-report.json");
-const VERSION = "2026-12-05-v30-verified-network-and-production-company-domains";
+const VERSION = "2026-12-05-v31-official-story-quality-quarantine-and-identity-checks";
 const MIN_PRIMARY_SOURCE_COVERAGE_PERCENT = 90;
 
 const git = args => execFileSync("git", args, {
@@ -96,10 +96,12 @@ async function main() {
   const totalWorks = Object.keys(initialCatalog.records || {}).length;
   const temp = await mkdtemp(path.join(tmpdir(), "cinema-source-pipeline-"));
   const stages = [
+    // Quarantine previously saved but invalid rank-7 stories first. Their new
+    // audit rank then makes them eligible for a fresh rights-holder search.
+    { id: "saved-source-repair", mode: "saved-only", readers: "1" },
     { id: "rightsholder-discovery", mode: "discover-new-tmdb-rightsholder-sources", readers: "1" },
     { id: "untouched-work-discovery", mode: "discover-never-searched-rightsholders", readers: "1" },
-    { id: "skipped-reader-recovery", mode: "retry-skipped-official-readers-only", readers: "3" },
-    { id: "saved-source-repair", mode: "saved-only", readers: "1" }
+    { id: "skipped-reader-recovery", mode: "retry-skipped-official-readers-only", readers: "3" }
   ];
 
   await summary(
