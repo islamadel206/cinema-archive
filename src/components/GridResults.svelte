@@ -188,9 +188,11 @@
     const root = gridElement;
     if (!root) return;
 
+    root.addEventListener('click', handleLiteAction);
+
     if (!('IntersectionObserver' in window)) {
       hydratedCardIds = activeCandidates.map(record => record.uid);
-      return;
+      return () => root.removeEventListener('click', handleLiteAction);
     }
 
     const observeCard = (node: Element): void => {
@@ -228,6 +230,7 @@
     domObserver.observe(root, { childList: true, subtree: true });
 
     return () => {
+      root.removeEventListener('click', handleLiteAction);
       cardObserver?.disconnect();
       cardObserver = null;
       domObserver?.disconnect();
@@ -242,8 +245,7 @@
 <div class="results-grid" data-result-count={activeCandidates.length}
   data-rendered-count={activeCandidates.length}
   data-full-card-count={fullCardIds.size}
-  bind:this={gridElement}
-  onclick={handleLiteAction}>
+  bind:this={gridElement}>
   {#if retainHiddenYears}
     {#each yearGroups as group (group.year)}
       {@const groupActive = group.records.some(record => activeIds.has(record.uid))}
