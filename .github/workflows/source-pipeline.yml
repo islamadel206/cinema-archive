@@ -6,6 +6,8 @@ on:
     paths:
       - "scripts/refresh-official-stories.mjs"
       - "scripts/run-source-pipeline.mjs"
+      - "scripts/build-synopsis-catalog.mjs"
+      - "scripts/audit-synopsis-quality.mjs"
   workflow_dispatch:
 
 permissions:

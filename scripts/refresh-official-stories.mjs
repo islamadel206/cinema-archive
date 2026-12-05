@@ -27,10 +27,10 @@ const MAX_WORKS_PER_RUN = (() => {
 const PROGRESSIVE_PUBLISH_THRESHOLD = 0.90;
 const CHECKPOINT_BRANCH = "story-refresh-checkpoints";
 const RETRY_COOLDOWN_MS = 30 * 864e5;
-// v28 opens one targeted retry generation so previously attempted works can be searched on newly mapped rights-holder sites.
-// The version bump reopens each unresolved title once, while saved URL/domain history
-// still prevents fetching a previously inspected page or repeating an old archive search.
-const REFRESH_VERSION = "2026-12-05-v30-verified-network-and-production-company-domains";
+// v31 quarantines cross-work source reuse and promotional/episode metadata before discovery.
+// Recent attempts remain on cooldown across code versions; only newly flagged quality
+// defects are reopened, preventing a version bump from rescanning the full catalogue.
+const REFRESH_VERSION = "2026-12-05-v32-synopsis-quality-gates";
 const SOURCE_MODE = String(process.env.STORY_REFRESH_SOURCE_MODE || "saved-only");
 const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = SOURCE_MODE === "saved-only";
 const RETRY_SKIPPED_OFFICIAL_READERS_ONLY = SOURCE_MODE === "retry-skipped-official-readers-only";
@@ -401,13 +401,16 @@ function hasOfficialStoryHygieneIssue(entry) {
   const savedIssues = Array.isArray(entry?.plot?.qualityReviewIssues)
     ? entry.plot.qualityReviewIssues : [];
   if (savedIssues.includes("cross-work-identical-synopsis") ||
+      savedIssues.includes("cross-work-shared-official-source-url") ||
+      savedIssues.includes("unrelated-franchise-promotional-content") ||
+      savedIssues.includes("official-page-rating-or-streaming-metadata") ||
       savedIssues.includes("official-page-cookie-consent-or-legal-artifact") ||
       savedIssues.includes("official-page-promotional-call-to-action") ||
       savedIssues.includes("episode-specific-description") ||
       savedIssues.includes("work-title-content-mismatch")) return true;
   if (!text) return false;
   if (/(?:ملفات\s+تعريف\s+الارتباط|الكوكيز|تفضيلات\s+إلغاء\s+الاشتراك|إلغاء\s+الاشتراك\s+في\s+بعض|سياسة\s+الخصوصية|إعدادات\s+الخصوصية|المعلومات\s+الشخصية|معرفات\s+الأجهزة|الإعلانات\s+المستهدفة|السماح\s+بالبيع|يجب\s+أن\s+يكون\s+عمرك|الولايات\s+المتحدة\s+فقط|خطة\s+(?:تناسب|تلائم)\s+احتياجاتك|عرض\s+ترويجي\s+صالح|معلومات\s+الاتصال\s+المباشرة|إرسال\s+النموذج\s+أدناه|\bcookie (?:settings?|preferences?|notice|policy)\b|\bwe use cookies\b|\bprivacy notice\b|\bprivacy choices\b|\bdo not sell or share\b|\btargeted advertising\b|\ba plan to suit your needs\b|\bstandard with ads\b|\bterms (?:and|&) conditions\b|\bpersonal information\b)/iu.test(text)) return true;
-  if (/(?:شاهد المقطورات|شاهد المقطع الدعائي|شاهد العروض الترويجية|تعرف على المزيد|تعرّف على المزيد|اعرف المزيد|اكتشف المزيد|watch trailers?|watch the trailer|learn more|discover more|Blu[ -]?Ray|\bDVD\b|\bNOW STREAMING\b|\bNOW ON DIGITAL\b|DISNEY\+)/iu.test(text)) return true;
+  if (/(?:شاهد المقطورات|شاهد المقطع الدعائي|شاهد العروض الترويجية|تعرف على المزيد|تعرّف على المزيد|اعرف المزيد|اكتشف المزيد|انضم إلى|انضم الآن|العب الآن|ابدأ اللعب|حمّل الآن|نزّل الآن|المزيد من طرق المشاهدة|طرق مشاهدة إضافية|watch trailers?|watch the trailer|learn more|discover more|join the fight|play now|play for free|download now|more ways to watch|more viewing options|TV-(?:Y7|G|PG|14|MA)|PG-13|fortnite|galactus|nexus\s+war|Blu[ -]?Ray|\bDVD\b|\bNOW STREAMING\b|\bNOW ON DIGITAL\b|DISNEY\+)/iu.test(text)) return true;
   if (/(?:تحتوي هذه الحلقة|هذه الحلقة|في هذه الحلقة|ملخص الحلقة|الحلقة رقم\s*[0-9٠-٩]+|this episode(?: features| synopsis)?|episode synopsis)/iu.test(text)) return true;
   const sentences = text.match(/[^.!?؟]+[.!?؟]+|[^.!?؟]+$/g) || [text];
   const seen = new Set();
@@ -505,9 +508,9 @@ async function loadTargets() {
     // These two modes intentionally reopen only records whose missing source
     // work has not yet been attempted in that specific recovery pass.
     const shouldSkipRecentAttempt = attemptedRecently &&
-      previousRefreshVersion === REFRESH_VERSION &&
       !RETRY_SKIPPED_OFFICIAL_READERS_ONLY &&
-      !NEVER_SEARCHED_RIGHTSHOLDERS_ONLY;
+      !NEVER_SEARCHED_RIGHTSHOLDERS_ONLY &&
+      !hasSavedStoryHygieneIssue;
     if (!FORCE_REFRESH && shouldSkipRecentAttempt) {
       skippedRecentlyAttempted++;
       continue;
@@ -529,11 +532,9 @@ async function loadTargets() {
     const story = String(record?.plot?.text || "").replace(/\s+/g, " ").trim();
     if (story.length < 120) continue;
     const textKey = story.toLowerCase().replace(/[\s،,.;:!?؟…"“”‘’()\-–—]+/g, " ").trim();
-    const imdbId = String(record?.plot?.workId || record?.awards?.imdbId ||
-      record?.details?.fields?.find(field => /imdb/i.test(String(field?.label || "")))?.value || "").trim();
-    const identity = /^tt\d{5,12}$/.test(imdbId)
-      ? "imdb:" + imdbId
-      : "work:" + [String(record?.title || "").toLowerCase(), Number(record?.year), record?.kind].join("|");
+    const identity = "work:" + [
+      String(record?.title || "").toLowerCase(), Number(record?.year), record?.kind
+    ].join("|");
     const owners = storyOwners.get(textKey) || [];
     owners.push({ uid, identity });
     storyOwners.set(textKey, owners);
@@ -543,10 +544,41 @@ async function loadTargets() {
     if (new Set(owners.map(item => item.identity)).size < 2) continue;
     for (const owner of owners) crossWorkDuplicateUids.add(owner.uid);
   }
+
+  const sourceUrlOwners = new Map();
+  for (const [uid, record] of Object.entries(catalog.records)) {
+    const plot = record?.plot || {};
+    if (plot.verified !== true || plot.sourceTier !== "official-original") continue;
+    let canonical = "";
+    try {
+      const url = new URL(String(plot.sourceUrl || ""));
+      if (url.protocol !== "https:" || url.username || url.password || url.port) continue;
+      url.hash = "";
+      url.search = "";
+      url.hostname = url.hostname.toLowerCase().replace(/^www\./, "");
+      url.pathname = url.pathname.replace(/\/+$/, "");
+      canonical = url.href;
+    } catch {}
+    if (!canonical) continue;
+    const identity = [
+      String(record?.title || "").toLowerCase(), Number(record?.year), record?.kind
+    ].join("|");
+    const owners = sourceUrlOwners.get(canonical) || [];
+    owners.push({ uid, identity });
+    sourceUrlOwners.set(canonical, owners);
+  }
+  const crossWorkSharedSourceUrlUids = new Set();
+  for (const owners of sourceUrlOwners.values()) {
+    if (new Set(owners.map(item => item.identity)).size < 2) continue;
+    for (const owner of owners) crossWorkSharedSourceUrlUids.add(owner.uid);
+  }
+
   for (const [rawUid, record] of Object.entries(catalog.records)) {
     const uid = validateUid(rawUid);
     if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY || seen.has(uid) ||
-        (!hasOfficialStoryHygieneIssue(record) && !crossWorkDuplicateUids.has(uid))) continue;
+        (!hasOfficialStoryHygieneIssue(record) &&
+         !crossWorkDuplicateUids.has(uid) &&
+         !crossWorkSharedSourceUrlUids.has(uid))) continue;
     const auditRow = auditedRows.get(uid);
     const sourceRank = Number(auditRow?.sourceRank || 0);
     if (sourceRank < 5) continue;

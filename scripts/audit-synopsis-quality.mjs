@@ -28,6 +28,8 @@ const spoilerCues = /(?:في\s+النهاية|في\s+نهاية\s+المطاف|�
 const sourceReferenceArtifacts = /(?:\[\s*(?:تعديل|عدل|تحرير)(?=\s*(?:\||\]))|\[\s*edit(?=\s*(?:\||\]))|<ref\b|<\/ref>|Cite error|citation error|\{\{\s*(?:efn|reflist|notelist)\b|المراجع لن تظهر بدون قالب|retrieved\s+(?:from\s+)?(?:the\s+)?original|archived\s+from\s+(?:the\s+)?original|تم\s+الاطلاع عليه في|تاريخ الاطلاع)/iu;
 const pageLegalArtifacts = /(?:\bcookie (?:settings?|preferences?|notice|policy)\b|\bwe use cookies\b|\byour cookie preferences\b|\bprivacy notice\b|\bprivacy choices\b|\bpersonal information\b|\bdo not sell or share\b|\btargeted advertising\b|\bterms (?:and|&) conditions\b|ملفات\s+تعريف\s+الارتباط|الكوكيز|تفضيلات\s+إلغاء\s+الاشتراك|إلغاء\s+الاشتراك\s+في\s+بعض|سياسة\s+الخصوصية|إعدادات\s+الخصوصية|المعلومات\s+الشخصية|معرفات\s+الأجهزة|الإعلانات\s+المستهدفة|السماح\s+بالبيع|يجب\s+أن\s+يكون\s+عمرك|الولايات\s+المتحدة\s+فقط|معلومات\s+الاتصال\s+المباشرة|إرسال\s+النموذج\s+أدناه|عرض\s+ترويجي\s+صالح|السعر\s+المخفض|التزام\s+سنوي)/iu;
 const pagePromoArtifacts = /(?:watch trailers?|watch the trailer|learn more|discover more|see trailers?|شاهد\s+(?:المقطورات|المقطع الدعائي|العروض الترويجية)|تعرف على المزيد|تعرّف على المزيد|اعرف المزيد|اكتشف المزيد)/iu;
+const platformMetadataArtifacts = /(?:\bTV-(?:Y7|G|PG|14|MA)\b|\bPG-13\b|more ways to watch|more viewing options|المزيد من طرق المشاهدة|طرق مشاهدة إضافية)/iu;
+const unrelatedFranchisePromoArtifacts = /\b(?:fortnite|galactus|nexus\s+war)\b/iu;
 const episodeDescriptionArtifacts = /(?:تحتوي هذه الحلقة|هذه الحلقة|في هذه الحلقة|ملخص الحلقة|الحلقة رقم\s*[0-9٠-٩]+|this episode(?: features| synopsis)?|episode synopsis)/iu;
 const narrativeSignals = /(يتابع|تتابع|يتتبع|تتتبع|يتبع|تتبع|يركز|تركز|يسعى|تسعى|يواجه|تواجه|يخوض|تخوض|يكافح|تكافح|يحارب|تحارب|يقاتل|تقاتل|يحاول|تحاول|يكتشف|تكتشف|يتورط|تتورط|يُجبر|تُجبر|يجبر|تجبر|يبحث|تبحث|يحمي|تحمي|ينتقل|تنتقل|يسافر|تسافر|ينتقم|تنتقم|يتعاون|تتعاون|يختفي|تختفي|يلاحق|تلاحق|يطارد|تطارد|ينقذ|تنقذ|يضطر|تضطر|يقود|تقود|يقرر|تقرر|يستيقظ|تستيقظ|يجد نفسه|تجد نفسها|يتعين عليه|يتعين عليها|تبدأ|يبدأ|تبدأ رحلة|يبدأ رحلة)/u;
 const officialReaderUiArtifacts = /(?:you may also like|may also like|recommended for you|related titles|similar titles|more like this|trending now|now trending|قد يعجبك(?:\s+أيضًا|\s+أيضا)?|قد تعجبك|شاهد أيضًا|الرائج\s+الآن|يتجه\s+الآن|الأكثر\s+مشاهدة)/iu;
@@ -72,6 +74,11 @@ function inspect(entry, uid) {
   if (sourceReferenceArtifacts.test(text)) issues.push('source-reference-artifact');
   if (pageLegalArtifacts.test(text)) issues.push('official-page-cookie-consent-or-legal-artifact');
   if (pagePromoArtifacts.test(text)) issues.push('official-page-promotional-call-to-action');
+  if (platformMetadataArtifacts.test(text)) issues.push('official-page-rating-or-streaming-metadata');
+  if (unrelatedFranchisePromoArtifacts.test(text) &&
+      !unrelatedFranchisePromoArtifacts.test(String(entry?.title || ''))) {
+    issues.push('unrelated-franchise-promotional-content');
+  }
   if (episodeDescriptionArtifacts.test(text)) issues.push('episode-specific-description');
   const originalOfficialStory = plot.sourceTier === 'official-original' ||
     plot.quality === 'curated-editorial-verified';
@@ -152,11 +159,9 @@ for (const [uid, entry] of entries) {
   const story = String(entry?.plot?.text || '').replace(/\s+/g, ' ').trim();
   if (story.length < 120) continue;
   const key = normalize(story);
-  const idField = entry?.details?.fields?.find(field => /imdb/i.test(String(field?.label || '')));
-  const imdbId = String(entry?.awards?.imdbId || idField?.value || entry?.plot?.workId || '').trim();
-  const identity = /^tt\d{5,12}$/.test(imdbId)
-    ? 'imdb:' + imdbId
-    : 'work:' + [normalize(entry?.title), Number(entry?.year), entry?.kind].join('|');
+  const identity = 'work:' + [
+    normalize(entry?.title), Number(entry?.year), entry?.kind
+  ].join('|');
   const group = textGroups.get(key) || [];
   group.push({ uid, identity });
   textGroups.set(key, group);
@@ -168,6 +173,39 @@ for (const group of textGroups.values()) {
 }
 for (const item of inspected) {
   if (crossWorkDuplicateUids.has(item.uid)) item.issues.push('cross-work-identical-synopsis');
+}
+
+const sourceUrlGroups = new Map();
+for (const [uid, entry] of entries) {
+  const plot = entry?.plot || {};
+  if (plot.verified !== true || plot.sourceTier !== 'official-original') continue;
+  let canonical = '';
+  try {
+    const url = new URL(String(plot.sourceUrl || ''));
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) continue;
+    url.hash = '';
+    url.search = '';
+    url.hostname = url.hostname.toLowerCase().replace(/^www\./, '');
+    url.pathname = url.pathname.replace(/\/+$/, '');
+    canonical = url.href;
+  } catch {}
+  if (!canonical) continue;
+  const identity = 'work:' + [
+    normalize(entry?.title), Number(entry?.year), entry?.kind
+  ].join('|');
+  const group = sourceUrlGroups.get(canonical) || [];
+  group.push({ uid, identity });
+  sourceUrlGroups.set(canonical, group);
+}
+const crossWorkSharedSourceUrlUids = new Set();
+for (const group of sourceUrlGroups.values()) {
+  if (new Set(group.map(item => item.identity)).size < 2) continue;
+  for (const item of group) crossWorkSharedSourceUrlUids.add(item.uid);
+}
+for (const item of inspected) {
+  if (crossWorkSharedSourceUrlUids.has(item.uid)) {
+    item.issues.push('cross-work-shared-official-source-url');
+  }
 }
 const verified = inspected.filter(item => item.verified);
 const review = entries.filter(([, entry]) => entry?.plot?.verified === true &&
