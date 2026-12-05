@@ -41,6 +41,9 @@ jobs:
           STORY_REFRESH_BATCH_SIZE: "100"
         run: |
           node --check scripts/run-source-pipeline.mjs
+          node --check scripts/source-pipeline-integrity.mjs
+          node --check scripts/source-pipeline-integrity-test.mjs
+          node scripts/source-pipeline-integrity-test.mjs
           node --check scripts/refresh-official-stories.mjs
           node --check scripts/build-synopsis-catalog.mjs
           STORY_REFRESH_SOURCE_MODE=discover-new-tmdb-rightsholder-sources node scripts/refresh-official-stories.mjs --check
