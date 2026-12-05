@@ -296,7 +296,6 @@
                 rel="noopener noreferrer" referrerpolicy="no-referrer">
                 <div class="poster-frame" data-fallback-title={record.title} data-fallback-initial={(record.title.match(/[A-Za-z0-9\u0600-\u06ff]/)?.[0] || 'C').toUpperCase()}>
                   {#if poster}
-                    {#if poster}
                       <img
                         src={poster.src}
                         srcset={poster.srcset}
@@ -388,8 +387,7 @@
             rel="noopener noreferrer" referrerpolicy="no-referrer">
             <div class="poster-frame" data-fallback-title={record.title} data-fallback-initial={(record.title.match(/[A-Za-z0-9\u0600-\u06ff]/)?.[0] || 'C').toUpperCase()}>
               {#if poster}
-                {#if poster}
-                  <img
+                <img
                     src={poster.src}
                     srcset={poster.srcset}
                     sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
