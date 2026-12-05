@@ -65,6 +65,7 @@ jobs:
           node --check scripts/refresh-official-stories.mjs
           node scripts/refresh-official-stories.mjs --check
           node scripts/build-synopsis-catalog.mjs --check --discover-rightsholder-sites-only
+          node scripts/sync-story-audit.mjs --check
 
       - name: Refresh and progressively publish prioritized story batches
         id: refresh
@@ -198,6 +199,13 @@ jobs:
             throw new Error('Story-only refresh touched unexpected files: ' + unexpected.join(', '));
           }
 
+          const coverageBefore = Number(beforeAudit.originalSourceCoveragePercent) || 0;
+          const coverageAfter = Number(afterAudit.originalSourceCoveragePercent) || 0;
+          if (coverageAfter < coverageBefore) {
+            throw new Error('Original-source coverage dropped: ' + coverageBefore + '% -> ' + coverageAfter + '%.');
+          }
+          console.log('Original-source coverage: ' + coverageBefore + '% -> ' + coverageAfter + '%');
+
           console.log(JSON.stringify({
             recordsPreserved: beforeIds.length,
             castAndDetailsChanged: 0,
@@ -237,6 +245,11 @@ jobs:
               printf '%s\n' "$conflicted_paths"
               exit 1
             fi
+          fi
+          node scripts/sync-story-audit.mjs
+          if [[ -n "$(git status --porcelain data/story-audit.json)" ]]; then
+            git add data/story-audit.json
+            git commit -m "chore: sync story audit with latest story batch [story-refresh]"
           fi
           git push origin HEAD:refs/heads/main
           echo "published=true" >> "$GITHUB_OUTPUT"
