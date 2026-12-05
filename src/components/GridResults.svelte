@@ -165,8 +165,18 @@
       if (!pendingHydration.size) return;
       const next = new Set(hydratedCardIds);
       for (const [uid, shouldHydrate] of pendingHydration) {
-        if (shouldHydrate) next.add(uid);
-        else next.delete(uid);
+        if (!shouldHydrate) {
+          next.delete(uid);
+          continue;
+        }
+        // An IntersectionObserver callback can race a section/year switch.
+        // Never hydrate a card after its grid or year group has been hidden.
+        if (!sectionActive) continue;
+        const card = gridElement?.querySelector<HTMLElement>(
+          '.poster-card[data-record-id="' + uid + '"]'
+        );
+        if (!card || card.hidden || card.closest('[hidden]')) continue;
+        next.add(uid);
       }
       pendingHydration.clear();
       if (next.size !== hydratedCardIds.length ||
@@ -187,7 +197,7 @@
 
     const observeCard = (node: Element): void => {
       if (!(node instanceof HTMLElement) || !node.classList.contains('poster-card') ||
-          node.dataset.posterObserved === 'true') return;
+          node.dataset.posterRenderer === 'full' || node.dataset.posterObserved === 'true') return;
       node.dataset.posterObserved = 'true';
       cardObserver?.observe(node);
     };
