@@ -1329,14 +1329,22 @@ const OFFICIAL_STORY_HOSTS = new Set([
   "filmivast.com", "filmivast.se", "studiobabelsberg.com", "mk2films.com",
   "sfstudios.se", "cjenm.com", "scottfree.com", "toho.co.jp",
   "tcm.com", "filmportal.de", "cineuropa.org", "festival-cannes.com",
-  "kmdb.or.kr", "europeanfilmgateway.eu", "culture.gouv.fr", "dfi.dk", "eyefilm.nl"
+  "kmdb.or.kr", "europeanfilmgateway.eu", "culture.gouv.fr", "dfi.dk", "eyefilm.nl",
+  // Additional national film catalogues and institutional collection records,
+  // validated against their archive institutions' own public catalogue pages.
+  "nfsa.gov.au", "nfa.cz", "filmovyprehled.cz", "nfi.no", "filminstitutet.se",
+  "kavi.fi", "cinematheque.fr", "cinemateca.pt", "cinematheque.ch",
+  "loc.gov", "cinetecadibologna.it"
 ]);
 
 const EDITORIAL_STORY_HOSTS = new Set([
   "afi.com", "bfi.org.uk", "tcm.com", "filmportal.de", "cineuropa.org",
   "festival-cannes.com", "screenaustralia.gov.au", "screenireland.ie",
   "kofic.or.kr", "koreanfilm.or.kr", "kmdb.or.kr", "europeanfilmgateway.eu",
-  "culture.gouv.fr", "dfi.dk", "eyefilm.nl"
+  "culture.gouv.fr", "dfi.dk", "eyefilm.nl",
+  "nfsa.gov.au", "nfa.cz", "filmovyprehled.cz", "nfi.no", "filminstitutet.se",
+  "kavi.fi", "cinematheque.fr", "cinemateca.pt", "cinematheque.ch",
+  "loc.gov", "cinetecadibologna.it"
 ]);
 
 function isEditorialStoryHost(hostname) {
@@ -2577,7 +2585,7 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
           ]);
     const archiveQuery = [
       titleClause, String(year), kindLabel,
-      "(synopsis OR plot OR story OR film database OR archive catalogue OR catalog)",
+      "(synopsis OR plot OR story OR film database OR archive catalogue OR catalog OR collection OR title record OR film entry OR work record OR filmography)",
       "(" + archives.map(domain => "site:" + domain).join(" OR ") + ")"
     ].join(" ");
     return (await requestOfficialSearchResults(archiveQuery, record, "Institutional archive search")).slice(0, 5);
@@ -7154,6 +7162,20 @@ if (process.argv.includes("--check-wikidata-wikipedia-story")) {
 }
 if (process.argv.includes("--check")) {
   if (uniqueRecords.length < 500) throw new Error("Synopsis catalog parser returned too few records: " + uniqueRecords.length);
+
+  const expandedEditorialHosts = [
+    "nfsa.gov.au", "nfa.cz", "filmovyprehled.cz", "nfi.no", "filminstitutet.se",
+    "kavi.fi", "cinematheque.fr", "cinemateca.pt", "cinematheque.ch",
+    "loc.gov", "cinetecadibologna.it"
+  ];
+  for (const host of expandedEditorialHosts) {
+    if (!isTrustedOfficialStoryUrl("https://" + host + "/catalogue/film")) {
+      throw new Error("New institutional catalogue host is not trusted: " + host);
+    }
+    if (!isEditorialStoryHost(host)) {
+      throw new Error("New institutional catalogue host is not assigned to the editorial source tier: " + host);
+    }
+  }
 
   const rankGuardRecord = { title: "Source Rank Guard Fixture", year: 2007, kind: "movie" };
   const originalRankGuardPlot = {
