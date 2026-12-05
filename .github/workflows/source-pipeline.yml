@@ -1,14 +1,12 @@
 name: Complete CINÉMA ARCHIVE source recovery and publish
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "scripts/refresh-official-stories.mjs"
-      - "scripts/run-source-pipeline.mjs"
-      - "scripts/build-synopsis-catalog.mjs"
-      - "scripts/audit-synopsis-quality.mjs"
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/source-pipeline-control.json
 
 permissions:
   contents: write
@@ -17,7 +15,7 @@ permissions:
 
 concurrency:
   group: cinema-archive-source-pipeline
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   source-recovery-and-publish:
@@ -48,6 +46,9 @@ jobs:
           STORY_REFRESH_BATCH_SIZE: "100"
         run: |
           node --check scripts/run-source-pipeline.mjs
+          node --check scripts/source-pipeline-integrity.mjs
+          node --check scripts/source-pipeline-integrity-test.mjs
+          node scripts/source-pipeline-integrity-test.mjs
           node --check scripts/refresh-official-stories.mjs
           node --check scripts/build-synopsis-catalog.mjs
           STORY_REFRESH_SOURCE_MODE=discover-new-tmdb-rightsholder-sources node scripts/refresh-official-stories.mjs --check

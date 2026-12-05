@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "requestId": "2026-12-05T10:30:00+02:00-resume-source-recovery",
+  "command": "run-source-recovery",
+  "targetPrimaryOriginalSourceCoveragePercent": 90,
+  "resumeFromCheckpoints": true,
+  "respectRetryCooldown": true,
+  "requestedAt": "2026-12-05T10:30:00+02:00",
+  "note": "Assistant-controlled run trigger. Updating this file on main starts the source recovery workflow; it is not a catalog data file."
+}
