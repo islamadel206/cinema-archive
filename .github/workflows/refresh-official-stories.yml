@@ -231,7 +231,7 @@ jobs:
       - name: Run strict synopsis quality audit
         run: npm run audit:synopsis:strict
 
-      - name: Confirm and publish all durable story batches once
+      - name: Save durable checkpoints and authorize deployment only at 90%
         id: commit
         env:
           BASE_SHA: ${{ steps.baseline.outputs.sha }}
@@ -239,8 +239,8 @@ jobs:
           git diff --check "$BASE_SHA" HEAD
           if git diff --quiet "$BASE_SHA" HEAD -- assets/data/synopsis-catalog.json assets/data/synopsis-audit.json assets/data/official-source-audit.json; then
             echo "published=false" >> "$GITHUB_OUTPUT"
-            echo "No synopsis data changed; no deployment is needed."
-            git push origin --delete story-refresh-checkpoints || true
+            echo "checkpoint_saved=false" >> "$GITHUB_OUTPUT"
+            echo "No new synopsis data changed; no Pages publication is needed."
             exit 0
           fi
           if [[ -n "$(git status --porcelain)" ]]; then
@@ -254,7 +254,7 @@ jobs:
               conflicted_paths="$(git diff --name-only --diff-filter=U || true)"
               git merge --abort || true
               echo "::error::Main advanced and its changes conflict with the story checkpoint. Durable checkpoints are preserved for a safe retry."
-              printf '%s\n' "$conflicted_paths"
+              printf '%s\\n' "$conflicted_paths"
               exit 1
             fi
           fi
@@ -263,21 +263,27 @@ jobs:
             git add data/story-audit.json
             git commit -m "chore: sync story audit with latest story batch [story-refresh]"
           fi
-          git push origin HEAD:refs/heads/main
-          echo "published=true" >> "$GITHUB_OUTPUT"
-          echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          # GitHub Pages is configured to publish main:/, so do NOT push
+          # partial story data to main. Persist the complete checkpoint branch;
+          # only the fast-data publisher may move main after the 90% gate.
+          git push origin HEAD:refs/heads/story-refresh-checkpoints
           coverage_percent=$(node --input-type=module -e "import fs from 'node:fs'; const a=JSON.parse(fs.readFileSync('assets/data/official-source-audit.json','utf8')); process.stdout.write(String(Number(a.originalSourceCoveragePercent)||0));")
           echo "source_coverage_percent=$coverage_percent" >> "$GITHUB_OUTPUT"
+          echo "checkpoint_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "checkpoint_saved=true" >> "$GITHUB_OUTPUT"
           deployment_ready=$(node -e "process.stdout.write(Number(process.argv[1]) >= 90 ? 'true' : 'false')" "$coverage_percent")
           echo "deployment_ready=$deployment_ready" >> "$GITHUB_OUTPUT"
           if [[ "$deployment_ready" == "true" ]]; then
-            echo "Global original-source coverage is $coverage_percent%; the single production build is authorized."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            echo "Original-source coverage is $coverage_percent%; authorize one production build from the saved checkpoint branch."
           else
-            echo "Global original-source coverage is $coverage_percent%; data is safely committed to main, but production build/deployment is held until 90%."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "Coverage is $coverage_percent%; checkpoint is durable on story-refresh-checkpoints. main is unchanged and GitHub Pages is not redeployed."
           fi
 
       - name: Automatically dispatch the next bounded story batch
-        if: steps.commit.outputs.published == 'true' && steps.commit.outputs.deployment_ready != 'true' && inputs.mode != 'full' && inputs.continue_batches && steps.refresh.outputs.selected_works != '0' && steps.refresh.outputs.deferred_by_run_limit != '0'
+        if: steps.commit.outputs.checkpoint_saved == 'true' && steps.commit.outputs.deployment_ready != 'true' && inputs.mode != 'full' && inputs.continue_batches && steps.refresh.outputs.selected_works != '0' && steps.refresh.outputs.deferred_by_run_limit != '0'
         env:
           GH_TOKEN: ${{ github.token }}
           NEXT_BATCH_SIZE: ${{ inputs.max_works || 100 }}
@@ -292,18 +298,21 @@ jobs:
         if: steps.commit.outputs.published == 'true' && steps.commit.outputs.deployment_ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          PUBLISHED_SHA: ${{ steps.commit.outputs.commit_sha }}
+          CHECKPOINT_SHA: ${{ steps.commit.outputs.checkpoint_sha }}
         run: |
-          gh workflow run deploy-svelte.yml --ref main -f mode=fast-data
+          # Build the checkpoint branch and atomically publish the compiled site
+          # plus its source data to main in one Pages-triggering push.
+          gh workflow run deploy-svelte.yml --ref story-refresh-checkpoints -f mode=fast-data
           run_id=""
           for attempt in $(seq 1 30); do
-            run_id=$(gh run list --workflow deploy-svelte.yml --branch main --event workflow_dispatch --commit "$PUBLISHED_SHA" --limit 5 --json databaseId --jq '.[0].databaseId // empty')
+            run_id=$(gh run list --workflow deploy-svelte.yml --branch story-refresh-checkpoints --event workflow_dispatch --commit "$CHECKPOINT_SHA" --limit 5 --json databaseId --jq '.[0].databaseId // empty')
             if [[ -n "$run_id" ]]; then break; fi
             sleep 2
           done
           if [[ -z "$run_id" ]]; then
-            echo "::error::The fast data deployment was dispatched but its run could not be located."
+            echo "::error::The checkpoint-branch fast data deployment was dispatched but its run could not be located."
             exit 1
           fi
           gh run watch "$run_id" --exit-status
+          git push origin --delete story-refresh-checkpoints || true
           git push origin --delete story-refresh-checkpoints || true
