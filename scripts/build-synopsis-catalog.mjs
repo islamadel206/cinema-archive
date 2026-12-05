@@ -46,7 +46,10 @@ const RETRY_TTL = 3 * 864e5;
 const OFFICIAL_HOST_FAILURE_TTL_MS = 30 * 864e5;
 const REQUEST_CACHE_TTL_MS = 7 * 864e5;
 const REQUEST_CACHE_MAX_ENTRIES = 3500;
-const REQUEST_CACHE_PATH = path.join(ROOT, ".github/cache/official-story-request-cache.json");
+const REQUEST_CACHE_PATH = path.resolve(String(
+  process.env.OFFICIAL_SOURCE_REQUEST_CACHE_PATH ||
+  path.join(process.env.RUNNER_TEMP || path.join(ROOT, ".github/cache"), "official-story-request-cache.json")
+));
 const AWARDS_REFRESH_TTL = 90 * 864e5;
 const DATA_PIPELINE_VERSION = "2026-12-quality-v13-global-original-source-priority-and-search";
 const WIKIDATA_DETAILS_BATCH_SIZE = 24;
@@ -64,6 +67,7 @@ const AWARDS_ONLY_REFRESH = process.argv.includes("--refresh-awards-only");
 const STORY_ONLY_MODE = process.argv.includes("--story-only");
 const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = process.argv.includes("--reuse-saved-official-sources-only");
 const DISCOVER_RIGHTSHOLDER_SOURCES_ONLY = process.argv.includes("--discover-rightsholder-sites-only");
+const DIRECT_OFFICIAL_SOURCES_ONLY = process.argv.includes("--direct-official-sources-only");
 const ONLY_UID = String(process.argv.find(argument => argument.startsWith("--only-uid="))?.slice("--only-uid=".length) || "").trim();
 const onlyFlagIndex = process.argv.findIndex(argument => argument === "--only");
 const onlyFlagValue = onlyFlagIndex >= 0 ? String(process.argv[onlyFlagIndex + 1] || "") : "";
@@ -2260,9 +2264,17 @@ function isOfficialHostFailureCached(previous, urlValue) {
   if (!host) return false;
   const cache = previous?.storyAudit?.officialHostFailureCache;
   const entry = cache && typeof cache === "object" ? cache[host] : null;
-  const attemptedAt = Number(typeof entry === "number" ? entry : entry?.attemptedAt || 0);
-  return attemptedAt > 0 && Date.now() >= attemptedAt &&
-    Date.now() - attemptedAt < OFFICIAL_HOST_FAILURE_TTL_MS;
+  const explicitAttemptedAt = Number(typeof entry === "number" ? entry : entry?.attemptedAt || 0);
+  if (explicitAttemptedAt > 0 && Date.now() >= explicitAttemptedAt &&
+      Date.now() - explicitAttemptedAt < OFFICIAL_HOST_FAILURE_TTL_MS) return true;
+  // Migrate prior runs that recorded a failed host before the TTL cache existed.
+  const lastAuditAt = Number(previous?.storyAudit?.attemptedAt || 0);
+  const oldFailures = Array.isArray(previous?.storyAudit?.inspectedSources)
+    ? previous.storyAudit.inspectedSources : [];
+  return lastAuditAt > 0 && Date.now() >= lastAuditAt &&
+    Date.now() - lastAuditAt < OFFICIAL_HOST_FAILURE_TTL_MS &&
+    oldFailures.some(item => officialHostFromUrl(item?.url) === host &&
+      /^(?:official-page-unavailable|official-page-premise-rejected|official-page-identity-conflict-rejected|official-page-and-reader-unavailable|official-page-or-reader-premise-rejected|official-page-identity-conflict-and-reader-rejected)$/.test(String(item?.outcome || "")));
 }
 
 function buildOfficialHostFailureCache(previous, officialDiscovery) {
@@ -3017,7 +3029,7 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
   // Search only unresolved ranks. Search linked rights-holder domains once per
   // work, and never fetch an exact URL that this work already had inspected.
   if (!reuseSavedOnly && process.argv.includes("--discover-official-sources") &&
-      storySourceRank(previous?.plot) < 5) {
+      !DIRECT_OFFICIAL_SOURCES_ONLY && storySourceRank(previous?.plot) < 5) {
     const officialDomains = DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
       ? officialSearchDomainsForWork(record, previous)
       : [];
@@ -3129,6 +3141,14 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
         discoverySource: "Official-source web search"
       });
     }
+  }
+  if (DIRECT_OFFICIAL_SOURCES_ONLY && !reuseSavedOnly &&
+      storySourceRank(previous?.plot) < 5) {
+    allInspected.push({
+      source: "Official-source web search",
+      outcome: "skipped-direct-official-sources-only-mode",
+      discoverySource: "Direct official-source mode"
+    });
   }
   if (!allDiscovered.length) {
     allInspected.push({ source: "Official studio/platform", outcome: "no-verified-official-site-url" });
