@@ -3,6 +3,10 @@ import { appendFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import {
+  buildSynopsisReviewUidSet,
+  isQualityRejectedForSourceRankRegression
+} from "./source-pipeline-integrity.mjs";
 
 const ROOT = process.cwd();
 const BRANCH = "story-refresh-checkpoints";
@@ -168,6 +172,8 @@ async function main() {
     await run("npm", ["run", "audit:synopsis:strict"], process.env, "strict synopsis quality audit");
     const finalAudit = await snapshot();
     const finalCatalog = JSON.parse(await readFile(CATALOG, "utf8"));
+    const finalSynopsisAudit = JSON.parse(await readFile(path.join(ROOT, "assets/data/synopsis-audit.json"), "utf8"));
+    const synopsisReviewUids = buildSynopsisReviewUidSet(finalSynopsisAudit);
     const originalIds = Object.keys(initialCatalog.records || {}).sort();
     const finalIds = Object.keys(finalCatalog.records || {}).sort();
     if (JSON.stringify(originalIds) !== JSON.stringify(finalIds))
@@ -187,9 +193,11 @@ async function main() {
     for (const [uid, oldRank] of beforeRanks) {
       const newRank = afterRanks.get(uid);
       if (!Number.isFinite(newRank)) throw new Error("A source audit row is missing: " + uid);
-      const plot = finalCatalog.records?.[uid]?.plot;
-      const rejected = plot?.qualityReviewRequired === true ||
-        (Array.isArray(plot?.qualityReviewIssues) && plot.qualityReviewIssues.length > 0);
+      const rejected = isQualityRejectedForSourceRankRegression(
+        uid,
+        finalCatalog.records?.[uid],
+        synopsisReviewUids
+      );
       if (newRank < oldRank && !rejected)
         throw new Error("Source rank regressed without a quality rejection: " + uid);
     }
