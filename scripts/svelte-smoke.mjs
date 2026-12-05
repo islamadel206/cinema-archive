@@ -945,6 +945,8 @@ try {
   );
   const initial = await page.evaluate(() => ({
     cards: document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card').length,
+    fullPosterComponents: document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card[data-poster-renderer="full"]').length,
+    litePosterCards: document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card[data-poster-renderer="lite"]').length,
     eagerPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[loading="eager"]').length,
     highPriorityPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[fetchpriority="high"]').length,
     optimizedWebpPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card picture source[type="image/webp"][srcset*="format=webp"]').length,
@@ -966,6 +968,10 @@ try {
     'Every first-screen poster must advertise an explicitly WebP-transformed Worker source while retaining a direct CDN fallback.');
   assert.ok(initial.cards <= Number(initial.records),
     'The result grid must not create cards outside the complete filtered result set.');
+  assert.ok(initial.fullPosterComponents >= 14 && initial.fullPosterComponents <= 96 &&
+    initial.litePosterCards > 0,
+    'The initial view must keep the complete archive available while hydrating only a bounded set of full Svelte poster components: ' +
+    JSON.stringify({ full: initial.fullPosterComponents, lite: initial.litePosterCards, total: initial.cards }));
 
   // A poster still outside the viewport must be promoted to eager loading
   // while it is in the scroll-ahead buffer, then decode before it is reached.
