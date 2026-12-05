@@ -30,7 +30,7 @@ const RETRY_COOLDOWN_MS = 30 * 864e5;
 // v31 quarantines cross-work source reuse and promotional/episode metadata before discovery.
 // Recent attempts remain on cooldown across code versions; only newly flagged quality
 // defects are reopened, preventing a version bump from rescanning the full catalogue.
-const REFRESH_VERSION = "2026-12-05-v33-incremental-unsearched-rightsholder-domains";
+const REFRESH_VERSION = "2026-12-05-v34-source-stage-cooldown-isolation";
 const SOURCE_MODE = String(process.env.STORY_REFRESH_SOURCE_MODE || "saved-only");
 const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = SOURCE_MODE === "saved-only";
 const RETRY_SKIPPED_OFFICIAL_READERS_ONLY = SOURCE_MODE === "retry-skipped-official-readers-only";
@@ -541,7 +541,7 @@ async function loadTargets() {
     // already-searched archive domains and inspected URLs, so this probes only
     // newly mapped domains without repeating old page fetches or broad searches.
     const shouldSkipRecentAttempt = attemptedRecently &&
-      previousRefreshVersion === REFRESH_VERSION &&
+      (REUSE_SAVED_OFFICIAL_SOURCES_ONLY || previousRefreshVersion === REFRESH_VERSION) &&
       !RETRY_SKIPPED_OFFICIAL_READERS_ONLY &&
       !NEVER_SEARCHED_RIGHTSHOLDERS_ONLY &&
       !hasSavedStoryHygieneIssue;
