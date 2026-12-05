@@ -2591,7 +2591,7 @@ async function discoverOfficialStoryPagesBySearch(record, previous = null, optio
       "(official synopsis OR original synopsis OR plot OR story OR premise OR press kit OR production notes OR film synopsis OR series synopsis)"
     ].join(" ");
     return (await requestOfficialSearchResults(
-      broadQuery, record, "Official-source web search"
+      broadQuery, record, "Broad official-source web search"
     )).slice(0, 5);
   }
 
@@ -2661,7 +2661,8 @@ async function inspectOfficialStoryPages(record, imdbId, discovered) {
 
     // Search excerpts are attached to validated official URLs and exact work
     // titles. Use a narrative excerpt before spending time on a remote reader.
-    const snippetCandidate = /search/i.test(String(result.item.discoverySource || ""))
+    const snippetCandidate = /search/i.test(String(result.item.discoverySource || "")) &&
+      result.item.discoverySource !== "Broad official-source web search"
       ? officialSearchSnippetCandidate(result.item, record) : null;
     if (snippetCandidate) {
       inspected.push({
@@ -2939,7 +2940,7 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
         !hasSubstantialOfficialPremise() && !hasSubstantialInstitutionalPremise()) {
       broadOfficialSearchAttempted = true;
       const searchPremisesBeforeBroad = allCandidates.filter(item =>
-        item.discoverySource === "Official-source web search"
+        item.discoverySource === "Broad official-source web search"
       ).length;
       const broad = await discoverOfficialStoryPagesBySearch(
         record, previous, { broad: true }
@@ -2947,7 +2948,7 @@ async function getOfficialSynopsisCandidates(record, imdbId, tmdb, tvmaze, imdb,
       broadCount = await inspectSearchResults(broad);
       broadSearchDiscovered = broadCount;
       const searchPremisesAfterBroad = allCandidates.filter(item =>
-        item.discoverySource === "Official-source web search"
+        item.discoverySource === "Broad official-source web search"
       ).length;
       broadSearchVerifiedPremises = Math.max(
         0, searchPremisesAfterBroad - searchPremisesBeforeBroad
