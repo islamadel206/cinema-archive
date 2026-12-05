@@ -11,6 +11,7 @@ const CATALOG = path.join(ROOT, "assets/data/synopsis-catalog.json");
 const SUMMARY = process.env.GITHUB_STEP_SUMMARY || "";
 const REPORT = path.join(ROOT, "source-pipeline-report.json");
 const VERSION = "2026-12-05-v29-global-rightsholder-and-film-archive-discovery";
+const MIN_PRIMARY_SOURCE_COVERAGE_PERCENT = 90;
 
 const git = args => execFileSync("git", args, {
   cwd: ROOT, encoding: "utf8", maxBuffer: 128 * 1024 * 1024,
@@ -217,13 +218,31 @@ async function main() {
       rankCounts: finalAudit.ranks,
       gains: gains(initial, finalAudit)
     };
+    if (finalAudit.directCoverage < MIN_PRIMARY_SOURCE_COVERAGE_PERCENT) {
+      report.published = false;
+      report.deferredForCoverage = true;
+      report.deploymentThresholdPercent = MIN_PRIMARY_SOURCE_COVERAGE_PERCENT;
+      process.stdout.write(
+        "PRODUCTION DEPLOYMENT HELD · primary original-source coverage " +
+        finalAudit.directCoverage + "% is below the required " +
+        MIN_PRIMARY_SOURCE_COVERAGE_PERCENT + "%. All durable checkpoints are preserved; no site build or publish was started.\\n"
+      );
+      await summary(
+        "## النشر الإنتاجي مؤجل بأمان\\n" +
+        "- التغطية الأصلية المباشرة: **" + finalAudit.directCoverage + "%**\\n" +
+        "- الحد المطلوب قبل النشر: **" + MIN_PRIMARY_SOURCE_COVERAGE_PERCENT + "%**\\n" +
+        "- تم حفظ دفعات الاستعادة والتقرير؛ لم يبدأ بناء الموقع أو نشر نسخة ناقصة."
+      );
+      return;
+    }
+
     await summary(
-      "## النتيجة النهائية قبل النشر\n" +
+      "## النتيجة النهائية قبل النشر\\n" +
       "- مصادر أصلية مباشرة: **" + finalAudit.directOriginal + "/" + finalAudit.total +
-      " (" + finalAudit.directCoverage + "%)**\n" +
-      "- مصادر مؤسسية تحريرية: **" + finalAudit.institutionalEditorial + "**\n" +
-      "- التغطية الموثوقة المجمعة: **" + finalAudit.trustedCoverage + "%**\n" +
-      "- أعمال ما زالت تحتاج مصدرًا أصليًا: **" + finalAudit.unresolvedPrimary + "**\n" +
+      " (" + finalAudit.directCoverage + "%)**\\n" +
+      "- مصادر مؤسسية تحريرية: **" + finalAudit.institutionalEditorial + "**\\n" +
+      "- التغطية الموثوقة المجمعة: **" + finalAudit.trustedCoverage + "%**\\n" +
+      "- أعمال ما زالت تحتاج مصدرًا أصليًا: **" + finalAudit.unresolvedPrimary + "**\\n" +
       "- بيانات الممثلين والتفاصيل والجوائز محفوظة دون تغيير."
     );
 
