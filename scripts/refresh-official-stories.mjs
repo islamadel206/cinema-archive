@@ -33,7 +33,9 @@ const RETRY_COOLDOWN_MS = 30 * 864e5;
 const REFRESH_VERSION = "2026-12-05-v28-multi-rightsholder-domain-discovery";
 const SOURCE_MODE = String(process.env.STORY_REFRESH_SOURCE_MODE || "saved-only");
 const REUSE_SAVED_OFFICIAL_SOURCES_ONLY = SOURCE_MODE === "saved-only";
-const DISCOVER_RIGHTSHOLDER_SOURCES_ONLY = SOURCE_MODE === "discover-new-tmdb-rightsholder-sources";
+const RETRY_SKIPPED_OFFICIAL_READERS_ONLY = SOURCE_MODE === "retry-skipped-official-readers-only";
+const NEVER_SEARCHED_RIGHTSHOLDERS_ONLY = SOURCE_MODE === "discover-never-searched-rightsholders";
+const DISCOVER_RIGHTSHOLDER_SOURCES_ONLY = SOURCE_MODE === "discover-new-tmdb-rightsholder-sources" || NEVER_SEARCHED_RIGHTSHOLDERS_ONLY;
 const FORCE_REFRESH = process.env.FORCE_STORY_REFRESH === "true";
 const BASE_SHA = String(process.env.BASE_SHA || "").trim();
 
@@ -459,20 +461,44 @@ async function loadTargets() {
       const match = String(item?.url || "").match(/^https:\/\/[^/]+(\/[^?#]*)?/i);
       return (match?.[1] || "").split("/").filter(Boolean).length >= 2;
     });
+    const searchedOfficialDomains = Array.isArray(record?.storyAudit?.searchedOfficialDomains)
+      ? record.storyAudit.searchedOfficialDomains : [];
+    const searchedInstitutionalDomains = Array.isArray(record?.storyAudit?.searchedInstitutionalDomains)
+      ? record.storyAudit.searchedInstitutionalDomains : [];
+    const hasAnyRecordedOfficialSearch =
+      row.officialSearchAttempted === true ||
+      row.institutionalArchiveSearchAttempted === true ||
+      record?.storyAudit?.broadOfficialSearchAttempted === true ||
+      searchedOfficialDomains.length > 0 ||
+      searchedInstitutionalDomains.length > 0;
     const hasSavedStoryHygieneIssue = hasOfficialStoryHygieneIssue(record);
     const hasEmptyInstitutionalArchiveSearch =
       row.institutionalArchiveSearchAttempted === true &&
       Math.max(0, Number(row.institutionalArchivePagesDiscovered) || 0) === 0;
     // v19 repairs unresolved entries whose institutional archive results
     // were previously lost because archive indexes used generic result titles.
-    if (!DISCOVER_RIGHTSHOLDER_SOURCES_ONLY && !hasOfficialTranslationQualityRejection &&
+    if (RETRY_SKIPPED_OFFICIAL_READERS_ONLY) {
+      if (!hasWorkSpecificSkippedReader) {
+        skippedOutsideFocus++;
+        continue;
+      }
+    } else if (NEVER_SEARCHED_RIGHTSHOLDERS_ONLY) {
+      if (hasAnyRecordedOfficialSearch) {
+        skippedOutsideFocus++;
+        continue;
+      }
+    } else if (!DISCOVER_RIGHTSHOLDER_SOURCES_ONLY && !hasOfficialTranslationQualityRejection &&
         !hasWorkSpecificSkippedReader && !hasSavedStoryHygieneIssue &&
         !hasEmptyInstitutionalArchiveSearch) {
       skippedOutsideFocus++;
       continue;
     }
+    // These two modes intentionally reopen only records whose missing source
+    // work has not yet been attempted in that specific recovery pass.
     const shouldSkipRecentAttempt = attemptedRecently &&
-      previousRefreshVersion === REFRESH_VERSION;
+      previousRefreshVersion === REFRESH_VERSION &&
+      !RETRY_SKIPPED_OFFICIAL_READERS_ONLY &&
+      !NEVER_SEARCHED_RIGHTSHOLDERS_ONLY;
     if (!FORCE_REFRESH && shouldSkipRecentAttempt) {
       skippedRecentlyAttempted++;
       continue;
@@ -649,7 +675,9 @@ async function persistBatch(batch, batchNumber, batchCount, baselineCatalog, bas
     "--refresh-official-stories",
     argument
   ];
-  if (REUSE_SAVED_OFFICIAL_SOURCES_ONLY) {
+  if (RETRY_SKIPPED_OFFICIAL_READERS_ONLY) {
+    builderArgs.push("--retry-skipped-official-readers-only");
+  } else if (REUSE_SAVED_OFFICIAL_SOURCES_ONLY) {
     builderArgs.push("--reuse-saved-official-sources-only");
   } else {
     builderArgs.push("--discover-official-sources");
@@ -749,11 +777,15 @@ console.log(
   " eligible unresolved works · " + deferredByRunLimit + " deferred to a later manual run · " +
   skippedRecentlyAttempted + " held for cooldown · " + skippedOutsideFocus +
   " outside this repair pass" +
-  (REUSE_SAVED_OFFICIAL_SOURCES_ONLY
-    ? " · saved-source reuse only (no new searches)"
-    : (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
-      ? " · new TMDB rights-holder + institutional-source discovery; skip every previously inspected host"
-      : " · discovery search enabled")) + " · " +
+  (RETRY_SKIPPED_OFFICIAL_READERS_ONLY
+    ? " · saved skipped-reader recovery only; no page refetches or new searches"
+    : (NEVER_SEARCHED_RIGHTSHOLDERS_ONLY
+      ? " · untouched-only rights-holder discovery; previously searched works are excluded"
+      : (REUSE_SAVED_OFFICIAL_SOURCES_ONLY
+        ? " · saved-source reuse only (no new searches)"
+        : (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY
+          ? " · new TMDB rights-holder + institutional-source discovery; skip every previously inspected host"
+          : " · discovery search enabled")))) + " · " +
   existingStoryHygieneTargets + " existing official-story hygiene repairs · " +
   archiveSearchRepairTargets + " archive-zero-result retries · " + priorityTargets +
   " with previously verified official premises prioritized · internal batch size " + BATCH_SIZE +
