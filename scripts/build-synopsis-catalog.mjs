@@ -7248,10 +7248,31 @@ if (process.argv.includes("--check")) {
     p272FixtureRecord,
     { storyAudit: { searchedOfficialDomains: ["tmdb-linked.example"] } }
   );
+  const manyLinkedFixtureRecord = {
+    title: "Many Linked Official Sites Fixture", year: 2026, kind: "movie"
+  };
+  const manyLinkedFixtureUid = recordUid(manyLinkedFixtureRecord);
+  const previousManyLinkedFixture = wikidataStoryEntityByUid.get(manyLinkedFixtureUid);
+  wikidataStoryEntityByUid.set(manyLinkedFixtureUid, {
+    linkedOfficialWebsites: Array.from({ length: 10 }, (_, index) => ({
+      qid: "Q" + (999990000 + index),
+      name: "Fixture Studio " + index,
+      url: "https://fixture-studio-" + index + ".example/",
+      role: "production company"
+    }))
+  });
   const eightLinkedDomainsFixture = officialSearchDomainsForWork(
-    p272FixtureRecord,
+    manyLinkedFixtureRecord,
     null
   );
+  if (previousManyLinkedFixture) {
+    wikidataStoryEntityByUid.set(manyLinkedFixtureUid, previousManyLinkedFixture);
+  } else {
+    wikidataStoryEntityByUid.delete(manyLinkedFixtureUid);
+  }
+  if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY && eightLinkedDomainsFixture.length !== 8) {
+    throw new Error("New-source discovery must search up to eight distinct work-linked rights-holder domains.");
+  }
   if (DISCOVER_RIGHTSHOLDER_SOURCES_ONLY &&
       (!genericHomepageInspectionFixture.includes("studio.example") ||
        previouslySearchedTmdbDomainsFixture.includes("tmdb-linked.example"))) {
@@ -9868,13 +9889,15 @@ function buildOfficialSourceAudit(records, entriesByKey) {
       Math.max(0, Number(companyLinked?.discovered) || 0) +
       Math.max(0, Number(tmdbCompanyLinked?.discovered) || 0) +
       Math.max(0, Number(search?.discovered) || 0) +
-      Math.max(0, Number(archiveSearch?.discovered) || 0);
+      Math.max(0, Number(archiveSearch?.discovered) || 0) +
+      Math.max(0, Number(broadSearch?.discovered) || 0);
     report.verifiedOfficialPages += Math.max(0, Number(direct?.verifiedPremises) || 0) +
       Math.max(0, Number(linked?.verifiedPremises) || 0) +
       Math.max(0, Number(companyLinked?.verifiedPremises) || 0) +
       Math.max(0, Number(tmdbCompanyLinked?.verifiedPremises) || 0) +
       Math.max(0, Number(search?.verifiedPremises) || 0) +
-      Math.max(0, Number(archiveSearch?.verifiedPremises) || 0);
+      Math.max(0, Number(archiveSearch?.verifiedPremises) || 0) +
+      Math.max(0, Number(broadSearch?.verifiedPremises) || 0);
     if (search?.attempted === true) report.searchAttempts++;
     report.searchVerifiedPages += Math.max(0, Number(search?.verifiedPremises) || 0);
     if (broadSearch?.attempted === true) report.broadSearchAttempts++;
