@@ -1162,8 +1162,6 @@ function exactTvmaze(show, record) {
   return !!show && exactTitle(show.name, record) && firstYear(show.premiered) === Number(record.year);
 }
 function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
-function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
-
 function publicRequestCacheKey(urlValue) {
   try {
     const url = new URL(String(urlValue));
