@@ -1266,7 +1266,6 @@ async function requestJson(url, lane = "general") {
         if (!response.ok) return null;
         const payload = await response.json();
         await persistRequestCacheEntry(url, payload);
-        if (persistentRequestCacheWrites >= 8) await flushPersistentRequestCache();
         return payload;
       } catch {
         if (attempt === 1) return null;
