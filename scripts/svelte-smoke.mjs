@@ -974,7 +974,19 @@ try {
     'First-load poster preparation must stay bounded instead of eagerly fetching every year at once: ' +
     initial.eagerPosters);
   assert.ok(initial.optimizedWebpPosters >= 14 && initial.eagerOptimizedWebpPosters >= 14,
-    'Every first-screen poster must advertise an explicitly WebP-transformed Worker srcset while retaining a direct CDN fallback.');
+    'Every first-screen poster must advertise an explicitly WebP-transformed Worker srcset while retaining a direct CDN fallback: ' +
+    JSON.stringify({
+      optimized: initial.optimizedWebpPosters,
+      eagerOptimized: initial.eagerOptimizedWebpPosters,
+      eager: initial.eagerPosters,
+      sampleSources: [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[loading="eager"]')]
+        .slice(0, 5).map(image => ({
+          renderer: image.closest('.poster-card')?.dataset.posterRenderer || 'full',
+          srcset: image.getAttribute('srcset'),
+          pictureSource: image.closest('picture')?.querySelector('source[type="image/webp"]')?.getAttribute('srcset'),
+          failed: image.closest('.poster-card')?.dataset.posterReady
+        }))
+    }));
   assert.ok(initial.domElements <= 5400,
     'The lightweight poster renderer must keep initial DOM size bounded after removing redundant picture and placeholder wrappers: ' +
     initial.domElements);
