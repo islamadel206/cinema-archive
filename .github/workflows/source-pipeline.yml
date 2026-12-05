@@ -2,6 +2,11 @@ name: Complete CINÉMA ARCHIVE source recovery and publish
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/source-pipeline-control.json
 
 permissions:
   contents: write
@@ -10,7 +15,7 @@ permissions:
 
 concurrency:
   group: cinema-archive-source-pipeline
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   source-recovery-and-publish:
