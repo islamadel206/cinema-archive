@@ -960,6 +960,14 @@ try {
       image.getAttribute('srcset')?.includes('format=webp') ||
       image.closest('picture')?.querySelector('source[type="image/webp"][srcset*="format=webp"]')
     ).length,
+    sampleSources: [...document.querySelectorAll(
+      '.archive-current-results:not([hidden]) .results-grid .poster-card img[loading="eager"]'
+    )].slice(0, 5).map(image => ({
+      renderer: image.closest('.poster-card')?.dataset.posterRenderer || 'full',
+      srcset: image.getAttribute('srcset'),
+      pictureSource: image.closest('picture')?.querySelector('source[type="image/webp"]')?.getAttribute('srcset'),
+      posterReady: image.closest('.poster-card')?.dataset.posterReady
+    })),
     title: document.querySelector('.results-heading h1')?.textContent?.trim(),
     records: document.querySelector('.result-count b')?.textContent?.trim()
   }));
@@ -979,13 +987,7 @@ try {
       optimized: initial.optimizedWebpPosters,
       eagerOptimized: initial.eagerOptimizedWebpPosters,
       eager: initial.eagerPosters,
-      sampleSources: [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[loading="eager"]')]
-        .slice(0, 5).map(image => ({
-          renderer: image.closest('.poster-card')?.dataset.posterRenderer || 'full',
-          srcset: image.getAttribute('srcset'),
-          pictureSource: image.closest('picture')?.querySelector('source[type="image/webp"]')?.getAttribute('srcset'),
-          failed: image.closest('.poster-card')?.dataset.posterReady
-        }))
+      sampleSources: initial.sampleSources
     }));
   assert.ok(initial.domElements <= 5400,
     'The lightweight poster renderer must keep initial DOM size bounded after removing redundant picture and placeholder wrappers: ' +
