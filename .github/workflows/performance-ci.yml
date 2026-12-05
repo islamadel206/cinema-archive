@@ -17,6 +17,7 @@ on:
       - "scripts/catalog-enrichment.mjs"
       - "scripts/build-synopsis-catalog.mjs"
       - "scripts/refresh-official-stories.mjs"
+      - "scripts/run-source-pipeline.mjs"
       - "scripts/svelte-smoke.mjs"
       - "scripts/worker-live-smoke.mjs"
       - "scripts/worker-security-test.mjs"
@@ -124,6 +125,7 @@ jobs:
           bash scripts/publish-pages-fast-data-test.sh
           node --check scripts/worker-live-smoke.mjs
           node --check scripts/refresh-official-stories.mjs
+          node --check scripts/run-source-pipeline.mjs
           node scripts/refresh-official-stories.mjs --check
   focused-backend-tests:
     if: ${{ github.event_name == 'push' }}
