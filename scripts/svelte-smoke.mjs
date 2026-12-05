@@ -983,7 +983,6 @@ try {
       .sort((a, b) => a.rect.top - b.rect.top);
     const candidate = candidates[0];
     if (!candidate) return null;
-    candidate.image.dataset.scrollAheadFixture = 'true';
     const documentTop = candidate.rect.top + scrollY;
     window.scrollTo({
       top: Math.max(0, documentTop - innerHeight - 500),
@@ -997,12 +996,16 @@ try {
   });
   assert.ok(scrollAheadTarget?.recordId,
     'The first archive load must expose a lazy poster outside the initial scroll-ahead window.');
-  await page.waitForFunction(() => {
-    const image = document.querySelector('img[data-scroll-ahead-fixture="true"]');
+  await page.waitForFunction(recordId => {
+    const card = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card')]
+      .find(item => item.getAttribute('data-record-id') === recordId);
+    const image = card?.querySelector('img');
     return !!image && image.loading === 'eager';
-  }, null, { timeout: 5000 });
-  const scrollAheadPromoted = await page.evaluate(() => {
-    const image = document.querySelector('img[data-scroll-ahead-fixture="true"]');
+  }, scrollAheadTarget.recordId, { timeout: 5000 });
+  const scrollAheadPromoted = await page.evaluate(recordId => {
+    const card = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card')]
+      .find(item => item.getAttribute('data-record-id') === recordId);
+    const image = card?.querySelector('img') || null;
     const rect = image?.getBoundingClientRect();
     return {
       loading: image?.loading || '',
@@ -1011,7 +1014,7 @@ try {
       decoded: !!image?.complete && image.naturalWidth > 0,
       ready: image?.closest('.poster-card')?.getAttribute('data-poster-ready') === 'true'
     };
-  });
+  }, scrollAheadTarget.recordId);
   assert.equal(scrollAheadPromoted.loading, 'eager',
     'A near-future poster must be promoted before it enters the viewport.');
   assert.ok(scrollAheadPromoted.top > scrollAheadPromoted.viewportBottom,
