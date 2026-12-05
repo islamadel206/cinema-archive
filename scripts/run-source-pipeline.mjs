@@ -48,7 +48,7 @@ async function snapshot() {
       : Number((direct / Math.max(1, total) * 100).toFixed(2)),
     trustedCoverage: Number(audit.originalSourceCoveragePercent) || 0,
     unresolvedPrimary: Array.isArray(audit.recordsNeedingPrimaryOriginalSource)
-      ? audit.recordsNeedingPrimarySource.length : null,
+      ? audit.recordsNeedingPrimaryOriginalSource.length : null,
     ranks,
     records: rows
   };
@@ -186,7 +186,7 @@ async function main() {
       if (!Number.isFinite(newRank)) throw new Error("A source audit row is missing: " + uid);
       const plot = finalCatalog.records?.[uid]?.plot;
       const rejected = plot?.qualityReviewRequired === true ||
-        (Array.isArray(plot?.qualityReviewIssues) && plot.plot?.qualityReviewIssues.length > 0);
+        (Array.isArray(plot?.qualityReviewIssues) && plot.qualityReviewIssues.length > 0);
       if (newRank < oldRank && !rejected)
         throw new Error("Source rank regressed without a quality rejection: " + uid);
     }
