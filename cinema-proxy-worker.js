@@ -584,6 +584,195 @@ async function addWorkStatus(request, env, headers) {
 }
 
 
+async function ownerSessionDispatch(request, env, headers) {
+  if (!ORIGINS.includes(request.headers.get("Origin"))) {
+    return jsonApiResponse({ error: "forbidden_origin" }, 403, headers);
+  }
+  const adminSecret = String(env?.ADD_WORK_ADMIN_TOKEN || "").trim();
+  if (!adminSecret) return jsonApiResponse({ error: "admin_access_not_configured" }, 503, headers);
+  const length = Number(request.headers.get("Content-Length") || 0);
+  if (length > 8192) return jsonApiResponse({ error: "request_too_large" }, 413, headers);
+  let input;
+  try {
+    const raw = await request.text();
+    if (raw.length > 8192) return jsonApiResponse({ error: "request_too_large" }, 413, headers);
+    input = JSON.parse(raw);
+  } catch {
+    return jsonApiResponse({ error: "invalid_json" }, 400, headers);
+  }
+  const adminToken = String(input?.admin_token || "");
+  const turnstileToken = String(input?.turnstile_token || "");
+  if (adminToken.length < 32 || adminToken.length > 512 ||
+      turnstileToken.length < 10 || turnstileToken.length > 4096) {
+    return jsonApiResponse({ error: "invalid_owner_activation_input" }, 400, headers);
+  }
+
+  try {
+    const verification = await verifyAddWorkHuman(request, env, turnstileToken);
+    if (verification.unavailable) {
+      return jsonApiResponse({ error: "human_verification_not_configured" }, 503, headers);
+    }
+    if (!verification.ok) return jsonApiResponse({ error: "human_verification_failed" }, 403, headers);
+    if (!await verifyAdminToken(adminToken, adminSecret)) {
+      return jsonApiResponse({ error: "admin_verification_failed" }, 403, headers);
+    }
+    const session = await createAddWorkSession(adminSecret);
+    return jsonApiResponse({
+      activated: true,
+      session_token: session.token,
+      session_expires_at: session.expiresAt,
+      message: "تم تفعيل جلسة المالك لهذا الجهاز دون إضافة أي عمل."
+    }, 200, headers);
+  } catch {
+    return jsonApiResponse({ error: "admin_verification_unavailable" }, 503, headers);
+  }
+}
+
+async function recommendationBatchDispatch(request, env, headers) {
+  if (!ORIGINS.includes(request.headers.get("Origin"))) {
+    return jsonApiResponse({ error: "forbidden_origin" }, 403, headers);
+  }
+  const adminSecret = String(env?.ADD_WORK_ADMIN_TOKEN || "").trim();
+  if (!adminSecret) return jsonApiResponse({ error: "admin_access_not_configured" }, 503, headers);
+  const token = String(env?.GITHUB_TOKEN || "").trim();
+  if (!token) return jsonApiResponse({ error: "add_work_not_configured" }, 503, headers);
+  const length = Number(request.headers.get("Content-Length") || 0);
+  if (length > 4096) return jsonApiResponse({ error: "request_too_large" }, 413, headers);
+  let input;
+  try {
+    const raw = await request.text();
+    if (raw.length > 4096) return jsonApiResponse({ error: "request_too_large" }, 413, headers);
+    input = JSON.parse(raw);
+  } catch {
+    return jsonApiResponse({ error: "invalid_json" }, 400, headers);
+  }
+
+  const requestId = String(input?.request_id || "").trim();
+  const batchSize = Number(input?.batch_size);
+  const sessionToken = String(input?.session_token || "");
+  if (!/^cinema-recs-[a-f0-9]{24,40}$/i.test(requestId) ||
+      ![20, 40].includes(batchSize) ||
+      sessionToken.length < 32 || sessionToken.length > 2048) {
+    return jsonApiResponse({ error: "invalid_recommendation_batch_input" }, 400, headers);
+  }
+  let adminSession;
+  try {
+    adminSession = await verifyAddWorkSession(sessionToken, adminSecret);
+  } catch {
+    return jsonApiResponse({ error: "admin_verification_unavailable" }, 503, headers);
+  }
+  if (!adminSession) return jsonApiResponse({ error: "admin_session_invalid" }, 403, headers);
+
+  const workflowUrl = "https://api.github.com/repos/islamadel206/cinema-archive/actions/workflows/add-recommendations.yml/dispatches";
+  const dispatch = await fetch(workflowUrl, {
+    method: "POST",
+    headers: {
+      "Accept": "application/vnd.github+json",
+      "Authorization": "Bearer " + token,
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "CINEMA-ARCHIVE-Recommendations",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      ref: "main",
+      inputs: { request_id: requestId, batch_size: String(batchSize) }
+    }),
+    signal: AbortSignal.timeout(12000)
+  }).catch(() => null);
+  if (!dispatch) return jsonApiResponse({ error: "github_unavailable" }, 502, headers);
+  if (dispatch.status !== 200 && dispatch.status !== 204) {
+    const detail = await dispatch.text().catch(() => "");
+    return jsonApiResponse({
+      error: "github_dispatch_failed",
+      status: dispatch.status,
+      detail: detail.slice(0, 500)
+    }, 502, headers);
+  }
+  return jsonApiResponse({
+    accepted: true,
+    request_id: requestId,
+    batch_size: batchSize,
+    session_expires_at: adminSession.expiresAt,
+    message: "تم قبول دفعة الترشيحات وبدء تجهيزها في الخلفية."
+  }, 202, headers);
+}
+
+async function recommendationBatchStatus(request, env, headers) {
+  if (!ORIGINS.includes(request.headers.get("Origin"))) {
+    return jsonApiResponse({ error: "forbidden_origin" }, 403, headers);
+  }
+  const requestId = new URL(request.url).searchParams.get("id") || "";
+  if (!/^cinema-recs-[a-f0-9]{24,40}$/i.test(requestId)) {
+    return jsonApiResponse({ error: "invalid_request_id" }, 400, headers);
+  }
+  const token = String(env?.GITHUB_TOKEN || "").trim();
+  if (!token) return jsonApiResponse({ error: "add_work_not_configured" }, 503, headers);
+  const apiHeaders = {
+    "Accept": "application/vnd.github+json",
+    "Authorization": "Bearer " + token,
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "CINEMA-ARCHIVE-Recommendations"
+  };
+  const url = "https://api.github.com/repos/islamadel206/cinema-archive/actions/workflows/add-recommendations.yml/runs?per_page=50&event=workflow_dispatch";
+  const response = await fetch(url, {
+    headers: apiHeaders,
+    signal: AbortSignal.timeout(10000)
+  }).catch(() => null);
+  if (!response?.ok) return jsonApiResponse({ error: "github_status_unavailable" }, 502, headers);
+  const body = await response.json().catch(() => ({}));
+  const runs = Array.isArray(body?.workflow_runs) ? body.workflow_runs : [];
+  const run = runs.find(item =>
+    String(item?.display_title || "").includes(requestId) ||
+    String(item?.name || "").includes(requestId)
+  );
+  if (!run) return jsonApiResponse({ found: false, status: "queued", request_id: requestId }, 200, headers);
+
+  const status = String(run.status || "queued");
+  const failureReport = [];
+  let activeStep = "";
+  if (Number.isSafeInteger(Number(run.id))) {
+    const jobsResponse = await fetch(
+      "https://api.github.com/repos/islamadel206/cinema-archive/actions/runs/" + Number(run.id) + "/jobs?per_page=100",
+      { headers: apiHeaders, signal: AbortSignal.timeout(10000) }
+    ).catch(() => null);
+    if (jobsResponse?.ok) {
+      const jobsBody = await jobsResponse.json().catch(() => ({}));
+      const jobs = Array.isArray(jobsBody?.jobs) ? jobsBody.jobs : [];
+      for (const job of jobs) {
+        const jobName = String(job?.name || "مهمة الترشيحات").slice(0, 120);
+        const steps = Array.isArray(job?.steps) ? job.steps : [];
+        const active = steps.find(step => String(step?.status || "") === "in_progress");
+        if (active && !activeStep) activeStep = String(active.name || jobName).slice(0, 160);
+        for (const step of steps.filter(item => String(item?.conclusion || "").toLowerCase() === "failure").slice(0, 8)) {
+          failureReport.push({
+            job: jobName,
+            step: String(step?.name || "خطوة غير مسماة").slice(0, 160),
+            conclusion: "failure"
+          });
+        }
+        if (!steps.some(step => String(step?.conclusion || "").toLowerCase() === "failure") &&
+            job?.conclusion && !["success", "skipped"].includes(String(job.conclusion).toLowerCase())) {
+          failureReport.push({
+            job: jobName,
+            step: "توقفت المهمة قبل تسجيل خطوة فاشلة محددة",
+            conclusion: String(job.conclusion).slice(0, 40)
+          });
+        }
+        if (failureReport.length >= 12) break;
+      }
+    }
+  }
+  return jsonApiResponse({
+    found: true,
+    request_id: requestId,
+    status,
+    conclusion: run.conclusion || null,
+    run_url: run.html_url || null,
+    active_step: activeStep,
+    failure_report: failureReport
+  }, 200, headers);
+}
+
 async function deleteWorkDispatch(request, env, headers) {
   if (!ORIGINS.includes(request.headers.get("Origin"))) {
     return jsonApiResponse({ error: "forbidden_origin" }, 403, headers);
@@ -1023,6 +1212,9 @@ export default {
     const isImage = requestUrl.pathname === "/image";
     const isAddWork = requestUrl.pathname === "/add-work";
     const isAddWorkStatus = requestUrl.pathname === "/add-work/status";
+    const isOwnerSession = requestUrl.pathname === "/owner/session";
+    const isRecommendationsAdd = requestUrl.pathname === "/recommendations/add";
+    const isRecommendationsStatus = requestUrl.pathname === "/recommendations/status";
     const isDeleteWork = requestUrl.pathname === "/delete-work";
     const isDeleteWorkHealth = requestUrl.pathname === "/delete-work/health";
     const isDeleteWorkStatus = requestUrl.pathname === "/delete-work/status";
@@ -1042,6 +1234,15 @@ export default {
     if (isAddWorkStatus && request.method === "GET") {
       return addWorkStatus(request, env, headers);
     }
+    if (isOwnerSession && request.method === "POST") {
+      return ownerSessionDispatch(request, env, headers);
+    }
+    if (isRecommendationsAdd && request.method === "POST") {
+      return recommendationBatchDispatch(request, env, headers);
+    }
+    if (isRecommendationsStatus && request.method === "GET") {
+      return recommendationBatchStatus(request, env, headers);
+    }
     if (isDeleteWork && request.method === "POST") {
       return deleteWorkDispatch(request, env, headers);
     }
@@ -1060,8 +1261,11 @@ export default {
     if ((isTmdbYear || isTmdbResolve) && request.method !== "GET") {
       return tmdbJsonResponse({ error: "method_not_allowed" }, 405, headers);
     }
-    if ((isAddWork || isAddWorkStatus || isDeleteWork || isDeleteWorkHealth || isDeleteWorkStatus) &&
+    if ((isAddWork || isAddWorkStatus || isOwnerSession || isRecommendationsAdd ||
+        isRecommendationsStatus || isDeleteWork || isDeleteWorkHealth || isDeleteWorkStatus) &&
         request.method !== "GET" && !(isAddWork && request.method === "POST") &&
+        !(isOwnerSession && request.method === "POST") &&
+        !(isRecommendationsAdd && request.method === "POST") &&
         !(isDeleteWork && request.method === "POST")) {
       return jsonApiResponse({ error: "method_not_allowed" }, 405, headers);
     }
