@@ -37,6 +37,9 @@ jobs:
       - name: Install pinned dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Validate the researched list without network calls
+        run: node scripts/add-recommendations-batch.mjs --check
+
       - name: Resolve 120 researched titles and add missing archive records
         id: batch
         run: node scripts/add-recommendations-batch.mjs
@@ -86,6 +89,7 @@ jobs:
           npm run check
           npx vite build
           node scripts/finalize-build.mjs
+          node scripts/verify-recommendations-build.mjs
           git diff --check
 
       - name: Commit complete recommendation data and generated ordering
