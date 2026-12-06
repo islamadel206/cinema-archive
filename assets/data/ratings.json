@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T22:34:14.856Z",
+ "generatedAt": "2026-12-06T22:35:06.254Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1121,11 +1121,6 @@
    "id": "tt0096734",
    "rating": 6.8,
    "votes": 94486
-  },
-  "ca-archive-movie-1993-manhattan-murder-mystery": {
-   "id": "tt0107507",
-   "rating": 7.3,
-   "votes": 50417
   },
   "ca-archive-movie-1995-bad-boys": {
    "id": "tt0112442",

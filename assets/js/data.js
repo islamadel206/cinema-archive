@@ -843,7 +843,6 @@ const MOVIES = [
   {"year":2012,"rank":2,"title":"Seven Psychopaths","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt1931533"},
   {"year":2020,"rank":32,"title":"The Kid Detective","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt8980602"},
   {"year":2022,"rank":33,"title":"See How They Run","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt13640696"},
-  {"year":1993,"rank":1,"title":"Manhattan Murder Mystery","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt0107507"},
   {"year":2006,"rank":1,"title":"The Pink Panther","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt0383216"},
   {"year":1984,"rank":1,"title":"Beverly Hills Cop","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt0086960"},
   {"year":1989,"rank":1,"title":"The 'Burbs","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt0096734"},
