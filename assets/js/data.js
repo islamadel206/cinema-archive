@@ -913,7 +913,6 @@ const MOVIES = [
   {"year":2001,"rank":6,"title":"Bandits","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، رومانسية","imdb_id":"tt0219965"},
   {"year":2004,"rank":3,"title":"The Ladykillers","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0335245"},
   {"year":2000,"rank":4,"title":"Small Time Crooks","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0196216"},
-  {"year":1990,"rank":1,"title":"Quick Change","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0100449"},
   {"year":1986,"rank":1,"title":"Ruthless People","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0091877"},
   {"year":2001,"rank":7,"title":"One Night at McCool's","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0203755"},
   {"year":2008,"rank":7,"title":"Burn After Reading","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا سوداء، جريمة، إثارة","imdb_id":"tt0887883"},

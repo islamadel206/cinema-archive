@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T22:35:06.254Z",
+ "generatedAt": "2026-12-06T22:37:11.466Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1441,11 +1441,6 @@
    "id": "tt0098627",
    "rating": 6.5,
    "votes": 69778
-  },
-  "ca-archive-movie-1990-quick-change": {
-   "id": "tt0100449",
-   "rating": 6.8,
-   "votes": 24498
   },
   "ca-archive-movie-1991-the-naked-gun-21-2-the-smell-of-fear": {
    "id": "tt0102510",
