@@ -9,7 +9,7 @@ const ratingsWorkflow = await readFile(new URL('../.github/workflows/ratings.yml
 const catalogBuilder = await readFile(new URL('./build-catalog.mjs', import.meta.url), 'utf8');
 const helper = source.indexOf('function findTargetDuplicate(');
 const idLookup = source.indexOf('const imdbDuplicate = findTargetDuplicate(targetRecords, { imdbId }, posterManifest);');
-const networkLookup = source.indexOf("const payload = await fetchJson('https://v3-cinemeta.strem.io/meta/' + kind + '/' + imdbId + '.json');");
+const networkLookup = source.indexOf("await fetchJson('https://v3-cinemeta.strem.io/meta/' + kind + '/' + imdbId + '.json', 12000)");
 const titleLookup = source.indexOf('const duplicate = findTargetDuplicate(targetRecords, {');
 
 assert.ok(helper >= 0 && idLookup > helper,
