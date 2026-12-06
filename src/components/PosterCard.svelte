@@ -17,12 +17,14 @@
     onFavorite: () => void;
     onWatched: () => void;
     onStory: () => void;
+    externalHref?: string;
+    storyLabel?: string;
   }
 
   let {
     record, favorite, watched, index = 0, position, visible = true,
     sectionActive = true, stableLayout = false, hidden = false, prewarm = false, gridOrder = index,
-    onFavorite, onWatched, onStory
+    onFavorite, onWatched, onStory, externalHref = '', storyLabel = 'القصة'
   }: Props = $props();
   let shell: HTMLElement;
   let posterImage = $state<HTMLImageElement | null>(null);
@@ -73,9 +75,9 @@
     /^tt\d{5,12}$/.test(record.imdb_id || '') ? record.imdb_id! :
     /^tt\d{5,12}$/.test(record.poster?.id || '') ? record.poster!.id! : ''
   );
-  const externalSearch = $derived(imdbId
+  const externalSearch = $derived(externalHref || (imdbId
     ? `https://egydead.fyi/?s=${encodeURIComponent(record.title)}`
-    : `https://egydead.fyi/?s=${encodeURIComponent(record.title + ' ' + record.year)}`);
+    : `https://egydead.fyi/?s=${encodeURIComponent(record.title + ' ' + record.year)}`));
   const rating = $derived(record.imdb_rating != null && Number(record.imdb_rating) > 0
     ? Number(record.imdb_rating).toFixed(1) : '');
   const posterReady = $derived(
