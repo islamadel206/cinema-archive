@@ -468,7 +468,11 @@ async function main() {
       imdb_votes: '—',
       kind: 'movie',
       genres: [...new Set(genreValues)].join('، '),
-      imdb_id: imdbId
+      imdb_id: imdbId,
+      ...(typeof item.poster_url === 'string' &&
+          /^https:\/\/m\.media-amazon\.com\/images\/M\/.+\.(?:jpg|jpeg|png|webp)$/i.test(item.poster_url)
+        ? { poster_url: item.poster_url }
+        : {})
     };
     const uid = uidFor(record);
     if (records.some(existing => uidFor(existing) === uid) ||
