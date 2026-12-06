@@ -470,7 +470,7 @@ async function main() {
       genres: [...new Set(genreValues)].join('، '),
       imdb_id: imdbId,
       ...(typeof item.poster_url === 'string' &&
-          /^https:\/\/m\.media-amazon\.com\/images\/M\/.+\.(?:jpg|jpeg|png|webp)$/i.test(item.poster_url)
+          /^https:\/\/(?:m\.media-amazon\.com\/images\/M|image\.tmdb\.org\/t\/p\/(?:original|w\d+))\/.+\.(?:jpg|jpeg|png|webp)$/i.test(item.poster_url)
         ? { poster_url: item.poster_url }
         : {})
     };
