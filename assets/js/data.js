@@ -826,7 +826,6 @@ const MOVIES = [
   {"year":2009,"rank":1,"title":"The Hangover","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt1119646"},
   {"year":2010,"rank":3,"title":"Date Night","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt1279935"},
   {"year":2000,"rank":1,"title":"The Whole Nine Yards","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt0190138"},
-  {"year":1985,"rank":1,"title":"Clue","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt0088930"},
   {"year":2018,"rank":44,"title":"The Spy Who Dumped Me","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt6663582"},
   {"year":2023,"rank":35,"title":"Murder Mystery 2","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt15255288"},
   {"year":2013,"rank":43,"title":"The Heat","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt2404463"},

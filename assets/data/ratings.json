@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T22:27:27.956Z",
+ "generatedAt": "2026-12-06T22:30:17.540Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1116,11 +1116,6 @@
    "id": "tt0086960",
    "rating": 7.4,
    "votes": 236056
-  },
-  "ca-archive-movie-1985-clue": {
-   "id": "tt0088930",
-   "rating": 7.3,
-   "votes": 129780
   },
   "ca-archive-movie-1988-a-fish-called-wanda": {
    "id": "tt0095159",
