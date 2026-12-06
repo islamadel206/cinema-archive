@@ -199,7 +199,8 @@
   }
 
   const hasFilters = $derived(
-    selectedYear !== 'all' || selectedGenres.length > 0 || minimumRating > 0 || !!search.trim()
+    selectedYear !== 'all' || selectedGenres.length > 0 || minimumRating > 0 ||
+    netflixOnly || !!search.trim()
   );
 
   const missingSelectionCount = $derived(
