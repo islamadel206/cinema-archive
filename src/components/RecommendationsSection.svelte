@@ -10,6 +10,7 @@
   type Order = 'priority' | 'votes' | 'rating' | 'date';
   type DisplayMode = 'grid' | 'shelves';
   type Selection = { uid: string; category: 'game-night'; priority: number };
+  const MIN_RECOMMENDATION_YEAR = 1995;
 
   interface Props {
     loading: boolean;
@@ -92,7 +93,7 @@
   // Every recommendation is resolved against the archive's own catalog record.
   const availableItems = $derived.by(() => allSelections.flatMap(selection => {
     const record = recordById.get(selection.uid);
-    return record && record.kind === 'movie'
+    return record && record.kind === 'movie' && record.year >= MIN_RECOMMENDATION_YEAR
       ? [{ record, identity: identity(record), priority: selection.priority }]
       : [];
   }));
@@ -203,8 +204,15 @@
     netflixOnly || !!search.trim()
   );
 
+  const eligibleSelectionCount = $derived(allSelections.filter(selection => {
+    const record = recordById.get(selection.uid);
+    if (record) return record.kind === 'movie' && record.year >= MIN_RECOMMENDATION_YEAR;
+    const yearMatch = selection.uid.match(/-(\\d{4})-/);
+    const year = yearMatch ? Number(yearMatch[1]) : null;
+    return year === null || year >= MIN_RECOMMENDATION_YEAR;
+  }).length);
   const missingSelectionCount = $derived(
-    loading ? 0 : Math.max(0, allSelections.length - availableItems.length)
+    loading ? 0 : Math.max(0, eligibleSelectionCount - availableItems.length)
   );
   const totalCount = $derived(availableItems.length);
   const watchlistCount = $derived(availableItems.filter(item =>
@@ -249,7 +257,7 @@
     <div>
       <span class="eyebrow">CINÉMA ARCHIVE · GAME NIGHT PICKS</span>
       <h1>ترشيحات خاصة</h1>
-      <p>قائمة واحدة مرتبة حسب القرب من أجواء Game Night: ألغاز وجريمة وكوميديا ومجموعات أصدقاء ومواقف بتخرج عن السيطرة.</p>
+      <p>قائمة واحدة مرتبة حسب القرب من أجواء Game Night، وتضم الأفلام الصادرة من 1995 فما بعد فقط.</p>
     </div>
     <div class="result-count">
       <b>{totalCount}</b>
@@ -264,7 +272,7 @@
   {/if}
 
   <div class="year-row recommendations-year-row">
-    <div class="year-label"><span>◷</span><b>سنة الإصدار</b></div>
+    <div class="year-label"><span>◷</span><b>سنة الإصدار · 1995+</b></div>
     <div class="year-rail" role="group" aria-label="تصفية ترشيحات الأفلام حسب سنة الإصدار">
       <button class:active={selectedYear === 'all'} class="year-pill all-years" type="button"
         aria-pressed={selectedYear === 'all'} onclick={() => selectedYear = 'all'}>
