@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T19:26:00Z",
+  "generatedAt": "2026-12-06T19:26:50Z",
   "researchMethod": "The selection was researched from public thematic similarity lists and IMDb community/editorial lists. Each category is ordered first by similarity to its reference tone and genre mix, then by film quality, recognition and usefulness as a recommendation. Existing archive records are reused only when exact title/year identity matches; the shortlist itself is not generated from the archive.",
   "categories": {
     "game-night": "الأقرب إلى Game Night: جريمة/لغز وكوميديا ومواقف فوضوية",
@@ -435,14 +435,14 @@
       "priority": 28
     },
     {
-      "title": "The Raid",
-      "year": 2011,
+      "title": "Snatch",
+      "year": 2000,
       "category": "crime-action",
       "priority": 29
     },
     {
-      "title": "The Raid 2",
-      "year": 2014,
+      "title": "Lock, Stock and Two Smoking Barrels",
+      "year": 1998,
       "category": "crime-action",
       "priority": 30
     },
@@ -823,6 +823,10 @@
     {
       "name": "Movie List — The 20 Best Heist Movies of All Time (updated October 2026)",
       "url": "https://www.movie-list.com/lists/best-heist-movies"
+    },
+    {
+      "name": "Reelipse — Similar films to The Gentlemen (includes Snatch and crime-comedy matches)",
+      "url": "https://reelipse.com/movies-like/522627-the-gentlemen"
     }
   ]
 }
