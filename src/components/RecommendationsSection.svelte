@@ -1,5 +1,6 @@
 <script lang="ts">
   import PosterCard from './PosterCard.svelte';
+  import Shelf from './Shelf.svelte';
   import type { CatalogRecord } from '../lib/types';
   import {
     curatedRecommendations, recommendationBacklogTotal, recommendationBatchSize
@@ -7,6 +8,7 @@
 
   type View = 'watchlist' | 'watched' | 'favorites';
   type Order = 'priority' | 'votes' | 'rating' | 'date';
+  type DisplayMode = 'grid' | 'shelves';
   type Selection = { uid: string; category: 'game-night'; priority: number };
 
   interface Props {
@@ -38,6 +40,8 @@
   let direction = $state<'asc' | 'desc'>('desc');
   let yearDirection = $state<'asc' | 'desc'>('desc');
   let showAllGenres = $state(false);
+  let displayMode = $state<DisplayMode>('grid');
+  let netflixOnly = $state(false);
 
   const recordById = $derived(new Map(records.map(record => [record.uid, record])));
   const favoriteIdentities = $derived(new Set(
@@ -118,6 +122,7 @@
       )) return false;
       if (minimumRating > 0 &&
           (record.imdb_rating == null || Number(record.imdb_rating) < minimumRating)) return false;
+      if (netflixOnly && !record.netflixAvailable) return false;
       const isWatched = watchedIdentities.has(item.identity);
       const isFavorite = favoriteIdentities.has(item.identity);
       if (activeView === 'watchlist' && isWatched) return false;
@@ -189,6 +194,8 @@
     yearDirection = 'desc';
     search = '';
     showAllGenres = false;
+    displayMode = 'grid';
+    netflixOnly = false;
   }
 
   const hasFilters = $derived(
@@ -217,6 +224,23 @@
       : 100
   );
   const visibleGenres = $derived(showAllGenres ? genreOptions : genreOptions.slice(0, 14));
+  const shelfGroups = $derived.by(() => {
+    const groups = new Map<number, CatalogRecord[]>();
+    for (const item of visibleItems) {
+      const group = groups.get(item.record.year) || [];
+      group.push(item.record);
+      groups.set(item.record.year, group);
+    }
+    const sorted = [...groups.entries()].sort((a, b) =>
+      yearDirection === 'desc' ? b[0] - a[0] : a[0] - b[0]
+    );
+    let offset = 0;
+    return sorted.map(([year, shelfRecords]) => {
+      const result = { year, records: shelfRecords, priorityOffset: offset };
+      offset += shelfRecords.length;
+      return result;
+    });
+  });
 </script>
 
 <section class="archive-shell recommendations-shell" dir="rtl" aria-labelledby="recommendations-heading">
@@ -296,6 +320,16 @@
         </div>
       </div>
 
+      <div class="filter-group view-group recommendations-view-group">
+        <span class="filter-caption">العرض</span>
+        <div class="segmented">
+          <button class:active={displayMode === 'shelves'} type="button"
+            aria-pressed={displayMode === 'shelves'} onclick={() => displayMode = 'shelves'}>رفوف</button>
+          <button class:active={displayMode === 'grid'} type="button"
+            aria-pressed={displayMode === 'grid'} onclick={() => displayMode = 'grid'}>شبكة</button>
+        </div>
+      </div>
+
       <div class="filter-group">
         <span class="filter-caption">IMDb · الحد الأدنى</span>
         <div class="rating-filters">
@@ -304,6 +338,12 @@
               onclick={() => minimumRating = number}>{number === 0 ? 'الكل' : number + '+'}</button>
           {/each}
         </div>
+      </div>
+
+      <div class="watch-filters recommendations-extra-filters">
+        <button class:active={netflixOnly} type="button" aria-pressed={netflixOnly}
+          title="عرض أفلام Netflix الموجودة في هذه الترشيحات فقط"
+          onclick={() => netflixOnly = !netflixOnly}>Netflix فقط</button>
       </div>
 
       <div class="filter-group recommendations-watch-group">
@@ -356,21 +396,39 @@
       {/each}
     </div>
   {:else if visibleItems.length}
-    <div class="results-grid recommendations-grid">
-      {#each visibleItems as item, index (item.record.uid)}
-        <PosterCard
-          record={item.record}
-          index={index}
-          position={index + 1}
-          favorite={favoriteIdentities.has(item.identity)}
-          watched={watchedIdentities.has(item.identity)}
-          sectionActive={true}
-          onFavorite={() => onFavorite(item.record)}
-          onWatched={() => onWatched(item.record)}
-          onStory={() => onStory(item.record)}
-        />
-      {/each}
-    </div>
+    {#if displayMode === 'shelves'}
+      <div class="shelves-list recommendations-shelves">
+        {#each shelfGroups as shelf (shelf.year)}
+          <Shelf
+            year={shelf.year}
+            records={shelf.records}
+            priorityOffset={shelf.priorityOffset}
+            {favorites}
+            {watched}
+            onFavorite={onFavorite}
+            onWatched={onWatched}
+            onStory={onStory}
+            onSelectYear={(nextYear) => selectedYear = nextYear}
+          />
+        {/each}
+      </div>
+    {:else}
+      <div class="results-grid recommendations-grid">
+        {#each visibleItems as item, index (item.record.uid)}
+          <PosterCard
+            record={item.record}
+            index={index}
+            position={index + 1}
+            favorite={favoriteIdentities.has(item.identity)}
+            watched={watchedIdentities.has(item.identity)}
+            sectionActive={true}
+            onFavorite={() => onFavorite(item.record)}
+            onWatched={() => onWatched(item.record)}
+            onStory={() => onStory(item.record)}
+          />
+        {/each}
+      </div>
+    {/if}
   {:else}
     <div class="empty-state">
       <b>{!records.length ? 'جارٍ تحميل بيانات الأرشيف' :
@@ -534,6 +592,9 @@
     .recommendations-filter-bottomline .filter-caption { min-width: 94px; }
     .recommendations-watch-group .segmented { flex: 1; }
     .recommendations-watch-group .segmented button { flex: 1; }
+    .recommendations-view-group { flex-wrap: wrap; }
+    .recommendations-extra-filters { margin-inline-start: 0; }
+    .recommendations-extra-filters button { min-height: 32px; padding: 3px 10px; font-size: 11px; }
 
     .recommendations-more { align-items: stretch; flex-direction: column; padding: 15px; }
     .recommendations-add-batch { width: 100%; }
