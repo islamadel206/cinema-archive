@@ -851,7 +851,6 @@ const MOVIES = [
   {"year":2011,"rank":4,"title":"The Guard","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt1540133"},
   {"year":1997,"rank":1,"title":"The Man Who Knew Too Little","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt0120483"},
   {"year":1973,"rank":1,"title":"The Sting","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt0070735"},
-  {"year":1972,"rank":1,"title":"Sleuth","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt0069281"},
   {"year":2014,"rank":37,"title":"Horrible Bosses 2","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt2170439"},
   {"year":2001,"rank":2,"title":"Ocean's Eleven","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt0240772"},
   {"year":1998,"rank":2,"title":"Rush Hour","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"","imdb_id":"tt0120812"},

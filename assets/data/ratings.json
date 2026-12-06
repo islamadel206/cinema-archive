@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T22:19:36.302Z",
+ "generatedAt": "2026-12-06T22:20:35.077Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1106,11 +1106,6 @@
    "id": "tt23649128",
    "rating": 8,
    "votes": 72415
-  },
-  "ca-archive-movie-1972-sleuth": {
-   "id": "tt0069281",
-   "rating": 7.9,
-   "votes": 53732
   },
   "ca-archive-movie-1973-the-sting": {
    "id": "tt0070735",
