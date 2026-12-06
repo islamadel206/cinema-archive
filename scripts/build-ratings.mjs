@@ -23,16 +23,23 @@ vm.runInContext(`${await readFile('assets/js/data.js', 'utf8')}\n;globalThis.rec
 const posters = JSON.parse(await readFile('assets/data/posters.json', 'utf8')).posters;
 
 const wanted = new Map(); // uid -> IMDb id
-const onlyUid = String(process.argv.find(value => value.startsWith('--only-uid='))?.slice('--only-uid='.length) || '').trim();
+const onlyUids = new Set([
+  String(process.argv.find(value => value.startsWith('--only-uid='))?.slice('--only-uid='.length) || '').trim(),
+  ...String(process.argv.find(value => value.startsWith('--only-uids='))?.slice('--only-uids='.length) || '')
+    .split(',').map(value => value.trim())
+].filter(Boolean));
+const targeted = onlyUids.size > 0;
 for (const record of sandbox.records) {
   const uid = uidFor(record);
-  if (onlyUid && uid !== onlyUid) continue;
+  if (targeted && !onlyUids.has(uid)) continue;
   if (Number(record.imdb_rating) > 0 && record.imdb_votes && record.imdb_votes !== '—') continue;
   const id = record.imdb_id || posters[uid]?.id;
   if (/^tt\d{5,12}$/.test(id || '')) wanted.set(uid, id);
 }
-if (onlyUid && !sandbox.records.some(record => uidFor(record) === onlyUid)) {
-  throw new Error('The requested rating UID is not present in the source catalog: ' + onlyUid);
+if (targeted) {
+  const available = new Set(sandbox.records.map(record => uidFor(record)));
+  const missing = [...onlyUids].filter(uid => !available.has(uid));
+  if (missing.length) throw new Error('Requested rating UIDs are not present in the source catalog: ' + missing.join(', '));
 }
 if (process.argv.includes('--check')) {
   console.log(`Ratings parser OK: ${wanted.size} titles need a rating.`);
@@ -40,10 +47,10 @@ if (process.argv.includes('--check')) {
 }
 
 async function requestBatch(ids) {
-  // A single new-work rating is optional. Do not let an upstream outage hold
-  // publication for three 20-second retries; keep full-catalog retries intact.
-  const maxAttempts = onlyUid ? 1 : 3;
-  const timeoutMs = onlyUid ? 9000 : 20000;
+  // Targeted batches are optional enrichment. Do not let an upstream outage
+  // hold publication for repeated long retries; full refreshes retain their policy.
+  const maxAttempts = targeted ? 1 : 3;
+  const timeoutMs = targeted ? 9000 : 20000;
   const url = `${API}?${new URLSearchParams(ids.map(id => ['id', id]))}`;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
@@ -67,8 +74,8 @@ for (let index = 0; index < ids.length; index += BATCH) {
   try {
     rows = await requestBatch(ids.slice(index, index + BATCH));
   } catch (error) {
-    if (!onlyUid) throw error;
-    console.warn('The ratings provider was unavailable for this one new work; retaining existing ratings: ' +
+    if (!targeted) throw error;
+    console.warn('The ratings provider was unavailable for this targeted recommendation batch; retaining existing ratings: ' +
       String(error?.message || error).slice(0, 200));
     continue;
   }
@@ -77,14 +84,14 @@ for (let index = 0; index < ids.length; index += BATCH) {
     if (rating > 0 && rating <= 10 && Number.isInteger(votes) && votes > 0) found.set(row.imdbId, { rating, votes });
   }
 }
-if (ids.length && !found.size && !onlyUid) throw new Error('The ratings service returned no usable rows; keeping the previous file.');
-if (ids.length && !found.size && onlyUid) console.warn('No verified rating row was returned for this one work; existing ratings are preserved.');
+if (ids.length && !found.size && !targeted) throw new Error('The ratings service returned no usable rows; keeping the previous file.');
+if (ids.length && !found.size && targeted) console.warn('No verified rating rows were returned for this targeted batch; existing ratings are preserved.');
 
 let previous = {};
 try { previous = JSON.parse(await readFile(OUT, 'utf8')).ratings || {}; } catch (error) {
   if (error.code !== 'ENOENT') throw error;
 }
-const ratings = onlyUid ? { ...previous } : {};
+const ratings = targeted ? { ...previous } : {};
 for (const [uid, id] of [...wanted].sort(([a], [b]) => a.localeCompare(b))) {
   // A title missing from one response keeps its last known value.
   const value = found.get(id) || (previous[uid]?.id === id ? previous[uid] : null);
