@@ -588,9 +588,64 @@ async function main() {
   const imdbDuplicate = findTargetDuplicate(targetRecords, { imdbId }, posterManifest);
   if (imdbDuplicate) return markAlreadyPresent(imdbDuplicate);
 
-  const payload = await fetchJson('https://v3-cinemeta.strem.io/meta/' + kind + '/' + imdbId + '.json');
-  const meta = payload?.meta;
-  if (!meta || typeof meta !== 'object') throw new Error('تعذر الحصول على البيانات الأساسية من Cinemeta.');
+  let meta = null;
+  let cinemetaError = null;
+  try {
+    const payload = await fetchJson('https://v3-cinemeta.strem.io/meta/' + kind + '/' + imdbId + '.json', 12000);
+    if (payload?.meta && typeof payload.meta === 'object') meta = payload.meta;
+  } catch (error) {
+    cinemetaError = String(error?.message || error).slice(0, 180);
+  }
+
+  // Independent same-IMDb-ID fallback. TMDB's /find endpoint resolves from
+  // the already selected IMDb identifier; verify the returned title/year and
+  // round-trip external ID before using its metadata for a catalog record.
+  if (!meta && kind === 'movie' && process.env.TMDB_API_KEY) {
+    const tmdbApiKey = String(process.env.TMDB_API_KEY).trim();
+    try {
+      const findUrl = new URL('https://api.themoviedb.org/3/find/' + imdbId);
+      findUrl.searchParams.set('api_key', tmdbApiKey);
+      findUrl.searchParams.set('external_source', 'imdb_id');
+      const found = await fetchJson(findUrl.toString(), 12000);
+      const movieRows = Array.isArray(found?.movie_results) ? found.movie_results : [];
+      const expected = movieRows.find(row => {
+        const sourceTitle = normalize(row.title || row.original_title);
+        const sourceYear = parseYear(row.release_date);
+        return sourceTitle === normalize(title) && sourceYear === year &&
+          Number.isInteger(Number(row.id));
+      });
+      if (expected) {
+        const detailUrl = new URL('https://api.themoviedb.org/3/movie/' + expected.id);
+        detailUrl.searchParams.set('api_key', tmdbApiKey);
+        detailUrl.searchParams.set('append_to_response', 'external_ids');
+        const detail = await fetchJson(detailUrl.toString(), 12000);
+        const returnedImdbId = String(detail.external_ids?.imdb_id || detail.imdb_id || '').trim();
+        const detailTitle = String(detail.title || detail.original_title || '').trim();
+        const detailYear = parseYear(detail.release_date);
+        if (returnedImdbId === imdbId && normalize(detailTitle) === normalize(title) &&
+            detailYear === year) {
+          meta = {
+            id: returnedImdbId,
+            name: detailTitle,
+            title: detailTitle,
+            type: 'movie',
+            released: detail.release_date,
+            genres: Array.isArray(detail.genres) ? detail.genres.map(genre => genre.name) : [],
+            poster: ''
+          };
+          console.log('[ADD WORK] Used TMDB only after the exact IMDb ID, title and premiere year were re-verified.');
+        }
+      }
+    } catch (error) {
+      cinemetaError = [cinemetaError, String(error?.message || error).slice(0, 180)]
+        .filter(Boolean).join(' · ');
+    }
+  }
+
+  if (!meta || typeof meta !== 'object') {
+    throw new Error('تعذر الحصول على بيانات العمل من Cinemeta أو تأكيدها عبر TMDB بالمعرّف والعنوان والسنة نفسها. ' +
+      (cinemetaError || 'لا توجد نتيجة موثوقة من مصدر احتياطي.'));
+  }
   const metaTitle = String(meta.name || meta.title || '').trim();
   const metaType = String(meta.type || kind).toLowerCase();
   if (!metaTitle && !metaType) throw new Error('مصدر العمل لم يُرجع بيانات تعريف يمكن التحقق منها.');
