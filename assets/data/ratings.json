@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T22:22:39.295Z",
+ "generatedAt": "2026-12-06T22:23:52.175Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1446,11 +1446,6 @@
    "id": "tt0027260",
    "rating": 7.6,
    "votes": 13416
-  },
-  "ca-archive-movie-1963-the-pink-panther": {
-   "id": "tt0057413",
-   "rating": 7,
-   "votes": 62862
   },
   "ca-archive-movie-1964-a-shot-in-the-dark": {
    "id": "tt0058586",

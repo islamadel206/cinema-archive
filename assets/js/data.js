@@ -902,7 +902,6 @@ const MOVIES = [
   {"year":1982,"rank":1,"title":"48 Hrs.","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا، جريمة","imdb_id":"tt0083511"},
   {"year":1985,"rank":2,"title":"Fletch","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt0089155"},
   {"year":2022,"rank":35,"title":"Confess, Fletch","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt12718300"},
-  {"year":1963,"rank":1,"title":"The Pink Panther","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0057413"},
   {"year":1964,"rank":1,"title":"A Shot in the Dark","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt0058586"},
   {"year":1975,"rank":1,"title":"The Return of the Pink Panther","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt0072081"},
   {"year":1976,"rank":2,"title":"The Pink Panther Strikes Again","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0075066"},
