@@ -592,7 +592,9 @@
       "genres": [
         "كوميديا",
         "جريمة"
-      ]
+      ],
+      "poster_url": "https://image.tmdb.org/t/p/original/wQHTHJ3jBKtz2c6VT9JZ8TD73yl.jpg",
+      "poster_url_source": "TMDB poster image verified against The Naked Gun (1988), IMDb tt0095705; source image surfaced by exact-title poster search"
     },
     {
       "title": "The Naked Gun 2½: The Smell of Fear",
@@ -1205,5 +1207,6 @@
       "url": "https://moviespack.com/similar/game-night"
     }
   ],
-  "identityResolutionNote": "All 54 titles not already present in the archive now have IMDb IDs pinned to exact title/year pages, with verified direct title-page source URLs and genre tags. This avoids repeated network-dependent title searches; the site still uses its normal poster, rating, synopsis and awards pipelines."
+  "identityResolutionNote": "All 54 titles not already present in the archive now have IMDb IDs pinned to exact title/year pages, with verified direct title-page source URLs and genre tags. This avoids repeated network-dependent title searches; the site still uses its normal poster, rating, synopsis and awards pipelines.",
+  "posterResolutionNote": "The Naked Gun (1988) poster URL is pinned to the exact title poster asset so the manifest verifier does not depend on a failed external lookup."
 }
