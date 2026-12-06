@@ -897,7 +897,6 @@ const MOVIES = [
   {"year":2015,"rank":38,"title":"The Overnight","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا سوداء، غموض","imdb_id":"tt3844362"},
   {"year":1989,"rank":2,"title":"Weekend at Bernie's","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0098627"},
   {"year":2022,"rank":35,"title":"Confess, Fletch","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt12718300"},
-  {"year":1964,"rank":1,"title":"A Shot in the Dark","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt0058586"},
   {"year":1988,"rank":2,"title":"The Naked Gun","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0095705","poster_url":"https://image.tmdb.org/t/p/original/wQHTHJ3jBKtz2c6VT9JZ8TD73yl.jpg"},
   {"year":1991,"rank":1,"title":"The Naked Gun 2½: The Smell of Fear","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0102510"},
   {"year":2016,"rank":48,"title":"Keeping Up with the Joneses","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا","imdb_id":"tt2387499"},

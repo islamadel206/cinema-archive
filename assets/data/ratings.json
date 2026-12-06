@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T22:32:37.857Z",
+ "generatedAt": "2026-12-06T22:33:21.810Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1431,11 +1431,6 @@
    "id": "tt4919268",
    "rating": 6.5,
    "votes": 118000
-  },
-  "ca-archive-movie-1964-a-shot-in-the-dark": {
-   "id": "tt0058586",
-   "rating": 7.3,
-   "votes": 34689
   },
   "ca-archive-movie-1986-ruthless-people": {
    "id": "tt0091877",
