@@ -278,13 +278,20 @@ for (const record of records) {
   if (!uniqueWorks.has(key)) uniqueWorks.set(key, record);
 }
 const allWorks = [...uniqueWorks.values()];
-const onlyUid = String(process.env.POSTER_ONLY_UID || "").trim();
-const works = onlyUid ? allWorks.filter(record => recordUid(record) === onlyUid) : allWorks;
-if (onlyUid && works.length !== 1) {
-  throw new Error("POSTER_ONLY_UID does not resolve to exactly one current catalog work: " + onlyUid);
+const onlyUids = new Set([
+  String(process.env.POSTER_ONLY_UID || "").trim(),
+  ...String(process.env.POSTER_ONLY_UIDS || "").split(",").map(value => value.trim())
+].filter(Boolean));
+const works = onlyUids.size
+  ? allWorks.filter(record => onlyUids.has(recordUid(record)))
+  : allWorks;
+if (onlyUids.size && works.length !== onlyUids.size) {
+  const found = new Set(works.map(record => recordUid(record)));
+  const missing = [...onlyUids].filter(uid => !found.has(uid));
+  throw new Error("Requested poster UIDs do not resolve to current catalog works: " + missing.join(", "));
 }
 let previousManifest = {};
-if (onlyUid) {
+if (onlyUids.size) {
   try {
     const previous = JSON.parse(await readFile(OUT_PATH, "utf8"));
     if (previous?.version !== 1 || !previous?.posters || typeof previous.posters !== "object") {
@@ -295,7 +302,7 @@ if (onlyUid) {
     if (error.code !== "ENOENT") throw error;
   }
 }
-const entries = onlyUid ? { ...previousManifest } : {};
+const entries = onlyUids.size ? { ...previousManifest } : {};
 let resolved = 0;
 let missing = 0;
 console.log("Resolving poster URLs for " + works.length + " unique works (" + records.length + " catalog records).");
