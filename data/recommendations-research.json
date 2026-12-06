@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T21:08:54.812Z",
-  "researchMethod": "A single ranked collection, not genre tabs. Films are ordered by story and tone similarity to Game Night: staged or real mysteries, group games turning chaotic, amateur investigations, couple/friend ensembles caught in crime, mistaken identity and fast comic capers. Genre labels alone were not used to include unrelated dark thrillers or straight action films. The closest story matches lead; broader crime-comedy and ensemble capers follow.",
-  "selectionNote": "One unified Game Night-like list; no separate crime-action or dark-mystery categories.",
+  "generatedAt": "2026-12-06T21:40:00.000Z",
+  "researchMethod": "A single ranked collection, not genre tabs. Films are ordered by story and tone similarity to Game Night: staged or real mysteries, group games turning chaotic, amateur investigations, couple/friend ensembles caught in crime, mistaken identity and fast comic capers. Genre labels alone were not used to include unrelated dark thrillers or straight action films. The closest story matches lead; broader crime-comedy and ensemble capers follow. Expansion batch: additional ensemble whodunits, comic detective mysteries, mistaken-identity crime comedies and chaotic capers are appended at priorities 121–160; the list remains a single collection.",
+  "selectionNote": "One unified Game Night-like list; no separate crime-action or dark-mystery categories. The next 40 close/adjacent films are appended; all 160 remain in one ordered group.",
   "categories": {
     "game-night": "أفلام قريبة من Game Night: ألغاز وجريمة وكوميديا ومواقف فوضوية ومجموعات أصدقاء"
   },
-  "targetPerCategory": 120,
-  "total": 120,
+  "targetPerCategory": 160,
+  "total": 160,
   "films": [
     {
       "title": "Clue",
@@ -1183,6 +1183,554 @@
       "category": "game-night",
       "priority": 120,
       "existingUid": "ca-popularity-movie-2000-nine-queens-community"
+    },
+    {
+      "title": "The Thursday Murder Club",
+      "year": 2025,
+      "category": "game-night",
+      "priority": 121,
+      "imdb_id": "tt12001534",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt12001534/",
+      "genres": [
+        "كوميديا",
+        "غموض",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "Crime Is Our Business",
+      "year": 2008,
+      "category": "game-night",
+      "priority": 122,
+      "imdb_id": "tt1206478",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1206478/",
+      "genres": [
+        "كوميديا",
+        "غموض",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "8 Women",
+      "year": 2002,
+      "category": "game-night",
+      "priority": 123,
+      "imdb_id": "tt0283832",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0283832/",
+      "genres": [
+        "كوميديا",
+        "غموض",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "Another Thin Man",
+      "year": 1939,
+      "category": "game-night",
+      "priority": 124,
+      "imdb_id": "tt0031047",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0031047/",
+      "genres": [
+        "كوميديا",
+        "غموض",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "The Trouble with Harry",
+      "year": 1955,
+      "category": "game-night",
+      "priority": 125,
+      "imdb_id": "tt0048750",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0048750/",
+      "genres": [
+        "كوميديا سوداء",
+        "غموض"
+      ]
+    },
+    {
+      "title": "Who Is Killing the Great Chefs of Europe?",
+      "year": 1978,
+      "category": "game-night",
+      "priority": 126,
+      "imdb_id": "tt0078488",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0078488/",
+      "genres": [
+        "كوميديا",
+        "غموض",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "Once Upon a Crime...",
+      "year": 1992,
+      "category": "game-night",
+      "priority": 127,
+      "imdb_id": "tt0101625",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0101625/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض"
+      ]
+    },
+    {
+      "title": "The Curse of the Jade Scorpion",
+      "year": 2001,
+      "category": "game-night",
+      "priority": 128,
+      "imdb_id": "tt0256524",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0256524/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض"
+      ]
+    },
+    {
+      "title": "The Private Eyes",
+      "year": 1980,
+      "category": "game-night",
+      "priority": 129,
+      "imdb_id": "tt0081376",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0081376/",
+      "genres": [
+        "كوميديا",
+        "غموض"
+      ]
+    },
+    {
+      "title": "Murder She Said",
+      "year": 1961,
+      "category": "game-night",
+      "priority": 130,
+      "imdb_id": "tt0055205",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0055205/",
+      "genres": [
+        "كوميديا",
+        "غموض",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "Murder at the Gallop",
+      "year": 1963,
+      "category": "game-night",
+      "priority": 131,
+      "imdb_id": "tt0057334",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0057334/",
+      "genres": [
+        "كوميديا",
+        "غموض",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "Murder Most Foul",
+      "year": 1964,
+      "category": "game-night",
+      "priority": 132,
+      "imdb_id": "tt0058383",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0058383/",
+      "genres": [
+        "كوميديا",
+        "غموض",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "Murder Ahoy",
+      "year": 1964,
+      "category": "game-night",
+      "priority": 133,
+      "imdb_id": "tt0058382",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0058382/",
+      "genres": [
+        "كوميديا",
+        "غموض",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "Song of the Thin Man",
+      "year": 1947,
+      "category": "game-night",
+      "priority": 134,
+      "imdb_id": "tt0039853",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0039853/",
+      "genres": [
+        "كوميديا",
+        "غموض",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "Shadow of the Thin Man",
+      "year": 1941,
+      "category": "game-night",
+      "priority": 135,
+      "imdb_id": "tt0034172",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0034172/",
+      "genres": [
+        "كوميديا",
+        "غموض",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "The Tall Blond Man with One Black Shoe",
+      "year": 1972,
+      "category": "game-night",
+      "priority": 136,
+      "imdb_id": "tt0068655",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0068655/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "تجسس"
+      ]
+    },
+    {
+      "title": "The Wrong Guy",
+      "year": 1997,
+      "category": "game-night",
+      "priority": 137,
+      "imdb_id": "tt0120536",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0120536/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "Midnight Run",
+      "year": 1988,
+      "category": "game-night",
+      "priority": 138,
+      "imdb_id": "tt0095631",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0095631/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "أكشن"
+      ]
+    },
+    {
+      "title": "The Ref",
+      "year": 1994,
+      "category": "game-night",
+      "priority": 139,
+      "imdb_id": "tt0110955",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0110955/",
+      "genres": [
+        "كوميديا سوداء",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "Undercover Blues",
+      "year": 1993,
+      "category": "game-night",
+      "priority": 140,
+      "imdb_id": "tt0108442",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0108442/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "أكشن"
+      ]
+    },
+    {
+      "title": "Who's Harry Crumb?",
+      "year": 1989,
+      "category": "game-night",
+      "priority": 141,
+      "imdb_id": "tt0098645",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0098645/",
+      "genres": [
+        "كوميديا",
+        "غموض"
+      ]
+    },
+    {
+      "title": "The Glass Bottom Boat",
+      "year": 1966,
+      "category": "game-night",
+      "priority": 142,
+      "imdb_id": "tt0060463",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0060463/",
+      "genres": [
+        "كوميديا",
+        "تجسس",
+        "غموض"
+      ]
+    },
+    {
+      "title": "The Gazebo",
+      "year": 1959,
+      "category": "game-night",
+      "priority": 143,
+      "imdb_id": "tt0052837",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0052837/",
+      "genres": [
+        "كوميديا سوداء",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "The Hot Rock",
+      "year": 1972,
+      "category": "game-night",
+      "priority": 144,
+      "imdb_id": "tt0068718",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0068718/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "The Wrong Box",
+      "year": 1966,
+      "category": "game-night",
+      "priority": 145,
+      "imdb_id": "tt0061204",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0061204/",
+      "genres": [
+        "كوميديا سوداء",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "Big Trouble",
+      "year": 2002,
+      "category": "game-night",
+      "priority": 146,
+      "imdb_id": "tt0246464",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0246464/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "The Survivors",
+      "year": 1983,
+      "category": "game-night",
+      "priority": 147,
+      "imdb_id": "tt0086397",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0086397/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "The List of Adrian Messenger",
+      "year": 1963,
+      "category": "game-night",
+      "priority": 148,
+      "imdb_id": "tt0057254",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0057254/",
+      "genres": [
+        "غموض",
+        "جريمة",
+        "إثارة"
+      ]
+    },
+    {
+      "title": "The Lady Vanishes",
+      "year": 1938,
+      "category": "game-night",
+      "priority": 149,
+      "imdb_id": "tt0030341",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0030341/",
+      "genres": [
+        "غموض",
+        "كوميديا",
+        "إثارة"
+      ]
+    },
+    {
+      "title": "Murder on the Orient Express",
+      "year": 1974,
+      "category": "game-night",
+      "priority": 150,
+      "imdb_id": "tt0071877",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0071877/",
+      "genres": [
+        "غموض",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "The Last Supper",
+      "year": 1995,
+      "category": "game-night",
+      "priority": 151,
+      "imdb_id": "tt0113613",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0113613/",
+      "genres": [
+        "كوميديا سوداء",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "A Haunting in Venice",
+      "year": 2023,
+      "category": "game-night",
+      "priority": 152,
+      "imdb_id": "tt22687790",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt22687790/",
+      "genres": [
+        "غموض",
+        "جريمة",
+        "رعب"
+      ]
+    },
+    {
+      "title": "Bad Times at the El Royale",
+      "year": 2018,
+      "category": "game-night",
+      "priority": 153,
+      "imdb_id": "tt6628394",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt6628394/",
+      "genres": [
+        "غموض",
+        "جريمة",
+        "إثارة"
+      ]
+    },
+    {
+      "title": "Bullet Train",
+      "year": 2022,
+      "category": "game-night",
+      "priority": 154,
+      "imdb_id": "tt12593682",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt12593682/",
+      "genres": [
+        "كوميديا",
+        "أكشن",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "The Man from Toronto",
+      "year": 2022,
+      "category": "game-night",
+      "priority": 155,
+      "imdb_id": "tt11671006",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt11671006/",
+      "genres": [
+        "كوميديا",
+        "أكشن",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "Stuber",
+      "year": 2019,
+      "category": "game-night",
+      "priority": 156,
+      "imdb_id": "tt7734218",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt7734218/",
+      "genres": [
+        "كوميديا",
+        "أكشن",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "The Cat and the Canary",
+      "year": 1939,
+      "category": "game-night",
+      "priority": 157,
+      "imdb_id": "tt0031143",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0031143/",
+      "genres": [
+        "كوميديا",
+        "غموض",
+        "رعب"
+      ]
+    },
+    {
+      "title": "Dead Men Don't Wear Plaid",
+      "year": 1982,
+      "category": "game-night",
+      "priority": 158,
+      "imdb_id": "tt0083798",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0083798/",
+      "genres": [
+        "كوميديا",
+        "غموض",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "Radioland Murders",
+      "year": 1994,
+      "category": "game-night",
+      "priority": 159,
+      "imdb_id": "tt0110939",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0110939/",
+      "genres": [
+        "كوميديا",
+        "غموض",
+        "جريمة"
+      ]
+    },
+    {
+      "title": "It's a Mad, Mad, Mad, Mad World",
+      "year": 1963,
+      "category": "game-night",
+      "priority": 160,
+      "imdb_id": "tt0057193",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0057193/",
+      "genres": [
+        "كوميديا",
+        "مغامرة",
+        "جريمة"
+      ]
     }
   ],
   "sources": [
