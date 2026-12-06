@@ -44,13 +44,37 @@
     { uid: 'ca-netflix-movie-2019-murder-mystery', category: 'mystery-dark' },
     { uid: 'ca-archive-movie-2020-palm-springs', category: 'mystery-dark' },
     { uid: 'ca-archive-movie-2016-the-invisible-guest', category: 'mystery-dark' },
-    { uid: 'ca-popularity-movie-2014-wild-tales-community', category: 'mystery-dark' }
+    { uid: 'ca-popularity-movie-2014-wild-tales-community', category: 'mystery-dark' },
+    { uid: 'ca-archive-movie-2015-the-man-from-u-n-c-l-e', category: 'game-night' },
+    { uid: 'ca-archive-movie-2022-the-lost-city', category: 'game-night' },
+    { uid: 'ca-archive-movie-2014-the-grand-budapest-hotel', category: 'game-night' },
+    { uid: 'ca-archive-movie-2014-kingsman-the-secret-service', category: 'crime-action' },
+    { uid: 'ca-archive-movie-2017-baby-driver', category: 'crime-action' },
+    { uid: 'ca-archive-movie-2016-war-dogs', category: 'crime-action' },
+    { uid: 'ca-archive-movie-2013-the-wolf-of-wall-street', category: 'crime-action' },
+    { uid: 'ca-archive-movie-2016-deadpool', category: 'crime-action' },
+    { uid: 'ca-archive-movie-2018-deadpool-2', category: 'crime-action' },
+    { uid: 'ca-archive-movie-2018-blackkklansman', category: 'crime-action' },
+    { uid: 'ca-archive-movie-2019-parasite', category: 'mystery-dark' },
+    { uid: 'ca-archive-movie-2014-gone-girl', category: 'mystery-dark' },
+    { uid: 'ca-archive-movie-2017-get-out', category: 'mystery-dark' },
+    { uid: 'ca-archive-movie-2018-searching', category: 'mystery-dark' },
+    { uid: 'ca-archive-movie-2013-coherence', category: 'mystery-dark' },
+    { uid: 'ca-archive-movie-2015-the-gift', category: 'mystery-dark' },
+    { uid: 'ca-popularity-movie-2012-the-body-community', category: 'mystery-dark' },
+    { uid: 'ca-popularity-movie-2003-oldboy-community', category: 'mystery-dark' },
+    { uid: 'ca-popularity-movie-2000-nine-queens-community', category: 'mystery-dark' },
+    { uid: 'ca-archive-movie-2023-anatomy-of-a-fall', category: 'mystery-dark' },
+    { uid: 'ca-archive-movie-2015-the-hateful-eight', category: 'mystery-dark' },
+    { uid: 'ca-archive-movie-2013-prisoners', category: 'mystery-dark' },
+    { uid: 'ca-archive-movie-2014-nightcrawler', category: 'mystery-dark' },
+    { uid: 'ca-popularity-movie-2008-the-chaser-community', category: 'mystery-dark' }
   ];
 
   const categoryLabels: Record<Category, string> = {
     'game-night': 'الأقرب إلى Game Night',
     'crime-action': 'جريمة وأكشن وكوميديا',
-    'mystery-dark': 'غموض وتويستات وكوميديا سوداء'
+    'mystery-dark': 'غموض وتويستات وتشويق داكن وكوميديا سوداء'
   };
 
   let activeCategory = $state<'all' | Category>('all');
@@ -131,7 +155,7 @@
       <button type="button" class="genre-chip" class:active={activeCategory === 'crime-action'}
         aria-pressed={activeCategory === 'crime-action'} onclick={() => activeCategory = 'crime-action'}>جريمة وأكشن وكوميديا</button>
       <button type="button" class="genre-chip" class:active={activeCategory === 'mystery-dark'}
-        aria-pressed={activeCategory === 'mystery-dark'} onclick={() => activeCategory = 'mystery-dark'}>غموض وتويستات وكوميديا سوداء</button>
+        aria-pressed={activeCategory === 'mystery-dark'} onclick={() => activeCategory = 'mystery-dark'}>غموض وتويستات وتشويق داكن وكوميديا سوداء</button>
     </div>
 
     <div class="filter-bottomline recommendations-tools">
