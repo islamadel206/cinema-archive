@@ -490,12 +490,6 @@
   }
   .recommendations-watch-group { flex-wrap: wrap; }
   .recommendations-watch-group .segmented { flex-wrap: wrap; }
-  .recommendations-tools {
-    align-items: end;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
   .recommendations-search {
     min-width: 200px;
     max-width: 310px;
@@ -578,10 +572,8 @@
   @keyframes recommendations-spin { to { transform: rotate(360deg); } }
   @media(max-width:760px) {
     .recommendations-shell { padding-top: 12px; }
-    .recommendations-tools { align-items: stretch; }
     .recommendations-search { max-width: none; }
-    .recommendations-tools .filter-group { width: 100%; }
-    .recommendations-tools .segmented { flex-wrap: wrap; }
+    .recommendations-filter-bottomline .segmented { flex-wrap: wrap; }
     .recommendations-year-row { min-height: 52px; gap: 8px; padding-inline: 8px; }
     .recommendations-year-row .year-label { gap: 4px; font-size: 10px; }
     .recommendations-year-row .year-pill { min-width: 52px; }
