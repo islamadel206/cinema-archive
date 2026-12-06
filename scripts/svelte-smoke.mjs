@@ -1056,13 +1056,14 @@ try {
         nearestYearCached: yearKeys.some(key => new URL(key.url).pathname.endsWith('/synopsis/' + year + '.json'))
       };
     }, nearestVisibleYear);
-    if (warmedSynopsisMetrics.cachedYearFiles >= 36 && warmedSynopsisMetrics.nearestYearCached) break;
+    const expectedSynopsisYearFiles = Object.keys(publishedSynopsisIndex.files || {}).length;
+    if (warmedSynopsisMetrics.cachedYearFiles >= expectedSynopsisYearFiles && warmedSynopsisMetrics.nearestYearCached) break;
     await page.waitForTimeout(250);
   }
   assert.ok(warmedSynopsisMetrics.nearestYearCached,
     'The synopsis shard for the first visible work should enter the cache before distant background work.');
-  assert.equal(warmedSynopsisMetrics.cachedYearFiles, 36,
-    'The progressive synopsis warmer should eventually cache every year shard.');
+  assert.equal(warmedSynopsisMetrics.cachedYearFiles, expectedSynopsisYearFiles,
+    'The progressive synopsis warmer should eventually cache every published year shard.');
   console.log('Progressive full-archive synopsis warmup passed: ' + JSON.stringify(warmedSynopsisMetrics));
 
   // A story opened after the warmup should render its plot, technical facts and
