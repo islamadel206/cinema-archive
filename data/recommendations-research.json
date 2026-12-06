@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T19:35:30Z",
+  "generatedAt": "2026-12-06T19:37:00Z",
   "researchMethod": "The selection was researched from public thematic similarity lists and IMDb community/editorial lists. Each category is ordered first by similarity to its reference tone and genre mix, then by film quality, recognition and usefulness as a recommendation. Existing archive records are reused only when exact title/year identity matches; the shortlist itself is not generated from the archive. Identity enrichment now falls back from Cinemeta/IMDb search to TMDB's exact IMDb-ID lookup, with a title/year/IMDb round-trip verification before any new record is accepted.",
   "categories": {
     "game-night": "الأقرب إلى Game Night: جريمة/لغز وكوميديا ومواقف فوضوية",
@@ -438,13 +438,15 @@
       "title": "Snatch",
       "year": 2000,
       "category": "crime-action",
-      "priority": 29
+      "priority": 29,
+      "imdb_id": "tt0208092"
     },
     {
       "title": "Lock, Stock and Two Smoking Barrels",
       "year": 1998,
       "category": "crime-action",
-      "priority": 30
+      "priority": 30,
+      "imdb_id": "tt0120735"
     },
     {
       "title": "Crank",
