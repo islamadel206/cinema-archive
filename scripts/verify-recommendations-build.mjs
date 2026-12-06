@@ -4,18 +4,20 @@ const generatedSource = await readFile('src/lib/recommendations.generated.ts', '
 const generatedMatch = generatedSource.match(/export const curatedRecommendations: CuratedRecommendation\[\] = ([\s\S]+);\s*$/);
 if (!generatedMatch) throw new Error('Generated recommendation file is not a valid static array.');
 const recommendations = JSON.parse(generatedMatch[1]);
+const seed = JSON.parse(await readFile('data/recommendations-research.json', 'utf8'));
 const catalog = JSON.parse(await readFile('dist/data/catalog.json', 'utf8'));
 const posterManifest = JSON.parse(await readFile('assets/data/posters.json', 'utf8'));
 const synopsis = JSON.parse(await readFile('assets/data/synopsis-catalog.json', 'utf8'));
 const categories = ['game-night'];
 
-if (recommendations.length !== 120) {
-  throw new Error('Expected 120 recommendations, received ' + recommendations.length + '.');
+if (!Array.isArray(seed.films) || Number(seed.total) !== seed.films.length ||
+    recommendations.length < 120 || recommendations.length > seed.films.length) {
+  throw new Error('Recommendation count is outside the published backlog bounds.');
 }
 const recordsByUid = new Map(catalog.records.map(record => [record.uid, record]));
 for (const category of categories) {
   const group = recommendations.filter(item => item.category === category);
-  if (group.length !== 120) throw new Error(category + ' contains ' + group.length + ' recommendations, not 120.');
+  if (group.length !== recommendations.length) throw new Error(category + ' count differs from the published total.');
   const priorities = group.map(item => Number(item.priority)).sort((a, b) => a - b);
   if (priorities.some((value, index) => value !== index + 1)) {
     throw new Error(category + ' priority order is incomplete or duplicated.');
@@ -45,6 +47,8 @@ if (missing.length) {
 console.log(JSON.stringify({
   status: 'passed',
   recommendations: recommendations.length,
+  backlogTotal: seed.films.length,
+  pendingRecommendations: Math.max(0, seed.films.length - recommendations.length),
   perCategory: Object.fromEntries(categories.map(category =>
     [category, recommendations.filter(item => item.category === category).length])),
   catalogRecordsVerified: recommendations.length,
