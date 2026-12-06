@@ -4918,6 +4918,51 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
   .add-work-background-row { padding: 0; }
 }
 
+.add-work-owner-activation {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 16px;
+  padding: 14px;
+  border: 1px solid #3d4654;
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(200,166,109,.08), rgba(17,22,30,.94));
+}
+.add-work-owner-activation > div:first-child { display: grid; gap: 5px; }
+.add-work-owner-activation > div:first-child b {
+  color: #e8d2ac;
+  font-size: 11px;
+}
+.add-work-owner-activation > div:first-child p {
+  margin: 0;
+  color: #9da7b5;
+  font-size: 10px;
+  line-height: 1.75;
+}
+.add-work-owner-activation > label:not(.add-work-remember-device) {
+  color: #e0d5bf;
+  font-size: 10px;
+  font-weight: 850;
+}
+.add-work-owner-activation > input[type="password"] {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1px solid #554a3b;
+  border-radius: 8px;
+  outline: none;
+  background: #0b1017;
+  color: #f2eee7;
+  font: inherit;
+  font-size: 12px;
+  direction: ltr;
+  text-align: left;
+}
+.add-work-owner-activation > input[type="password"]:focus {
+  border-color: #b99763;
+  box-shadow: 0 0 0 3px rgba(200,166,109,.11);
+}
+.add-work-owner-activation .add-work-owner-activate { justify-self: start; min-width: 145px; }
+
 .add-work-admin {
   display: grid;
   gap: 7px;
