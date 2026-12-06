@@ -6,6 +6,7 @@
   } from '../lib/recommendations.generated';
 
   type View = 'watchlist' | 'watched' | 'favorites';
+  type Order = 'priority' | 'votes' | 'rating' | 'date';
   type Selection = { uid: string; category: 'game-night'; priority: number };
 
   interface Props {
@@ -27,11 +28,16 @@
     onFavorite, onWatched, onStory, addBatchBusy, ownerCanAdd, onAddBatch
   }: Props = $props();
 
-  // The shortlist contains stable IDs only. Every displayed field still comes
-  // from the same canonical archive records, poster manifest and synopsis data.
   const selections: Selection[] = curatedRecommendations;
   let activeView = $state<View>('watchlist');
   let search = $state('');
+  let selectedYear = $state<number | 'all'>('all');
+  let selectedGenres = $state<string[]>([]);
+  let minimumRating = $state(0);
+  let order = $state<Order>('priority');
+  let direction = $state<'asc' | 'desc'>('desc');
+  let yearDirection = $state<'asc' | 'desc'>('desc');
+  let showAllGenres = $state(false);
 
   const recordById = $derived(new Map(records.map(record => [record.uid, record])));
   const favoriteIdentities = $derived(new Set(
@@ -46,10 +52,40 @@
       `${record.kind}|${record.title.toLowerCase()}|${record.year}`;
   }
 
-  // Until the new import commits, show only already-confirmed Game Night picks.
-  // The import replaces this short interim set with the complete 120-film order.
-  const allSelections = $derived(selections.filter(selection => selection.category === 'game-night'));
+  function tags(record: CatalogRecord): string[] {
+    const raw = Array.isArray(record.genreTags) && record.genreTags.length
+      ? record.genreTags
+      : String(record.genres || '').split(/[،,;|]/);
+    return [...new Set(raw.map(value => String(value).trim()).filter(Boolean))];
+  }
 
+  function voteValue(value: unknown): number {
+    const raw = String(value ?? '').trim().replace(/,/g, '');
+    const compact = raw.match(/([0-9]+(?:\.[0-9]+)?)\s*([KMB])/i);
+    if (compact) {
+      const scale = compact[2].toUpperCase() === 'B' ? 1_000_000_000
+        : compact[2].toUpperCase() === 'M' ? 1_000_000 : 1_000;
+      return Number(compact[1]) * scale;
+    }
+    const parsed = Number(raw.replace(/[^0-9.]/g, ''));
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  function premiereValue(record: CatalogRecord): number {
+    const value = String(record.premiere_date || '');
+    const parsed = value ? Date.parse(value) : NaN;
+    return Number.isFinite(parsed) ? parsed : record.year * 10_000;
+  }
+
+  function compareMetric(a: number, b: number, dir: number): number {
+    return a === b ? 0 : (a > b ? dir : -dir);
+  }
+
+  const allSelections = $derived(
+    selections.filter(selection => selection.category === 'game-night')
+  );
+
+  // Every recommendation is resolved against the archive's own catalog record.
   const availableItems = $derived.by(() => allSelections.flatMap(selection => {
     const record = recordById.get(selection.uid);
     return record && record.kind === 'movie'
@@ -57,23 +93,112 @@
       : [];
   }));
 
-  const visibleItems = $derived.by(() => {
+  const genreOptions = $derived.by(() => {
+    const counts = new Map<string, number>();
+    for (const item of availableItems) {
+      for (const tag of tags(item.record)) counts.set(tag, (counts.get(tag) || 0) + 1);
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ar'))
+      .map(([name]) => name);
+  });
+
+  const filteredWithoutYear = $derived.by(() => {
     const term = search.trim().toLocaleLowerCase();
     return availableItems.filter(item => {
+      const record = item.record;
       if (term && ![
-        item.record.title, item.record.year, item.record.genres, item.record.imdb_id || ''
+        record.title, record.year, record.genres, record.imdb_id || '',
+        ...(record.titleAliases || [])
       ].join(' ').toLocaleLowerCase().includes(term)) return false;
+      const recordTags = tags(record);
+      if (selectedGenres.length && !selectedGenres.every(genre =>
+        recordTags.includes(genre) ||
+        (genre !== 'خيال' && recordTags.some(tag => tag.startsWith(genre + ' ')))
+      )) return false;
+      if (minimumRating > 0 &&
+          (record.imdb_rating == null || Number(record.imdb_rating) < minimumRating)) return false;
       const isWatched = watchedIdentities.has(item.identity);
       const isFavorite = favoriteIdentities.has(item.identity);
-      if (activeView === 'watchlist') return !isWatched;
-      if (activeView === 'watched') return isWatched;
-      return isFavorite;
-    }).sort((a, b) => a.priority - b.priority);
+      if (activeView === 'watchlist' && isWatched) return false;
+      if (activeView === 'watched' && !isWatched) return false;
+      if (activeView === 'favorites' && !isFavorite) return false;
+      return true;
+    });
   });
+
+  const yearOptions = $derived.by(() => {
+    const counts = new Map<number, number>();
+    for (const item of filteredWithoutYear) {
+      counts.set(item.record.year, (counts.get(item.record.year) || 0) + 1);
+    }
+    return [...counts.entries()]
+      .sort((a, b) => yearDirection === 'desc' ? b[0] - a[0] : a[0] - b[0])
+      .map(([year, count]) => ({ year, count }));
+  });
+
+  const visibleItems = $derived.by(() => {
+    const list = filteredWithoutYear.filter(item =>
+      selectedYear === 'all' || item.record.year === selectedYear
+    );
+    const dir = direction === 'desc' ? -1 : 1;
+    list.sort((a, b) => {
+      if (order === 'priority') return a.priority - b.priority;
+      if (order === 'date') {
+        const diff = compareMetric(premiereValue(a.record), premiereValue(b.record), dir);
+        return diff || a.priority - b.priority;
+      }
+      const av = order === 'rating'
+        ? (a.record.imdb_rating == null ? null : Number(a.record.imdb_rating))
+        : voteValue(a.record.imdb_votes);
+      const bv = order === 'rating'
+        ? (b.record.imdb_rating == null ? null : Number(b.record.imdb_rating))
+        : voteValue(b.record.imdb_votes);
+      if (av == null && bv != null) return 1;
+      if (bv == null && av != null) return -1;
+      if (av != null && bv != null) {
+        const diff = compareMetric(av, bv, dir);
+        if (diff) return diff;
+      }
+      return a.priority - b.priority;
+    });
+    return list;
+  });
+
+  function toggleGenre(genre: string): void {
+    selectedGenres = selectedGenres.includes(genre)
+      ? selectedGenres.filter(item => item !== genre)
+      : [...selectedGenres, genre];
+  }
+
+  function toggleOrder(next: Order): void {
+    if (order === next && next !== 'priority') {
+      direction = direction === 'desc' ? 'asc' : 'desc';
+    } else {
+      order = next;
+      direction = 'desc';
+    }
+  }
+
+  function clearFilters(): void {
+    selectedYear = 'all';
+    selectedGenres = [];
+    minimumRating = 0;
+    order = 'priority';
+    direction = 'desc';
+    yearDirection = 'desc';
+    search = '';
+    showAllGenres = false;
+  }
+
+  const hasFilters = $derived(
+    selectedYear !== 'all' || selectedGenres.length > 0 || minimumRating > 0 || !!search.trim()
+  );
 
   const missingSelectionCount = $derived(
     loading ? 0 : Math.max(0, allSelections.length - availableItems.length)
   );
+  const totalCount = $derived(availableItems.length);
   const watchlistCount = $derived(availableItems.filter(item =>
     !watchedIdentities.has(item.identity)
   ).length);
@@ -91,6 +216,7 @@
       ? Math.min(100, Math.round(allSelections.length / recommendationBacklogTotal * 100))
       : 100
   );
+  const visibleGenres = $derived(showAllGenres ? genreOptions : genreOptions.slice(0, 14));
 </script>
 
 <section class="archive-shell recommendations-shell" dir="rtl" aria-labelledby="recommendations-heading">
@@ -101,7 +227,7 @@
       <p>قائمة واحدة مرتبة حسب القرب من أجواء Game Night: ألغاز وجريمة وكوميديا ومجموعات أصدقاء ومواقف بتخرج عن السيطرة.</p>
     </div>
     <div class="result-count">
-      <b>{availableItems.length}</b>
+      <b>{totalCount}</b>
       <span>فيلم</span>
     </div>
   </div>
@@ -112,9 +238,75 @@
     </p>
   {/if}
 
-  <section class="filter-panel" aria-label="تصفية الترشيحات">
-    <div class="filter-bottomline recommendations-tools">
+  <div class="year-row recommendations-year-row">
+    <div class="year-label"><span>◷</span><b>سنة الإصدار</b></div>
+    <div class="year-rail" role="group" aria-label="تصفية ترشيحات الأفلام حسب سنة الإصدار">
+      <button class:active={selectedYear === 'all'} class="year-pill all-years" type="button"
+        aria-pressed={selectedYear === 'all'} onclick={() => selectedYear = 'all'}>
+        <b>الكل</b><small>{filteredWithoutYear.length}</small>
+      </button>
+      {#each yearOptions as item (item.year)}
+        <button class:active={selectedYear === item.year} class="year-pill" type="button"
+          aria-pressed={selectedYear === item.year} onclick={() => selectedYear = item.year}>
+          <b>{item.year}</b><small>{item.count}</small>
+        </button>
+      {/each}
+    </div>
+    <button class="year-direction" type="button"
+      aria-label={yearDirection === 'desc' ? 'الأحدث — عكس ترتيب السنوات' : 'الأقدم — عكس ترتيب السنوات'}
+      onclick={() => yearDirection = yearDirection === 'desc' ? 'asc' : 'desc'}>
+      {yearDirection === 'desc' ? 'الأحدث ↓' : 'الأقدم ↑'}
+    </button>
+  </div>
+
+  <section class="filter-panel recommendations-filter-panel" aria-label="تصنيف وترتيب وتقييم الترشيحات">
+    <div class="filter-topline">
+      <div class="filter-label"><span class="filter-mark">✦</span><b>تصفية واكتشاف</b></div>
+      {#if hasFilters}
+        <button class="clear-filters" type="button" onclick={clearFilters}>مسح الفلاتر ×</button>
+      {/if}
+    </div>
+
+    <div class="genre-controls">
+      <span class="filter-caption">التصنيفات</span>
+      <div class="genre-chips">
+        {#each visibleGenres as genre (genre)}
+          <button class:active={selectedGenres.includes(genre)} class="genre-chip" type="button"
+            aria-pressed={selectedGenres.includes(genre)} onclick={() => toggleGenre(genre)}>{genre}</button>
+        {/each}
+        {#if genreOptions.length > 14}
+          <button class="more-genres" type="button" aria-expanded={showAllGenres}
+            onclick={() => showAllGenres = !showAllGenres}>{showAllGenres ? 'أقل −' : 'المزيد +'}</button>
+        {/if}
+      </div>
+    </div>
+
+    <div class="filter-bottomline recommendations-filter-bottomline">
+      <div class="filter-group sort-group">
+        <span class="filter-caption">الترتيب</span>
+        <div class="segmented">
+          <button class:active={order === 'priority'} type="button" aria-pressed={order === 'priority'}
+            onclick={() => toggleOrder('priority')}>الأقرب</button>
+          <button class:active={order === 'votes'} type="button" aria-pressed={order === 'votes'}
+            onclick={() => toggleOrder('votes')}>الأصوات</button>
+          <button class:active={order === 'rating'} type="button" aria-pressed={order === 'rating'}
+            onclick={() => toggleOrder('rating')}>التقييم</button>
+          <button class:active={order === 'date'} type="button" aria-pressed={order === 'date'}
+            onclick={() => toggleOrder('date')}>الأحدث</button>
+        </div>
+      </div>
+
       <div class="filter-group">
+        <span class="filter-caption">IMDb · الحد الأدنى</span>
+        <div class="rating-filters">
+          {#each [0, 6, 7, 8, 9] as number}
+            <button class:active={minimumRating === number} type="button" aria-pressed={minimumRating === number}
+              onclick={() => minimumRating = number}>{number === 0 ? 'الكل' : number + '+'}</button>
+          {/each}
+        </div>
+      </div>
+
+      <div class="filter-group recommendations-watch-group">
         <span class="filter-caption">حالة المشاهدة</span>
         <div class="segmented">
           <button type="button" class:active={activeView === 'watchlist'}
@@ -131,6 +323,7 @@
           </button>
         </div>
       </div>
+
       <label class="recommendations-search">
         <span aria-hidden="true">⌕</span>
         <input type="search" bind:value={search} placeholder="ابحث في أفلام الترشيحات…"
@@ -143,9 +336,11 @@
     <div>
       <span class="eyebrow">YOUR NEXT MOVIE</span>
       <h2>أفلام بنفس أجواء Game Night</h2>
-      <p>{activeView === 'watchlist' ? 'الأفلام التي لم تعلّمها كمشاهَدة بعد'
-        : activeView === 'watched' ? 'أعمالك التي علّمتها كمشاهَدة'
-        : 'أفلام الترشيحات التي أضفتها إلى مفضلتك'}</p>
+      <p>{order === 'priority' ? 'مرتبة حسب الأقرب لأجواء Game Night' :
+        order === 'votes' ? 'مرتبة حسب عدد أصوات IMDb' :
+        order === 'rating' ? 'مرتبة حسب تقييم IMDb' : 'مرتبة حسب تاريخ الإصدار'}
+        {selectedYear !== 'all' ? ' · ' + selectedYear : ''}
+        {selectedGenres.length ? ' · ' + selectedGenres.join('، ') : ''}</p>
     </div>
     <div class="result-count"><b>{visibleItems.length}</b><span>فيلم</span></div>
   </div>
@@ -183,9 +378,9 @@
         : activeView === 'watched' ? 'لم تعلّم أي فيلم كمشاهَد بعد'
         : 'لا توجد أفلام في المفضلة ضمن هذه الترشيحات'}</b>
       <p>{!records.length ? 'سيتم عرض البطاقات فور اكتمال تحميل الكتالوج.' :
-        'غيّر حالة المشاهدة أو أزل البحث الحالي.'}</p>
-      {#if search}
-        <button type="button" onclick={() => search = ''}>مسح البحث</button>
+        'غيّر السنة أو التصنيفات أو حد التقييم أو حالة المشاهدة.'}</p>
+      {#if hasFilters}
+        <button type="button" onclick={clearFilters}>مسح كل الفلاتر</button>
       {/if}
     </div>
   {/if}
