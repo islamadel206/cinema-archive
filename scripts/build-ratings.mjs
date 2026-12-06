@@ -29,6 +29,7 @@ const onlyUids = new Set([
     .split(',').map(value => value.trim())
 ].filter(Boolean));
 const targeted = onlyUids.size > 0;
+const onlyUid = onlyUids.size === 1 ? [...onlyUids][0] : '';
 for (const record of sandbox.records) {
   const uid = uidFor(record);
   if (targeted && !onlyUids.has(uid)) continue;
@@ -49,8 +50,8 @@ if (process.argv.includes('--check')) {
 async function requestBatch(ids) {
   // Targeted batches are optional enrichment. Do not let an upstream outage
   // hold publication for repeated long retries; full refreshes retain their policy.
-  const maxAttempts = targeted ? 1 : 3;
-  const timeoutMs = targeted ? 9000 : 20000;
+  const maxAttempts = onlyUid ? 1 : 3;
+  const timeoutMs = onlyUid ? 9000 : 20000;
   const url = `${API}?${new URLSearchParams(ids.map(id => ['id', id]))}`;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
