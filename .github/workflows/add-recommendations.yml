@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: cinema-catalog-data-writes-main
@@ -111,12 +112,14 @@ jobs:
             src/lib/recommendations.generated.ts
           if git diff --cached --quiet; then
             echo "::notice::All 120 exact recommendation identities are already imported; no duplicate commit is needed."
+            gh workflow run deploy-svelte.yml --ref main -f mode=full
             exit 0
           fi
           git commit -m "chore: import 120 researched film recommendations"
           git fetch --quiet --no-tags origin main
           git rebase origin/main
           git push origin HEAD:main
+          gh workflow run deploy-svelte.yml --ref main -f mode=full
 
       - name: Report publication handoff
         run: |
@@ -124,5 +127,5 @@ jobs:
             echo "## Recommendation import committed"
             echo ""
             echo "The main branch now contains the curated recommendation order and all enriched work records."
-            echo "The standard CINÉMA ARCHIVE deployment workflow will build and publish the updated website."
+            echo "The workflow explicitly dispatched the production CINÉMA ARCHIVE deployment after the catalog commit."
           } >> "$GITHUB_STEP_SUMMARY"
