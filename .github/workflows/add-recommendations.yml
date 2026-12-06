@@ -1,12 +1,18 @@
 name: Import researched recommendation films
-run-name: "Import 120 Game Night-style film recommendations"
+run-name: "CINEMA RECS ${{ inputs.request_id || github.run_number }}"
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "data/recommendations-research.json"
   workflow_dispatch:
+    inputs:
+      request_id:
+        description: Unique recommendation batch request ID
+        required: true
+        type: string
+      batch_size:
+        description: Number of new recommendations to import
+        required: true
+        type: choice
+        options: ["20", "40"]
 
 permissions:
   contents: write
@@ -14,7 +20,7 @@ permissions:
 
 concurrency:
   group: cinema-catalog-data-writes-main
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   import-recommendations:
@@ -38,13 +44,15 @@ jobs:
       - name: Install pinned dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Validate the researched list without network calls
+      - name: Validate the complete recommendation backlog without network calls
         run: node scripts/add-recommendations-batch.mjs --check
 
-      - name: Resolve 120 closely related Game Night-style titles and add missing archive records
+      - name: Resolve and append the next ordered recommendation batch
         id: batch
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          RECOMMENDATION_REQUEST_ID: ${{ inputs.request_id }}
+          RECOMMENDATION_BATCH_SIZE: ${{ inputs.batch_size }}
         run: node scripts/add-recommendations-batch.mjs
 
       - name: Resolve and verify posters for newly imported films
@@ -69,7 +77,7 @@ jobs:
           restore-keys: |
             synopsis-recommendations-${{ github.ref_name }}-
 
-      - name: Enrich the new films with stories, credits, details and awards
+      - name: Enrich only newly imported films with stories, credits, details and awards
         if: steps.batch.outputs.added_count != '0'
         env:
           AWARDDB_API_KEY: ${{ secrets.AWARDDB_API_KEY }}
@@ -100,7 +108,8 @@ jobs:
           path: .github/cache/synopsis-catalog-checkpoint.json
           key: synopsis-recommendations-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
 
-      - name: Audit the updated synopsis catalog and validate all recommendation identities
+      - name: Audit the updated catalogue and validate the complete recommendation ordering
+        if: steps.batch.outputs.selected_count != '0'
         run: |
           node scripts/audit-synopsis-quality.mjs
           node scripts/add-work.mjs --check
@@ -113,7 +122,8 @@ jobs:
           node scripts/verify-recommendations-build.mjs
           git diff --check
 
-      - name: Commit complete recommendation data and generated ordering
+      - name: Commit the batch and start one production deployment
+        if: steps.batch.outputs.selected_count != '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -128,21 +138,30 @@ jobs:
             assets/data/official-source-audit.json \
             src/lib/recommendations.generated.ts
           if git diff --cached --quiet; then
-            echo "::notice::All 120 exact recommendation identities are already imported; no duplicate commit is needed."
-            gh workflow run deploy-svelte.yml --ref main -f mode=full
-            exit 0
+            echo "::error::The recommendation cursor advanced without producing validated data."
+            exit 1
           fi
-          git commit -m "chore: import 120 Game Night-style film recommendations"
+          git commit -m "chore: import next Game Night recommendation batch"
           git fetch --quiet --no-tags origin main
           git rebase origin/main
           git push origin HEAD:main
           gh workflow run deploy-svelte.yml --ref main -f mode=full
 
-      - name: Report publication handoff
+      - name: Report that the recommendation backlog is already complete
+        if: steps.batch.outputs.selected_count == '0'
         run: |
           {
-            echo "## Recommendation import committed"
+            echo "## لا توجد دفعة ترشيحات جديدة"
             echo ""
-            echo "The main branch now contains the curated recommendation order and all enriched work records."
-            echo "The workflow explicitly dispatched the production CINÉMA ARCHIVE deployment after the catalog commit."
+            echo "All curated recommendations are already present. No catalogue write or deployment was needed."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report publication handoff
+        if: steps.batch.outputs.selected_count != '0'
+        run: |
+          {
+            echo "## Recommendation batch committed"
+            echo ""
+            echo "The ordered batch, enriched catalogue data and recommendation cursor were committed."
+            echo "The production deployment was explicitly dispatched after the successful build."
           } >> "$GITHUB_STEP_SUMMARY"
