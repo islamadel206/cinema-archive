@@ -44,22 +44,22 @@ jobs:
       - name: Resolve and verify posters for newly imported films
         if: steps.batch.outputs.added_count != '0'
         env:
-          POSTER_ONLY_UIDS: ${ steps.batch.outputs.added_uids }}
+          POSTER_ONLY_UIDS: ${{ steps.batch.outputs.added_uids }}
         run: node scripts/build-poster-manifest.mjs
 
       - name: Collect IMDb ratings for new films only
         if: steps.batch.outputs.added_count != '0'
         env:
-          ADDED_UIDS: ${ steps.batch.outputs.added_uids }}
+          ADDED_UIDS: ${{ steps.batch.outputs.added_uids }}
         run: node scripts/build-ratings.mjs --only-uids="$ADDED_UIDS"
 
       - name: Enrich the new films with stories, credits, details and awards
         if: steps.batch.outputs.added_count != '0'
         env:
-          AWARDDB_API_KEY: ${ secrets.AWARDDB_API_KEY }}
-          TMDB_API_KEY: ${ secrets.TMDB_API_KEY }}
-          MYMEMORY_EMAIL: ${ secrets.MYMEMORY_EMAIL }}
-          ADDED_UIDS: ${ steps.batch.outputs.added_uids }}
+          AWARDDB_API_KEY: ${{ secrets.AWARDDB_API_KEY }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
+          ADDED_UIDS: ${{ steps.batch.outputs.added_uids }}
           SYNOPSIS_BATCH_SIZE: "100"
           SYNOPSIS_WORKERS: "8"
           OFFICIAL_SEARCH_INTERVAL_MS: "220"
@@ -90,7 +90,7 @@ jobs:
 
       - name: Commit complete recommendation data and generated ordering
         env:
-          GH_TOKEN: ${ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
