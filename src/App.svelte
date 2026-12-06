@@ -3338,7 +3338,7 @@
             <div id="add-work-turnstile"></div>
           </div>
         {/if}
-        <button class="add-work-submit add-work-owner-activate" type="button"
+        <button class="add-work-owner-activate" type="button"
           disabled={!ADD_WORK_SITE_KEY || !addWorkTurnstileToken || addWorkAdminToken.trim().length < 32 || addWorkSubmitting}
           onclick={activateAddWorkOwnerSessionOnly}>
           {addWorkSubmitting ? 'جارٍ التفعيل…' : 'تفعيل الجهاز فقط'}
