@@ -63,7 +63,7 @@ jobs:
     # The add-work workflow already enriches a single work and commits it with
     # this marker. Do not launch the 1,200+ record backfill for that data-only push.
     # Scheduled, manual, PR and ordinary catalog changes retain the full path.
-    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[catalog-only:') || contains(github.event.head_commit.message, '[catalog-only:story-review]') || contains(github.event.head_commit.message, '[catalog-only:story-quality-fix]') }}
+    if: ${{ github.event_name != 'push' || (!contains(github.event.head_commit.message, 'import 120 researched film recommendations') && (!contains(github.event.head_commit.message, '[catalog-only:') || contains(github.event.head_commit.message, '[catalog-only:story-review]') || contains(github.event.head_commit.message, '[catalog-only:story-quality-fix]'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
