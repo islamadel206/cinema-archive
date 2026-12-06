@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T22:25:59.013Z",
+ "generatedAt": "2026-12-06T22:26:45.185Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1451,11 +1451,6 @@
    "id": "tt0072081",
    "rating": 7,
    "votes": 32991
-  },
-  "ca-archive-movie-1976-the-pink-panther-strikes-again": {
-   "id": "tt0075066",
-   "rating": 7.1,
-   "votes": 34993
   },
   "ca-archive-movie-1982-48-hrs": {
    "id": "tt0083511",
