@@ -390,7 +390,7 @@ async function main() {
   // title/year IMDb mapping, or a directly pinned IMDb title-page proof.
   const resolvedCandidates = await mapLimit(newCandidates, 4, async (candidate, batchIndex) => {
     const imdbId = await resolveImdbId(candidate.item);
-    if (!/^tt\\d{5,12}$/.test(imdbId)) {
+    if (!/^tt\d{5,12}$/.test(imdbId)) {
       throw new Error('IMDb identity is invalid for ' + candidate.item.title + ' (' + candidate.item.year + ').');
     }
     return { ...candidate, imdbId };
@@ -400,7 +400,7 @@ async function main() {
   const knownImdbIds = new Map();
   for (const record of records) {
     const id = String(record.imdb_id || posterIds[uidFor(record)]?.id || '').trim();
-    if (/^tt\\d{5,12}$/.test(id)) knownImdbIds.set(id, record);
+    if (/^tt\d{5,12}$/.test(id)) knownImdbIds.set(id, record);
   }
 
   const nextRankByYear = new Map();
@@ -458,9 +458,9 @@ async function main() {
     const closing = findArrayClosingBracket(source, 'MOVIES');
     const beforeClosing = source.slice(0, closing).trimEnd();
     const separator = beforeClosing.endsWith(',') ? '' : ',';
-    const inserted = newRecords.map(record => '  ' + JSON.stringify(record)).join(',\\n');
-    const updatedSource = source.slice(0, closing).trimEnd() + separator + '\\n' +
-      inserted + '\\n' + source.slice(closing);
+    const inserted = newRecords.map(record => '  ' + JSON.stringify(record)).join(',\n');
+    const updatedSource = source.slice(0, closing).trimEnd() + separator + '\n' +
+      inserted + '\n' + source.slice(closing);
     const parsed = parseSource(updatedSource);
     if (parsed.MOVIES.length !== data.MOVIES.length + newRecords.length) {
       throw new Error('The researched films could not be inserted into the authoritative MOVIES array safely.');
