@@ -662,6 +662,15 @@ async function main() {
 
   const batchIdentityVerified =
     process.env.ADD_WORK_IDENTITY_VERIFIED === 'true' && kind === 'movie';
+  let batchGenres = [];
+  try {
+    const parsedGenres = JSON.parse(String(process.env.ADD_WORK_GENRES || '[]'));
+    if (Array.isArray(parsedGenres)) {
+      batchGenres = parsedGenres.filter(value => typeof value === 'string' && value.trim());
+    }
+  } catch {
+    batchGenres = [];
+  }
 
   const hasExpectedMetadata = !!meta && typeof meta === 'object' &&
     normalize(meta.name || meta.title || '') === normalize(title) &&
@@ -683,7 +692,7 @@ async function main() {
       title,
       type: 'movie',
       year,
-      genres: [],
+      genres: batchGenres,
       poster: ''
     };
     console.log('[ADD WORK] Accepted a batch-verified IMDb identity; metadata enrichment will complete through the archive pipeline.');
