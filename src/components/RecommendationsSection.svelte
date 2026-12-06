@@ -55,6 +55,11 @@
     { uid: 'ca-archive-movie-2016-deadpool', category: 'crime-action' },
     { uid: 'ca-archive-movie-2018-deadpool-2', category: 'crime-action' },
     { uid: 'ca-archive-movie-2018-blackkklansman', category: 'crime-action' },
+    { uid: 'ca-archive-movie-2018-ocean-s-eight', category: 'crime-action' },
+    { uid: 'ca-archive-movie-2013-american-hustle', category: 'crime-action' },
+    { uid: 'ca-archive-movie-2017-american-made', category: 'crime-action' },
+    { uid: 'ca-archive-movie-2021-red-notice', category: 'crime-action' },
+    { uid: 'ca-netflix-movie-2020-spenser-confidential', category: 'crime-action' },
     { uid: 'ca-archive-movie-2019-parasite', category: 'mystery-dark' },
     { uid: 'ca-archive-movie-2014-gone-girl', category: 'mystery-dark' },
     { uid: 'ca-archive-movie-2017-get-out', category: 'mystery-dark' },
@@ -68,7 +73,11 @@
     { uid: 'ca-archive-movie-2015-the-hateful-eight', category: 'mystery-dark' },
     { uid: 'ca-archive-movie-2013-prisoners', category: 'mystery-dark' },
     { uid: 'ca-archive-movie-2014-nightcrawler', category: 'mystery-dark' },
-    { uid: 'ca-popularity-movie-2008-the-chaser-community', category: 'mystery-dark' }
+    { uid: 'ca-popularity-movie-2008-the-chaser-community', category: 'mystery-dark' },
+    { uid: 'ca-archive-movie-2013-now-you-see-me', category: 'mystery-dark' },
+    { uid: 'ca-archive-movie-2020-i-care-a-lot', category: 'mystery-dark' },
+    { uid: 'ca-popularity-movie-2017-forgotten-community', category: 'mystery-dark' },
+    { uid: 'ca-popularity-movie-2007-timecrimes-community', category: 'mystery-dark' }
   ];
 
   const categoryLabels: Record<Category, string> = {
@@ -119,6 +128,10 @@
     );
   });
 
+  const missingSelectionCount = $derived(
+    loading ? 0 : Math.max(0, selections.length - availableItems.length)
+  );
+
   const watchlistCount = $derived(availableItems.filter(item =>
     !watchedIdentities.has(item.identity)
   ).length);
@@ -142,6 +155,12 @@
       <span>فيلم</span>
     </div>
   </div>
+
+  {#if missingSelectionCount > 0}
+    <p class="recommendations-data-warning" role="status">
+      يوجد {missingSelectionCount} ترشيحات غير متاحة في كتالوج الأرشيف الحالي؛ لم يتم استبدالها ببيانات أو صور خارجية.
+    </p>
+  {/if}
 
   <section class="filter-panel" aria-label="تصفية الترشيحات">
     <div class="filter-topline">
@@ -239,6 +258,15 @@
 <style>
   .recommendations-shell { padding-top: 23px; }
   .recommendations-categories { margin-top: 2px; }
+  .recommendations-data-warning {
+    margin: 0 0 12px;
+    padding: 9px 12px;
+    border: 1px solid #55452f;
+    border-radius: 8px;
+    background: #17140f;
+    color: #d4b77f;
+    font-size: 11px;
+  }
   .recommendations-tools {
     align-items: end;
     justify-content: space-between;
