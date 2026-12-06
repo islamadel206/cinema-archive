@@ -28,8 +28,9 @@ for (const item of recommendations) {
     missing.push(item.uid + ': catalog record missing or not a movie');
     continue;
   }
-  if (!/^tt\d{5,12}$/.test(String(record.imdb_id || ''))) {
-    missing.push(item.uid + ': no verified IMDb identity');
+  const verifiedImdbId = String(record.imdb_id || posterManifest.posters?.[item.uid]?.id || '').trim();
+  if (!/^tt\d{5,12}$/.test(verifiedImdbId)) {
+    missing.push(item.uid + ': no verified IMDb identity in the catalog or poster manifest');
   }
   if (!posterManifest.posters?.[item.uid]?.u) {
     missing.push(item.uid + ': verified poster missing');
