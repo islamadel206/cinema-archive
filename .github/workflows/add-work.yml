@@ -175,7 +175,7 @@ jobs:
           git fetch --quiet --no-tags origin main
           git rebase origin/main
           git push origin HEAD:main
-          gh workflow run deploy-svelte.yml --ref main -f mode=full
+          PUBLISH_COMMIT_SHA="$(git rev-parse HEAD)" node scripts/verify-recommendations-live.mjs
 
       - name: Report an empty recommendation backlog
         if: ${{ startsWith(inputs.request_id, 'cinema-recs-') && steps.batch.outputs.selected_count == '0' }}
