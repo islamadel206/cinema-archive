@@ -14,7 +14,7 @@ const CURATED_DETAILS_PATH = path.join(ROOT, "assets/data/synopsis-curated-overr
 const STORY_REPAIR_BASELINE_PATH = path.join(ROOT, "assets/data/synopsis-story-repair-baseline.json");
 const CHECKPOINT_PATH = path.join(ROOT, ".github/cache/synopsis-catalog-checkpoint.json");
 const CHECKPOINT_SCHEMA_VERSION = 1;
-const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v13-checkpoint-v33-verified-rightsholder-domains";
+const CHECKPOINT_PIPELINE_VERSION = "2026-12-quality-v13-checkpoint-v34-targeted-resume";
 const CHECKPOINT_BATCH_SIZE = Math.max(10, Math.min(100, Number(process.env.SYNOPSIS_BATCH_SIZE) || 50));
 const SCHEMA_VERSION = 1;
 const WORKERS = Math.max(8, Math.min(16, Number(process.env.SYNOPSIS_WORKERS) || 12));
@@ -9857,20 +9857,36 @@ if (process.argv.includes("--prune-stale")) {
   process.exit(0);
 }
 
+// Story checkpoints are keyed to the catalog source and the saved synopsis catalog.
+// Poster manifests are regenerated during retries and carry a generation timestamp; including
+// the whole manifest would invalidate otherwise-safe per-title story checkpoints on every retry.
 const buildInputDigest = createHash("sha256")
   .update(previousCatalogText).update("\0")
-  .update(source).update("\0")
-  .update(JSON.stringify(posterManifest)).digest("hex");
+  .update(source).digest("hex");
 
 let checkpoint = null;
 if (!AWARDS_ONLY_REFRESH) {
   let storedCheckpoint = null;
-  if (!HAS_TARGET_UIDS) {
-    try {
-      storedCheckpoint = JSON.parse(await readFile(CHECKPOINT_PATH, "utf8"));
-    } catch {}
-  }
-  if (HAS_TARGET_UIDS) {
+  try {
+    storedCheckpoint = JSON.parse(await readFile(CHECKPOINT_PATH, "utf8"));
+  } catch {}
+
+  if (HAS_TARGET_UIDS && checkpointIsCompatible(storedCheckpoint, buildInputDigest)) {
+    checkpoint = storedCheckpoint;
+    checkpoint.total = targetRecords.length;
+    for (const record of targetRecords) {
+      if (checkpointEntryIsCurrent(checkpoint, record)) {
+        previousRecords[recordUid(record)] = checkpoint.records[recordUid(record)];
+      }
+    }
+    const resumedCount = targetRecords.filter(record => checkpointEntryIsCurrent(checkpoint, record)).length;
+    console.log("Resuming targeted synopsis checkpoint: " +
+      resumedCount + "/" + targetRecords.length + " selected records already saved; " +
+      (targetRecords.length - resumedCount) + " remain.");
+  } else if (HAS_TARGET_UIDS) {
+    if (storedCheckpoint) {
+      console.log("Ignoring incompatible targeted checkpoint; catalog source or selected work identities changed.");
+    }
     checkpoint = {
       schemaVersion: CHECKPOINT_SCHEMA_VERSION,
       pipelineVersion: CHECKPOINT_PIPELINE_VERSION,
