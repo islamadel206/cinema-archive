@@ -1,0 +1,121 @@
+name: Import researched recommendation films
+run-name: "Import curated 120-film recommendation collection"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/recommendations-research.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cinema-catalog-data-writes-main
+  cancel-in-progress: false
+
+jobs:
+  import-recommendations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out latest main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install pinned dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Resolve 120 researched titles and add missing archive records
+        id: batch
+        run: node scripts/add-recommendations-batch.mjs
+
+      - name: Resolve and verify posters for newly imported films
+        if: steps.batch.outputs.added_count != '0'
+        env:
+          POSTER_ONLY_UIDS: ${ steps.batch.outputs.added_uids }}
+        run: node scripts/build-poster-manifest.mjs
+
+      - name: Collect IMDb ratings for new films only
+        if: steps.batch.outputs.added_count != '0'
+        env:
+          ADDED_UIDS: ${ steps.batch.outputs.added_uids }}
+        run: node scripts/build-ratings.mjs --only-uids="$ADDED_UIDS"
+
+      - name: Enrich the new films with stories, credits, details and awards
+        if: steps.batch.outputs.added_count != '0'
+        env:
+          AWARDDB_API_KEY: ${ secrets.AWARDDB_API_KEY }}
+          TMDB_API_KEY: ${ secrets.TMDB_API_KEY }}
+          MYMEMORY_EMAIL: ${ secrets.MYMEMORY_EMAIL }}
+          ADDED_UIDS: ${ steps.batch.outputs.added_uids }}
+          SYNOPSIS_BATCH_SIZE: "100"
+          SYNOPSIS_WORKERS: "8"
+          OFFICIAL_SEARCH_INTERVAL_MS: "220"
+          OFFICIAL_READER_TIMEOUT_MS: "7000"
+          OFFICIAL_READER_INTERVAL_MS: "180"
+          OFFICIAL_ARCHIVE_TIMEOUT_MS: "4500"
+          OFFICIAL_ARCHIVE_INTERVAL_MS: "300"
+          OFFICIAL_PAGE_MAX_BYTES: "524288"
+          OFFICIAL_READER_MAX_BYTES: "184320"
+        run: |
+          node scripts/build-synopsis-catalog.mjs \
+            --only-uids="$ADDED_UIDS" \
+            --refresh-official-stories \
+            --refresh-story-quality \
+            --discover-official-sources
+
+      - name: Audit the updated synopsis catalog and validate all recommendation identities
+        run: |
+          node scripts/audit-synopsis-quality.mjs
+          node scripts/add-work.mjs --check
+          node scripts/build-poster-manifest.mjs --check
+          node scripts/build-ratings.mjs --check
+          node scripts/build-catalog.mjs
+          npm run check
+          npx vite build
+          node scripts/finalize-build.mjs
+          git diff --check
+
+      - name: Commit complete recommendation data and generated ordering
+        env:
+          GH_TOKEN: ${ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- \
+            assets/js/data.js \
+            assets/data/posters.json \
+            assets/data/ratings.json \
+            assets/data/synopsis-catalog.json \
+            assets/data/synopsis-audit.json \
+            assets/data/official-source-audit.json \
+            src/lib/recommendations.generated.ts
+          if git diff --cached --quiet; then
+            echo "::error::The researched recommendation import produced no publishable changes."
+            exit 1
+          fi
+          git commit -m "chore: import 120 researched film recommendations"
+          git fetch --quiet --no-tags origin main
+          git rebase origin/main
+          git push origin HEAD:main
+
+      - name: Report publication handoff
+        run: |
+          {
+            echo "## Recommendation import committed"
+            echo ""
+            echo "The main branch now contains the curated recommendation order and all enriched work records."
+            echo "The standard CINÉMA ARCHIVE deployment workflow will build and publish the updated website."
+          } >> "$GITHUB_STEP_SUMMARY"
