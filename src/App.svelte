@@ -3303,7 +3303,8 @@
   </button>
 {/if}
 
-<dialog class="add-work-dialog" bind:this={addWorkDialog}>
+<dialog class="add-work-dialog" bind:this={addWorkDialog}
+  onclose={() => { pendingRecommendationBatchSize = null; }}>
   <div class="add-work-shell" dir="rtl">
     <header class="add-work-header">
       <div>
