@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T19:37:00Z",
+  "generatedAt": "2026-12-06T19:39:00Z",
   "researchMethod": "The selection was researched from public thematic similarity lists and IMDb community/editorial lists. Each category is ordered first by similarity to its reference tone and genre mix, then by film quality, recognition and usefulness as a recommendation. Existing archive records are reused only when exact title/year identity matches; the shortlist itself is not generated from the archive. Identity enrichment now falls back from Cinemeta/IMDb search to TMDB's exact IMDb-ID lookup, with a title/year/IMDb round-trip verification before any new record is accepted.",
   "categories": {
     "game-night": "الأقرب إلى Game Night: جريمة/لغز وكوميديا ومواقف فوضوية",
