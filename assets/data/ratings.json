@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T22:21:30.217Z",
+ "generatedAt": "2026-12-06T22:22:39.295Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1461,11 +1461,6 @@
    "id": "tt0072081",
    "rating": 7,
    "votes": 32991
-  },
-  "ca-archive-movie-1976-murder-by-death": {
-   "id": "tt0074937",
-   "rating": 7.2,
-   "votes": 46573
   },
   "ca-archive-movie-1976-the-pink-panther-strikes-again": {
    "id": "tt0075066",
