@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T22:33:21.810Z",
+ "generatedAt": "2026-12-06T22:34:14.856Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1436,11 +1436,6 @@
    "id": "tt0091877",
    "rating": 6.9,
    "votes": 33697
-  },
-  "ca-archive-movie-1988-dirty-rotten-scoundrels": {
-   "id": "tt0095031",
-   "rating": 7.4,
-   "votes": 88714
   },
   "ca-archive-movie-1988-the-naked-gun": {
    "id": "tt0095705",
