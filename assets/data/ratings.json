@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T22:26:45.185Z",
+ "generatedAt": "2026-12-06T22:27:27.956Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1456,11 +1456,6 @@
    "id": "tt0083511",
    "rating": 6.9,
    "votes": 95073
-  },
-  "ca-archive-movie-1985-fletch": {
-   "id": "tt0089155",
-   "rating": 6.9,
-   "votes": 62485
   },
   "ca-archive-movie-1986-ruthless-people": {
    "id": "tt0091877",
