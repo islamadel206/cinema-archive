@@ -46,7 +46,8 @@
   type AddWorkFailureStep = { job: string; step: string; conclusion?: string };
   type AddWorkBackgroundJob = {
     requestId: string;
-    operation?: 'add' | 'delete';
+    operation?: 'add' | 'delete' | 'recommendations';
+    batchSize?: number;
     uid?: string;
     imdbId?: string;
     title: string;
@@ -103,7 +104,8 @@
           Date.now() - (Number(item.finishedAt) || Number(item.startedAt)) <= ADD_WORK_SUCCESS_NOTICE_MS)
       ).slice(-8).map(item => ({
         requestId: item.requestId,
-        operation: item.operation === 'delete' ? 'delete' : 'add',
+        operation: item.operation === 'delete' ? 'delete' : item.operation === 'recommendations' ? 'recommendations' : 'add',
+        batchSize: Number.isInteger(Number(item.batchSize)) && Number(item.batchSize) >= 20 && Number(item.batchSize) <= 40 ? Number(item.batchSize) : undefined,
         uid: typeof item.uid === 'string' && /^ca-[\p{L}\p{N}-]{8,180}$/u.test(item.uid) ? item.uid : undefined,
         imdbId: typeof item.imdbId === 'string' && /^tt\d{5,12}$/.test(item.imdbId) ? item.imdbId : undefined,
         title: item.title.slice(0, 140),
@@ -340,6 +342,7 @@
   let addWorkPhase = $state<AddWorkPhase>('search');
   let addWorkSearching = $state(false);
   let addWorkSubmitting = $state(false);
+  let pendingRecommendationBatchSize = $state<number | null>(null);
   let addWorkMessage = $state('');
   let addWorkMessageTimer = 0;
   let addWorkTurnstileToken = $state('');
@@ -846,6 +849,9 @@
     if (selectedYear !== null) handleAddWorkQueryInput(String(selectedYear));
     if (!addWorkDialog.open) addWorkDialog.showModal();
     await tick();
+    if (!addWorkSessionToken || addWorkSessionExpiresAt <= Math.floor(Date.now() / 1000)) {
+      void prepareAddWorkVerification();
+    }
     document.getElementById('add-work-query')?.focus();
   }
 
