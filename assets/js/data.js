@@ -899,7 +899,6 @@ const MOVIES = [
   {"year":1982,"rank":1,"title":"48 Hrs.","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا، جريمة","imdb_id":"tt0083511"},
   {"year":2022,"rank":35,"title":"Confess, Fletch","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt12718300"},
   {"year":1964,"rank":1,"title":"A Shot in the Dark","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt0058586"},
-  {"year":1975,"rank":1,"title":"The Return of the Pink Panther","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt0072081"},
   {"year":1988,"rank":2,"title":"The Naked Gun","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0095705","poster_url":"https://image.tmdb.org/t/p/original/wQHTHJ3jBKtz2c6VT9JZ8TD73yl.jpg"},
   {"year":1991,"rank":1,"title":"The Naked Gun 2½: The Smell of Fear","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0102510"},
   {"year":2016,"rank":48,"title":"Keeping Up with the Joneses","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا","imdb_id":"tt2387499"},
