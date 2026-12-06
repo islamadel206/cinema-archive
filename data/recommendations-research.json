@@ -25,7 +25,16 @@
       "title": "It's What's Inside",
       "year": 2024,
       "category": "game-night",
-      "priority": 3
+      "priority": 3,
+      "imdb_id": "tt14577874",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt14577874/",
+      "genres": [
+        "كوميديا",
+        "غموض",
+        "خيال علمي",
+        "إثارة"
+      ]
     },
     {
       "title": "The Man Who Knew Too Little",
@@ -51,7 +60,15 @@
       "title": "Bodies Bodies Bodies",
       "year": 2022,
       "category": "game-night",
-      "priority": 7
+      "priority": 7,
+      "imdb_id": "tt8110652",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt8110652/",
+      "genres": [
+        "كوميديا سوداء",
+        "رعب",
+        "غموض"
+      ]
     },
     {
       "title": "Ready or Not",
@@ -70,7 +87,15 @@
       "title": "Murder by Death",
       "year": 1976,
       "category": "game-night",
-      "priority": 10
+      "priority": 10,
+      "imdb_id": "tt0074937",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0074937/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض"
+      ]
     },
     {
       "title": "Kiss Kiss Bang Bang",
@@ -82,25 +107,58 @@
       "title": "The Thin Man",
       "year": 1934,
       "category": "game-night",
-      "priority": 12
+      "priority": 12,
+      "imdb_id": "tt0025878",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0025878/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض",
+        "رومانسية"
+      ]
     },
     {
       "title": "Go",
       "year": 1999,
       "category": "game-night",
-      "priority": 13
+      "priority": 13,
+      "imdb_id": "tt0139239",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0139239/",
+      "genres": [
+        "كوميديا سوداء",
+        "جريمة",
+        "إثارة"
+      ]
     },
     {
       "title": "The Last of Sheila",
       "year": 1973,
       "category": "game-night",
-      "priority": 14
+      "priority": 14,
+      "imdb_id": "tt0070291",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0070291/",
+      "genres": [
+        "كوميديا سوداء",
+        "جريمة",
+        "غموض"
+      ]
     },
     {
       "title": "After the Thin Man",
       "year": 1936,
       "category": "game-night",
-      "priority": 15
+      "priority": 15,
+      "imdb_id": "tt0027260",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0027260/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض"
+      ]
     },
     {
       "title": "The Nice Guys",
@@ -113,7 +171,15 @@
       "title": "The Big Hit",
       "year": 1998,
       "category": "game-night",
-      "priority": 17
+      "priority": 17,
+      "imdb_id": "tt0120609",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0120609/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "A Simple Favor",
@@ -138,13 +204,29 @@
       "title": "Flypaper",
       "year": 2011,
       "category": "game-night",
-      "priority": 21
+      "priority": 21,
+      "imdb_id": "tt1541160",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1541160/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض"
+      ]
     },
     {
       "title": "Mystery Team",
       "year": 2009,
       "category": "game-night",
-      "priority": 22
+      "priority": 22,
+      "imdb_id": "tt1237838",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1237838/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض"
+      ]
     },
     {
       "title": "Glass Onion: A Knives Out Mystery",
@@ -236,7 +318,14 @@
       "title": "The Hangover Part III",
       "year": 2013,
       "category": "game-night",
-      "priority": 37
+      "priority": 37,
+      "imdb_id": "tt1951261",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1951261/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "Tag",
@@ -285,43 +374,92 @@
       "title": "Vacation",
       "year": 2015,
       "category": "game-night",
-      "priority": 45
+      "priority": 45,
+      "imdb_id": "tt1524930",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1524930/",
+      "genres": [
+        "كوميديا",
+        "مغامرة"
+      ]
     },
     {
       "title": "Super Troopers",
       "year": 2001,
       "category": "game-night",
-      "priority": 46
+      "priority": 46,
+      "imdb_id": "tt0247745",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0247745/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "Super Troopers 2",
       "year": 2018,
       "category": "game-night",
-      "priority": 47
+      "priority": 47,
+      "imdb_id": "tt0859635",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0859635/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "Rough Night",
       "year": 2017,
       "category": "game-night",
-      "priority": 48
+      "priority": 48,
+      "imdb_id": "tt4799050",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt4799050/",
+      "genres": [
+        "كوميديا"
+      ]
     },
     {
       "title": "The Overnight",
       "year": 2015,
       "category": "game-night",
-      "priority": 49
+      "priority": 49,
+      "imdb_id": "tt3844362",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt3844362/",
+      "genres": [
+        "كوميديا سوداء",
+        "غموض"
+      ]
     },
     {
       "title": "Weekend at Bernie's",
       "year": 1989,
       "category": "game-night",
-      "priority": 50
+      "priority": 50,
+      "imdb_id": "tt0098627",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0098627/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "48 Hrs.",
       "year": 1982,
       "category": "game-night",
-      "priority": 51
+      "priority": 51,
+      "imdb_id": "tt0083511",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0083511/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "Rush Hour",
@@ -345,37 +483,83 @@
       "title": "Fletch",
       "year": 1985,
       "category": "game-night",
-      "priority": 55
+      "priority": 55,
+      "imdb_id": "tt0089155",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0089155/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض"
+      ]
     },
     {
       "title": "Confess, Fletch",
       "year": 2022,
       "category": "game-night",
-      "priority": 56
+      "priority": 56,
+      "imdb_id": "tt12718300",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt12718300/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض"
+      ]
     },
     {
       "title": "The Pink Panther",
       "year": 1963,
       "category": "game-night",
-      "priority": 57
+      "priority": 57,
+      "imdb_id": "tt0057413",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0057413/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "A Shot in the Dark",
       "year": 1964,
       "category": "game-night",
-      "priority": 58
+      "priority": 58,
+      "imdb_id": "tt0058586",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0058586/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض"
+      ]
     },
     {
       "title": "The Return of the Pink Panther",
       "year": 1975,
       "category": "game-night",
-      "priority": 59
+      "priority": 59,
+      "imdb_id": "tt0072081",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0072081/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض"
+      ]
     },
     {
       "title": "The Pink Panther Strikes Again",
       "year": 1976,
       "category": "game-night",
-      "priority": 60
+      "priority": 60,
+      "imdb_id": "tt0075066",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0075066/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "The Pink Panther",
@@ -387,61 +571,138 @@
       "title": "The Cheap Detective",
       "year": 1978,
       "category": "game-night",
-      "priority": 62
+      "priority": 62,
+      "imdb_id": "tt0077321",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0077321/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض"
+      ]
     },
     {
       "title": "The Naked Gun",
       "year": 1988,
       "category": "game-night",
-      "priority": 63
+      "priority": 63,
+      "imdb_id": "tt0095705",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0095705/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "The Naked Gun 2½: The Smell of Fear",
       "year": 1991,
       "category": "game-night",
-      "priority": 64
+      "priority": 64,
+      "imdb_id": "tt0102510",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0102510/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "Keeping Up with the Joneses",
       "year": 2016,
       "category": "game-night",
-      "priority": 65
+      "priority": 65,
+      "imdb_id": "tt2387499",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt2387499/",
+      "genres": [
+        "أكشن",
+        "كوميديا"
+      ]
     },
     {
       "title": "Get Smart",
       "year": 2008,
       "category": "game-night",
-      "priority": 66
+      "priority": 66,
+      "imdb_id": "tt0425061",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0425061/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "مغامرة"
+      ]
     },
     {
       "title": "Johnny English",
       "year": 2003,
       "category": "game-night",
-      "priority": 67
+      "priority": 67,
+      "imdb_id": "tt0274166",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0274166/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "مغامرة"
+      ]
     },
     {
       "title": "Johnny English Reborn",
       "year": 2011,
       "category": "game-night",
-      "priority": 68
+      "priority": 68,
+      "imdb_id": "tt1634122",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1634122/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "مغامرة"
+      ]
     },
     {
       "title": "Johnny English Strikes Again",
       "year": 2018,
       "category": "game-night",
-      "priority": 69
+      "priority": 69,
+      "imdb_id": "tt6921996",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt6921996/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "مغامرة"
+      ]
     },
     {
       "title": "Spy",
       "year": 2015,
       "category": "game-night",
-      "priority": 70
+      "priority": 70,
+      "imdb_id": "tt3079380",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt3079380/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "The Brothers Grimsby",
       "year": 2016,
       "category": "game-night",
-      "priority": 71
+      "priority": 71,
+      "imdb_id": "tt3381008",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt3381008/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "Central Intelligence",
@@ -514,13 +775,27 @@
       "title": "Ocean's Twelve",
       "year": 2004,
       "category": "game-night",
-      "priority": 80
+      "priority": 80,
+      "imdb_id": "tt0349903",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0349903/",
+      "genres": [
+        "جريمة",
+        "إثارة"
+      ]
     },
     {
       "title": "Ocean's Thirteen",
       "year": 2007,
       "category": "game-night",
-      "priority": 81
+      "priority": 81,
+      "imdb_id": "tt0496806",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0496806/",
+      "genres": [
+        "جريمة",
+        "إثارة"
+      ]
     },
     {
       "title": "Ocean's Eight",
@@ -552,43 +827,97 @@
       "title": "The Brothers Bloom",
       "year": 2008,
       "category": "game-night",
-      "priority": 86
+      "priority": 86,
+      "imdb_id": "tt0844286",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0844286/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "مغامرة"
+      ]
     },
     {
       "title": "Matchstick Men",
       "year": 2003,
       "category": "game-night",
-      "priority": 87
+      "priority": 87,
+      "imdb_id": "tt0325805",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0325805/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "دراما"
+      ]
     },
     {
       "title": "Tower Heist",
       "year": 2011,
       "category": "game-night",
-      "priority": 88
+      "priority": 88,
+      "imdb_id": "tt0471042",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0471042/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "Bandits",
       "year": 2001,
       "category": "game-night",
-      "priority": 89
+      "priority": 89,
+      "imdb_id": "tt0219965",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0219965/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "رومانسية"
+      ]
     },
     {
       "title": "Dirty Rotten Scoundrels",
       "year": 1988,
       "category": "game-night",
-      "priority": 90
+      "priority": 90,
+      "imdb_id": "tt0095031",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0095031/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "رومانسية"
+      ]
     },
     {
       "title": "The Ladykillers",
       "year": 2004,
       "category": "game-night",
-      "priority": 91
+      "priority": 91,
+      "imdb_id": "tt0335245",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0335245/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "Small Time Crooks",
       "year": 2000,
       "category": "game-night",
-      "priority": 92
+      "priority": 92,
+      "imdb_id": "tt0196216",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0196216/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "The Sting",
@@ -600,19 +929,40 @@
       "title": "Quick Change",
       "year": 1990,
       "category": "game-night",
-      "priority": 94
+      "priority": 94,
+      "imdb_id": "tt0100449",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0100449/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "Ruthless People",
       "year": 1986,
       "category": "game-night",
-      "priority": 95
+      "priority": 95,
+      "imdb_id": "tt0091877",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0091877/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "One Night at McCool's",
       "year": 2001,
       "category": "game-night",
-      "priority": 96
+      "priority": 96,
+      "imdb_id": "tt0203755",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0203755/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "In Bruges",
@@ -630,13 +980,29 @@
       "title": "Burn After Reading",
       "year": 2008,
       "category": "game-night",
-      "priority": 99
+      "priority": 99,
+      "imdb_id": "tt0887883",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0887883/",
+      "genres": [
+        "كوميديا سوداء",
+        "جريمة",
+        "إثارة"
+      ]
     },
     {
       "title": "Fargo",
       "year": 1996,
       "category": "game-night",
-      "priority": 100
+      "priority": 100,
+      "imdb_id": "tt0116282",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0116282/",
+      "genres": [
+        "كوميديا سوداء",
+        "جريمة",
+        "دراما"
+      ]
     },
     {
       "title": "The Big Lebowski",
@@ -660,7 +1026,14 @@
       "title": "The Matador",
       "year": 2005,
       "category": "game-night",
-      "priority": 104
+      "priority": 104,
+      "imdb_id": "tt0365485",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0365485/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
     },
     {
       "title": "RocknRolla",
@@ -692,19 +1065,45 @@
       "title": "I Love You Phillip Morris",
       "year": 2009,
       "category": "game-night",
-      "priority": 109
+      "priority": 109,
+      "imdb_id": "tt1045772",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1045772/",
+      "genres": [
+        "كوميديا سوداء",
+        "جريمة",
+        "دراما",
+        "رومانسية"
+      ]
     },
     {
       "title": "The Informant!",
       "year": 2009,
       "category": "game-night",
-      "priority": 110
+      "priority": 110,
+      "imdb_id": "tt1130080",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1130080/",
+      "genres": [
+        "كوميديا سوداء",
+        "جريمة",
+        "دراما"
+      ]
     },
     {
       "title": "Confessions of a Dangerous Mind",
       "year": 2002,
       "category": "game-night",
-      "priority": 111
+      "priority": 111,
+      "imdb_id": "tt0270288",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0270288/",
+      "genres": [
+        "كوميديا سوداء",
+        "جريمة",
+        "دراما",
+        "إثارة"
+      ]
     },
     {
       "title": "Catch Me If You Can",
@@ -723,13 +1122,31 @@
       "title": "The Lovebirds",
       "year": 2020,
       "category": "game-night",
-      "priority": 114
+      "priority": 114,
+      "imdb_id": "tt8851668",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt8851668/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض",
+        "رومانسية"
+      ]
     },
     {
       "title": "The Out-Laws",
       "year": 2023,
       "category": "game-night",
-      "priority": 115
+      "priority": 115,
+      "imdb_id": "tt11274492",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt11274492/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "جريمة",
+        "رومانسية"
+      ]
     },
     {
       "title": "The Unbearable Weight of Massive Talent",
@@ -787,5 +1204,6 @@
       "name": "MoviesPack — Game Night matching films",
       "url": "https://moviespack.com/similar/game-night"
     }
-  ]
+  ],
+  "identityResolutionNote": "All 54 titles not already present in the archive now have IMDb IDs pinned to exact title/year pages, with verified direct title-page source URLs and genre tags. This avoids repeated network-dependent title searches; the site still uses its normal poster, rating, synopsis and awards pipelines."
 }
