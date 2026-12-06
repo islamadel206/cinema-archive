@@ -228,7 +228,7 @@ async function tmdbLookup(record) {
       normalize(title) === normalize(record.title)
     ) &&
     typeof item.poster_path === "string" &&
-    /^\\/[^?#]{1,240}$/.test(item.poster_path)
+    /^\/[^?#]{1,240}$/.test(item.poster_path)
   );
   if (!match) return null;
   const medium = "https://image.tmdb.org/t/p/w342" + match.poster_path;
