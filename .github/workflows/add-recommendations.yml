@@ -42,6 +42,8 @@ jobs:
 
       - name: Resolve 120 researched titles and add missing archive records
         id: batch
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: node scripts/add-recommendations-batch.mjs
 
       - name: Resolve and verify posters for newly imported films
