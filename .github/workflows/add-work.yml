@@ -175,7 +175,21 @@ jobs:
           git fetch --quiet --no-tags origin main
           git rebase origin/main
           git push origin HEAD:main
-          PUBLISH_COMMIT_SHA="$(git rev-parse HEAD)" node scripts/verify-recommendations-live.mjs
+          SOURCE_COMMIT_SHA="$(git rev-parse HEAD)"
+          DEPLOY_RUN_ID=""
+          for attempt in $(seq 1 60); do
+            DEPLOY_RUN_ID="$(gh run list --workflow deploy-svelte.yml --commit "$SOURCE_COMMIT_SHA" --json databaseId --limit 10 --jq '.[0].databaseId // empty')"
+            if [[ -n "$DEPLOY_RUN_ID" ]]; then break; fi
+            sleep 2
+          done
+          if [[ -z "$DEPLOY_RUN_ID" ]]; then
+            echo "::error::The production build workflow was not created for the recommendation commit."
+            exit 1
+          fi
+          gh run watch "$DEPLOY_RUN_ID" --exit-status
+          git fetch --quiet --no-tags origin main
+          PUBLISH_COMMIT_SHA="$(git rev-parse origin/main)"
+          PUBLISH_COMMIT_SHA="$PUBLISH_COMMIT_SHA" node scripts/verify-recommendations-live.mjs
 
       - name: Report an empty recommendation backlog
         if: ${{ startsWith(inputs.request_id, 'cinema-recs-') && steps.batch.outputs.selected_count == '0' }}
