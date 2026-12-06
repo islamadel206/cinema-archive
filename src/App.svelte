@@ -1185,7 +1185,7 @@
           title: 'Clue',
           kind: 'movie',
           year: 1985,
-          imdb_id: 'tt0082340',
+          imdb_id: 'tt0088930',
           request_id: 'cinema-owner-activation-' + crypto.randomUUID().replace(/-/g, ''),
           admin_token: addWorkAdminToken.trim(),
           turnstile_token: addWorkTurnstileToken
