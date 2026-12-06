@@ -259,15 +259,15 @@
   </footer>
 
   {#if storyItem}
-    <div class="recommendation-story-backdrop" role="presentation" onclick={(event) => { if (event.target === event.currentTarget) storyItem = null; }}>
-      <section class="recommendation-story-dialog" role="dialog" aria-modal="true" aria-labelledby="recommendation-story-title">
+    <div class="recommendation-story-backdrop">
+      <div class="recommendation-story-dialog" role="dialog" aria-modal="true" aria-labelledby="recommendation-story-title" tabindex="-1">
         <button class="recommendation-story-close" type="button" aria-label="إغلاق التفاصيل" onclick={() => storyItem = null}>×</button>
         <span class="recommendations-eyebrow">{categoryLabels[storyItem.category]}</span>
         <h2 id="recommendation-story-title">{storyItem.title} <small>({storyItem.year})</small></h2>
         <p>{storyItem.plot}</p>
         <a href={`https://www.imdb.com/find/?q=${encodeURIComponent(storyItem.title + ' ' + storyItem.year)}`}
           target="_blank" rel="noopener noreferrer">فتح صفحة الفيلم على IMDb ↗</a>
-      </section>
+      </div>
     </div>
   {/if}
 </section>
