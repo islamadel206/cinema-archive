@@ -7,7 +7,7 @@ const recommendations = JSON.parse(generatedMatch[1]);
 const catalog = JSON.parse(await readFile('dist/data/catalog.json', 'utf8'));
 const posterManifest = JSON.parse(await readFile('assets/data/posters.json', 'utf8'));
 const synopsis = JSON.parse(await readFile('assets/data/synopsis-catalog.json', 'utf8'));
-const categories = ['game-night', 'crime-action', 'mystery-dark'];
+const categories = ['game-night'];
 
 if (recommendations.length !== 120) {
   throw new Error('Expected 120 recommendations, received ' + recommendations.length + '.');
@@ -15,7 +15,7 @@ if (recommendations.length !== 120) {
 const recordsByUid = new Map(catalog.records.map(record => [record.uid, record]));
 for (const category of categories) {
   const group = recommendations.filter(item => item.category === category);
-  if (group.length !== 40) throw new Error(category + ' contains ' + group.length + ' recommendations, not 40.');
+  if (group.length !== 120) throw new Error(category + ' contains ' + group.length + ' recommendations, not 120.');
   const priorities = group.map(item => Number(item.priority)).sort((a, b) => a - b);
   if (priorities.some((value, index) => value !== index + 1)) {
     throw new Error(category + ' priority order is incomplete or duplicated.');

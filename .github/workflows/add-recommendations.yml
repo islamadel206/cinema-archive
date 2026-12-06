@@ -1,5 +1,5 @@
 name: Import researched recommendation films
-run-name: "Import curated 120-film recommendation collection"
+run-name: "Import 120 Game Night-style film recommendations"
 
 on:
   push:
@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: cinema-catalog-data-writes-main
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   import-recommendations:
@@ -41,7 +41,7 @@ jobs:
       - name: Validate the researched list without network calls
         run: node scripts/add-recommendations-batch.mjs --check
 
-      - name: Resolve 120 researched titles and add missing archive records
+      - name: Resolve 120 closely related Game Night-style titles and add missing archive records
         id: batch
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
@@ -132,7 +132,7 @@ jobs:
             gh workflow run deploy-svelte.yml --ref main -f mode=full
             exit 0
           fi
-          git commit -m "chore: import 120 researched film recommendations"
+          git commit -m "chore: import 120 Game Night-style film recommendations"
           git fetch --quiet --no-tags origin main
           git rebase origin/main
           git push origin HEAD:main

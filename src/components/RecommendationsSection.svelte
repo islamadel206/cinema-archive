@@ -3,9 +3,8 @@
   import type { CatalogRecord } from '../lib/types';
   import { curatedRecommendations } from '../lib/recommendations.generated';
 
-  type Category = 'game-night' | 'crime-action' | 'mystery-dark';
   type View = 'watchlist' | 'watched' | 'favorites';
-  type Selection = { uid: string; category: Category; priority: number };
+  type Selection = { uid: string; category: 'game-night'; priority: number };
 
   interface Props {
     loading: boolean;
@@ -23,18 +22,9 @@
     onFavorite, onWatched, onStory
   }: Props = $props();
 
-  // This file intentionally stores only stable IDs and category membership.
-  // Posters, ratings, votes, genres, story, credits and awards all come from
-  // the exact same live catalogue records used by every other archive section.
+  // The shortlist contains stable IDs only. Every displayed field still comes
+  // from the same canonical archive records, poster manifest and synopsis data.
   const selections: Selection[] = curatedRecommendations;
-
-  const categoryLabels: Record<Category, string> = {
-    'game-night': 'الأقرب إلى Game Night',
-    'crime-action': 'جريمة وأكشن وكوميديا',
-    'mystery-dark': 'غموض وتويستات وتشويق داكن وكوميديا سوداء'
-  };
-
-  let activeCategory = $state<'all' | Category>('all');
   let activeView = $state<View>('watchlist');
   let search = $state('');
 
@@ -51,19 +41,20 @@
       `${record.kind}|${record.title.toLowerCase()}|${record.year}`;
   }
 
-  const allSelections = $derived(selections);
+  // Until the new import commits, show only already-confirmed Game Night picks.
+  // The import replaces this short interim set with the complete 120-film order.
+  const allSelections = $derived(selections.filter(selection => selection.category === 'game-night'));
 
   const availableItems = $derived.by(() => allSelections.flatMap(selection => {
     const record = recordById.get(selection.uid);
     return record && record.kind === 'movie'
-      ? [{ record, category: selection.category, identity: identity(record), priority: selection.priority }]
+      ? [{ record, identity: identity(record), priority: selection.priority }]
       : [];
   }));
 
   const visibleItems = $derived.by(() => {
     const term = search.trim().toLocaleLowerCase();
     return availableItems.filter(item => {
-      if (activeCategory !== 'all' && item.category !== activeCategory) return false;
       if (term && ![
         item.record.title, item.record.year, item.record.genres, item.record.imdb_id || ''
       ].join(' ').toLocaleLowerCase().includes(term)) return false;
@@ -78,7 +69,6 @@
   const missingSelectionCount = $derived(
     loading ? 0 : Math.max(0, allSelections.length - availableItems.length)
   );
-
   const watchlistCount = $derived(availableItems.filter(item =>
     !watchedIdentities.has(item.identity)
   ).length);
@@ -93,9 +83,9 @@
 <section class="archive-shell recommendations-shell" dir="rtl" aria-labelledby="recommendations-heading">
   <div class="results-heading" id="recommendations-heading">
     <div>
-      <span class="eyebrow">CINÉMA ARCHIVE · PERSONAL PICKS</span>
+      <span class="eyebrow">CINÉMA ARCHIVE · GAME NIGHT PICKS</span>
       <h1>ترشيحات خاصة</h1>
-      <p>قائمة أفلام منتقاة يدويًا للفئات الثلاث، مرتبة حسب قوة الترشيح ومدى قربه من ذوق الفئة.</p>
+      <p>قائمة واحدة مرتبة حسب القرب من أجواء Game Night: ألغاز وجريمة وكوميديا ومجموعات أصدقاء ومواقف بتخرج عن السيطرة.</p>
     </div>
     <div class="result-count">
       <b>{availableItems.length}</b>
@@ -105,25 +95,11 @@
 
   {#if missingSelectionCount > 0}
     <p class="recommendations-data-warning" role="status">
-      يوجد {missingSelectionCount} ترشيحات غير متاحة في كتالوج الأرشيف الحالي؛ لم يتم استبدالها ببيانات أو صور خارجية.
+      يوجد {missingSelectionCount} ترشيحات لم تكتمل بياناتها في كتالوج الأرشيف؛ لن نعرض لها صورًا أو معلومات بديلة غير موثقة.
     </p>
   {/if}
 
   <section class="filter-panel" aria-label="تصفية الترشيحات">
-    <div class="filter-topline">
-      <div class="filter-label"><span class="filter-mark">✦</span><b>فئات الترشيحات</b></div>
-    </div>
-    <div class="genre-chips recommendations-categories" role="group" aria-label="فئات الترشيحات">
-      <button type="button" class="genre-chip" class:active={activeCategory === 'all'}
-        aria-pressed={activeCategory === 'all'} onclick={() => activeCategory = 'all'}>كل الفئات</button>
-      <button type="button" class="genre-chip" class:active={activeCategory === 'game-night'}
-        aria-pressed={activeCategory === 'game-night'} onclick={() => activeCategory = 'game-night'}>الأقرب إلى Game Night</button>
-      <button type="button" class="genre-chip" class:active={activeCategory === 'crime-action'}
-        aria-pressed={activeCategory === 'crime-action'} onclick={() => activeCategory = 'crime-action'}>جريمة وأكشن وكوميديا</button>
-      <button type="button" class="genre-chip" class:active={activeCategory === 'mystery-dark'}
-        aria-pressed={activeCategory === 'mystery-dark'} onclick={() => activeCategory = 'mystery-dark'}>غموض وتويستات وتشويق داكن وكوميديا سوداء</button>
-    </div>
-
     <div class="filter-bottomline recommendations-tools">
       <div class="filter-group">
         <span class="filter-caption">حالة المشاهدة</span>
@@ -153,7 +129,7 @@
   <div class="results-heading recommendations-results-heading">
     <div>
       <span class="eyebrow">YOUR NEXT MOVIE</span>
-      <h2>{activeCategory === 'all' ? 'كل الترشيحات' : categoryLabels[activeCategory]}</h2>
+      <h2>أفلام بنفس أجواء Game Night</h2>
       <p>{activeView === 'watchlist' ? 'الأفلام التي لم تعلّمها كمشاهَدة بعد'
         : activeView === 'watched' ? 'أعمالك التي علّمتها كمشاهَدة'
         : 'أفلام الترشيحات التي أضفتها إلى مفضلتك'}</p>
@@ -194,7 +170,7 @@
         : activeView === 'watched' ? 'لم تعلّم أي فيلم كمشاهَد بعد'
         : 'لا توجد أفلام في المفضلة ضمن هذه الترشيحات'}</b>
       <p>{!records.length ? 'سيتم عرض البطاقات فور اكتمال تحميل الكتالوج.' :
-        'غيّر الفئة أو حالة المشاهدة، أو أزل البحث الحالي.'}</p>
+        'غيّر حالة المشاهدة أو أزل البحث الحالي.'}</p>
       {#if search}
         <button type="button" onclick={() => search = ''}>مسح البحث</button>
       {/if}
@@ -204,7 +180,6 @@
 
 <style>
   .recommendations-shell { padding-top: 23px; }
-  .recommendations-categories { margin-top: 2px; }
   .recommendations-tools {
     align-items: end;
     justify-content: space-between;

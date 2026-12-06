@@ -7,7 +7,7 @@ const ROOT = process.cwd();
 const SEED_PATH = path.join(ROOT, 'data/recommendations-research.json');
 const SOURCE_PATH = path.join(ROOT, 'assets/js/data.js');
 const OUTPUT_PATH = path.join(ROOT, 'src/lib/recommendations.generated.ts');
-const CATEGORIES = ['game-night', 'crime-action', 'mystery-dark'];
+const CATEGORIES = ['game-night'];
 
 function normalize(value) {
   return String(value ?? '').normalize('NFKD')
@@ -327,7 +327,7 @@ async function main() {
   }
   for (const category of CATEGORIES) {
     const group = seed.films.filter(item => item.category === category);
-    if (group.length !== 40) throw new Error(category + ': العدد المطلوب 40 فيلمًا، الموجود ' + group.length + '.');
+    if (group.length !== 120) throw new Error(category + ': القائمة الموحدة يجب أن تحتوي على 120 فيلمًا، الموجود ' + group.length + '.');
     const priorities = group.map(item => Number(item.priority)).sort((a, b) => a - b);
     if (priorities.some((value, index) => value !== index + 1)) {
       throw new Error(category + ': ترتيب الأولوية يجب أن يكون متصلًا من 1 إلى 40 دون تكرار.');
@@ -388,7 +388,7 @@ async function main() {
         parsed.MOVIES.at(-1)?.title !== probe.title) {
       throw new Error('Safe insertion simulation failed for the researched recommendation records.');
     }
-    console.log('Recommendation seed check passed: 120 films, 40 per category, complete priority order, verified pinned IMDb IDs, all saved UIDs and safe MOVIES insertion.');
+    console.log('Recommendation seed check passed: 120 films, 120 Game Night-style films in one category, complete priority order, verified pinned IMDb IDs, all saved UIDs and safe MOVIES insertion.');
     return;
   }
 
@@ -522,7 +522,7 @@ async function main() {
     throw new Error('لم تكتمل القائمة إلى 120 هوية فريدة؛ أوقفنا النشر لتجنب التكرار أو النقص.');
   }
   const generated = [
-    "export type RecommendationCategory = 'game-night' | 'crime-action' | 'mystery-dark';",
+    "export type RecommendationCategory = 'game-night';",
     '',
     'export interface CuratedRecommendation {',
     '  uid: string;',
@@ -548,7 +548,7 @@ async function main() {
     '- Existing exact identities reused: **' + (output.length - newlyAddedUids.length) + '**',
     ...CATEGORIES.map(category => '- ' + category + ': **' + counts[category] + '** films'),
     '',
-    'The website uses its normal catalogue, poster, synopsis, awards and PosterCard paths.'
+    'All 120 films stay in one Game Night-like list and use the normal catalogue, poster, synopsis, awards and PosterCard paths.'
   ].join('\n');
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
   const addedUnique = [...new Set(newlyAddedUids)];
