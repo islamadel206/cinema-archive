@@ -2886,6 +2886,7 @@
 
 {#if showRecommendations}
   <RecommendationsSection
+    loading={status !== 'ready'}
     {records}
     {favorites}
     {watched}
