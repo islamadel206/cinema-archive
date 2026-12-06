@@ -146,11 +146,10 @@ function imdbCandidateIdentity(record) {
 async function resolveImdbId(item) {
   const curatedId = String(item.imdb_id || item.imdbId || '').trim();
   if (curatedId) {
-    if (!/^tt\d{5,12}$/.test(curatedId)) {
-      throw new Error('معرّف IMDb المثبت في قائمة الترشيحات غير صالح: ' + item.title);
+    if (!/^tt\d{5,12}$/.test(curatedId) || item.imdb_id_verified !== true ||
+        String(item.imdb_id_source_url || '') !== 'https://www.imdb.com/title/' + curatedId + '/') {
+      throw new Error('معرّف IMDb المثبت في قائمة الترشيحات يفتقد إثباتًا مباشرًا من صفحة IMDb: ' + item.title);
     }
-    // The existing add-work pipeline independently verifies this ID against
-    // the exact title, media type and release year before writing any record.
     return curatedId;
   }
 
@@ -242,6 +241,7 @@ async function addThroughExistingPipeline(item, imdbId, index) {
       ADD_WORK_YEAR: String(item.year),
       ADD_WORK_IMDB_ID: imdbId,
       ADD_WORK_REQUEST_ID: requestId,
+      ADD_WORK_IDENTITY_VERIFIED: 'true',
       GITHUB_OUTPUT: outputFile
     };
     const result = await execFile(process.execPath, ['scripts/add-work.mjs'], {
