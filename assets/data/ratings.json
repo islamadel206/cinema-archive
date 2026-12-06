@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T22:23:52.175Z",
+ "generatedAt": "2026-12-06T22:24:30.886Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1461,11 +1461,6 @@
    "id": "tt0075066",
    "rating": 7.1,
    "votes": 34993
-  },
-  "ca-archive-movie-1978-the-cheap-detective": {
-   "id": "tt0077321",
-   "rating": 6.4,
-   "votes": 6595
   },
   "ca-archive-movie-1982-48-hrs": {
    "id": "tt0083511",
