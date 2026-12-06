@@ -1,0 +1,786 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-06",
+  "researchMethod": "Externally curated from thematic similarity lists and IMDb user/editorial lists; ordered by closeness to category first, then recognition and quality. Existing archive records are reused only if an exact title/year identity exists.",
+  "categories": {
+    "game-night": "الأقرب إلى Game Night: جريمة/لغز وكوميديا ومواقف فوضوية",
+    "crime-action": "جريمة وأكشن وكوميديا وحيل وسرقات",
+    "mystery-dark": "غموض وتويستات وإثارة نفسية وتشويق داكن"
+  },
+  "targetPerCategory": 40,
+  "total": 120,
+  "films": [
+    {
+      "title": "The Nice Guys",
+      "year": 2016,
+      "category": "game-night",
+      "priority": 1,
+      "existingUid": "ca-archive-movie-2016-the-nice-guys"
+    },
+    {
+      "title": "Kiss Kiss Bang Bang",
+      "year": 2005,
+      "category": "game-night",
+      "priority": 2
+    },
+    {
+      "title": "Hot Fuzz",
+      "year": 2007,
+      "category": "game-night",
+      "priority": 3
+    },
+    {
+      "title": "The Other Guys",
+      "year": 2010,
+      "category": "game-night",
+      "priority": 4
+    },
+    {
+      "title": "21 Jump Street",
+      "year": 2012,
+      "category": "game-night",
+      "priority": 5
+    },
+    {
+      "title": "Horrible Bosses",
+      "year": 2011,
+      "category": "game-night",
+      "priority": 6
+    },
+    {
+      "title": "Tag",
+      "year": 2018,
+      "category": "game-night",
+      "priority": 7,
+      "existingUid": "ca-archive-movie-2018-tag"
+    },
+    {
+      "title": "The Hangover",
+      "year": 2009,
+      "category": "game-night",
+      "priority": 8
+    },
+    {
+      "title": "Date Night",
+      "year": 2010,
+      "category": "game-night",
+      "priority": 9
+    },
+    {
+      "title": "The Whole Nine Yards",
+      "year": 2000,
+      "category": "game-night",
+      "priority": 10
+    },
+    {
+      "title": "Clue",
+      "year": 1985,
+      "category": "game-night",
+      "priority": 11
+    },
+    {
+      "title": "The Spy Who Dumped Me",
+      "year": 2018,
+      "category": "game-night",
+      "priority": 12
+    },
+    {
+      "title": "Murder Mystery 2",
+      "year": 2023,
+      "category": "game-night",
+      "priority": 13
+    },
+    {
+      "title": "The Heat",
+      "year": 2013,
+      "category": "game-night",
+      "priority": 14
+    },
+    {
+      "title": "Due Date",
+      "year": 2010,
+      "category": "game-night",
+      "priority": 15
+    },
+    {
+      "title": "30 Minutes or Less",
+      "year": 2011,
+      "category": "game-night",
+      "priority": 16
+    },
+    {
+      "title": "Let's Be Cops",
+      "year": 2014,
+      "category": "game-night",
+      "priority": 17
+    },
+    {
+      "title": "The Hangover Part II",
+      "year": 2011,
+      "category": "game-night",
+      "priority": 18
+    },
+    {
+      "title": "Rat Race",
+      "year": 2001,
+      "category": "game-night",
+      "priority": 19
+    },
+    {
+      "title": "Tropic Thunder",
+      "year": 2008,
+      "category": "game-night",
+      "priority": 20
+    },
+    {
+      "title": "The Unbearable Weight of Massive Talent",
+      "year": 2022,
+      "category": "game-night",
+      "priority": 21
+    },
+    {
+      "title": "Logan Lucky",
+      "year": 2017,
+      "category": "game-night",
+      "priority": 22
+    },
+    {
+      "title": "A Fish Called Wanda",
+      "year": 1988,
+      "category": "game-night",
+      "priority": 23
+    },
+    {
+      "title": "The Grand Budapest Hotel",
+      "year": 2014,
+      "category": "game-night",
+      "priority": 24,
+      "existingUid": "ca-archive-movie-2014-the-grand-budapest-hotel"
+    },
+    {
+      "title": "The Man from U.N.C.L.E.",
+      "year": 2015,
+      "category": "game-night",
+      "priority": 25,
+      "existingUid": "ca-archive-movie-2015-the-man-from-u-n-c-l-e"
+    },
+    {
+      "title": "The Lost City",
+      "year": 2022,
+      "category": "game-night",
+      "priority": 26,
+      "existingUid": "ca-archive-movie-2022-the-lost-city"
+    },
+    {
+      "title": "The Big Lebowski",
+      "year": 1998,
+      "category": "game-night",
+      "priority": 27
+    },
+    {
+      "title": "In Bruges",
+      "year": 2008,
+      "category": "game-night",
+      "priority": 28
+    },
+    {
+      "title": "Seven Psychopaths",
+      "year": 2012,
+      "category": "game-night",
+      "priority": 29
+    },
+    {
+      "title": "The Kid Detective",
+      "year": 2020,
+      "category": "game-night",
+      "priority": 30
+    },
+    {
+      "title": "See How They Run",
+      "year": 2022,
+      "category": "game-night",
+      "priority": 31
+    },
+    {
+      "title": "Manhattan Murder Mystery",
+      "year": 1993,
+      "category": "game-night",
+      "priority": 32
+    },
+    {
+      "title": "The Pink Panther",
+      "year": 2006,
+      "category": "game-night",
+      "priority": 33
+    },
+    {
+      "title": "Beverly Hills Cop",
+      "year": 1984,
+      "category": "game-night",
+      "priority": 34
+    },
+    {
+      "title": "The 'Burbs",
+      "year": 1989,
+      "category": "game-night",
+      "priority": 35
+    },
+    {
+      "title": "The Guard",
+      "year": 2011,
+      "category": "game-night",
+      "priority": 36
+    },
+    {
+      "title": "The Man Who Knew Too Little",
+      "year": 1997,
+      "category": "game-night",
+      "priority": 37
+    },
+    {
+      "title": "The Sting",
+      "year": 1973,
+      "category": "game-night",
+      "priority": 38
+    },
+    {
+      "title": "Sleuth",
+      "year": 1972,
+      "category": "game-night",
+      "priority": 39
+    },
+    {
+      "title": "Horrible Bosses 2",
+      "year": 2014,
+      "category": "game-night",
+      "priority": 40
+    },
+    {
+      "title": "The Gentlemen",
+      "year": 2019,
+      "category": "crime-action",
+      "priority": 1,
+      "existingUid": "ca-archive-movie-2019-the-gentlemen"
+    },
+    {
+      "title": "Ocean's Eleven",
+      "year": 2001,
+      "category": "crime-action",
+      "priority": 2
+    },
+    {
+      "title": "Bullet Train",
+      "year": 2022,
+      "category": "crime-action",
+      "priority": 3,
+      "existingUid": "ca-archive-movie-2022-bullet-train"
+    },
+    {
+      "title": "Kingsman: The Secret Service",
+      "year": 2014,
+      "category": "crime-action",
+      "priority": 4,
+      "existingUid": "ca-archive-movie-2014-kingsman-the-secret-service"
+    },
+    {
+      "title": "Baby Driver",
+      "year": 2017,
+      "category": "crime-action",
+      "priority": 5,
+      "existingUid": "ca-archive-movie-2017-baby-driver"
+    },
+    {
+      "title": "22 Jump Street",
+      "year": 2014,
+      "category": "crime-action",
+      "priority": 6,
+      "existingUid": "ca-archive-movie-2014-22-jump-street"
+    },
+    {
+      "title": "Deadpool",
+      "year": 2016,
+      "category": "crime-action",
+      "priority": 7,
+      "existingUid": "ca-archive-movie-2016-deadpool"
+    },
+    {
+      "title": "Rush Hour",
+      "year": 1998,
+      "category": "crime-action",
+      "priority": 8
+    },
+    {
+      "title": "Bad Boys",
+      "year": 1995,
+      "category": "crime-action",
+      "priority": 9
+    },
+    {
+      "title": "The Hitman's Bodyguard",
+      "year": 2017,
+      "category": "crime-action",
+      "priority": 10,
+      "existingUid": "ca-archive-movie-2017-the-hitman-s-bodyguard"
+    },
+    {
+      "title": "The Italian Job",
+      "year": 2003,
+      "category": "crime-action",
+      "priority": 11
+    },
+    {
+      "title": "Inside Man",
+      "year": 2006,
+      "category": "crime-action",
+      "priority": 12
+    },
+    {
+      "title": "Catch Me If You Can",
+      "year": 2002,
+      "category": "crime-action",
+      "priority": 13
+    },
+    {
+      "title": "The Town",
+      "year": 2010,
+      "category": "crime-action",
+      "priority": 14
+    },
+    {
+      "title": "The Bank Job",
+      "year": 2008,
+      "category": "crime-action",
+      "priority": 15
+    },
+    {
+      "title": "Den of Thieves",
+      "year": 2018,
+      "category": "crime-action",
+      "priority": 16
+    },
+    {
+      "title": "RocknRolla",
+      "year": 2008,
+      "category": "crime-action",
+      "priority": 17
+    },
+    {
+      "title": "Rush Hour 2",
+      "year": 2001,
+      "category": "crime-action",
+      "priority": 18
+    },
+    {
+      "title": "War Dogs",
+      "year": 2016,
+      "category": "crime-action",
+      "priority": 19,
+      "existingUid": "ca-archive-movie-2016-war-dogs"
+    },
+    {
+      "title": "The Wolf of Wall Street",
+      "year": 2013,
+      "category": "crime-action",
+      "priority": 20,
+      "existingUid": "ca-archive-movie-2013-the-wolf-of-wall-street"
+    },
+    {
+      "title": "Deadpool 2",
+      "year": 2018,
+      "category": "crime-action",
+      "priority": 21,
+      "existingUid": "ca-archive-movie-2018-deadpool-2"
+    },
+    {
+      "title": "Bad Boys for Life",
+      "year": 2020,
+      "category": "crime-action",
+      "priority": 22,
+      "existingUid": "ca-archive-movie-2020-bad-boys-for-life"
+    },
+    {
+      "title": "Rush Hour 3",
+      "year": 2007,
+      "category": "crime-action",
+      "priority": 23
+    },
+    {
+      "title": "Bad Boys II",
+      "year": 2003,
+      "category": "crime-action",
+      "priority": 24
+    },
+    {
+      "title": "Bad Boys: Ride or Die",
+      "year": 2024,
+      "category": "crime-action",
+      "priority": 25
+    },
+    {
+      "title": "2 Guns",
+      "year": 2013,
+      "category": "crime-action",
+      "priority": 26
+    },
+    {
+      "title": "Pain & Gain",
+      "year": 2013,
+      "category": "crime-action",
+      "priority": 27
+    },
+    {
+      "title": "The A-Team",
+      "year": 2010,
+      "category": "crime-action",
+      "priority": 28
+    },
+    {
+      "title": "The Raid",
+      "year": 2011,
+      "category": "crime-action",
+      "priority": 29
+    },
+    {
+      "title": "The Raid 2",
+      "year": 2014,
+      "category": "crime-action",
+      "priority": 30
+    },
+    {
+      "title": "Crank",
+      "year": 2006,
+      "category": "crime-action",
+      "priority": 31
+    },
+    {
+      "title": "Central Intelligence",
+      "year": 2016,
+      "category": "crime-action",
+      "priority": 32,
+      "existingUid": "ca-archive-movie-2016-central-intelligence"
+    },
+    {
+      "title": "We're the Millers",
+      "year": 2013,
+      "category": "crime-action",
+      "priority": 33,
+      "existingUid": "ca-archive-movie-2013-we-re-the-millers"
+    },
+    {
+      "title": "Free Guy",
+      "year": 2021,
+      "category": "crime-action",
+      "priority": 34,
+      "existingUid": "ca-archive-movie-2021-free-guy"
+    },
+    {
+      "title": "American Hustle",
+      "year": 2013,
+      "category": "crime-action",
+      "priority": 35,
+      "existingUid": "ca-archive-movie-2013-american-hustle"
+    },
+    {
+      "title": "American Made",
+      "year": 2017,
+      "category": "crime-action",
+      "priority": 36,
+      "existingUid": "ca-archive-movie-2017-american-made"
+    },
+    {
+      "title": "BlacKkKlansman",
+      "year": 2018,
+      "category": "crime-action",
+      "priority": 37,
+      "existingUid": "ca-archive-movie-2018-blackkklansman"
+    },
+    {
+      "title": "Ocean's Eight",
+      "year": 2018,
+      "category": "crime-action",
+      "priority": 38,
+      "existingUid": "ca-archive-movie-2018-ocean-s-eight"
+    },
+    {
+      "title": "Red Notice",
+      "year": 2021,
+      "category": "crime-action",
+      "priority": 39,
+      "existingUid": "ca-archive-movie-2021-red-notice"
+    },
+    {
+      "title": "Spenser Confidential",
+      "year": 2020,
+      "category": "crime-action",
+      "priority": 40,
+      "existingUid": "ca-netflix-movie-2020-spenser-confidential"
+    },
+    {
+      "title": "Knives Out",
+      "year": 2019,
+      "category": "mystery-dark",
+      "priority": 1,
+      "existingUid": "ca-archive-movie-2019-knives-out"
+    },
+    {
+      "title": "Glass Onion: A Knives Out Mystery",
+      "year": 2022,
+      "category": "mystery-dark",
+      "priority": 2,
+      "existingUid": "ca-archive-movie-2022-glass-onion-a-knives-out-mystery"
+    },
+    {
+      "title": "The Invisible Guest",
+      "year": 2016,
+      "category": "mystery-dark",
+      "priority": 3,
+      "existingUid": "ca-archive-movie-2016-the-invisible-guest"
+    },
+    {
+      "title": "Se7en",
+      "year": 1995,
+      "category": "mystery-dark",
+      "priority": 4
+    },
+    {
+      "title": "Prisoners",
+      "year": 2013,
+      "category": "mystery-dark",
+      "priority": 5,
+      "existingUid": "ca-archive-movie-2013-prisoners"
+    },
+    {
+      "title": "Gone Girl",
+      "year": 2014,
+      "category": "mystery-dark",
+      "priority": 6,
+      "existingUid": "ca-archive-movie-2014-gone-girl"
+    },
+    {
+      "title": "Memento",
+      "year": 2000,
+      "category": "mystery-dark",
+      "priority": 7
+    },
+    {
+      "title": "Shutter Island",
+      "year": 2010,
+      "category": "mystery-dark",
+      "priority": 8
+    },
+    {
+      "title": "The Prestige",
+      "year": 2006,
+      "category": "mystery-dark",
+      "priority": 9
+    },
+    {
+      "title": "Parasite",
+      "year": 2019,
+      "category": "mystery-dark",
+      "priority": 10,
+      "existingUid": "ca-archive-movie-2019-parasite"
+    },
+    {
+      "title": "Oldboy",
+      "year": 2003,
+      "category": "mystery-dark",
+      "priority": 11,
+      "existingUid": "ca-popularity-movie-2003-oldboy-community"
+    },
+    {
+      "title": "Zodiac",
+      "year": 2007,
+      "category": "mystery-dark",
+      "priority": 12
+    },
+    {
+      "title": "The Usual Suspects",
+      "year": 1995,
+      "category": "mystery-dark",
+      "priority": 13
+    },
+    {
+      "title": "The Sixth Sense",
+      "year": 1999,
+      "category": "mystery-dark",
+      "priority": 14
+    },
+    {
+      "title": "Get Out",
+      "year": 2017,
+      "category": "mystery-dark",
+      "priority": 15,
+      "existingUid": "ca-archive-movie-2017-get-out"
+    },
+    {
+      "title": "Nightcrawler",
+      "year": 2014,
+      "category": "mystery-dark",
+      "priority": 16,
+      "existingUid": "ca-archive-movie-2014-nightcrawler"
+    },
+    {
+      "title": "Coherence",
+      "year": 2013,
+      "category": "mystery-dark",
+      "priority": 17,
+      "existingUid": "ca-archive-movie-2013-coherence"
+    },
+    {
+      "title": "The Game",
+      "year": 1997,
+      "category": "mystery-dark",
+      "priority": 18
+    },
+    {
+      "title": "Triangle",
+      "year": 2009,
+      "category": "mystery-dark",
+      "priority": 19
+    },
+    {
+      "title": "Identity",
+      "year": 2003,
+      "category": "mystery-dark",
+      "priority": 20
+    },
+    {
+      "title": "The Others",
+      "year": 2001,
+      "category": "mystery-dark",
+      "priority": 21
+    },
+    {
+      "title": "Black Swan",
+      "year": 2010,
+      "category": "mystery-dark",
+      "priority": 22
+    },
+    {
+      "title": "The Machinist",
+      "year": 2004,
+      "category": "mystery-dark",
+      "priority": 23
+    },
+    {
+      "title": "Searching",
+      "year": 2018,
+      "category": "mystery-dark",
+      "priority": 24,
+      "existingUid": "ca-archive-movie-2018-searching"
+    },
+    {
+      "title": "A Simple Favor",
+      "year": 2018,
+      "category": "mystery-dark",
+      "priority": 25,
+      "existingUid": "ca-archive-movie-2018-a-simple-favor"
+    },
+    {
+      "title": "Ready or Not",
+      "year": 2019,
+      "category": "mystery-dark",
+      "priority": 26,
+      "existingUid": "ca-archive-movie-2019-ready-or-not"
+    },
+    {
+      "title": "The Menu",
+      "year": 2022,
+      "category": "mystery-dark",
+      "priority": 27,
+      "existingUid": "ca-archive-movie-2022-the-menu"
+    },
+    {
+      "title": "Murder Mystery",
+      "year": 2019,
+      "category": "mystery-dark",
+      "priority": 28,
+      "existingUid": "ca-netflix-movie-2019-murder-mystery"
+    },
+    {
+      "title": "Palm Springs",
+      "year": 2020,
+      "category": "mystery-dark",
+      "priority": 29,
+      "existingUid": "ca-archive-movie-2020-palm-springs"
+    },
+    {
+      "title": "Wild Tales",
+      "year": 2014,
+      "category": "mystery-dark",
+      "priority": 30,
+      "existingUid": "ca-popularity-movie-2014-wild-tales-community"
+    },
+    {
+      "title": "The Body",
+      "year": 2012,
+      "category": "mystery-dark",
+      "priority": 31,
+      "existingUid": "ca-popularity-movie-2012-the-body-community"
+    },
+    {
+      "title": "Nine Queens",
+      "year": 2000,
+      "category": "mystery-dark",
+      "priority": 32,
+      "existingUid": "ca-popularity-movie-2000-nine-queens-community"
+    },
+    {
+      "title": "Anatomy of a Fall",
+      "year": 2023,
+      "category": "mystery-dark",
+      "priority": 33,
+      "existingUid": "ca-archive-movie-2023-anatomy-of-a-fall"
+    },
+    {
+      "title": "The Hateful Eight",
+      "year": 2015,
+      "category": "mystery-dark",
+      "priority": 34,
+      "existingUid": "ca-archive-movie-2015-the-hateful-eight"
+    },
+    {
+      "title": "The Chaser",
+      "year": 2008,
+      "category": "mystery-dark",
+      "priority": 35,
+      "existingUid": "ca-popularity-movie-2008-the-chaser-community"
+    },
+    {
+      "title": "Now You See Me",
+      "year": 2013,
+      "category": "mystery-dark",
+      "priority": 36,
+      "existingUid": "ca-archive-movie-2013-now-you-see-me"
+    },
+    {
+      "title": "I Care a Lot",
+      "year": 2020,
+      "category": "mystery-dark",
+      "priority": 37,
+      "existingUid": "ca-archive-movie-2020-i-care-a-lot"
+    },
+    {
+      "title": "Forgotten",
+      "year": 2017,
+      "category": "mystery-dark",
+      "priority": 38,
+      "existingUid": "ca-popularity-movie-2017-forgotten-community"
+    },
+    {
+      "title": "Timecrimes",
+      "year": 2007,
+      "category": "mystery-dark",
+      "priority": 39,
+      "existingUid": "ca-popularity-movie-2007-timecrimes-community"
+    },
+    {
+      "title": "The Gift",
+      "year": 2015,
+      "category": "mystery-dark",
+      "priority": 40,
+      "existingUid": "ca-archive-movie-2015-the-gift"
+    }
+  ]
+}
