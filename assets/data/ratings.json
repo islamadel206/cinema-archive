@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T22:37:11.466Z",
+ "generatedAt": "2026-12-06T22:37:52.198Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1446,11 +1446,6 @@
    "id": "tt0102510",
    "rating": 6.9,
    "votes": 144172
-  },
-  "ca-archive-movie-1996-fargo": {
-   "id": "tt0116282",
-   "rating": 8.1,
-   "votes": 804505
   },
   "ca-archive-movie-1998-the-big-hit": {
    "id": "tt0120609",

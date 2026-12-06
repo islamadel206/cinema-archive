@@ -916,7 +916,6 @@ const MOVIES = [
   {"year":1986,"rank":1,"title":"Ruthless People","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0091877"},
   {"year":2001,"rank":7,"title":"One Night at McCool's","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0203755"},
   {"year":2008,"rank":7,"title":"Burn After Reading","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا سوداء، جريمة، إثارة","imdb_id":"tt0887883"},
-  {"year":1996,"rank":1,"title":"Fargo","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا سوداء، جريمة، دراما","imdb_id":"tt0116282"},
   {"year":2005,"rank":2,"title":"The Matador","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0365485"},
   {"year":2009,"rank":4,"title":"I Love You Phillip Morris","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا سوداء، جريمة، دراما، رومانسية","imdb_id":"tt1045772"},
   {"year":2009,"rank":5,"title":"The Informant!","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا سوداء، جريمة، دراما","imdb_id":"tt1130080"},
