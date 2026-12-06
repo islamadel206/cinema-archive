@@ -323,6 +323,12 @@
   let activeAddWorkToast = $derived(
     addWorkBackgroundJobs.find(job => job.requestId === activeAddWorkToastId) || null
   );
+  let recommendationBatchSubmitting = $state(false);
+  let recommendationBatchBusy = $derived(recommendationBatchSubmitting ||
+    addWorkBackgroundJobs.some(job => job.operation === 'recommendations' && job.status === 'processing'));
+  let ownerCanAddRecommendations = $derived(
+    !!addWorkSessionToken && addWorkSessionExpiresAt > Math.floor(addWorkClock / 1000)
+  );
   let addWorkQuery = $state('');
   let addWorkResults = $state<AddWorkCandidate[]>([]);
   let addWorkKindFilter = $state<'all' | 'movie' | 'series'>('all');
@@ -1320,7 +1326,9 @@
     let confirmFromLiveCatalog = false;
 
     try {
-      const url = new URL('/add-work/status', WORKER_BASE);
+      const statusPath = current.operation === 'recommendations'
+        ? '/recommendations/status' : '/add-work/status';
+      const url = new URL(statusPath, WORKER_BASE);
       url.searchParams.set('id', requestId);
       const response = await fetch(url, {
         headers: { Accept: 'application/json' },
@@ -1348,26 +1356,40 @@
           runUrl,
           failureReport,
           message: succeeded
-            ? (result?.already_present === true
-                ? 'العمل موجود بالفعل في المكتبة؛ لم نضف نسخة مكررة، ولا يلزم إعادة التجهيز.'
-                : 'اكتمل النشر وتم التأكد من ظهور العمل والبوستر على الموقع.')
-            : 'لم تكتمل الإضافة؛ لم يتم اعتبار العمل منشورًا. ' +
+            ? current.operation === 'recommendations'
+              ? 'اكتملت الدفعة ونُشرت الترشيحات الجديدة في الموقع.'
+              : (result?.already_present === true
+                  ? 'العمل موجود بالفعل في المكتبة؛ لم نضف نسخة مكررة، ولا يلزم إعادة التجهيز.'
+                  : 'اكتمل النشر وتم التأكد من ظهور العمل والبوستر على الموقع.')
+            : (current.operation === 'recommendations'
+                ? 'لم تكتمل دفعة الترشيحات. '
+                : 'لم تكتمل الإضافة؛ لم يتم اعتبار العمل منشورًا. ') +
               (failedStepNames.length ? 'الخطوة التي فشلت: ' + failedStepNames.join('، ') : 'افتح تقرير التنفيذ لمعرفة السبب.')
         });
-        if (succeeded && result?.already_present !== true) queuePublishedCatalogRefresh();
+        if (succeeded && (current.operation === 'recommendations' || result?.already_present !== true)) {
+          queuePublishedCatalogRefresh();
+        }
       } else {
-        confirmFromLiveCatalog = true;
+        confirmFromLiveCatalog = current.operation !== 'recommendations';
         updateAddWorkBackgroundJob(requestId, {
           runUrl,
-          message: result?.found === false
-            ? 'تم قبول الطلب؛ يجري إدراجه في قائمة التجهيز.'
-            : 'العمل قيد التجهيز والفحص والنشر في الخلفية.'
+          message: current.operation === 'recommendations'
+            ? (result?.active_step
+                ? 'الدفعة تعمل الآن: ' + String(result.active_step).slice(0, 140)
+                : result?.found === false
+                  ? 'تم قبول الدفعة؛ يجري إدراجها في قائمة التجهيز.'
+                  : 'يجري تجهيز الأفلام الجديدة وفحصها ونشرها في الخلفية.')
+            : result?.found === false
+              ? 'تم قبول الطلب؛ يجري إدراجه في قائمة التجهيز.'
+              : 'العمل قيد التجهيز والفحص والنشر في الخلفية.'
         });
       }
     } catch (error) {
-      confirmFromLiveCatalog = true;
+      confirmFromLiveCatalog = current.operation !== 'recommendations';
       updateAddWorkBackgroundJob(requestId, {
-        message: 'تعذر تحديث حالة GitHub مؤقتًا؛ نتحقق من ظهور العمل على الموقع مباشرة.'
+        message: current.operation === 'recommendations'
+          ? 'تعذر تحديث حالة GitHub مؤقتًا؛ سيستمر فحص حالة دفعة الترشيحات.'
+          : 'تعذر تحديث حالة GitHub مؤقتًا؛ نتحقق من ظهور العمل على الموقع مباشرة.'
       });
     } finally {
       addWorkBackgroundPollInFlight.delete(requestId);
@@ -1376,7 +1398,7 @@
     // GitHub status polling can lag behind a completed Pages publish. The live
     // catalog is the authoritative fallback: only mark success when the exact
     // title/year/type and a secure poster are actually served by the site.
-    if (confirmFromLiveCatalog && Date.now() - current.startedAt >= 8000) {
+    if (confirmFromLiveCatalog && current.operation !== 'recommendations' && Date.now() - current.startedAt >= 8000) {
       try {
         if (await isAddWorkVisibleOnPublishedSite(current)) {
           updateAddWorkBackgroundJob(requestId, {
@@ -3030,6 +3052,9 @@
     onFavorite={toggleFavorite}
     onWatched={toggleWatched}
     onStory={openStory}
+    addBatchBusy={recommendationBatchBusy}
+    ownerCanAdd={ownerCanAddRecommendations}
+    onAddBatch={requestRecommendationBatch}
   />
 {/if}
 
@@ -3340,8 +3365,12 @@
                 {:else if job.status === 'completed'}✓{:else}!{/if}
               </span>
               <div class="add-work-background-copy">
-                <b>{job.status === 'processing' ? 'جاري التجهيز في الخلفية' : job.status === 'completed' ? 'تمت الإضافة بنجاح' : 'تعذر إكمال الإضافة'}</b>
-                <span>{job.title} · {addWorkKindLabel(job.kind)} · {job.year}</span>
+                <b>{job.operation === 'recommendations'
+                ? job.status === 'processing' ? 'جاري تجهيز دفعة الترشيحات' : job.status === 'completed' ? 'نُشرت دفعة الترشيحات' : 'تعذر نشر دفعة الترشيحات'
+                : job.status === 'processing' ? 'جاري التجهيز في الخلفية' : job.status === 'completed' ? 'تمت الإضافة بنجاح' : 'تعذر إكمال الإضافة'}</b>
+                <span>{job.operation === 'recommendations'
+                  ? (job.batchSize || 0) + ' فيلم · Game Night'
+                  : job.title + ' · ' + addWorkKindLabel(job.kind) + ' · ' + job.year}</span>
                 <small>{job.message}</small>
                 {#if job.failureReport.length}
                   <ul>
@@ -3495,11 +3524,19 @@
         </span>
         <span class="add-work-toast-title">
           <b>{activeAddWorkToast.status === 'processing'
-            ? (activeAddWorkToast.operation === 'delete' ? 'جارٍ حذف العمل' : 'جارٍ تجهيز العمل')
+            ? activeAddWorkToast.operation === 'recommendations'
+              ? 'جارٍ إضافة دفعة ترشيحات'
+              : (activeAddWorkToast.operation === 'delete' ? 'جارٍ حذف العمل' : 'جارٍ تجهيز العمل')
             : activeAddWorkToast.status === 'completed'
-              ? (activeAddWorkToast.operation === 'delete' ? 'تم الحذف بنجاح' : 'تمت الإضافة بنجاح')
-              : (activeAddWorkToast.operation === 'delete' ? 'تعذر حذف العمل' : 'تعذر إكمال الإضافة')}</b>
-          <small>{activeAddWorkToast.title} · {activeAddWorkToast.year}</small>
+              ? activeAddWorkToast.operation === 'recommendations'
+                ? 'نُشرت دفعة الترشيحات'
+                : (activeAddWorkToast.operation === 'delete' ? 'تم الحذف بنجاح' : 'تمت الإضافة بنجاح')
+              : activeAddWorkToast.operation === 'recommendations'
+                ? 'تعذر نشر دفعة الترشيحات'
+                : (activeAddWorkToast.operation === 'delete' ? 'تعذر حذف العمل' : 'تعذر إكمال الإضافة')}</b>
+          <small>{activeAddWorkToast.operation === 'recommendations'
+            ? (activeAddWorkToast.batchSize || 0) + ' فيلم · Game Night'
+            : activeAddWorkToast.title + ' · ' + activeAddWorkToast.year}</small>
         </span>
         <span class="add-work-toast-end">
           <span class="add-work-toast-time">{formatAddWorkElapsed(activeAddWorkToast)}</span>
