@@ -278,6 +278,12 @@ async function main() {
         Number(item.year) < 1900 || Number(item.year) > 2200) {
       throw new Error('يوجد اختيار غير صالح في ملف الترشيحات: ' + JSON.stringify(item));
     }
+    if (item.imdb_id && (
+      item.imdb_id_verified !== true ||
+      String(item.imdb_id_source_url || '') !== 'https://www.imdb.com/title/' + item.imdb_id + '/'
+    )) {
+      throw new Error('معرّف IMDb المثبت يفتقد صفحة مصدر مباشرة: ' + item.title);
+    }
     const key = normalize(item.title) + '|' + Number(item.year);
     if (seenTitles.has(key)) throw new Error('ترشيح مكرر: ' + item.title + ' (' + item.year + ')');
     seenTitles.add(key);
