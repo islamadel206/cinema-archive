@@ -5496,7 +5496,8 @@ async function preloadWikidataStoryEntitiesByTitle(records, previousRecords) {
   const unresolved = requests.filter(request => !resolved.has(request.uid));
   let searchedCandidateCount = 0;
   let searchedResult = { resolved: new Map(), ambiguous: 0 };
-  if (unresolved.length) {
+  const skipSearchFallback = process.env.WIKIDATA_SKIP_STORY_SEARCH_FALLBACK === "true";
+  if (unresolved.length && !skipSearchFallback) {
     const searchedRequests = [];
     for (const request of unresolved) {
       const entityIds = await searchWikidataStoryEntityCandidates(request);
@@ -5513,6 +5514,8 @@ async function preloadWikidataStoryEntitiesByTitle(records, previousRecords) {
       searchedResult = mapWikidataStoryTitleMatches(unresolved, searchedRows || []);
       for (const [uid, entity] of searchedResult.resolved) resolved.set(uid, entity);
     }
+  } else if (unresolved.length && skipSearchFallback) {
+    console.log("Wikidata broad title/alias search skipped for this targeted import; exact-title checks and verified IMDb identity remain active.");
   }
 
   for (const [uid, entity] of resolved) wikidataStoryEntityByUid.set(uid, entity);
