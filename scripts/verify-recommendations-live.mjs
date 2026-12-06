@@ -43,8 +43,8 @@ async function main() {
   const githubToken = String(process.env.GH_TOKEN || '').trim();
   const [source, localBuildText, localCatalogText, seedText] = await Promise.all([
     readFile('src/lib/recommendations.generated.ts', 'utf8'),
-    readFile('data/build-info.json', 'utf8'),
-    readFile('data/catalog.json', 'utf8'),
+    readFile('dist/data/build-info.json', 'utf8'),
+    readFile('dist/data/catalog.json', 'utf8'),
     readFile('data/recommendations-research.json', 'utf8')
   ]);
   const recommendations = parseGeneratedRecommendations(source);
