@@ -2,6 +2,12 @@ name: Import researched recommendation films
 run-name: "CINEMA RECS ${{ inputs.request_id || github.run_number }}"
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/add-recommendations-batch.mjs"
+      - "scripts/verify-recommendations-build.mjs"
+      - ".github/workflows/add-recommendations.yml"
   workflow_dispatch:
     inputs:
       request_id:
