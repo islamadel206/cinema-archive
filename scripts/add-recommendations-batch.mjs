@@ -77,16 +77,30 @@ function findExisting(records, item) {
 }
 
 async function fetchJson(url, timeoutMs = 12000) {
-  const response = await fetch(url, {
-    redirect: 'follow',
-    headers: {
-      Accept: 'application/json',
-      'User-Agent': 'CINEMA-ARCHIVE-Recommendations/1.0 (+https://github.com/islamadel206/cinema-archive)'
-    },
-    signal: AbortSignal.timeout(timeoutMs)
-  });
-  if (!response.ok) throw new Error('HTTP ' + response.status + ' from ' + new URL(url).hostname);
-  return response.json();
+  let lastError = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const response = await fetch(url, {
+        redirect: 'follow',
+        headers: {
+          Accept: 'application/json',
+          'User-Agent': 'CINEMA-ARCHIVE-Recommendations/1.0 (+https://github.com/islamadel206/cinema-archive)'
+        },
+        signal: AbortSignal.timeout(timeoutMs)
+      });
+      if (!response.ok) {
+        const error = new Error('HTTP ' + response.status + ' from ' + new URL(url).hostname);
+        if (response.status !== 408 && response.status !== 429 && response.status < 500) throw error;
+        lastError = error;
+      } else {
+        return await response.json();
+      }
+    } catch (error) {
+      lastError = error;
+    }
+    if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 650));
+  }
+  throw new Error('بعد 3 محاولات: ' + String(lastError?.message || lastError || 'تعذر الاتصال'));
 }
 
 function textValue(value) {
