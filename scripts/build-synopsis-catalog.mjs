@@ -10546,7 +10546,7 @@ console.log("Missing-data audit after backfill: " + JSON.stringify({
   missing: coverageAfterBuild.missing,
   reviewRequired: coverageAfterBuild.reviewRequired
 }));
-await rm(CHECKPOINT_PATH, { force: true });
+if (!HAS_TARGET_UIDS) await rm(CHECKPOINT_PATH, { force: true });
 console.log(HAS_TARGET_UIDS
-  ? "Targeted synopsis update complete; all unrelated catalog entries were preserved."
+  ? "Targeted synopsis update complete; all unrelated catalog entries were preserved. Its checkpoint is retained until the enclosing import commits, so downstream audit failures can resume without rebuilding completed records."
   : "Catalog and story audit written; checkpoint removed after final integrity checks.");
