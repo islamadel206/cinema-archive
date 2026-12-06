@@ -13,6 +13,7 @@
   import Shelf from './components/Shelf.svelte';
   import GridResults from './components/GridResults.svelte';
   import SynopsisDialog from './components/SynopsisDialog.svelte';
+  import RecommendationsSection from './components/RecommendationsSection.svelte';
 
   type AddWorkCandidate = {
     id: string;
@@ -241,6 +242,7 @@
   let sortDirection = $state<'asc' | 'desc'>('desc');
   let viewMode = $state<ViewMode>('grid');
   let favoritesOnly = $state(false);
+  let showRecommendations = $state(false);
   let yearBeforeFavorites: YearSelection = 'all';
   let hideWatched = $state(false);
   let onlyWatched = $state(false);
@@ -2282,6 +2284,7 @@
   }
 
   function setMode(next: CatalogMode) {
+    showRecommendations = false;
     if (mode === next) return;
     yearScrollSequence++;
     yearRowWarmupSequence++;
@@ -2311,6 +2314,7 @@
   }
 
   function toggleFavoritesView() {
+    showRecommendations = false;
     document.getElementById('archive-view')?.style.removeProperty('--year-scroll-spacer');
     if (!favoritesOnly) {
       yearBeforeFavorites = year;
@@ -2712,6 +2716,7 @@
   }
 
   function searchPerson(personName: string) {
+    showRecommendations = false;
     const person = String(personName || '').replace(/\s+/g, ' ').trim();
     if (!person) return;
 
@@ -2786,7 +2791,7 @@
 </svelte:head>
 
 <header class="site-header">
-  <a class="brand" href={BASE} onclick={(event) => { event.preventDefault(); mode = 'series'; year = 'all'; query = ''; favoritesOnly = false; genres = []; ratingFloor = 0; runFilter(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+  <a class="brand" href={BASE} onclick={(event) => { event.preventDefault(); showRecommendations = false; mode = 'series'; year = 'all'; query = ''; favoritesOnly = false; genres = []; ratingFloor = 0; runFilter(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
     <span class="brand-mark" aria-hidden="true">
       <svg viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="11"/><rect class="inner" x="9" y="8.5" width="30" height="31" rx="3.5"/><path class="holes" d="M12 12h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4zm20-20h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4z"/><path class="play" d="M20 16.5 32 24 20 31.5z"/></svg>
     </span>
@@ -2844,6 +2849,8 @@
       <button class:active={mode === 'netflix-series'} class="netflix-tab" type="button" aria-pressed={mode === 'netflix-series'} title="إنتاجات Netflix والعناوين التي توزعها أو ترخّصها في هذا الأرشيف" onclick={() => setMode('netflix-series')}><b>N</b> Netflix · مسلسلات</button>
       <button class:active={mode === 'netflix-movie'} class="netflix-tab" type="button" aria-pressed={mode === 'netflix-movie'} title="إنتاجات Netflix والعناوين التي توزعها أو ترخّصها في هذا الأرشيف" onclick={() => setMode('netflix-movie')}><b>N</b> Netflix · أفلام</button>
       <button class:active={isPopularity} type="button" aria-pressed={isPopularity} onclick={() => setMode('popularity-movie')}>الشعبية العالمية</button>
+      <button class:active={showRecommendations} class="recommendations-mode-button" type="button" aria-pressed={showRecommendations}
+        onclick={() => { showRecommendations = true; window.scrollTo({ top: 0, behavior: 'smooth' }); }}>ترشيحات خاصة</button>
     </div>
 
     {#if isPopularity}
@@ -2854,7 +2861,7 @@
     {/if}
   </div>
 
-  <div class="year-row" hidden={isSearching}>
+  <div class="year-row" hidden={isSearching || showRecommendations}>
     <div class="year-label"><span>◷</span><b>سنة الإصدار</b></div>
     <div class="year-rail" role="group" aria-label="تصفية حسب سنة الإصدار">
       <button class:active={year === 'all'} class="year-pill all-years" type="button" aria-pressed={year === 'all'}
@@ -2877,7 +2884,11 @@
   </div>
 </nav>
 
-<main class="archive-shell" id="archive-view" aria-busy={status === 'loading' || filterBusy}>
+{#if showRecommendations}
+  <RecommendationsSection />
+{/if}
+
+<main class="archive-shell" id="archive-view" hidden={showRecommendations} aria-busy={status === 'loading' || filterBusy}>
   <section class="filter-panel" aria-label="فلاتر وتصنيف الأعمال">
     <div class="filter-topline">
       <div class="filter-label"><span class="filter-mark">✦</span><b>تصفية واكتشاف</b></div>
