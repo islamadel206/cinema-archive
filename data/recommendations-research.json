@@ -1208,5 +1208,6 @@
     }
   ],
   "identityResolutionNote": "All 54 titles not already present in the archive now have IMDb IDs pinned to exact title/year pages, with verified direct title-page source URLs and genre tags. This avoids repeated network-dependent title searches; the site still uses its normal poster, rating, synopsis and awards pipelines.",
-  "posterResolutionNote": "The Naked Gun (1988) poster URL is pinned to the exact title poster asset so the manifest verifier does not depend on a failed external lookup."
+  "posterResolutionNote": "The Naked Gun (1988) poster URL is pinned to the exact title poster asset so the manifest verifier does not depend on a failed external lookup.",
+  "importPolicyNote": "Curated poster URLs from trusted HTTPS TMDB image paths are preserved through the archive poster manifest."
 }
