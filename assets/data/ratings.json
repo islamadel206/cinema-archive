@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T21:25:24.258Z",
+ "generatedAt": "2026-12-06T22:19:36.302Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1446,11 +1446,6 @@
    "id": "tt4919268",
    "rating": 6.5,
    "votes": 118000
-  },
-  "ca-archive-movie-1934-the-thin-man": {
-   "id": "tt0025878",
-   "rating": 7.9,
-   "votes": 35854
   },
   "ca-archive-movie-1936-after-the-thin-man": {
    "id": "tt0027260",
