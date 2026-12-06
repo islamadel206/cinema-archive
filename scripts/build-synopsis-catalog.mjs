@@ -5687,7 +5687,7 @@ async function preloadWikidataWikipediaTitles(records, previousRecords) {
     if (!shouldLoadWikidataStorySitelinks(old, record)) continue;
     const imdbId = savedImdbId(record, old);
     const cached = (imdbId ? wikidataDetailsByImdb.get(imdbId) : null) ||
-      old.details?.wikidata || null;
+      old?.details?.wikidata || null;
     const qid = String(cached?.entityId || wikidataStoryEntityByUid.get(key)?.entityId || "").trim();
     if (!/^Q\d+$/.test(qid)) continue;
     qidByUid.set(key, qid);
