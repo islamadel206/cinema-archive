@@ -50,6 +50,7 @@ jobs:
         if: steps.batch.outputs.added_count != '0'
         env:
           POSTER_ONLY_UIDS: ${{ steps.batch.outputs.added_uids }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: node scripts/build-poster-manifest.mjs
 
       - name: Collect IMDb ratings for new films only
