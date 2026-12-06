@@ -207,7 +207,7 @@
   const eligibleSelectionCount = $derived(allSelections.filter(selection => {
     const record = recordById.get(selection.uid);
     if (record) return record.kind === 'movie' && record.year >= MIN_RECOMMENDATION_YEAR;
-    const yearMatch = selection.uid.match(/-(\\d{4})-/);
+    const yearMatch = selection.uid.match(/-([0-9][0-9][0-9][0-9])-/);
     const year = yearMatch ? Number(yearMatch[1]) : null;
     return year === null || year >= MIN_RECOMMENDATION_YEAR;
   }).length);
