@@ -4961,6 +4961,18 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
   border-color: #b99763;
   box-shadow: 0 0 0 3px rgba(200,166,109,.11);
 }
+.add-work-owner-activate {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #a98a58;
+  border-radius: 8px;
+  background: linear-gradient(125deg, #775a34, #473622);
+  color: #fff1d7;
+  font-size: 11px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+.add-work-owner-activate:disabled { opacity: .48; cursor: not-allowed; }
 .add-work-owner-activation .add-work-owner-activate { justify-self: start; min-width: 145px; }
 
 .add-work-admin {
