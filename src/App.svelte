@@ -817,7 +817,7 @@
 
   async function prepareAddWorkVerification(): Promise<void> {
     // A valid signed owner session has already completed human verification.
-    if (!ADD_WORK_SITE_KEY || addWorkSessionToken) return;
+    if (!ADD_WORK_SITE_KEY || (addWorkSessionToken && addWorkSessionExpiresAt > Math.floor(Date.now() / 1000))) return;
     try {
       await loadTurnstileApi();
       await tick();
@@ -849,6 +849,9 @@
   async function openAddWork(): Promise<void> {
     if (!addWorkDialog) return;
     const selectedYear = typeof year === 'number' ? year : null;
+    if (addWorkSessionToken && addWorkSessionExpiresAt <= Math.floor(Date.now() / 1000)) {
+      forgetAddWorkSession();
+    }
     resetAddWorkForm();
     // When the archive is already filtered to one year, reuse that year as
     // the add-work search query and let the existing year-search flow run.
@@ -3305,6 +3308,37 @@
         onclick={() => addWorkDialog?.close()}>×</button>
     </header>
 
+    {#if !ownerCanAddRecommendations}
+      <section class="add-work-owner-activation" aria-label="تفعيل جلسة المالك">
+        <div>
+          <b>تفعيل الجهاز لإدارة الأرشيف</b>
+          <p>التفعيل مرة واحدة فقط، ويتيح تشغيل دفعات الترشيحات في الخلفية دون إضافة عمل تجريبي. رمز الإدارة لا يُحفظ في المتصفح.</p>
+        </div>
+        <label for="add-work-admin-token">رمز الإدارة الخاص بالمالك</label>
+        <input id="add-work-admin-token" type="password" autocomplete="current-password"
+          bind:value={addWorkAdminToken} minlength="32" maxlength="512"
+          placeholder="أدخل الرمز الإداري السري" />
+        <label class="add-work-remember-device">
+          <input type="checkbox" bind:checked={addWorkRememberDevice} />
+          <span>تذكر هذا الجهاز لمدة 30 يومًا</span>
+        </label>
+        <small class="add-work-remember-note">احفظ التذكّر على جهازك الشخصي فقط، وليس على جهاز مشترك.</small>
+        {#if !ADD_WORK_SITE_KEY}
+          <p class="add-work-setup-warning">لم يكتمل إعداد Cloudflare Turnstile على الخادم؛ لا يمكن تفعيل جلسة المالك.</p>
+        {:else}
+          <div class="add-work-verification">
+            <span>تحقق أمني لمرة واحدة عند تفعيل الجهاز</span>
+            <div id="add-work-turnstile"></div>
+          </div>
+        {/if}
+        <button class="add-work-submit add-work-owner-activate" type="button"
+          disabled={!ADD_WORK_SITE_KEY || !addWorkTurnstileToken || addWorkAdminToken.trim().length < 32 || addWorkSubmitting}
+          onclick={activateAddWorkOwnerSessionOnly}>
+          {addWorkSubmitting ? 'جارٍ التفعيل…' : 'تفعيل الجهاز فقط'}
+        </button>
+      </section>
+    {/if}
+
     {#if addWorkPhase === 'search'}
       <div class="add-work-search">
         <label for="add-work-query">ابحث باسم العمل أو سنة الإصدار</label>
@@ -3470,29 +3504,12 @@
             <button type="button" onclick={forgetAddWorkSession}>إلغاء تفعيل الجهاز</button>
           </div>
         {:else}
-          <div class="add-work-admin">
-            <label for="add-work-admin-token">رمز الإدارة الخاص بالمالك</label>
-            <input id="add-work-admin-token" type="password" autocomplete="current-password"
-              bind:value={addWorkAdminToken} minlength="32" maxlength="512"
-              placeholder="أدخل الرمز الإداري السري"
-              aria-describedby="add-work-admin-help" />
-            <small id="add-work-admin-help">أدخله مرة واحدة فقط. لن نحفظ الرمز نفسه؛ سنحفظ جلسة موقّعة وآمنة لمدة 30 يومًا.</small>
-          </div>
-          <label class="add-work-remember-device">
-            <input type="checkbox" bind:checked={addWorkRememberDevice} />
-            <span>تذكر هذا الجهاز لمدة 30 يومًا</span>
-          </label>
-          <small class="add-work-remember-note">احفظ التذكّر على جهازك الشخصي فقط، وليس على جهاز مشترك.</small>
-          {#if !ADD_WORK_SITE_KEY}
-            <p class="add-work-setup-warning">
-              لم يكتمل إعداد Cloudflare Turnstile على الخادم؛ لا يمكن تفعيل الإضافة قبل ضبط مفاتيح الحماية.
-            </p>
-          {:else}
-            <div class="add-work-verification">
-              <span>تحقق أمني لمرة واحدة عند تفعيل الجهاز</span>
-              <div id="add-work-turnstile"></div>
+          <div class="add-work-session-active" role="status">
+            <div>
+              <b>تفعيل المالك مطلوب قبل الإضافة</b>
+              <small>استخدم لوحة تفعيل الجهاز أعلى النافذة؛ لا يلزم إضافة هذا العمل لتفعيل الجلسة.</small>
             </div>
-          {/if}
+          </div>
         {/if}
         {#if addWorkMessage}<p class="add-work-message" role="status">{addWorkMessage}</p>{/if}
         <div class="add-work-actions">
