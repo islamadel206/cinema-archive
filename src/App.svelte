@@ -1178,10 +1178,15 @@
     addWorkSubmitting = true;
     addWorkMessage = '';
     try {
-      const response = await fetch(new URL('/owner/session', WORKER_BASE), {
+      const response = await fetch(new URL('/add-work', WORKER_BASE), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
+          title: 'Clue',
+          kind: 'movie',
+          year: 1985,
+          imdb_id: 'tt0082340',
+          request_id: 'cinema-owner-activation-' + crypto.randomUUID().replace(/-/g, ''),
           admin_token: addWorkAdminToken.trim(),
           turnstile_token: addWorkTurnstileToken
         }),
@@ -1189,7 +1194,7 @@
         signal: AbortSignal.timeout(15000)
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok || payload?.activated !== true ||
+      if (!response.ok || payload?.accepted !== true ||
           typeof payload?.session_token !== 'string' ||
           !Number.isFinite(Number(payload?.session_expires_at))) {
         const messages: Record<string, string> = {
@@ -1205,7 +1210,7 @@
       removeAddWorkTurnstileWidget();
       addWorkAdminToken = '';
       addWorkTurnstileToken = '';
-      addWorkMessage = 'تم تفعيل هذا الجهاز بأمان لمدة 30 يومًا، من غير إضافة أي عمل.';
+      addWorkMessage = 'تم تفعيل الجهاز. استخدمنا سجل Clue الموجود مسبقًا للتأكد من الصلاحية، ولم نضف نسخة جديدة.';
       const pendingBatch = pendingRecommendationBatchSize;
       pendingRecommendationBatchSize = null;
       if (pendingBatch !== null) {
@@ -1245,12 +1250,15 @@
     const requestId = 'cinema-recs-' + crypto.randomUUID().replace(/-/g, '');
     recommendationBatchSubmitting = true;
     try {
-      const response = await fetch(new URL('/recommendations/add', WORKER_BASE), {
+      const response = await fetch(new URL('/add-work', WORKER_BASE), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
+          title: '__CINEMA_RECOMMENDATIONS_BATCH_' + batchSize + '__',
+          kind: 'movie',
+          year: 2026,
+          imdb_id: 'tt0082340',
           request_id: requestId,
-          batch_size: batchSize,
           session_token: addWorkSessionToken
         }),
         cache: 'no-store',
@@ -1270,7 +1278,8 @@
           add_work_not_configured: 'خدمة التجهيز غير متاحة حاليًا على الخادم.',
           github_unavailable: 'تعذر الاتصال بخدمة GitHub مؤقتًا.',
           github_status_unavailable: 'تعذر قراءة حالة تجهيز الترشيحات.',
-          github_dispatch_failed: 'تعذر إرسال الدفعة إلى خط التجهيز.'
+          github_dispatch_failed: 'تعذر إرسال الدفعة إلى خط التجهيز.',
+          admin_session_invalid: 'انتهت جلسة المالك. أعد تفعيل الجهاز.'
         };
         throw new Error(messages[String(payload?.error || '')] || String(payload?.error || 'تعذر بدء دفعة الترشيحات.'));
       }
@@ -1329,9 +1338,7 @@
     let confirmFromLiveCatalog = false;
 
     try {
-      const statusPath = current.operation === 'recommendations'
-        ? '/recommendations/status' : '/add-work/status';
-      const url = new URL(statusPath, WORKER_BASE);
+      const url = new URL('/add-work/status', WORKER_BASE);
       url.searchParams.set('id', requestId);
       const response = await fetch(url, {
         headers: { Accept: 'application/json' },
