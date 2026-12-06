@@ -682,7 +682,7 @@ async function main() {
       name: title,
       title,
       type: 'movie',
-      released: year + '-01-01',
+      year,
       genres: [],
       poster: ''
     };
