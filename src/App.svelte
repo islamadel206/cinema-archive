@@ -326,9 +326,6 @@
   let recommendationBatchSubmitting = $state(false);
   let recommendationBatchBusy = $derived(recommendationBatchSubmitting ||
     addWorkBackgroundJobs.some(job => job.operation === 'recommendations' && job.status === 'processing'));
-  let ownerCanAddRecommendations = $derived(
-    !!addWorkSessionToken && addWorkSessionExpiresAt > Math.floor(addWorkClock / 1000)
-  );
   let addWorkQuery = $state('');
   let addWorkResults = $state<AddWorkCandidate[]>([]);
   let addWorkKindFilter = $state<'all' | 'movie' | 'series'>('all');
@@ -355,6 +352,9 @@
   let addWorkAdminToken = $state('');
   let addWorkSessionToken = $state(savedAddWorkSession?.token || '');
   let addWorkSessionExpiresAt = $state(savedAddWorkSession?.expiresAt || 0);
+  let ownerCanAddRecommendations = $derived(
+    !!addWorkSessionToken && addWorkSessionExpiresAt > Math.floor(addWorkClock / 1000)
+  );
   let deleteWorkServiceAvailable = $state(false);
   let addWorkSessionPersisted = $state(!!savedAddWorkSession);
   let addWorkRememberDevice = $state(true);
