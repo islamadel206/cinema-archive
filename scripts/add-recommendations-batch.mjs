@@ -1,18 +1,13 @@
 #!/usr/bin/env node
-import { readFile, writeFile, appendFile, rm } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
-import { execFile as execFileCallback } from 'node:child_process';
-import { promisify } from 'node:util';
+import { readFile, writeFile, appendFile } from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
 
-const execFile = promisify(execFileCallback);
 const ROOT = process.cwd();
 const SEED_PATH = path.join(ROOT, 'data/recommendations-research.json');
 const SOURCE_PATH = path.join(ROOT, 'assets/js/data.js');
 const OUTPUT_PATH = path.join(ROOT, 'src/lib/recommendations.generated.ts');
 const CATEGORIES = ['game-night', 'crime-action', 'mystery-dark'];
-const DELAY_MS = 180;
 
 function normalize(value) {
   return String(value ?? '').normalize('NFKD')
@@ -64,6 +59,58 @@ function parseSource(source) {
     if (!Array.isArray(data?.[key])) throw new Error('تعذر قراءة المصدر الأساسي: ' + key);
   }
   return data;
+}
+
+function findArrayClosingBracket(source, name) {
+  const expression = new RegExp('const\\s+' + name + '\\s*=\\s*\\[');
+  const match = expression.exec(source);
+  if (!match) throw new Error('تعذر العثور على قائمة ' + name + ' في ملف البيانات.');
+  const opening = match.index + match[0].lastIndexOf('[');
+  let depth = 0;
+  let quote = '';
+  let escaped = false;
+  let lineComment = false;
+  let blockComment = false;
+  for (let index = opening; index < source.length; index++) {
+    const ch = source[index];
+    const next = source[index + 1];
+    if (lineComment) {
+      if (ch === '\n') lineComment = false;
+      continue;
+    }
+    if (blockComment) {
+      if (ch === '*' && next === '/') { blockComment = false; index++; }
+      continue;
+    }
+    if (quote) {
+      if (escaped) { escaped = false; continue; }
+      if (ch === '\\') { escaped = true; continue; }
+      if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '/' && next === '/') { lineComment = true; index++; continue; }
+    if (ch === '/' && next === '*') { blockComment = true; index++; continue; }
+    if (ch === '"' || ch === "'" || ch.charCodeAt(0) === 96) { quote = ch; continue; }
+    if (ch === '[') depth++;
+    else if (ch === ']') {
+      depth--;
+      if (depth === 0) return index;
+    }
+  }
+  throw new Error('تعذر تحديد نهاية قائمة ' + name + '.');
+}
+
+async function mapLimit(items, limit, fn) {
+  const results = new Array(items.length);
+  let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (true) {
+      const index = cursor++;
+      if (index >= items.length) return;
+      results[index] = await fn(items[index], index);
+    }
+  }));
+  return results;
 }
 
 function allMovieRecords(data) {
@@ -243,38 +290,6 @@ async function resolveImdbId(item) {
   throw new Error('لم أجد تطابق IMDb مؤكدًا لـ "' + item.title + '" (' + item.year + '). ' + reasons.join(' · '));
 }
 
-async function addThroughExistingPipeline(item, imdbId, index) {
-  const requestId = createHash('sha256')
-    .update(item.category + '|' + item.priority + '|' + item.title + '|' + item.year + '|' + imdbId)
-    .digest('hex').slice(0, 40);
-  const outputFile = path.join(ROOT, '.recommendation-add-' + process.pid + '-' + index + '.out');
-  await writeFile(outputFile, '', 'utf8');
-  try {
-    const env = {
-      ...process.env,
-      ADD_WORK_TITLE: item.title,
-      ADD_WORK_KIND: 'movie',
-      ADD_WORK_YEAR: String(item.year),
-      ADD_WORK_IMDB_ID: imdbId,
-      ADD_WORK_REQUEST_ID: requestId,
-      ADD_WORK_IDENTITY_VERIFIED: 'true',
-      ADD_WORK_GENRES: JSON.stringify(Array.isArray(item.genres) ? item.genres : []),
-      GITHUB_OUTPUT: outputFile
-    };
-    const result = await execFile(process.execPath, ['scripts/add-work.mjs'], {
-      cwd: ROOT, env, timeout: 90000, maxBuffer: 2 * 1024 * 1024
-    });
-    const output = await readFile(outputFile, 'utf8');
-    const uid = output.match(/^uid=(.+)$/m)?.[1]?.trim();
-    if (!uid || !/^ca-[a-z0-9-]{8,180}$/i.test(uid)) {
-      throw new Error('تعذر استخراج معرّف العمل من خط الإضافة: ' + (result.stdout || '').slice(-350));
-    }
-    const alreadyPresent = /^already_present=true$/m.test(output);
-    return { uid, alreadyPresent };
-  } finally {
-    await rm(outputFile, { force: true });
-  }
-}
 
 async function main() {
   const seed = JSON.parse(await readFile(SEED_PATH, 'utf8'));
@@ -309,8 +324,18 @@ async function main() {
   let source = await readFile(SOURCE_PATH, 'utf8');
   let data = parseSource(source);
   let records = allMovieRecords(data);
+  const posterManifest = JSON.parse(await readFile(path.join(ROOT, 'assets/data/posters.json'), 'utf8'));
+  if (posterManifest?.version !== 1 || !posterManifest?.posters) {
+    throw new Error('ملف هوية البوسترات غير صالح؛ أوقفنا الاستيراد لمنع التكرار.');
+  }
 
   if (process.argv.includes('--check')) {
+    const missingProof = seed.films.filter(item =>
+      item.imdb_id && (item.imdb_id_verified !== true ||
+        String(item.imdb_id_source_url || '') !== 'https://www.imdb.com/title/' + item.imdb_id + '/')
+    );
+    if (missingProof.length) throw new Error('يوجد معرّف IMDb مثبت دون صفحة مصدر مباشرة: ' +
+      missingProof.map(item => item.title).join(', '));
     for (const item of seed.films.filter(value => value.existingUid)) {
       const expected = records.find(record => uidFor(record) === item.existingUid);
       if (!expected || expected.kind !== 'movie' ||
@@ -319,13 +344,28 @@ async function main() {
         throw new Error('المعرف السابق لا يطابق العمل: ' + item.title + ' (' + item.year + ').');
       }
     }
-    console.log('Recommendation seed check passed: 120 films, 40 per category, 1–40 priority order, unique title/year pairs and all 52 saved UIDs verified.');
+    // Prove the authoritative MOVIES insertion is safe without writing the file.
+    const closing = findArrayClosingBracket(source, 'MOVIES');
+    const probe = {
+      year: 2200, rank: 999999, title: '__CINEMA_RECOMMENDATION_INSERTION_PROBE__',
+      imdb_rating: null, imdb_votes: '—', kind: 'movie', genres: '', imdb_id: 'tt99999999'
+    };
+    const beforeClosing = source.slice(0, closing).trimEnd();
+    const separator = beforeClosing.endsWith(',') ? '' : ',';
+    const simulated = source.slice(0, closing).trimEnd() + separator + '\n  ' +
+      JSON.stringify(probe) + '\n' + source.slice(closing);
+    const parsed = parseSource(simulated);
+    if (parsed.MOVIES.length !== data.MOVIES.length + 1 ||
+        parsed.MOVIES.at(-1)?.title !== probe.title) {
+      throw new Error('Safe insertion simulation failed for the researched recommendation records.');
+    }
+    console.log('Recommendation seed check passed: 120 films, 40 per category, complete priority order, verified pinned IMDb IDs, all saved UIDs and safe MOVIES insertion.');
     return;
   }
 
-  const output = [];
+  const outputByWork = new Map();
+  const newCandidates = [];
   const newlyAddedUids = [];
-
   console.log('Preparing ' + seed.films.length + ' externally researched recommendations.');
   for (let index = 0; index < seed.films.length; index++) {
     const item = seed.films[index];
@@ -337,35 +377,117 @@ async function main() {
         throw new Error('المعرف السابق لا يطابق العمل: ' + item.title + ' (' + item.year + ') / ' + item.existingUid);
       }
     }
+    const key = normalize(item.title) + '|' + Number(item.year);
     if (existing) {
-      output.push({ uid: uidFor(existing), category: item.category, priority: item.priority });
+      outputByWork.set(key, { uid: uidFor(existing), category: item.category, priority: item.priority });
       console.log('[' + (index + 1) + '/120] Reused exact existing identity: ' + item.title + ' (' + item.year + ')');
+    } else {
+      newCandidates.push({ item, index, key });
+    }
+  }
+
+  // Resolve identities in parallel; each resolver accepts only an exact
+  // title/year IMDb mapping, or a directly pinned IMDb title-page proof.
+  const resolvedCandidates = await mapLimit(newCandidates, 4, async (candidate, batchIndex) => {
+    const imdbId = await resolveImdbId(candidate.item);
+    if (!/^tt\\d{5,12}$/.test(imdbId)) {
+      throw new Error('IMDb identity is invalid for ' + candidate.item.title + ' (' + candidate.item.year + ').');
+    }
+    return { ...candidate, imdbId };
+  });
+
+  const posterIds = posterManifest.posters || {};
+  const knownImdbIds = new Map();
+  for (const record of records) {
+    const id = String(record.imdb_id || posterIds[uidFor(record)]?.id || '').trim();
+    if (/^tt\\d{5,12}$/.test(id)) knownImdbIds.set(id, record);
+  }
+
+  const nextRankByYear = new Map();
+  for (const record of data.MOVIES) {
+    const year = Number(record.year);
+    const current = Math.max(nextRankByYear.get(year) || 0, Number(record.rank) || 0);
+    nextRankByYear.set(year, current);
+  }
+
+  const newRecords = [];
+  for (const candidate of resolvedCandidates) {
+    const { item, index, key, imdbId } = candidate;
+    const conflicting = knownImdbIds.get(imdbId);
+    if (conflicting) {
+      const sameWork = Number(conflicting.year) === Number(item.year) &&
+        [conflicting.title, ...(Array.isArray(conflicting.titleAliases) ? conflicting.titleAliases : [])]
+          .some(value => normalize(value) === normalize(item.title));
+      if (!sameWork) {
+        throw new Error('IMDb ID collision: ' + item.title + ' (' + item.year + ') shares ' +
+          imdbId + ' with ' + conflicting.title + ' (' + conflicting.year + ').');
+      }
+      outputByWork.set(key, { uid: uidFor(conflicting), category: item.category, priority: item.priority });
       continue;
     }
 
-    try {
-      const imdbId = await resolveImdbId(item);
-      const added = await addThroughExistingPipeline(item, imdbId, index);
-      output.push({ uid: added.uid, category: item.category, priority: item.priority });
-      if (!added.alreadyPresent) newlyAddedUids.push(added.uid);
-      console.log('[' + (index + 1) + '/120] ' + (added.alreadyPresent ? 'Already in main archive' : 'Added') +
-        ': ' + item.title + ' (' + item.year + ') · ' + added.uid);
-      records.push({
-        uid: added.uid, title: item.title, year: item.year, kind: 'movie',
-        __section: 'movie'
-      });
-    } catch (error) {
-      console.error('[' + (index + 1) + '/120] FAILED: ' +
-        item.title + ' (' + item.year + '): ' + String(error?.message || error).slice(0, 220));
-      throw new Error('توقف الاستيراد دون نشر عند: ' + item.title + ' (' + item.year + ').');
+    const year = Number(item.year);
+    const rank = (nextRankByYear.get(year) || 0) + 1;
+    nextRankByYear.set(year, rank);
+    const genreValues = Array.isArray(item.genres) ? item.genres :
+      String(item.genres || '').split(/[،,;|]/).map(value => value.trim()).filter(Boolean);
+    const record = {
+      year,
+      rank,
+      title: item.title,
+      imdb_rating: null,
+      imdb_votes: '—',
+      kind: 'movie',
+      genres: [...new Set(genreValues)].join('، '),
+      imdb_id: imdbId
+    };
+    const uid = uidFor(record);
+    if (records.some(existing => uidFor(existing) === uid) ||
+        newRecords.some(existing => uidFor(existing) === uid)) {
+      throw new Error('Duplicate stable archive UID would be created for ' + item.title + ' (' + year + ').');
     }
-    if ((index + 1) % 5 === 0) await new Promise(resolve => setTimeout(resolve, DELAY_MS));
+    newRecords.push(record);
+    knownImdbIds.set(imdbId, record);
+    outputByWork.set(key, { uid, category: item.category, priority: item.priority });
+    newlyAddedUids.push(uid);
+    console.log('[' + (index + 1) + '/120] Prepared verified archive record: ' +
+      item.title + ' (' + year + ') · ' + uid);
   }
 
-  if (output.length !== 120 || new Set(output.map(item => item.uid)).size !== 120) {
+  if (newRecords.length) {
+    const closing = findArrayClosingBracket(source, 'MOVIES');
+    const beforeClosing = source.slice(0, closing).trimEnd();
+    const separator = beforeClosing.endsWith(',') ? '' : ',';
+    const inserted = newRecords.map(record => '  ' + JSON.stringify(record)).join(',\\n');
+    const updatedSource = source.slice(0, closing).trimEnd() + separator + '\\n' +
+      inserted + '\\n' + source.slice(closing);
+    const parsed = parseSource(updatedSource);
+    if (parsed.MOVIES.length !== data.MOVIES.length + newRecords.length) {
+      throw new Error('The researched films could not be inserted into the authoritative MOVIES array safely.');
+    }
+    for (const record of newRecords) {
+      const saved = parsed.MOVIES.find(item =>
+        Number(item.year) === Number(record.year) &&
+        String(item.imdb_id || '') === record.imdb_id &&
+        normalize(item.title) === normalize(record.title)
+      );
+      if (!saved) throw new Error('The inserted source record failed its IMDb/title/year integrity check: ' + record.title);
+    }
+    source = updatedSource;
+    data = parseSource(source);
+    records = allMovieRecords(data);
+    await writeFile(SOURCE_PATH, source, 'utf8');
+    console.log('Inserted ' + newRecords.length + ' new movie records into the authoritative MOVIES source in one validated write.');
+  }
+
+  const output = seed.films.map(item => {
+    const key = normalize(item.title) + '|' + Number(item.year);
+    return outputByWork.get(key);
+  }).filter(Boolean);
+  if (output.length !== 120 || output.some(item => !item.uid) ||
+      new Set(output.map(item => item.uid)).size !== 120) {
     throw new Error('لم تكتمل القائمة إلى 120 هوية فريدة؛ أوقفنا النشر لتجنب التكرار أو النقص.');
   }
-
   const generated = [
     "export type RecommendationCategory = 'game-night' | 'crime-action' | 'mystery-dark';",
     '',
