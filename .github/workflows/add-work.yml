@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       title:
-        description: Verified work title selected in the archive
+        description: Verified work title, or an internal recommendation batch marker
         required: true
         type: string
       kind:
@@ -14,7 +14,7 @@ on:
         type: choice
         options: [movie, series]
       year:
-        description: Original release year
+        description: Original release year or reserved marker year for recommendation batches
         required: true
         type: string
       imdb_id:
@@ -52,10 +52,10 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      # The add-work script uses only Node.js built-ins, so inspect duplicates
-      # before downloading any project dependencies.
+      # A prefixed request ID is emitted only by the authenticated recommendations control.
       - name: Validate and add the selected work to the authoritative source
         id: add
+        if: ${{ !startsWith(inputs.request_id, 'cinema-recs-') }}
         env:
           ADD_WORK_TITLE: ${{ inputs.title }}
           ADD_WORK_KIND: ${{ inputs.kind }}
@@ -65,25 +65,139 @@ jobs:
         run: node scripts/add-work.mjs
 
       - name: Confirm the work is already present (no duplicate)
-        if: steps.add.outputs.already_present == 'true'
+        if: ${{ !startsWith(inputs.request_id, 'cinema-recs-') && steps.add.outputs.already_present == 'true' }}
         run: echo "The selected title is already in the archive. No duplicate or rebuild is required."
 
       - name: Install pinned dependencies
-        if: steps.add.outputs.already_present != 'true'
+        if: ${{ startsWith(inputs.request_id, 'cinema-recs-') || steps.add.outputs.already_present != 'true' }}
         run: npm ci --no-audit --no-fund
 
+      - name: Validate the complete recommendation backlog
+        if: ${{ startsWith(inputs.request_id, 'cinema-recs-') }}
+        run: node scripts/add-recommendations-batch.mjs --check
+
+      - name: Resolve and append the next ordered recommendation batch
+        id: batch
+        if: ${{ startsWith(inputs.request_id, 'cinema-recs-') }}
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          RECOMMENDATION_REQUEST_ID: ${{ inputs.request_id }}
+          RECOMMENDATION_BATCH_SIZE: ${{ contains(inputs.title, '_40__') && '40' || '20' }}
+        run: node scripts/add-recommendations-batch.mjs
+
+      - name: Resolve and verify posters for newly imported films
+        if: ${{ startsWith(inputs.request_id, 'cinema-recs-') && steps.batch.outputs.added_count != '0' }}
+        env:
+          POSTER_ONLY_UIDS: ${{ steps.batch.outputs.added_uids }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: node scripts/build-poster-manifest.mjs
+
+      - name: Collect IMDb ratings for new recommendation films only
+        if: ${{ startsWith(inputs.request_id, 'cinema-recs-') && steps.batch.outputs.added_count != '0' }}
+        env:
+          ADDED_UIDS: ${{ steps.batch.outputs.added_uids }}
+        run: node scripts/build-ratings.mjs --only-uids="$ADDED_UIDS"
+
+      - name: Restore targeted recommendation synopsis checkpoint
+        if: ${{ startsWith(inputs.request_id, 'cinema-recs-') && steps.batch.outputs.added_count != '0' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: .github/cache/synopsis-catalog-checkpoint.json
+          key: synopsis-recommendations-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            synopsis-recommendations-${{ github.ref_name }}-
+
+      - name: Enrich only new recommendation films
+        if: ${{ startsWith(inputs.request_id, 'cinema-recs-') && steps.batch.outputs.added_count != '0' }}
+        env:
+          AWARDDB_API_KEY: ${{ secrets.AWARDDB_API_KEY }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
+          ADDED_UIDS: ${{ steps.batch.outputs.added_uids }}
+          SYNOPSIS_BATCH_SIZE: "10"
+          SYNOPSIS_WORKERS: "12"
+          OFFICIAL_SEARCH_INTERVAL_MS: "220"
+          OFFICIAL_READER_TIMEOUT_MS: "7000"
+          OFFICIAL_READER_INTERVAL_MS: "180"
+          OFFICIAL_READER_MAX_PER_WORK: "2"
+          WIKIDATA_SKIP_STORY_SEARCH_FALLBACK: "true"
+          OFFICIAL_ARCHIVE_TIMEOUT_MS: "4500"
+          OFFICIAL_ARCHIVE_INTERVAL_MS: "300"
+          OFFICIAL_PAGE_MAX_BYTES: "524288"
+          OFFICIAL_READER_MAX_BYTES: "184320"
+        run: |
+          node scripts/build-synopsis-catalog.mjs \
+            --only-uids="$ADDED_UIDS" \
+            --refresh-missing-details \
+            --discover-official-sources
+
+      - name: Save targeted recommendation synopsis checkpoint after success or failure
+        if: always() && startsWith(inputs.request_id, 'cinema-recs-') && steps.batch.outputs.added_count != '0' && hashFiles('.github/cache/synopsis-catalog-checkpoint.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .github/cache/synopsis-catalog-checkpoint.json
+          key: synopsis-recommendations-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Audit the catalogue and verify all published recommendations
+        if: ${{ startsWith(inputs.request_id, 'cinema-recs-') && steps.batch.outputs.selected_count != '0' }}
+        run: |
+          node scripts/audit-synopsis-quality.mjs
+          node scripts/add-work.mjs --check
+          node scripts/build-poster-manifest.mjs --check
+          node scripts/build-ratings.mjs --check
+          node scripts/build-catalog.mjs
+          npm run check
+          npx vite build
+          node scripts/finalize-build.mjs
+          node scripts/verify-recommendations-build.mjs
+          git diff --check
+
+      - name: Commit the recommendation batch and start one production deployment
+        if: ${{ startsWith(inputs.request_id, 'cinema-recs-') && steps.batch.outputs.selected_count != '0' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- \
+            assets/js/data.js \
+            assets/data/posters.json \
+            assets/data/ratings.json \
+            assets/data/synopsis-catalog.json \
+            assets/data/synopsis-audit.json \
+            assets/data/official-source-audit.json \
+            src/lib/recommendations.generated.ts
+          if git diff --cached --quiet; then
+            echo "::error::The recommendation cursor advanced without producing validated data."
+            exit 1
+          fi
+          git commit -m "chore: import next Game Night recommendation batch"
+          git fetch --quiet --no-tags origin main
+          git rebase origin/main
+          git push origin HEAD:main
+          gh workflow run deploy-svelte.yml --ref main -f mode=full
+
+      - name: Report an empty recommendation backlog
+        if: ${{ startsWith(inputs.request_id, 'cinema-recs-') && steps.batch.outputs.selected_count == '0' }}
+        run: |
+          {
+            echo "## لا توجد دفعة ترشيحات جديدة"
+            echo ""
+            echo "All curated recommendations are already present. No rebuild or deployment was needed."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Resolve and preserve the new work poster
-        if: steps.add.outputs.already_present != 'true'
+        if: ${{ !startsWith(inputs.request_id, 'cinema-recs-') && steps.add.outputs.already_present != 'true' }}
         env:
           POSTER_ONLY_UID: ${{ steps.add.outputs.uid }}
         run: node scripts/build-poster-manifest.mjs
 
       - name: Collect the new work rating without rewriting existing ratings
-        if: steps.add.outputs.already_present != 'true'
+        if: ${{ !startsWith(inputs.request_id, 'cinema-recs-') && steps.add.outputs.already_present != 'true' }}
         run: node scripts/build-ratings.mjs --only-uid=${{ steps.add.outputs.uid }}
 
       - name: Enrich only the newly added work
-        if: steps.add.outputs.already_present != 'true'
+        if: ${{ !startsWith(inputs.request_id, 'cinema-recs-') && steps.add.outputs.already_present != 'true' }}
         env:
           AWARDDB_API_KEY: ${{ secrets.AWARDDB_API_KEY }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
@@ -91,7 +205,7 @@ jobs:
         run: node scripts/build-synopsis-catalog.mjs --only-uid=${{ steps.add.outputs.uid }} --discover-official-sources
 
       - name: Run focused checks for the changed catalog data
-        if: steps.add.outputs.already_present != 'true'
+        if: ${{ !startsWith(inputs.request_id, 'cinema-recs-') && steps.add.outputs.already_present != 'true' }}
         run: |
           node scripts/add-work.mjs --check
           node scripts/add-work-pipeline-test.mjs
@@ -101,12 +215,9 @@ jobs:
           node scripts/build-synopsis-catalog.mjs --check --only-uid=${{ steps.add.outputs.uid }}
           git diff --check
 
-      # The publisher builds first, then commits source data and the compiled
-      # Pages output together. This prevents a redundant Pages deployment for an
-      # intermediate catalog-only commit.
       - name: Build and publish one atomic catalog update
         id: publish
-        if: steps.add.outputs.already_present != 'true'
+        if: ${{ !startsWith(inputs.request_id, 'cinema-recs-') && steps.add.outputs.already_present != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           SKIP_NPM_INSTALL: "true"
@@ -116,7 +227,7 @@ jobs:
         run: bash scripts/publish-pages.sh
 
       - name: Verify the new catalog is live on GitHub Pages
-        if: steps.add.outputs.already_present != 'true'
+        if: ${{ !startsWith(inputs.request_id, 'cinema-recs-') && steps.add.outputs.already_present != 'true' }}
         timeout-minutes: 4
         env:
           ADD_WORK_UID: ${{ steps.add.outputs.uid }}
@@ -124,7 +235,7 @@ jobs:
         run: node scripts/verify-live-pages.mjs
 
       - name: Remove completed synopsis checkpoint branch
-        if: always() && success() && steps.add.outputs.already_present != 'true'
+        if: always() && !startsWith(inputs.request_id, 'cinema-recs-') && success() && steps.add.outputs.already_present != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: git push origin --delete synopsis-checkpoints || true
