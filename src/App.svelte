@@ -1160,6 +1160,136 @@
     }
   }
 
+  async function activateAddWorkOwnerSessionOnly(): Promise<void> {
+    if (addWorkSessionToken && addWorkSessionExpiresAt > Math.floor(Date.now() / 1000)) return;
+    if (!ADD_WORK_SITE_KEY || !addWorkTurnstileToken || addWorkAdminToken.trim().length < 32 || addWorkSubmitting) {
+      addWorkMessage = 'أدخل رمز المالك وأكمل التحقق الأمني أولًا.';
+      return;
+    }
+    addWorkSubmitting = true;
+    addWorkMessage = '';
+    try {
+      const response = await fetch(new URL('/owner/session', WORKER_BASE), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          admin_token: addWorkAdminToken.trim(),
+          turnstile_token: addWorkTurnstileToken
+        }),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15000)
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || payload?.activated !== true ||
+          typeof payload?.session_token !== 'string' ||
+          !Number.isFinite(Number(payload?.session_expires_at))) {
+        const messages: Record<string, string> = {
+          admin_access_not_configured: 'صلاحية المالك غير مهيأة على الخادم.',
+          admin_verification_failed: 'رمز الإدارة غير صحيح. راجعه وحاول مرة أخرى.',
+          human_verification_not_configured: 'التحقق الأمني غير مضبوط على الخادم.',
+          human_verification_failed: 'فشل التحقق الأمني. أعد المحاولة.',
+          human_verification_unavailable: 'خدمة التحقق الأمني غير متاحة مؤقتًا.'
+        };
+        throw new Error(messages[String(payload?.error || '')] || String(payload?.error || 'تعذر تفعيل جلسة المالك.'));
+      }
+      saveAddWorkSession(payload.session_token, Number(payload.session_expires_at));
+      removeAddWorkTurnstileWidget();
+      addWorkAdminToken = '';
+      addWorkTurnstileToken = '';
+      addWorkMessage = 'تم تفعيل هذا الجهاز بأمان لمدة 30 يومًا، من غير إضافة أي عمل.';
+      const pendingBatch = pendingRecommendationBatchSize;
+      pendingRecommendationBatchSize = null;
+      if (pendingBatch !== null) {
+        addWorkDialog?.close();
+        void requestRecommendationBatch(pendingBatch);
+      }
+    } catch (error) {
+      addWorkMessage = error instanceof Error ? error.message : 'تعذر تفعيل جلسة المالك.';
+      const api = (window as TurnstileWindow).turnstile;
+      if (addWorkTurnstileWidget && api) {
+        try { api.reset(addWorkTurnstileWidget); } catch {}
+      }
+      addWorkTurnstileToken = '';
+    } finally {
+      addWorkSubmitting = false;
+    }
+  }
+
+  async function requestRecommendationBatch(batchSize: number): Promise<void> {
+    if (![20, 40].includes(batchSize)) {
+      showTransientAddWorkMessage('حجم دفعة الترشيحات غير صالح.');
+      return;
+    }
+    if (addWorkBackgroundJobs.some(job => job.operation === 'recommendations' && job.status === 'processing')) {
+      activeAddWorkToastId = addWorkBackgroundJobs.find(job =>
+        job.operation === 'recommendations' && job.status === 'processing'
+      )?.requestId || activeAddWorkToastId;
+      return;
+    }
+    if (!addWorkSessionToken || addWorkSessionExpiresAt <= Math.floor(Date.now() / 1000)) {
+      pendingRecommendationBatchSize = batchSize;
+      await openAddWork();
+      addWorkMessage = 'فعّل جلسة المالك مرة واحدة من هنا؛ لن نضيف أي عمل عند التفعيل. بعدها ستبدأ دفعة الترشيحات تلقائيًا.';
+      return;
+    }
+
+    const requestId = 'cinema-recs-' + crypto.randomUUID().replace(/-/g, '');
+    recommendationBatchSubmitting = true;
+    try {
+      const response = await fetch(new URL('/recommendations/add', WORKER_BASE), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          request_id: requestId,
+          batch_size: batchSize,
+          session_token: addWorkSessionToken
+        }),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(15000)
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (String(payload?.error || '') === 'admin_session_invalid') {
+        forgetAddWorkSession();
+        pendingRecommendationBatchSize = batchSize;
+        await openAddWork();
+        addWorkMessage = 'انتهت جلسة المالك. فعّل الجهاز مرة أخرى لتشغيل الدفعة.';
+        return;
+      }
+      if (!response.ok || payload?.accepted !== true) {
+        const messages: Record<string, string> = {
+          admin_access_not_configured: 'صلاحية المالك غير مهيأة على الخادم.',
+          add_work_not_configured: 'خدمة التجهيز غير متاحة حاليًا على الخادم.',
+          github_unavailable: 'تعذر الاتصال بخدمة GitHub مؤقتًا.',
+          github_status_unavailable: 'تعذر قراءة حالة تجهيز الترشيحات.',
+          github_dispatch_failed: 'تعذر إرسال الدفعة إلى خط التجهيز.'
+        };
+        throw new Error(messages[String(payload?.error || '')] || String(payload?.error || 'تعذر بدء دفعة الترشيحات.'));
+      }
+      const job: AddWorkBackgroundJob = {
+        requestId,
+        operation: 'recommendations',
+        batchSize,
+        title: 'ترشيحات Game Night',
+        kind: 'movie',
+        year: 0,
+        status: 'processing',
+        message: 'تم قبول الدفعة. يجري إدخال السجلات الجديدة وتجهيز البوسترات والتقييمات والتفاصيل ثم فحوصات البناء والنشر.',
+        runUrl: '',
+        failureReport: [],
+        startedAt: Date.now()
+      };
+      saveAddWorkBackgroundJobs([...addWorkBackgroundJobs, job]);
+      activeAddWorkToastId = requestId;
+      expandedAddWorkToastId = '';
+      showTransientAddWorkMessage('بدأ تجهيز ' + batchSize + ' فيلمًا في الخلفية. تقدر تكمّل استخدام الموقع.');
+      void pollAddWorkStatus(requestId);
+    } catch (error) {
+      showTransientAddWorkMessage(error instanceof Error ? error.message : 'تعذر بدء دفعة الترشيحات.');
+    } finally {
+      recommendationBatchSubmitting = false;
+    }
+  }
+
   async function isAddWorkVisibleOnPublishedSite(job: AddWorkBackgroundJob): Promise<boolean> {
     const catalogUrl = new URL(`${BASE}data/catalog.json`, window.location.origin);
     catalogUrl.searchParams.set('ca_status', job.requestId + '-' + Date.now().toString(36));
