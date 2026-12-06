@@ -285,7 +285,7 @@
   </div>
 
   <div class="poster-actions">
-    <button class="story-action" type="button" onclick={onStory}>القصة</button>
+    <button class="story-action" type="button" onclick={onStory}>{storyLabel}</button>
     <button class:active={favorite} class="icon-action favorite-action" type="button"
       aria-label={favorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
       aria-pressed={favorite} onclick={onFavorite}>{favorite ? '♥' : '♡'}</button>
