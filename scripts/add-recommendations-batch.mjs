@@ -144,6 +144,15 @@ function imdbCandidateIdentity(record) {
 }
 
 async function resolveImdbId(item) {
+  const curatedId = String(item.imdb_id || item.imdbId || '').trim();
+  if (curatedId) {
+    if (!/^tt\d{5,12}$/.test(curatedId)) {
+      throw new Error('معرّف IMDb المثبت في قائمة الترشيحات غير صالح: ' + item.title);
+    }
+    // The existing add-work pipeline independently verifies this ID against
+    // the exact title, media type and release year before writing any record.
+    return curatedId;
+  }
   const queryList = [item.title + ' ' + item.year, item.title];
   const reasons = [];
   for (const query of queryList) {
