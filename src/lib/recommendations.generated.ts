@@ -6,7 +6,10 @@ export interface CuratedRecommendation {
   priority: number;
 }
 
-// Generated only from the externally researched, reviewed shortlist.
+export const recommendationBacklogTotal = 160;
+export const recommendationBatchSize = 40;
+
+// Generated incrementally from the reviewed, externally researched shortlist.
 export const curatedRecommendations: CuratedRecommendation[] = [
   {
     "uid": "ca-archive-movie-1985-clue",
