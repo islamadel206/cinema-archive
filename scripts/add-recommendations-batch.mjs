@@ -205,7 +205,7 @@ async function resolveImdbId(item) {
         detailsUrl.searchParams.set('api_key', apiKey);
         const external = await fetchJson(detailsUrl.toString(), 12000);
         const id = String(external?.imdb_id || '').trim();
-        if (/^tt\\d{5,12}$/.test(id)) return id;
+        if (/^tt\d{5,12}$/.test(id)) return id;
       }
     }
   } catch (error) {
