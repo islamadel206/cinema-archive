@@ -322,15 +322,18 @@ async function resolveImdbId(item) {
 
 async function main() {
   const seed = JSON.parse(await readFile(SEED_PATH, 'utf8'));
-  if (seed.schemaVersion !== 1 || !Array.isArray(seed.films) || seed.films.length !== 120) {
-    throw new Error('ملف الترشيحات يجب أن يحتوي على 120 فيلمًا بالضبط.');
+  if (seed.schemaVersion !== 1 || !Array.isArray(seed.films) ||
+      seed.films.length < 120 || Number(seed.total) !== seed.films.length) {
+    throw new Error('ملف الترشيحات غير مكتمل أو أن الإجمالي لا يطابق عدد الأفلام.');
   }
   for (const category of CATEGORIES) {
     const group = seed.films.filter(item => item.category === category);
-    if (group.length !== 120) throw new Error(category + ': القائمة الموحدة يجب أن تحتوي على 120 فيلمًا، الموجود ' + group.length + '.');
+    if (group.length !== seed.films.length) {
+      throw new Error(category + ': يجب أن تكون القائمة كلها ضمن فئة موحدة واحدة.');
+    }
     const priorities = group.map(item => Number(item.priority)).sort((a, b) => a - b);
     if (priorities.some((value, index) => value !== index + 1)) {
-      throw new Error(category + ': ترتيب الأولوية يجب أن يكون متصلًا من 1 إلى 40 دون تكرار.');
+      throw new Error(category + ': ترتيب الأولوية يجب أن يكون متصلًا من 1 إلى ' + seed.films.length + ' دون تكرار.');
     }
   }
   const seenTitles = new Set();
@@ -356,6 +359,32 @@ async function main() {
   const posterManifest = JSON.parse(await readFile(path.join(ROOT, 'assets/data/posters.json'), 'utf8'));
   if (posterManifest?.version !== 1 || !posterManifest?.posters) {
     throw new Error('ملف هوية البوسترات غير صالح؛ أوقفنا الاستيراد لمنع التكرار.');
+  }
+
+  const generatedSource = await readFile(OUTPUT_PATH, 'utf8');
+  const generatedPrefix = 'export const curatedRecommendations: CuratedRecommendation[] = ';
+  const generatedStart = generatedSource.indexOf(generatedPrefix);
+  const generatedEnd = generatedSource.lastIndexOf(';');
+  if (generatedStart < 0 || generatedEnd <= generatedStart) {
+    throw new Error('ملف الترشيحات المنشور غير صالح؛ أوقفنا الإضافة لحماية القائمة الحالية.');
+  }
+  const existingRecommendations = JSON.parse(
+    generatedSource.slice(generatedStart + generatedPrefix.length, generatedEnd)
+  );
+  if (!Array.isArray(existingRecommendations) || existingRecommendations.length > seed.films.length ||
+      existingRecommendations.some((item, index) =>
+        Number(item?.priority) !== index + 1 || item?.category !== 'game-night' ||
+        typeof item?.uid !== 'string') ||
+      new Set(existingRecommendations.map(item => item.uid)).size !== existingRecommendations.length) {
+    throw new Error('تسلسل الترشيحات المنشور غير متصل أو يحتوي على هويات مكررة.');
+  }
+  for (const selection of existingRecommendations) {
+    const item = seed.films[Number(selection.priority) - 1];
+    const record = records.find(candidate => uidFor(candidate) === selection.uid);
+    if (!item || !record || Number(record.year) !== Number(item.year) ||
+        normalize(record.title) !== normalize(item.title)) {
+      throw new Error('تعذر مطابقة الترشيح المنشور مع سجل الأرشيف: ' + selection.uid);
+    }
   }
 
   if (process.argv.includes('--check')) {
@@ -388,16 +417,45 @@ async function main() {
         parsed.MOVIES.at(-1)?.title !== probe.title) {
       throw new Error('Safe insertion simulation failed for the researched recommendation records.');
     }
-    console.log('Recommendation seed check passed: 120 films, 120 Game Night-style films in one category, complete priority order, verified pinned IMDb IDs, all saved UIDs and safe MOVIES insertion.');
+    console.log('Recommendation seed check passed: ' + seed.films.length +
+      ' Game Night-style films, ' + existingRecommendations.length +
+      ' already published, complete priority order, verified IMDb identity proofs and safe insertion.');
+    return;
+  }
+
+  const requestId = String(process.env.RECOMMENDATION_REQUEST_ID || '').trim();
+  const batchSizeRaw = process.env.RECOMMENDATION_BATCH_SIZE;
+  const batchSize = requestId ? Number(batchSizeRaw || 40) : Number(batchSizeRaw || 0);
+  if (!Number.isInteger(batchSize) || batchSize < 0 || batchSize > 40) {
+    throw new Error('حجم دفعة الترشيحات يجب أن يكون عددًا صحيحًا بين 0 و40.');
+  }
+  if (requestId && !/^cinema-recs-[a-f0-9]{24,40}$/i.test(requestId)) {
+    throw new Error('معرّف طلب الدفعة غير صالح.');
+  }
+  const startIndex = existingRecommendations.length;
+  const batchFilms = seed.films.slice(startIndex, startIndex + batchSize);
+  if (!batchFilms.length) {
+    const outputs = [
+      'selected_count=0', 'added_count=0', 'added_uids=',
+      'recommendation_count=' + existingRecommendations.length,
+      'backlog_total=' + seed.films.length,
+      'remaining_count=' + Math.max(0, seed.films.length - existingRecommendations.length)
+    ];
+    if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, outputs.join('\n') + '\n');
+    if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY,
+      '## لا توجد دفعة ترشيحات جديدة\n\nكل الأعمال المتاحة في القائمة الحالية أضيفت بالفعل.\n');
+    console.log('No pending recommendations. No catalogue write or rebuild requested.');
     return;
   }
 
   const outputByWork = new Map();
   const newCandidates = [];
   const newlyAddedUids = [];
-  console.log('Preparing ' + seed.films.length + ' externally researched recommendations.');
-  for (let index = 0; index < seed.films.length; index++) {
-    const item = seed.films[index];
+  console.log('Preparing recommendation batch ' + (startIndex + 1) + '–' +
+    (startIndex + batchFilms.length) + ' of ' + seed.films.length + '.');
+  for (let index = 0; index < batchFilms.length; index++) {
+    const item = batchFilms[index];
+    const seedIndex = startIndex + index;
     const existing = findExisting(records, item);
     if (item.existingUid) {
       const expected = records.find(record => uidFor(record) === item.existingUid);
@@ -409,9 +467,9 @@ async function main() {
     const key = normalize(item.title) + '|' + Number(item.year);
     if (existing) {
       outputByWork.set(key, { uid: uidFor(existing), category: item.category, priority: item.priority });
-      console.log('[' + (index + 1) + '/120] Reused exact existing identity: ' + item.title + ' (' + item.year + ')');
+      console.log('[' + (seedIndex + 1) + '/' + seed.films.length + '] Reused exact existing identity: ' + item.title + ' (' + item.year + ')');
     } else {
-      newCandidates.push({ item, index, key });
+      newCandidates.push({ item, index: seedIndex, key });
     }
   }
 
@@ -483,7 +541,7 @@ async function main() {
     knownImdbIds.set(imdbId, record);
     outputByWork.set(key, { uid, category: item.category, priority: item.priority });
     newlyAddedUids.push(uid);
-    console.log('[' + (index + 1) + '/120] Prepared verified archive record: ' +
+    console.log('[' + (index + 1) + '/' + seed.films.length + '] Prepared verified archive record: ' +
       item.title + ' (' + year + ') · ' + uid);
   }
 
@@ -513,13 +571,18 @@ async function main() {
     console.log('Inserted ' + newRecords.length + ' new movie records into the authoritative MOVIES source in one validated write.');
   }
 
-  const output = seed.films.map(item => {
+  const batchOutput = batchFilms.map(item => {
     const key = normalize(item.title) + '|' + Number(item.year);
     return outputByWork.get(key);
   }).filter(Boolean);
-  if (output.length !== 120 || output.some(item => !item.uid) ||
-      new Set(output.map(item => item.uid)).size !== 120) {
-    throw new Error('لم تكتمل القائمة إلى 120 هوية فريدة؛ أوقفنا النشر لتجنب التكرار أو النقص.');
+  if (batchOutput.length !== batchFilms.length || batchOutput.some(item => !item.uid)) {
+    throw new Error('لم تكتمل هويات دفعة الترشيحات؛ أوقفنا النشر لتجنب أي نقص.');
+  }
+  const output = [...existingRecommendations, ...batchOutput];
+  if (output.length !== startIndex + batchFilms.length ||
+      new Set(output.map(item => item.uid)).size !== output.length ||
+      output.some((item, index) => Number(item.priority) !== index + 1)) {
+    throw new Error('قائمة الترشيحات الناتجة مكررة أو ترتيبها غير متصل.');
   }
   const generated = [
     "export type RecommendationCategory = 'game-night';",
@@ -530,7 +593,10 @@ async function main() {
     '  priority: number;',
     '}',
     '',
-    '// Generated only from the externally researched, reviewed shortlist.',
+    'export const recommendationBacklogTotal = ' + seed.films.length + ';',
+    'export const recommendationBatchSize = 40;',
+    '',
+    '// Generated incrementally from the reviewed, externally researched shortlist.',
     'export const curatedRecommendations: CuratedRecommendation[] = ' +
       JSON.stringify(output, null, 2) + ';',
     ''
@@ -540,25 +606,32 @@ async function main() {
   const counts = Object.fromEntries(CATEGORIES.map(category => [
     category, output.filter(item => item.category === category).length
   ]));
+  const addedUnique = [...new Set(newlyAddedUids)];
+  const remainingCount = Math.max(0, seed.films.length - output.length);
   const summary = [
-    '## Curated film recommendations imported',
+    '## دفعة ترشيحات Game Night اكتملت',
     '',
-    '- Total recommendations: **' + output.length + '**',
-    '- New archive records added: **' + newlyAddedUids.length + '**',
-    '- Existing exact identities reused: **' + (output.length - newlyAddedUids.length) + '**',
-    ...CATEGORIES.map(category => '- ' + category + ': **' + counts[category] + '** films'),
+    '- تم اختيار وإضافة للترشيحات: **' + batchOutput.length + '**',
+    '- سجلات جديدة في الأرشيف: **' + addedUnique.length + '**',
+    '- الإجمالي المنشور: **' + output.length + ' / ' + seed.films.length + '**',
+    '- المتبقي في قائمة الانتظار: **' + remainingCount + '**',
     '',
-    'All 120 films stay in one Game Night-like list and use the normal catalogue, poster, synopsis, awards and PosterCard paths.'
+    'كل الأعمال تبقى في قائمة Game Night موحدة وتستخدم مسارات الكتالوج والصور والقصص والجوائز وPosterCard الأصلية.'
   ].join('\n');
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
-  const addedUnique = [...new Set(newlyAddedUids)];
   if (process.env.GITHUB_OUTPUT) {
     await appendFile(process.env.GITHUB_OUTPUT,
       'added_uids=' + addedUnique.join(',') + '\n' +
       'added_count=' + addedUnique.length + '\n' +
-      'recommendation_count=' + output.length + '\n');
+      'selected_count=' + batchOutput.length + '\n' +
+      'recommendation_count=' + output.length + '\n' +
+      'backlog_total=' + seed.films.length + '\n' +
+      'remaining_count=' + remainingCount + '\n');
   }
-  console.log(JSON.stringify({ total: output.length, counts, newlyAdded: addedUnique.length }));
+  console.log(JSON.stringify({
+    total: output.length, batch: batchOutput.length, remaining: remainingCount,
+    counts, newlyAdded: addedUnique.length
+  }));
 }
 
 main().catch(error => {
