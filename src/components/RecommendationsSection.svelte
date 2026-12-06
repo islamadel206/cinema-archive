@@ -415,6 +415,23 @@
 
 <style>
   .recommendations-shell { padding-top: 23px; }
+  .recommendations-year-row {
+    width: 100%;
+    min-height: 58px;
+    margin: 0 0 12px;
+    padding: 0 12px;
+    border: 1px solid #292e39;
+    border-radius: 11px;
+    background: linear-gradient(145deg, rgba(22,26,35,.96), rgba(16,19,27,.98));
+  }
+  .recommendations-filter-panel { margin-bottom: 17px; }
+  .recommendations-filter-bottomline {
+    align-items: end;
+    justify-content: space-between;
+    gap: 11px 18px;
+  }
+  .recommendations-watch-group { flex-wrap: wrap; }
+  .recommendations-watch-group .segmented { flex-wrap: wrap; }
   .recommendations-tools {
     align-items: end;
     justify-content: space-between;
@@ -507,6 +524,17 @@
     .recommendations-search { max-width: none; }
     .recommendations-tools .filter-group { width: 100%; }
     .recommendations-tools .segmented { flex-wrap: wrap; }
+    .recommendations-year-row { min-height: 52px; gap: 8px; padding-inline: 8px; }
+    .recommendations-year-row .year-label { gap: 4px; font-size: 10px; }
+    .recommendations-year-row .year-pill { min-width: 52px; }
+    .recommendations-year-row .year-direction { min-width: 62px; padding-inline: 5px; }
+    .recommendations-filter-bottomline { align-items: stretch; }
+    .recommendations-filter-bottomline > .filter-group,
+    .recommendations-filter-bottomline > label { width: 100%; max-width: none; }
+    .recommendations-filter-bottomline .filter-caption { min-width: 94px; }
+    .recommendations-watch-group .segmented { flex: 1; }
+    .recommendations-watch-group .segmented button { flex: 1; }
+
     .recommendations-more { align-items: stretch; flex-direction: column; padding: 15px; }
     .recommendations-add-batch { width: 100%; }
   }
