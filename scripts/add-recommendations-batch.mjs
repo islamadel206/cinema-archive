@@ -153,72 +153,76 @@ async function resolveImdbId(item) {
     // the exact title, media type and release year before writing any record.
     return curatedId;
   }
-  const queryList = [item.title + ' ' + item.year, item.title];
+
   const reasons = [];
+  const apiKey = String(process.env.TMDB_API_KEY || '').trim();
+
+  // Use TMDB's exact title/year lookup first. Its external_ids endpoint returns
+  // the canonical IMDb ID, then add-work independently verifies the same
+  // title/year/IMDb triple before it modifies the authoritative catalog.
+  if (apiKey) {
+    try {
+      const searchUrl = new URL('https://api.themoviedb.org/3/search/movie');
+      searchUrl.searchParams.set('api_key', apiKey);
+      searchUrl.searchParams.set('query', item.title);
+      searchUrl.searchParams.set('year', String(item.year));
+      const payload = await fetchJson(searchUrl.toString(), 10000);
+      const results = Array.isArray(payload?.results) ? payload.results : [];
+      const match = results.find(result =>
+        Number(String(result.release_date || '').slice(0, 4)) === Number(item.year) &&
+        [result.title, result.original_title].some(title => normalize(title) === normalize(item.title))
+      );
+      if (match?.id) {
+        const detailsUrl = new URL('https://api.themoviedb.org/3/movie/' + match.id + '/external_ids');
+        detailsUrl.searchParams.set('api_key', apiKey);
+        const external = await fetchJson(detailsUrl.toString(), 10000);
+        const id = String(external?.imdb_id || '').trim();
+        if (/^tt\d{5,12}$/.test(id)) return id;
+        reasons.push('TMDB returned no IMDb ID for the exact title/year match');
+      } else {
+        reasons.push('TMDB did not return an exact title/year match');
+      }
+    } catch (error) {
+      reasons.push('TMDB: ' + String(error?.message || error).slice(0, 140));
+    }
+  }
+
+  // Fallbacks are still bounded and identity-checked. Search ranking alone
+  // never chooses a work: type, title, year and permanent IMDb ID must agree.
+  const queryList = [item.title + ' ' + item.year, item.title];
   for (const query of queryList) {
     try {
       const url = new URL('https://api.imdbapi.dev/search/titles');
       url.searchParams.set('query', query);
       url.searchParams.set('limit', '15');
-      const payload = await fetchJson(url.toString(), 14000);
-      const candidates = candidatesFrom(payload)
-        .map(candidate => ({
-          ...candidate,
-          __requestedYear: item.year,
-          __requestedTitle: normalize(item.title)
-        }));
+      const payload = await fetchJson(url.toString(), 9000);
+      const candidates = candidatesFrom(payload).map(candidate => ({
+        ...candidate,
+        __requestedYear: item.year,
+        __requestedTitle: normalize(item.title)
+      }));
       const matches = candidates.map(imdbCandidateIdentity).filter(Boolean);
       if (matches.length) return matches[0];
     } catch (error) {
-      reasons.push(String(error?.message || error).slice(0, 140));
+      reasons.push('IMDb: ' + String(error?.message || error).slice(0, 140));
     }
   }
 
-  // Cinemeta is a bounded fallback; its exact IMDb ID is subsequently checked
-  // again by the existing add-work pipeline before any record is written.
   try {
     const url = 'https://v3-cinemeta.strem.io/catalog/movie/top/search=' +
       encodeURIComponent(item.title + ' ' + item.year) + '.json';
-    const payload = await fetchJson(url, 12000);
+    const payload = await fetchJson(url, 9000);
     const matches = (Array.isArray(payload?.metas) ? payload.metas : []).filter(meta => {
-      const title = normalize(meta.name || meta.title || '');
-      const year = Number(String(meta.releaseInfo || meta.released || meta.year || '').match(/\b(?:19|20)\d{2}\b/)?.[0]);
-      return title === normalize(item.title) && year === Number(item.year) &&
+      const sourceTitle = normalize(meta.name || meta.title || '');
+      const sourceYear = Number(String(meta.releaseInfo || meta.released || meta.year || '')
+        .match(/\b(?:19|20)\d{2}\b/)?.[0]);
+      return sourceTitle === normalize(item.title) && sourceYear === Number(item.year) &&
         (!meta.type || ['movie', 'feature'].includes(String(meta.type).toLowerCase()));
     });
     const id = String(matches[0]?.imdb_id || matches[0]?.id || '').trim();
     if (/^tt\d{5,12}$/.test(id)) return id;
   } catch (error) {
-    reasons.push(String(error?.message || error).slice(0, 140));
-  }
-
-  // TMDB is an independent, keyed fallback when IMDb/Cinemeta lookup is
-  // temporarily unreachable. The returned IMDb ID is still re-verified by
-  // scripts/add-work.mjs before the record is written.
-  try {
-    const apiKey = String(process.env.TMDB_API_KEY || '').trim();
-    if (apiKey) {
-      const searchUrl = new URL('https://api.themoviedb.org/3/search/movie');
-      searchUrl.searchParams.set('api_key', apiKey);
-      searchUrl.searchParams.set('query', item.title);
-      searchUrl.searchParams.set('year', String(item.year));
-      const payload = await fetchJson(searchUrl.toString(), 14000);
-      const results = Array.isArray(payload?.results) ? payload.results : [];
-      const match = results.find(result => {
-        const releaseYear = Number(String(result.release_date || '').slice(0, 4));
-        return releaseYear === Number(item.year) &&
-          [result.title, result.original_title].some(title => normalize(title) === normalize(item.title));
-      });
-      if (match?.id) {
-        const detailsUrl = new URL('https://api.themoviedb.org/3/movie/' + match.id + '/external_ids');
-        detailsUrl.searchParams.set('api_key', apiKey);
-        const external = await fetchJson(detailsUrl.toString(), 12000);
-        const id = String(external?.imdb_id || '').trim();
-        if (/^tt\d{5,12}$/.test(id)) return id;
-      }
-    }
-  } catch (error) {
-    reasons.push(String(error?.message || error).slice(0, 140));
+    reasons.push('Cinemeta: ' + String(error?.message || error).slice(0, 140));
   }
 
   throw new Error('لم أجد تطابق IMDb مؤكدًا لـ "' + item.title + '" (' + item.year + '). ' + reasons.join(' · '));
