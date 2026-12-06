@@ -31,7 +31,7 @@ jobs:
   build:
     # A catalog-only add already resolves its one poster/rating in add-work.yml.
     # Avoid reprocessing the entire archive for that marked data commit.
-    if: ${{ github.event_name != 'push' || (!contains(github.event.head_commit.message, '[catalog-only:') && !contains(github.event.head_commit.message, '[poster-script-check-only]')) }}
+    if: ${{ github.event_name != 'push' || (!contains(github.event.head_commit.message, 'import 120 researched film recommendations') && !contains(github.event.head_commit.message, '[catalog-only:') && !contains(github.event.head_commit.message, '[poster-script-check-only]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
