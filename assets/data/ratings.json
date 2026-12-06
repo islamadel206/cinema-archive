@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T22:20:35.077Z",
+ "generatedAt": "2026-12-06T22:21:30.217Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1456,11 +1456,6 @@
    "id": "tt0058586",
    "rating": 7.3,
    "votes": 34689
-  },
-  "ca-archive-movie-1973-the-last-of-sheila": {
-   "id": "tt0070291",
-   "rating": 7.2,
-   "votes": 10565
   },
   "ca-archive-movie-1975-the-return-of-the-pink-panther": {
    "id": "tt0072081",

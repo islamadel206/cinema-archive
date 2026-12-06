@@ -889,7 +889,6 @@ const MOVIES = [
   {"year":2022,"rank":34,"title":"Bodies Bodies Bodies","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا سوداء، رعب، غموض","imdb_id":"tt8110652"},
   {"year":1976,"rank":1,"title":"Murder by Death","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt0074937"},
   {"year":1999,"rank":2,"title":"Go","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا سوداء، جريمة، إثارة","imdb_id":"tt0139239"},
-  {"year":1973,"rank":2,"title":"The Last of Sheila","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا سوداء، جريمة، غموض","imdb_id":"tt0070291"},
   {"year":1936,"rank":1,"title":"After the Thin Man","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt0027260"},
   {"year":1998,"rank":4,"title":"The Big Hit","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا، جريمة","imdb_id":"tt0120609"},
   {"year":2011,"rank":5,"title":"Flypaper","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt1541160"},
