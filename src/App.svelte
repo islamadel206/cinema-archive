@@ -2885,7 +2885,15 @@
 </nav>
 
 {#if showRecommendations}
-  <RecommendationsSection />
+  <RecommendationsSection
+    {records}
+    {favorites}
+    {watched}
+    {workIdentityById}
+    onFavorite={toggleFavorite}
+    onWatched={toggleWatched}
+    onStory={openStory}
+  />
 {/if}
 
 <main class="archive-shell" id="archive-view" hidden={showRecommendations} aria-busy={status === 'loading' || filterBusy}>
