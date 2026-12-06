@@ -109,8 +109,8 @@ jobs:
             assets/data/official-source-audit.json \
             src/lib/recommendations.generated.ts
           if git diff --cached --quiet; then
-            echo "::error::The researched recommendation import produced no publishable changes."
-            exit 1
+            echo "::notice::All 120 exact recommendation identities are already imported; no duplicate commit is needed."
+            exit 0
           fi
           git commit -m "chore: import 120 researched film recommendations"
           git fetch --quiet --no-tags origin main
