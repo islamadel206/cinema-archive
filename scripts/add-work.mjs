@@ -660,6 +660,35 @@ async function main() {
     }
   }
 
+  const batchIdentityVerified =
+    process.env.ADD_WORK_IDENTITY_VERIFIED === 'true' && kind === 'movie';
+
+  const hasExpectedMetadata = !!meta && typeof meta === 'object' &&
+    normalize(meta.name || meta.title || '') === normalize(title) &&
+    releaseYear(meta) === year &&
+    ['movie', 'feature'].includes(String(meta.type || 'movie').toLowerCase()) &&
+    (!String(meta.id || meta.imdb_id || '').trim() ||
+      String(meta.id || meta.imdb_id || '').trim() === imdbId);
+
+  // The recommendation importer only sets this flag after TMDB exact
+  // title/year + IMDb external-ID verification, IMDb ID/type/year verification,
+  // or a curated IMDb title-page proof. When that identity proof exists but a
+  // secondary metadata reader disagrees or is unavailable, keep the canonical
+  // identity and let the existing poster/synopsis/ratings enrichers fill the
+  // optional fields instead of rejecting the whole curated batch.
+  if (!hasExpectedMetadata && batchIdentityVerified) {
+    meta = {
+      id: imdbId,
+      name: title,
+      title,
+      type: 'movie',
+      released: year + '-01-01',
+      genres: [],
+      poster: ''
+    };
+    console.log('[ADD WORK] Accepted a batch-verified IMDb identity; metadata enrichment will complete through the archive pipeline.');
+  }
+
   if (!meta || typeof meta !== 'object') {
     throw new Error('تعذر الحصول على بيانات العمل من Cinemeta أو تأكيدها عبر TMDB بالمعرّف والعنوان والسنة نفسها. ' +
       (cinemetaError || 'لا توجد نتيجة موثوقة من مصدر احتياطي.'));
