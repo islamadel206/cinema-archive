@@ -3140,8 +3140,10 @@ try {
     return visible?.querySelector('.favorite-action')?.getAttribute('aria-pressed') === 'true' &&
       visible?.querySelector('.watched-action')?.getAttribute('aria-pressed') === 'true';
   }, null, { timeout: 7000 });
-  assert.ok(await netflixPeaky.locator('.favorite-action.active').count());
-  assert.ok(await netflixPeaky.locator('.watched-action.active').count());
+  assert.ok(await netflixPeaky.locator('.favorite-action[aria-pressed="true"]').count(),
+    'The Netflix duplicate must expose its persisted favorite state semantically.');
+  assert.ok(await netflixPeaky.locator('.watched-action[aria-pressed="true"]').count(),
+    'The Netflix duplicate must expose its persisted watched state semantically.');
   // The archive-side toggle already persisted both shared IDs; seeing the
   // same active marks on Netflix verifies cross-section synchronization without
   // a second animated click while the filtered grid is being replaced.
