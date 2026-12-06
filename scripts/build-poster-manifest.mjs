@@ -212,6 +212,30 @@ async function tvmazeLookup(record) {
     seasonImage ? "TVmaze · Season 1" : "TVmaze · series", null);
 }
 
+async function tmdbLookup(record) {
+  if (record.kind !== "movie") return null;
+  const apiKey = String(process.env.TMDB_API_KEY || "").trim();
+  if (!apiKey) return null;
+  const url = new URL("https://api.themoviedb.org/3/search/movie");
+  url.searchParams.set("api_key", apiKey);
+  url.searchParams.set("query", record.title);
+  url.searchParams.set("year", String(record.year));
+  const data = await jsonRequest(url.toString());
+  const results = Array.isArray(data?.results) ? data.results : [];
+  const match = results.find(item =>
+    yearFrom(item.release_date) === Number(record.year) &&
+    [item.title, item.original_title].some(title =>
+      normalize(title) === normalize(record.title)
+    ) &&
+    typeof item.poster_path === "string" &&
+    /^\\/[^?#]{1,240}$/.test(item.poster_path)
+  );
+  if (!match) return null;
+  const medium = "https://image.tmdb.org/t/p/w342" + match.poster_path;
+  const large = "https://image.tmdb.org/t/p/original" + match.poster_path;
+  return makeEntry(record, medium, large, "TMDB · exact title/year", record.imdb_id || null);
+}
+
 async function itunesLookup(record) {
   if (record.kind !== "movie") return null;
   const url = "https://itunes.apple.com/search?media=movie&entity=movie&limit=50&term=" +
@@ -233,6 +257,7 @@ async function resolveRecord(record) {
   const candidates = [
     () => cinemetaLookup(record),
     () => imdbLookup(record),
+    () => tmdbLookup(record),
     () => tvmazeLookup(record),
     () => itunesLookup(record),
     () => curatedPosterLookup(record)
