@@ -210,6 +210,10 @@ async function main() {
   for (const category of CATEGORIES) {
     const group = seed.films.filter(item => item.category === category);
     if (group.length !== 40) throw new Error(category + ': العدد المطلوب 40 فيلمًا، الموجود ' + group.length + '.');
+    const priorities = group.map(item => Number(item.priority)).sort((a, b) => a - b);
+    if (priorities.some((value, index) => value !== index + 1)) {
+      throw new Error(category + ': ترتيب الأولوية يجب أن يكون متصلًا من 1 إلى 40 دون تكرار.');
+    }
   }
   const seenTitles = new Set();
   for (const item of seed.films) {
@@ -225,6 +229,20 @@ async function main() {
   let source = await readFile(SOURCE_PATH, 'utf8');
   let data = parseSource(source);
   let records = allMovieRecords(data);
+
+  if (process.argv.includes('--check')) {
+    for (const item of seed.films.filter(value => value.existingUid)) {
+      const expected = records.find(record => uidFor(record) === item.existingUid);
+      if (!expected || expected.kind !== 'movie' ||
+          Number(expected.year) !== Number(item.year) ||
+          normalize(expected.title) !== normalize(item.title)) {
+        throw new Error('المعرف السابق لا يطابق العمل: ' + item.title + ' (' + item.year + ').');
+      }
+    }
+    console.log('Recommendation seed check passed: 120 films, 40 per category, 1–40 priority order, unique title/year pairs and all 52 saved UIDs verified.');
+    return;
+  }
+
   const output = [];
   const newlyAddedUids = [];
 
