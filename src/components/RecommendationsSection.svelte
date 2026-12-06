@@ -94,7 +94,7 @@
         const selection = item as Record<string, unknown>;
         const uid = typeof selection.uid === 'string' ? selection.uid : '';
         const category = selection.category;
-        if (!/^ca-[\\p{L}\\p{N}-]{8,180}$/u.test(uid) ||
+        if (!/^ca-[\p{L}\p{N}-]{8,180}$/u.test(uid) ||
             !categories.includes(category as Category) || seen.has(uid)) return [];
         seen.add(uid);
         return [{ uid, category: category as Category }];
@@ -131,11 +131,11 @@
 
   function recommendationWorkKey(record: CatalogRecord): string {
     const imdbId = String(record.imdb_id || record.poster?.id || '').trim();
-    return /^tt\\d{5,12}$/.test(imdbId) ? `imdb:${imdbId}` : identity(record);
+    return /^tt\d{5,12}$/.test(imdbId) ? `imdb:${imdbId}` : identity(record);
   }
 
   function parseRecommendationVotes(value: unknown): number {
-    const match = String(value ?? '').replace(/,/g, '').trim().match(/^([\\d.]+)\\s*([KM])?$/i);
+    const match = String(value ?? '').replace(/,/g, '').trim().match(/^([\d.]+)\s*([KM])?$/i);
     if (!match) return 0;
     const amount = Number(match[1]);
     if (!Number.isFinite(amount)) return 0;
