@@ -19,7 +19,7 @@ concurrency:
 jobs:
   import-recommendations:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 75
     steps:
       - name: Check out latest main
         uses: actions/checkout@v7
@@ -60,6 +60,15 @@ jobs:
           ADDED_UIDS: ${{ steps.batch.outputs.added_uids }}
         run: node scripts/build-ratings.mjs --only-uids="$ADDED_UIDS"
 
+      - name: Restore targeted synopsis checkpoint
+        if: steps.batch.outputs.added_count != '0'
+        uses: actions/cache/restore@v4
+        with:
+          path: .github/cache/synopsis-catalog-checkpoint.json
+          key: synopsis-recommendations-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            synopsis-recommendations-${{ github.ref_name }}-
+
       - name: Enrich the new films with stories, credits, details and awards
         if: steps.batch.outputs.added_count != '0'
         env:
@@ -67,7 +76,7 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
           ADDED_UIDS: ${{ steps.batch.outputs.added_uids }}
-          SYNOPSIS_BATCH_SIZE: "100"
+          SYNOPSIS_BATCH_SIZE: "10"
           SYNOPSIS_WORKERS: "12"
           OFFICIAL_SEARCH_INTERVAL_MS: "220"
           OFFICIAL_READER_TIMEOUT_MS: "7000"
@@ -84,6 +93,13 @@ jobs:
             --refresh-official-stories \
             --refresh-story-quality \
             --discover-official-sources
+
+      - name: Save targeted synopsis checkpoint after success or failure
+        if: always() && steps.batch.outputs.added_count != '0' && hashFiles('.github/cache/synopsis-catalog-checkpoint.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .github/cache/synopsis-catalog-checkpoint.json
+          key: synopsis-recommendations-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Audit the updated synopsis catalog and validate all recommendation identities
         run: |
