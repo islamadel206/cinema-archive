@@ -1,10 +1,11 @@
 <script lang="ts">
   import PosterCard from './PosterCard.svelte';
   import type { CatalogRecord } from '../lib/types';
+  import { curatedRecommendations } from '../lib/recommendations.generated';
 
   type Category = 'game-night' | 'crime-action' | 'mystery-dark';
   type View = 'watchlist' | 'watched' | 'favorites';
-  type Selection = { uid: string; category: Category };
+  type Selection = { uid: string; category: Category; priority: number };
 
   interface Props {
     loading: boolean;
@@ -25,86 +26,7 @@
   // This file intentionally stores only stable IDs and category membership.
   // Posters, ratings, votes, genres, story, credits and awards all come from
   // the exact same live catalogue records used by every other archive section.
-  const selections: Selection[] = [
-    { uid: 'ca-archive-movie-2016-the-nice-guys', category: 'game-night' },
-    { uid: 'ca-archive-movie-2018-tag', category: 'game-night' },
-    { uid: 'ca-archive-movie-2014-22-jump-street', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2022-bullet-train', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2019-the-gentlemen', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2017-the-hitman-s-bodyguard', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2016-central-intelligence', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2013-we-re-the-millers', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2021-free-guy', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2020-bad-boys-for-life', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2019-knives-out', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2022-glass-onion-a-knives-out-mystery', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2018-a-simple-favor', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2019-ready-or-not', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2022-the-menu', category: 'mystery-dark' },
-    { uid: 'ca-netflix-movie-2019-murder-mystery', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2020-palm-springs', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2016-the-invisible-guest', category: 'mystery-dark' },
-    { uid: 'ca-popularity-movie-2014-wild-tales-community', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2015-the-man-from-u-n-c-l-e', category: 'game-night' },
-    { uid: 'ca-archive-movie-2022-the-lost-city', category: 'game-night' },
-    { uid: 'ca-archive-movie-2014-the-grand-budapest-hotel', category: 'game-night' },
-    { uid: 'ca-archive-movie-2014-kingsman-the-secret-service', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2017-baby-driver', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2016-war-dogs', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2013-the-wolf-of-wall-street', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2016-deadpool', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2018-deadpool-2', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2018-blackkklansman', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2018-ocean-s-eight', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2013-american-hustle', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2017-american-made', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2021-red-notice', category: 'crime-action' },
-    { uid: 'ca-netflix-movie-2020-spenser-confidential', category: 'crime-action' },
-    { uid: 'ca-archive-movie-2019-parasite', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2014-gone-girl', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2017-get-out', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2018-searching', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2013-coherence', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2015-the-gift', category: 'mystery-dark' },
-    { uid: 'ca-popularity-movie-2012-the-body-community', category: 'mystery-dark' },
-    { uid: 'ca-popularity-movie-2003-oldboy-community', category: 'mystery-dark' },
-    { uid: 'ca-popularity-movie-2000-nine-queens-community', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2023-anatomy-of-a-fall', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2015-the-hateful-eight', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2013-prisoners', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2014-nightcrawler', category: 'mystery-dark' },
-    { uid: 'ca-popularity-movie-2008-the-chaser-community', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2013-now-you-see-me', category: 'mystery-dark' },
-    { uid: 'ca-archive-movie-2020-i-care-a-lot', category: 'mystery-dark' },
-    { uid: 'ca-popularity-movie-2017-forgotten-community', category: 'mystery-dark' },
-    { uid: 'ca-popularity-movie-2007-timecrimes-community', category: 'mystery-dark' }
-  ];
-
-  const ADDED_RECOMMENDATIONS_KEY = 'cinema-archive-added-recommendations-v1';
-  const RECOMMENDATIONS_PER_CATEGORY = 4;
-  const categories: Category[] = ['game-night', 'crime-action', 'mystery-dark'];
-
-  function restoreAddedSelections(): Selection[] {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(ADDED_RECOMMENDATIONS_KEY) || '[]');
-      if (!Array.isArray(saved)) return [];
-      const seen = new Set<string>();
-      return saved.flatMap((item: unknown) => {
-        if (!item || typeof item !== 'object') return [];
-        const selection = item as Record<string, unknown>;
-        const uid = typeof selection.uid === 'string' ? selection.uid : '';
-        const category = selection.category;
-        if (!/^ca-[\p{L}\p{N}-]{8,180}$/u.test(uid) ||
-            !categories.includes(category as Category) || seen.has(uid)) return [];
-        seen.add(uid);
-        return [{ uid, category: category as Category }];
-      }).slice(0, 240);
-    } catch {
-      return [];
-    }
-  }
-
-  let addedSelections = $state<Selection[]>(restoreAddedSelections());
+  const selections: Selection[] = curatedRecommendations;
 
   const categoryLabels: Record<Category, string> = {
     'game-night': 'الأقرب إلى Game Night',
@@ -129,140 +51,12 @@
       `${record.kind}|${record.title.toLowerCase()}|${record.year}`;
   }
 
-  function recommendationWorkKey(record: CatalogRecord): string {
-    const imdbId = String(record.imdb_id || record.poster?.id || '').trim();
-    return /^tt\d{5,12}$/.test(imdbId) ? `imdb:${imdbId}` : identity(record);
-  }
-
-  function parseRecommendationVotes(value: unknown): number {
-    const match = String(value ?? '').replace(/,/g, '').trim().match(/^([\d.]+)\s*([KM])?$/i);
-    if (!match) return 0;
-    const amount = Number(match[1]);
-    if (!Number.isFinite(amount)) return 0;
-    const suffix = match[2]?.toUpperCase();
-    return amount * (suffix === 'M' ? 1_000_000 : suffix === 'K' ? 1_000 : 1);
-  }
-
-  function classifyRecommendation(record: CatalogRecord): { category: Category; score: number } | null {
-    const genreSet = new Set([
-      ...(Array.isArray(record.genreTags) ? record.genreTags : []),
-      ...String(record.genres || '').split(/[،,]/)
-    ].map(value => String(value).trim()).filter(Boolean));
-    const has = (...values: string[]) => values.some(value => genreSet.has(value));
-
-    const comedy = has('كوميديا', 'كوميديا سوداء');
-    const darkComedy = has('كوميديا سوداء');
-    const crime = has('جريمة');
-    const mystery = has('غموض');
-    const action = has('أكشن');
-    const thriller = has('إثارة', 'إثارة نفسية');
-    const horror = has('رعب', 'رعب نفسي');
-
-    // Closest to Game Night: comedy built around crime or a mystery.
-    if (comedy && (crime || mystery)) {
-      return {
-        category: 'game-night',
-        score: 12 + (crime ? 4 : 0) + (mystery ? 4 : 0) + (action ? 1 : 0) +
-          (darkComedy ? 1 : 0)
-      };
-    }
-
-    // Fast crime/action titles, with comedy as an additional positive match.
-    if (crime && action) {
-      return {
-        category: 'crime-action',
-        score: 12 + (comedy ? 3 : 0) + (thriller ? 1 : 0)
-      };
-    }
-
-    // Mystery, twists, suspense and dark-comedy/horror combinations.
-    if ((mystery && (thriller || crime || horror || darkComedy)) ||
-        (thriller && (horror || darkComedy || crime))) {
-      return {
-        category: 'mystery-dark',
-        score: 10 + (mystery ? 3 : 0) + (thriller ? 2 : 0) +
-          (horror ? 1 : 0) + (crime ? 1 : 0) + (darkComedy ? 1 : 0)
-      };
-    }
-
-    return null;
-  }
-
-  const allSelections = $derived([...selections, ...addedSelections]);
-
-  const recommendationCandidates = $derived.by(() => {
-    if (loading || !records.length) return [];
-    const alreadyIncluded = new Set(allSelections.flatMap(selection => {
-      const record = recordById.get(selection.uid);
-      return record ? [recommendationWorkKey(record)] : [];
-    }));
-    const bestByIdentity = new Map<string, {
-      record: CatalogRecord; category: Category; score: number; key: string
-    }>();
-    const sourcePriority = (record: CatalogRecord) =>
-      record.catalogSection === 'movie' ? 4 :
-      record.catalogSection === 'netflix-movie' ? 3 :
-      record.catalogSection === 'popularity-movie' ? 2 : 1;
-
-    for (const record of records) {
-      if (record.kind !== 'movie' || record.title.trim().toLowerCase() === 'game night') continue;
-      if (Number(record.imdb_rating || 0) < 6 || parseRecommendationVotes(record.imdb_votes) < 50_000) continue;
-      const match = classifyRecommendation(record);
-      if (!match) continue;
-      const key = recommendationWorkKey(record);
-      if (alreadyIncluded.has(key)) continue;
-      const existing = bestByIdentity.get(key);
-      if (!existing || sourcePriority(record) > sourcePriority(existing.record)) {
-        bestByIdentity.set(key, { record, category: match.category, score: match.score, key });
-      }
-    }
-
-    return [...bestByIdentity.values()].sort((a, b) =>
-      a.category.localeCompare(b.category) ||
-      b.score - a.score ||
-      (Number(b.record.imdb_rating) || 0) - (Number(a.record.imdb_rating) || 0) ||
-      parseRecommendationVotes(b.record.imdb_votes) - parseRecommendationVotes(a.record.imdb_votes) ||
-      a.record.title.localeCompare(b.record.title)
-    );
-  });
-
-  const nextBatch = $derived.by(() => {
-    const next: typeof recommendationCandidates = [];
-    const used = new Set(allSelections.flatMap(selection => {
-      const record = recordById.get(selection.uid);
-      return record ? [recommendationWorkKey(record)] : [];
-    }));
-    for (const category of categories) {
-      const matches = recommendationCandidates
-        .filter(candidate => candidate.category === category)
-        .slice(0, RECOMMENDATIONS_PER_CATEGORY);
-      for (const candidate of matches) {
-        if (used.has(candidate.key)) continue;
-        used.add(candidate.key);
-        next.push(candidate);
-      }
-    }
-    return next;
-  });
-
-  function addRecommendationBatch(): void {
-    if (!nextBatch.length) return;
-    const additions = nextBatch.map(candidate => ({
-      uid: candidate.record.uid,
-      category: candidate.category
-    }));
-    addedSelections = [...addedSelections, ...additions];
-    try {
-      localStorage.setItem(ADDED_RECOMMENDATIONS_KEY, JSON.stringify(addedSelections));
-    } catch {
-      // Keep the new recommendations in the current session when storage is unavailable.
-    }
-  }
+  const allSelections = $derived(selections);
 
   const availableItems = $derived.by(() => allSelections.flatMap(selection => {
     const record = recordById.get(selection.uid);
     return record && record.kind === 'movie'
-      ? [{ record, category: selection.category, identity: identity(record) }]
+      ? [{ record, category: selection.category, identity: identity(record), priority: selection.priority }]
       : [];
   }));
 
@@ -278,10 +72,7 @@
       if (activeView === 'watchlist') return !isWatched;
       if (activeView === 'watched') return isWatched;
       return isFavorite;
-    }).sort((a, b) =>
-      (Number(b.record.imdb_rating) || 0) - (Number(a.record.imdb_rating) || 0) ||
-      a.record.title.localeCompare(b.record.title)
-    );
+    }).sort((a, b) => a.priority - b.priority);
   });
 
   const missingSelectionCount = $derived(
@@ -304,7 +95,7 @@
     <div>
       <span class="eyebrow">CINÉMA ARCHIVE · PERSONAL PICKS</span>
       <h1>ترشيحات خاصة</h1>
-      <p>قائمة أفلام فقط — كل التفاصيل والصور والقصص من بيانات الأرشيف الأصلية.</p>
+      <p>قائمة أفلام منتقاة يدويًا للفئات الثلاث، مرتبة حسب قوة الترشيح ومدى قربه من ذوق الفئة.</p>
     </div>
     <div class="result-count">
       <b>{availableItems.length}</b>
@@ -331,16 +122,6 @@
         aria-pressed={activeCategory === 'crime-action'} onclick={() => activeCategory = 'crime-action'}>جريمة وأكشن وكوميديا</button>
       <button type="button" class="genre-chip" class:active={activeCategory === 'mystery-dark'}
         aria-pressed={activeCategory === 'mystery-dark'} onclick={() => activeCategory = 'mystery-dark'}>غموض وتويستات وتشويق داكن وكوميديا سوداء</button>
-    </div>
-
-    <div class="recommendations-add-row">
-      <button type="button" class="recommendations-add-button"
-        disabled={loading || !nextBatch.length}
-        onclick={addRecommendationBatch}>
-        <span aria-hidden="true">＋</span>
-        {nextBatch.length ? `إضافة ترشيحات جديدة · ${nextBatch.length}` : 'لا توجد ترشيحات إضافية مطابقة حاليًا'}
-      </button>
-      <p>يختار أفلامًا جديدة تلقائيًا من الفئات الثلاث، ويستبعد أي عمل أُضيف من قبل.</p>
     </div>
 
     <div class="filter-bottomline recommendations-tools">
@@ -424,51 +205,6 @@
 <style>
   .recommendations-shell { padding-top: 23px; }
   .recommendations-categories { margin-top: 2px; }
-  .recommendations-data-warning {
-    margin: 0 0 12px;
-    padding: 9px 12px;
-    border: 1px solid #55452f;
-    border-radius: 8px;
-    background: #17140f;
-    color: #d4b77f;
-    font-size: 11px;
-  }
-  .recommendations-add-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 9px 13px;
-    margin-top: 12px;
-  }
-  .recommendations-add-button {
-    min-height: 36px;
-    padding: 0 14px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    border: 1px solid #8d7044;
-    border-radius: 8px;
-    background: linear-gradient(180deg, #2a2419, #1b1915);
-    color: #e2c28b;
-    font: inherit;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .recommendations-add-button:hover:not(:disabled) {
-    border-color: #c6a16a;
-    background: #302719;
-  }
-  .recommendations-add-button:disabled {
-    opacity: .48;
-    cursor: not-allowed;
-  }
-  .recommendations-add-row p {
-    margin: 0;
-    color: #9298a3;
-    font-size: 10px;
-  }
   .recommendations-tools {
     align-items: end;
     justify-content: space-between;
