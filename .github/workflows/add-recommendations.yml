@@ -68,10 +68,11 @@ jobs:
           MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
           ADDED_UIDS: ${{ steps.batch.outputs.added_uids }}
           SYNOPSIS_BATCH_SIZE: "100"
-          SYNOPSIS_WORKERS: "8"
+          SYNOPSIS_WORKERS: "12"
           OFFICIAL_SEARCH_INTERVAL_MS: "220"
           OFFICIAL_READER_TIMEOUT_MS: "7000"
           OFFICIAL_READER_INTERVAL_MS: "180"
+          OFFICIAL_READER_MAX_PER_WORK: "2"
           OFFICIAL_ARCHIVE_TIMEOUT_MS: "4500"
           OFFICIAL_ARCHIVE_INTERVAL_MS: "300"
           OFFICIAL_PAGE_MAX_BYTES: "524288"
