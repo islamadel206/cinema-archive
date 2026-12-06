@@ -158,8 +158,12 @@ async function fetchJson(url, timeoutMs = 12000) {
       }
     } catch (error) {
       lastError = error;
+      const status = Number(String(error?.message || '').match(/HTTP (\d{3})/)?.[1] || 0);
+      // Permanent client errors (notably a revoked TMDB key) should not
+      // consume three network retries; move directly to the next provider.
+      if (status >= 400 && status < 500 && status !== 408 && status !== 429) break;
     }
-    if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 650));
+    if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 400));
   }
   throw new Error('بعد 3 محاولات: ' + String(lastError?.message || lastError || 'تعذر الاتصال'));
 }
@@ -267,6 +271,31 @@ async function resolveImdbId(item) {
       if (matches.length) return matches[0];
     } catch (error) {
       reasons.push('IMDb: ' + String(error?.message || error).slice(0, 140));
+    }
+  }
+
+  // The archive's poster pipeline already uses IMDb's public suggestion
+  // endpoint. It does not need an API key; require an exact title, year and
+  // movie type so a high-ranked but unrelated search row can never be picked.
+  for (const query of [item.title + ' ' + item.year, item.title]) {
+    try {
+      const url = 'https://v3.sg.media-imdb.com/suggestion/x/' +
+        encodeURIComponent(query) + '.json';
+      const payload = await fetchJson(url, 9000);
+      const rows = Array.isArray(payload?.d) ? payload.d : [];
+      const match = rows.find(row => {
+        const id = String(row?.id || '').trim();
+        const title = String(row?.l || '').trim();
+        const year = Number(row?.y);
+        const qid = String(row?.qid || '').toLowerCase().replace(/[^a-z]/g, '');
+        return /^tt\d{5,12}$/.test(id) &&
+          normalize(title) === normalize(item.title) &&
+          year === Number(item.year) &&
+          (!qid || ['movie', 'feature'].includes(qid));
+      });
+      if (match) return String(match.id);
+    } catch (error) {
+      reasons.push('IMDb suggestion: ' + String(error?.message || error).slice(0, 140));
     }
   }
 
