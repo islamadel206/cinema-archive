@@ -90,8 +90,7 @@ jobs:
         run: |
           node scripts/build-synopsis-catalog.mjs \
             --only-uids="$ADDED_UIDS" \
-            --refresh-official-stories \
-            --refresh-story-quality \
+            --refresh-missing-details \
             --discover-official-sources
 
       - name: Save targeted synopsis checkpoint after success or failure
