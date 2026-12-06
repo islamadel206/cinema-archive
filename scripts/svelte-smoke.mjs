@@ -1036,6 +1036,7 @@ try {
     'The year rail must keep the same ordered year items while worker counts refresh.');
   const nearestVisibleYear = await page.locator('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card').first()
     .getAttribute('data-record-year');
+  const expectedSynopsisYearFiles = Object.keys(publishedSynopsisIndex.files || {}).length;
   let warmedSynopsisMetrics = { cachedYearFiles: 0, cachedMiB: 0, nearestYearCached: false };
   for (let attempt = 0; attempt < 120; attempt++) {
     warmedSynopsisMetrics = await page.evaluate(async year => {
@@ -1056,7 +1057,6 @@ try {
         nearestYearCached: yearKeys.some(key => new URL(key.url).pathname.endsWith('/synopsis/' + year + '.json'))
       };
     }, nearestVisibleYear);
-    const expectedSynopsisYearFiles = Object.keys(publishedSynopsisIndex.files || {}).length;
     if (warmedSynopsisMetrics.cachedYearFiles >= expectedSynopsisYearFiles && warmedSynopsisMetrics.nearestYearCached) break;
     await page.waitForTimeout(250);
   }
