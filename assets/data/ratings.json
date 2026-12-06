@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T22:30:17.540Z",
+ "generatedAt": "2026-12-06T22:31:06.304Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1106,11 +1106,6 @@
    "id": "tt23649128",
    "rating": 8,
    "votes": 72415
-  },
-  "ca-archive-movie-1973-the-sting": {
-   "id": "tt0070735",
-   "rating": 8.2,
-   "votes": 308680
   },
   "ca-archive-movie-1984-beverly-hills-cop": {
    "id": "tt0086960",
