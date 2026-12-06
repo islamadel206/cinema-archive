@@ -40,6 +40,20 @@ function uidFor(record) {
     stableSlug(record.slugTitle || record.title) + suffix;
 }
 
+const TMDB_GENRE_NAMES = new Map([
+  [28, 'أكشن'], [12, 'مغامرة'], [16, 'رسوم متحركة'], [35, 'كوميديا'],
+  [80, 'جريمة'], [99, 'وثائقي'], [18, 'دراما'], [10751, 'عائلي'],
+  [14, 'فانتازيا'], [36, 'تاريخي'], [27, 'رعب'], [10402, 'موسيقى'],
+  [9648, 'غموض'], [10749, 'رومانسية'], [878, 'خيال علمي'],
+  [10770, 'تلفزيوني'], [53, 'إثارة'], [10752, 'حرب'], [37, 'غربي']
+]);
+
+function mapTmdbGenres(ids) {
+  return [...new Set((Array.isArray(ids) ? ids : [])
+    .map(id => TMDB_GENRE_NAMES.get(Number(id)))
+    .filter(Boolean))];
+}
+
 function parseSource(source) {
   const sandbox = vm.createContext({});
   vm.runInContext(source +
@@ -150,6 +164,7 @@ async function resolveImdbId(item) {
         String(item.imdb_id_source_url || '') !== 'https://www.imdb.com/title/' + curatedId + '/') {
       throw new Error('معرّف IMDb المثبت في قائمة الترشيحات يفتقد إثباتًا مباشرًا من صفحة IMDb: ' + item.title);
     }
+    item.genres = Array.isArray(item.genres) ? item.genres : [];
     return curatedId;
   }
 
@@ -172,6 +187,7 @@ async function resolveImdbId(item) {
         [result.title, result.original_title].some(title => normalize(title) === normalize(item.title))
       );
       if (match?.id) {
+        item.genres = mapTmdbGenres(match.genre_ids);
         const detailsUrl = new URL('https://api.themoviedb.org/3/movie/' + match.id + '/external_ids');
         detailsUrl.searchParams.set('api_key', apiKey);
         const external = await fetchJson(detailsUrl.toString(), 10000);
@@ -242,6 +258,7 @@ async function addThroughExistingPipeline(item, imdbId, index) {
       ADD_WORK_IMDB_ID: imdbId,
       ADD_WORK_REQUEST_ID: requestId,
       ADD_WORK_IDENTITY_VERIFIED: 'true',
+      ADD_WORK_GENRES: JSON.stringify(Array.isArray(item.genres) ? item.genres : []),
       GITHUB_OUTPUT: outputFile
     };
     const result = await execFile(process.execPath, ['scripts/add-work.mjs'], {
