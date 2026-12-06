@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-06T21:00:39.157Z",
+ "generatedAt": "2026-12-06T21:25:24.258Z",
  "ratings": {
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
@@ -1446,6 +1446,276 @@
    "id": "tt4919268",
    "rating": 6.5,
    "votes": 118000
+  },
+  "ca-archive-movie-1934-the-thin-man": {
+   "id": "tt0025878",
+   "rating": 7.9,
+   "votes": 35854
+  },
+  "ca-archive-movie-1936-after-the-thin-man": {
+   "id": "tt0027260",
+   "rating": 7.6,
+   "votes": 13416
+  },
+  "ca-archive-movie-1963-the-pink-panther": {
+   "id": "tt0057413",
+   "rating": 7,
+   "votes": 62862
+  },
+  "ca-archive-movie-1964-a-shot-in-the-dark": {
+   "id": "tt0058586",
+   "rating": 7.3,
+   "votes": 34689
+  },
+  "ca-archive-movie-1973-the-last-of-sheila": {
+   "id": "tt0070291",
+   "rating": 7.2,
+   "votes": 10565
+  },
+  "ca-archive-movie-1975-the-return-of-the-pink-panther": {
+   "id": "tt0072081",
+   "rating": 7,
+   "votes": 32991
+  },
+  "ca-archive-movie-1976-murder-by-death": {
+   "id": "tt0074937",
+   "rating": 7.2,
+   "votes": 46573
+  },
+  "ca-archive-movie-1976-the-pink-panther-strikes-again": {
+   "id": "tt0075066",
+   "rating": 7.1,
+   "votes": 34993
+  },
+  "ca-archive-movie-1978-the-cheap-detective": {
+   "id": "tt0077321",
+   "rating": 6.4,
+   "votes": 6595
+  },
+  "ca-archive-movie-1982-48-hrs": {
+   "id": "tt0083511",
+   "rating": 6.9,
+   "votes": 95073
+  },
+  "ca-archive-movie-1985-fletch": {
+   "id": "tt0089155",
+   "rating": 6.9,
+   "votes": 62485
+  },
+  "ca-archive-movie-1986-ruthless-people": {
+   "id": "tt0091877",
+   "rating": 6.9,
+   "votes": 33697
+  },
+  "ca-archive-movie-1988-dirty-rotten-scoundrels": {
+   "id": "tt0095031",
+   "rating": 7.4,
+   "votes": 88714
+  },
+  "ca-archive-movie-1988-the-naked-gun": {
+   "id": "tt0095705",
+   "rating": 7.6,
+   "votes": 227593
+  },
+  "ca-archive-movie-1989-weekend-at-bernie-s": {
+   "id": "tt0098627",
+   "rating": 6.5,
+   "votes": 69778
+  },
+  "ca-archive-movie-1990-quick-change": {
+   "id": "tt0100449",
+   "rating": 6.8,
+   "votes": 24498
+  },
+  "ca-archive-movie-1991-the-naked-gun-21-2-the-smell-of-fear": {
+   "id": "tt0102510",
+   "rating": 6.9,
+   "votes": 144172
+  },
+  "ca-archive-movie-1996-fargo": {
+   "id": "tt0116282",
+   "rating": 8.1,
+   "votes": 804505
+  },
+  "ca-archive-movie-1998-the-big-hit": {
+   "id": "tt0120609",
+   "rating": 6.1,
+   "votes": 33607
+  },
+  "ca-archive-movie-1999-go": {
+   "id": "tt0139239",
+   "rating": 7.2,
+   "votes": 81869
+  },
+  "ca-archive-movie-2000-small-time-crooks": {
+   "id": "tt0196216",
+   "rating": 6.6,
+   "votes": 43224
+  },
+  "ca-archive-movie-2001-bandits": {
+   "id": "tt0219965",
+   "rating": 6.5,
+   "votes": 75283
+  },
+  "ca-archive-movie-2001-one-night-at-mccool-s": {
+   "id": "tt0203755",
+   "rating": 6.2,
+   "votes": 30849
+  },
+  "ca-archive-movie-2001-super-troopers": {
+   "id": "tt0247745",
+   "rating": 7,
+   "votes": 121624
+  },
+  "ca-archive-movie-2002-confessions-of-a-dangerous-mind": {
+   "id": "tt0270288",
+   "rating": 7,
+   "votes": 96650
+  },
+  "ca-archive-movie-2003-johnny-english": {
+   "id": "tt0274166",
+   "rating": 6.3,
+   "votes": 188247
+  },
+  "ca-archive-movie-2003-matchstick-men": {
+   "id": "tt0325805",
+   "rating": 7.2,
+   "votes": 147488
+  },
+  "ca-archive-movie-2004-ocean-s-twelve": {
+   "id": "tt0349903",
+   "rating": 6.5,
+   "votes": 444893
+  },
+  "ca-archive-movie-2004-the-ladykillers": {
+   "id": "tt0335245",
+   "rating": 6.2,
+   "votes": 113538
+  },
+  "ca-archive-movie-2005-the-matador": {
+   "id": "tt0365485",
+   "rating": 6.7,
+   "votes": 48206
+  },
+  "ca-archive-movie-2007-ocean-s-thirteen": {
+   "id": "tt0496806",
+   "rating": 6.9,
+   "votes": 393053
+  },
+  "ca-archive-movie-2008-burn-after-reading": {
+   "id": "tt0887883",
+   "rating": 7,
+   "votes": 382651
+  },
+  "ca-archive-movie-2008-get-smart": {
+   "id": "tt0425061",
+   "rating": 6.5,
+   "votes": 242125
+  },
+  "ca-archive-movie-2008-the-brothers-bloom": {
+   "id": "tt0844286",
+   "rating": 6.7,
+   "votes": 54451
+  },
+  "ca-archive-movie-2009-i-love-you-phillip-morris": {
+   "id": "tt1045772",
+   "rating": 6.6,
+   "votes": 104697
+  },
+  "ca-archive-movie-2009-mystery-team": {
+   "id": "tt1237838",
+   "rating": 6.6,
+   "votes": 10191
+  },
+  "ca-archive-movie-2009-the-informant": {
+   "id": "tt1130080",
+   "rating": 6.5,
+   "votes": 70733
+  },
+  "ca-archive-movie-2011-flypaper": {
+   "id": "tt1541160",
+   "rating": 6.3,
+   "votes": 35267
+  },
+  "ca-archive-movie-2011-johnny-english-reborn": {
+   "id": "tt1634122",
+   "rating": 6.3,
+   "votes": 151441
+  },
+  "ca-archive-movie-2011-tower-heist": {
+   "id": "tt0471042",
+   "rating": 6.2,
+   "votes": 159729
+  },
+  "ca-archive-movie-2013-the-hangover-part-iii": {
+   "id": "tt1951261",
+   "rating": 5.9,
+   "votes": 372196
+  },
+  "ca-archive-movie-2015-spy": {
+   "id": "tt3079380",
+   "rating": 7,
+   "votes": 277901
+  },
+  "ca-archive-movie-2015-the-overnight": {
+   "id": "tt3844362",
+   "rating": 6.1,
+   "votes": 18266
+  },
+  "ca-archive-movie-2015-vacation": {
+   "id": "tt1524930",
+   "rating": 6.2,
+   "votes": 137627
+  },
+  "ca-archive-movie-2016-keeping-up-with-the-joneses": {
+   "id": "tt2387499",
+   "rating": 5.9,
+   "votes": 73153
+  },
+  "ca-archive-movie-2016-the-brothers-grimsby": {
+   "id": "tt3381008",
+   "rating": 6.2,
+   "votes": 122501
+  },
+  "ca-archive-movie-2017-rough-night": {
+   "id": "tt4799050",
+   "rating": 5.3,
+   "votes": 59886
+  },
+  "ca-archive-movie-2018-johnny-english-strikes-again": {
+   "id": "tt6921996",
+   "rating": 6.2,
+   "votes": 92585
+  },
+  "ca-archive-movie-2018-super-troopers-2": {
+   "id": "tt0859635",
+   "rating": 6,
+   "votes": 31761
+  },
+  "ca-archive-movie-2020-the-lovebirds": {
+   "id": "tt8851668",
+   "rating": 6.1,
+   "votes": 29610
+  },
+  "ca-archive-movie-2022-bodies-bodies-bodies": {
+   "id": "tt8110652",
+   "rating": 6.1,
+   "votes": 93009
+  },
+  "ca-archive-movie-2022-confess-fletch": {
+   "id": "tt12718300",
+   "rating": 6.4,
+   "votes": 27890
+  },
+  "ca-archive-movie-2023-the-out-laws": {
+   "id": "tt11274492",
+   "rating": 5.4,
+   "votes": 42728
+  },
+  "ca-archive-movie-2024-it-s-what-s-inside": {
+   "id": "tt14577874",
+   "rating": 6.6,
+   "votes": 55672
   }
  }
 }
