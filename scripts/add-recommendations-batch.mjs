@@ -182,6 +182,36 @@ async function resolveImdbId(item) {
   } catch (error) {
     reasons.push(String(error?.message || error).slice(0, 140));
   }
+
+  // TMDB is an independent, keyed fallback when IMDb/Cinemeta lookup is
+  // temporarily unreachable. The returned IMDb ID is still re-verified by
+  // scripts/add-work.mjs before the record is written.
+  try {
+    const apiKey = String(process.env.TMDB_API_KEY || '').trim();
+    if (apiKey) {
+      const searchUrl = new URL('https://api.themoviedb.org/3/search/movie');
+      searchUrl.searchParams.set('api_key', apiKey);
+      searchUrl.searchParams.set('query', item.title);
+      searchUrl.searchParams.set('year', String(item.year));
+      const payload = await fetchJson(searchUrl.toString(), 14000);
+      const results = Array.isArray(payload?.results) ? payload.results : [];
+      const match = results.find(result => {
+        const releaseYear = Number(String(result.release_date || '').slice(0, 4));
+        return releaseYear === Number(item.year) &&
+          [result.title, result.original_title].some(title => normalize(title) === normalize(item.title));
+      });
+      if (match?.id) {
+        const detailsUrl = new URL('https://api.themoviedb.org/3/movie/' + match.id + '/external_ids');
+        detailsUrl.searchParams.set('api_key', apiKey);
+        const external = await fetchJson(detailsUrl.toString(), 12000);
+        const id = String(external?.imdb_id || '').trim();
+        if (/^tt\\d{5,12}$/.test(id)) return id;
+      }
+    }
+  } catch (error) {
+    reasons.push(String(error?.message || error).slice(0, 140));
+  }
+
   throw new Error('لم أجد تطابق IMDb مؤكدًا لـ "' + item.title + '" (' + item.year + '). ' + reasons.join(' · '));
 }
 
