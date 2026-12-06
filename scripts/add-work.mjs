@@ -363,6 +363,42 @@ function mapGenres(values) {
   return [...new Set(result)].join('، ');
 }
 
+async function tmdbVerifiedMovieMeta({ imdbId, title, year }) {
+  const apiKey = String(process.env.TMDB_API_KEY || '').trim();
+  if (!apiKey) return null;
+  const findUrl = new URL('https://api.themoviedb.org/3/find/' + imdbId);
+  findUrl.searchParams.set('api_key', apiKey);
+  findUrl.searchParams.set('external_source', 'imdb_id');
+  const found = await fetchJson(findUrl.toString(), 12000);
+  const movieRows = Array.isArray(found?.movie_results) ? found.movie_results : [];
+  const expected = movieRows.find(row =>
+    normalize(row.title || row.original_title) === normalize(title) &&
+    parseYear(row.release_date) === Number(year) &&
+    Number.isInteger(Number(row.id))
+  );
+  if (!expected) return null;
+
+  const detailUrl = new URL('https://api.themoviedb.org/3/movie/' + expected.id);
+  detailUrl.searchParams.set('api_key', apiKey);
+  detailUrl.searchParams.set('append_to_response', 'external_ids');
+  const detail = await fetchJson(detailUrl.toString(), 12000);
+  const returnedImdbId = String(detail.external_ids?.imdb_id || detail.imdb_id || '').trim();
+  const detailTitle = String(detail.title || detail.original_title || '').trim();
+  const detailYear = parseYear(detail.release_date);
+  if (returnedImdbId !== imdbId || normalize(detailTitle) !== normalize(title) ||
+      detailYear !== Number(year)) return null;
+
+  return {
+    id: returnedImdbId,
+    name: detailTitle,
+    title: detailTitle,
+    type: 'movie',
+    released: detail.release_date,
+    genres: Array.isArray(detail.genres) ? detail.genres.map(genre => genre.name) : [],
+    poster: ''
+  };
+}
+
 async function fetchJson(url, timeoutMs = 18000) {
   const response = await fetch(url, {
     redirect: 'follow',
@@ -597,48 +633,30 @@ async function main() {
     cinemetaError = String(error?.message || error).slice(0, 180);
   }
 
-  // Independent same-IMDb-ID fallback. TMDB's /find endpoint resolves from
-  // the already selected IMDb identifier; verify the returned title/year and
-  // round-trip external ID before using its metadata for a catalog record.
-  if (!meta && kind === 'movie' && process.env.TMDB_API_KEY) {
-    const tmdbApiKey = String(process.env.TMDB_API_KEY).trim();
-    try {
-      const findUrl = new URL('https://api.themoviedb.org/3/find/' + imdbId);
-      findUrl.searchParams.set('api_key', tmdbApiKey);
-      findUrl.searchParams.set('external_source', 'imdb_id');
-      const found = await fetchJson(findUrl.toString(), 12000);
-      const movieRows = Array.isArray(found?.movie_results) ? found.movie_results : [];
-      const expected = movieRows.find(row => {
-        const sourceTitle = normalize(row.title || row.original_title);
-        const sourceYear = parseYear(row.release_date);
-        return sourceTitle === normalize(title) && sourceYear === year &&
-          Number.isInteger(Number(row.id));
-      });
-      if (expected) {
-        const detailUrl = new URL('https://api.themoviedb.org/3/movie/' + expected.id);
-        detailUrl.searchParams.set('api_key', tmdbApiKey);
-        detailUrl.searchParams.set('append_to_response', 'external_ids');
-        const detail = await fetchJson(detailUrl.toString(), 12000);
-        const returnedImdbId = String(detail.external_ids?.imdb_id || detail.imdb_id || '').trim();
-        const detailTitle = String(detail.title || detail.original_title || '').trim();
-        const detailYear = parseYear(detail.release_date);
-        if (returnedImdbId === imdbId && normalize(detailTitle) === normalize(title) &&
-            detailYear === year) {
-          meta = {
-            id: returnedImdbId,
-            name: detailTitle,
-            title: detailTitle,
-            type: 'movie',
-            released: detail.release_date,
-            genres: Array.isArray(detail.genres) ? detail.genres.map(genre => genre.name) : [],
-            poster: ''
-          };
-          console.log('[ADD WORK] Used TMDB only after the exact IMDb ID, title and premiere year were re-verified.');
+  // Use TMDB whenever Cinemeta is absent or disagrees with the requested
+  // work. The lookup starts from the exact IMDb ID and verifies title, year,
+  // and the returned external ID again before accepting the fallback.
+  if (kind === 'movie' && process.env.TMDB_API_KEY) {
+    const cinemetaTitle = String(meta?.name || meta?.title || '').trim();
+    const cinemetaYear = releaseYear(meta);
+    const cinemetaType = String(meta?.type || '').toLowerCase();
+    const cinemetaId = String(meta?.id || meta?.imdb_id || '').trim();
+    const cinemetaTypeValid = !cinemetaType || ['movie', 'feature'].includes(cinemetaType);
+    const cinemetaIdentityMatches = !cinemetaId || cinemetaId === imdbId;
+    const cinemetaLooksExact = !!meta && typeof meta === 'object' &&
+      normalize(cinemetaTitle) === normalize(title) &&
+      cinemetaYear === year && cinemetaTypeValid && cinemetaIdentityMatches;
+    if (!cinemetaLooksExact) {
+      try {
+        const fallback = await tmdbVerifiedMovieMeta({ imdbId, title, year });
+        if (fallback) {
+          meta = fallback;
+          console.log('[ADD WORK] Used TMDB after exact IMDb ID, title and premiere-year verification.');
         }
+      } catch (error) {
+        cinemetaError = [cinemetaError, String(error?.message || error).slice(0, 180)]
+          .filter(Boolean).join(' · ');
       }
-    } catch (error) {
-      cinemetaError = [cinemetaError, String(error?.message || error).slice(0, 180)]
-        .filter(Boolean).join(' · ');
     }
   }
 
