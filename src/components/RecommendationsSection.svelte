@@ -7,6 +7,7 @@
   type Selection = { uid: string; category: Category };
 
   interface Props {
+    loading: boolean;
     records: CatalogRecord[];
     favorites: string[];
     watched: string[];
@@ -17,7 +18,7 @@
   }
 
   let {
-    records, favorites, watched, workIdentityById,
+    loading, records, favorites, watched, workIdentityById,
     onFavorite, onWatched, onStory
   }: Props = $props();
 
@@ -170,7 +171,17 @@
     <div class="result-count"><b>{visibleItems.length}</b><span>فيلم</span></div>
   </div>
 
-  {#if visibleItems.length}
+  {#if loading}
+    <div class="results-grid results-loading-grid" aria-label="جارٍ تحميل الترشيحات من كتالوج الأرشيف">
+      {#each Array.from({ length: 10 }, (_, index) => index) as placeholder (placeholder)}
+        <div class="results-loading-card">
+          <div class="results-loading-poster"></div>
+          <div class="results-loading-line"></div>
+          <div class="results-loading-line short"></div>
+        </div>
+      {/each}
+    </div>
+  {:else if visibleItems.length}
     <div class="results-grid recommendations-grid">
       {#each visibleItems as item, index (item.record.uid)}
         <PosterCard
