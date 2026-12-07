@@ -52,14 +52,18 @@ for (const category of categories) {
   }
 }
 const missing = [];
+const similarityNoteSet = new Set();
 for (const item of recommendations) {
   const record = recordsByUid.get(item.uid);
   const seedItem = seed.films[Number(item.priority) - 1];
+  const similarityNote = String(item.similarityNote || '').trim();
+  const sourceNote = String(seedItem?.curationNote || '').trim();
   if (!seedItem || JSON.stringify(item.referenceFilm) !== JSON.stringify(GAME_NIGHT_REFERENCE) ||
       JSON.stringify(seedItem.referenceFilm) !== JSON.stringify(GAME_NIGHT_REFERENCE) ||
-      !String(item.similarityNote || '').trim() || !String(seedItem.curationNote || '').trim()) {
-    missing.push(item.uid + ': reference film must remain Game Night (2018)');
+      similarityNote.length < 90 || similarityNote !== sourceNote) {
+    missing.push(item.uid + ': similarity reason is missing, too short, or out of sync with the reviewed source note');
   }
+  if (similarityNote) similarityNoteSet.add(similarityNote);
   if (!record || record.kind !== 'movie') {
     missing.push(item.uid + ': catalog record missing or not a movie');
     continue;
@@ -85,6 +89,9 @@ for (const item of recommendations) {
       !Number.isSafeInteger(sourceVotes) || sourceVotes < 50000) {
     missing.push(item.uid + ': IMDb rating/vote eligibility is missing or mismatched');
   }
+}
+if (similarityNoteSet.size !== recommendations.length) {
+  throw new Error('Similarity reasons must be individually written for every recommendation; duplicate notes found.');
 }
 if (missing.length) {
   throw new Error('Recommendation import is incomplete:\n' + missing.slice(0, 30).join('\n'));
