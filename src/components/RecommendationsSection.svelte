@@ -246,7 +246,6 @@
       <span class="eyebrow">CINÉMA ARCHIVE · GAME NIGHT</span>
       <h1>Game Night</h1>
       <p>ترشيحات مرتبطة بفكرة وحبكة وأجواء فيلم Game Night: لعبة أو سهرة تتحول إلى لغز أو جريمة، أو زوجان وأصدقاء يتورطون في تحقيق كوميدي وفوضى متصاعدة — لا مجرد تشابه في النوع.</p>
-      <p class="recommendations-reference">الفيلم المرجعي الثابت لكل الترشيحات: <b>Game Night (2018)</b></p>
     </div>
     <div class="result-count">
       <b>{totalCount}</b>
