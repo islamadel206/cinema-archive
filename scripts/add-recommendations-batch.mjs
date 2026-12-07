@@ -366,6 +366,7 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
   }
 
   const candidatesByTmdbId = new Map();
+  let page = Math.max(1, Number(seed.discoveryPage) || 1);
   const crimeDiscoverParams = {
     language: 'en-US', sort_by: 'vote_count.desc', page,
     'primary_release_date.gte': '1995-01-01', 'vote_count.gte': 5000,
@@ -384,7 +385,6 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
     { endpoint: 'discover-comedy-crime', path: '/discover/movie', params: crimeDiscoverParams },
     { endpoint: 'discover-comedy-mystery', path: '/discover/movie', params: mysteryDiscoverParams }
   ];
-  let page = Math.max(1, Number(seed.discoveryPage) || 1);
   crimeDiscoverParams.page = page;
   mysteryDiscoverParams.page = page;
   sources[0].params.page = page;
