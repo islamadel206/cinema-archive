@@ -414,12 +414,12 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
         manuallyReviewed: true, curationNote: item.note
       };
     } catch (error) {
-      if (/HTTP 404\\b/.test(String(error?.message || error))) return null;
+      if (/HTTP 404\b/.test(String(error?.message || error))) return null;
       throw error;
     }
   });
   for (const item of manuallyResolved.filter(Boolean)) {
-    if (!candidatesByTmdbId.has(item.tmdbId)) candidatesByTmdbId.set(item.tmdbId, item);
+    candidatesByTmdbId.set(item.tmdbId, item);
   }
   const crimeDiscoverParams = {
     language: 'en-US', sort_by: 'vote_count.desc', page,
