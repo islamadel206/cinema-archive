@@ -275,5 +275,10 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2026-the-wrecking-crew",
     "category": "game-night",
     "priority": 53
+  },
+  {
+    "uid": "ca-archive-movie-2012-stand-up-guys",
+    "category": "game-night",
+    "priority": 54
   }
 ];

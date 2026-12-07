@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T12:37:25.865Z",
+ "generatedAt": "2026-12-07T12:55:06.123Z",
  "ratings": {
   "ca-archive-movie-1984-beverly-hills-cop": {
    "id": "tt0086960",
@@ -2176,6 +2176,11 @@
    "id": "tt33046197",
    "rating": 6.4,
    "votes": 57180
+  },
+  "ca-archive-movie-2012-stand-up-guys": {
+   "id": "tt1389096",
+   "rating": 6.4,
+   "votes": 60215
   }
  }
 }
