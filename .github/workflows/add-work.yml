@@ -139,7 +139,7 @@ jobs:
           key: synopsis-recommendations-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Audit the catalogue and verify all published recommendations
-        if: ${{ startsWith(inputs.request_id, 'cinema-recs-') && steps.batch.outputs.selected_count != '0' }}
+        if: ${{ startsWith(inputs.request_id, 'cinema-recs-') && (steps.batch.outputs.selected_count != '0' || steps.batch.outputs.discovery_cursor_changed == 'true') }}
         run: |
           node scripts/audit-synopsis-quality.mjs
           node scripts/add-work.mjs --check
@@ -166,6 +166,7 @@ jobs:
             assets/data/synopsis-catalog.json \
             assets/data/synopsis-audit.json \
             assets/data/official-source-audit.json \
+            data/recommendations-research.json \
             src/lib/recommendations.generated.ts
           if git diff --cached --quiet; then
             echo "::error::The recommendation cursor advanced without producing validated data."
@@ -175,6 +176,10 @@ jobs:
           git fetch --quiet --no-tags origin main
           git rebase origin/main
           git push origin HEAD:main
+          if [[ "${{ steps.batch.outputs.selected_count }}" == "0" ]]; then
+            echo "Discovery cursor saved. No catalogue changes; production deployment is not needed."
+            exit 0
+          fi
           SOURCE_COMMIT_SHA="$(git rev-parse HEAD)"
           DEPLOY_RUN_ID=""
           for attempt in $(seq 1 60); do

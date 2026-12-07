@@ -2,13 +2,6 @@ name: Import researched recommendation films
 run-name: "CINEMA RECS ${{ inputs.request_id || github.run_number }}"
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "scripts/add-recommendations-batch.mjs"
-      - "scripts/verify-recommendations-build.mjs"
-      - ".github/workflows/add-recommendations.yml"
-      - "data/recommendations-research.json"
   workflow_dispatch:
     inputs:
       request_id:
@@ -116,7 +109,7 @@ jobs:
           key: synopsis-recommendations-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Audit the updated catalogue and validate the complete recommendation ordering
-        if: steps.batch.outputs.selected_count != '0'
+        if: steps.batch.outputs.selected_count != '0' || steps.batch.outputs.discovery_cursor_changed == 'true'
         run: |
           node scripts/audit-synopsis-quality.mjs
           node scripts/add-work.mjs --check
@@ -143,6 +136,7 @@ jobs:
             assets/data/synopsis-catalog.json \
             assets/data/synopsis-audit.json \
             assets/data/official-source-audit.json \
+            data/recommendations-research.json \
             src/lib/recommendations.generated.ts
           if git diff --cached --quiet; then
             echo "::error::The recommendation cursor advanced without producing validated data."
@@ -152,6 +146,10 @@ jobs:
           git fetch --quiet --no-tags origin main
           git rebase origin/main
           git push origin HEAD:main
+          if [[ "${{ steps.batch.outputs.selected_count }}" == "0" ]]; then
+            echo "Discovery cursor saved. No catalogue changes; production deployment is not needed."
+            exit 0
+          fi
           gh workflow run deploy-svelte.yml --ref main -f mode=full
 
       - name: Report that the recommendation backlog is already complete
