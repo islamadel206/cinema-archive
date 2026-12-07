@@ -285,5 +285,25 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2021-army-of-thieves",
     "category": "game-night",
     "priority": 55
+  },
+  {
+    "uid": "ca-archive-movie-2018-the-spy-who-dumped-me",
+    "category": "game-night",
+    "priority": 56
+  },
+  {
+    "uid": "ca-archive-movie-2019-stuber",
+    "category": "game-night",
+    "priority": 57
+  },
+  {
+    "uid": "ca-archive-movie-2015-spy",
+    "category": "game-night",
+    "priority": 58
+  },
+  {
+    "uid": "ca-archive-movie-2022-the-unbearable-weight-of-massive-talent",
+    "category": "game-night",
+    "priority": 59
   }
 ];
