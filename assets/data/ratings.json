@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T17:38:34.376Z",
+ "generatedAt": "2026-12-07T17:39:08.568Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -3421,6 +3421,56 @@
    "id": "tt0870154",
    "rating": 6.5,
    "votes": 231277
+  },
+  "ca-archive-movie-1996-the-cable-guy": {
+   "id": "tt0115798",
+   "rating": 6.2,
+   "votes": 192652
+  },
+  "ca-archive-movie-2009-the-uninvited": {
+   "id": "tt0815245",
+   "rating": 6.3,
+   "votes": 90899
+  },
+  "ca-archive-movie-2011-the-big-year": {
+   "id": "tt1053810",
+   "rating": 6.2,
+   "votes": 51671
+  },
+  "ca-archive-movie-2013-anchorman-2-the-legend-continues": {
+   "id": "tt1229340",
+   "rating": 6.3,
+   "votes": 204493
+  },
+  "ca-archive-movie-2013-the-internship": {
+   "id": "tt2234155",
+   "rating": 6.3,
+   "votes": 230093
+  },
+  "ca-archive-movie-2016-why-him": {
+   "id": "tt4501244",
+   "rating": 6.2,
+   "votes": 138105
+  },
+  "ca-archive-movie-2018-maze-runner-the-death-cure": {
+   "id": "tt4500922",
+   "rating": 6.3,
+   "votes": 199320
+  },
+  "ca-archive-movie-2018-the-commuter": {
+   "id": "tt1590193",
+   "rating": 6.3,
+   "votes": 135972
+  },
+  "ca-archive-movie-2019-the-laundromat": {
+   "id": "tt5865326",
+   "rating": 6.3,
+   "votes": 59009
+  },
+  "ca-archive-movie-2022-death-on-the-nile": {
+   "id": "tt7657566",
+   "rating": 6.3,
+   "votes": 218077
   }
  }
 }

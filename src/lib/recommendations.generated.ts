@@ -4135,5 +4135,173 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "tmdbId": 445571
     },
     "similarityNote": "مجموعة أصدقاء تعود إلى ليلة قديمة وتجد نفسها داخل سلسلة مواقف متشابكة؛ سر مشترك وتغييرات غير متوقعة وفوضى."
+  },
+  {
+    "uid": "ca-netflix-movie-2014-neighbors",
+    "category": "game-night",
+    "priority": 344,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "زوجان يواجهان مجموعة طلاب تنتقل للبيت المجاور؛ صراع جماعي وخطط انتقام ومواقف فوضوية."
+  },
+  {
+    "uid": "ca-archive-movie-2015-maze-runner-the-scorch-trials",
+    "category": "game-night",
+    "priority": 345,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "فريق يهرب من منظمة سرية ويكتشف مؤامرة أوسع؛ تحالفات ومطاردات وألغاز."
+  },
+  {
+    "uid": "ca-archive-movie-2013-the-internship",
+    "category": "game-night",
+    "priority": 346,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "فريق من متدربين غير متجانسين يتنافس في تحدٍ جماعي؛ مهام وقواعد وتعاون وسط مواقف كوميدية."
+  },
+  {
+    "uid": "ca-archive-movie-2022-death-on-the-nile",
+    "category": "game-night",
+    "priority": 347,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "جريمة تقع خلال رحلة بحرية بين مجموعة من المشتبهين؛ أسرار ودوافع متعارضة وتحقيق جماعي."
+  },
+  {
+    "uid": "ca-archive-movie-2013-anchorman-2-the-legend-continues",
+    "category": "game-night",
+    "priority": 348,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "فريق أخبار يعود في منافسة تلفزيونية تكشف خدعًا وتحالفات جديدة؛ فوضى جماعية ساخرة."
+  },
+  {
+    "uid": "ca-archive-movie-2018-maze-runner-the-death-cure",
+    "category": "game-night",
+    "priority": 349,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "الفريق يعود لمواجهة منظمة تخفي الحقيقة؛ مهمة إنقاذ جماعية وخطط تنقلب ومفاجآت."
+  },
+  {
+    "uid": "ca-archive-movie-2015-the-visit",
+    "category": "game-night",
+    "priority": 350,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "طفلان يزوران جديهما فيكتشفان أن سلوكهما يخفي سرًا؛ قواعد غريبة ومفاجآت متصاعدة."
+  },
+  {
+    "uid": "ca-archive-movie-2018-the-commuter",
+    "category": "game-night",
+    "priority": 351,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "راكب قطار يُعرض عليه البحث عن شخص مجهول مقابل المال؛ لغز داخل رحلة واحدة وأطراف تخفي أهدافها."
+  },
+  {
+    "uid": "ca-archive-movie-2009-the-uninvited",
+    "category": "game-night",
+    "priority": 352,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "شقيقتان تعودان إلى منزل العائلة وتشكّان في رواية من حولهما؛ أسرار وهوية ملتبسة وتحقيق."
+  },
+  {
+    "uid": "ca-archive-movie-2019-the-laundromat",
+    "category": "game-night",
+    "priority": 353,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "امرأة تكشف شبكة شركات وهمية بعد عملية احتيال؛ شخصيات متعددة وخطط مالية تتكشف بسخرية."
+  },
+  {
+    "uid": "ca-archive-movie-1996-the-cable-guy",
+    "category": "game-night",
+    "priority": 354,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "صداقة غير متوازنة تتحول إلى لعبة سيطرة وتلاعب؛ مفاجآت اجتماعية ومواقف كوميدية داكنة."
+  },
+  {
+    "uid": "ca-archive-movie-2016-why-him",
+    "category": "game-night",
+    "priority": 355,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "عائلة تدخل مواجهة اجتماعية بعد ظهور خطيب غير متوقع؛ أسرار وخدع ومواقف جماعية محرجة."
+  },
+  {
+    "uid": "ca-archive-movie-2011-the-big-year",
+    "category": "game-night",
+    "priority": 356,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "ثلاثة متنافسين يدخلون سباقًا طويلًا لتحقيق رقم قياسي؛ منافسة وخطط شخصية ومواقف غير متوقعة."
+  },
+  {
+    "uid": "ca-archive-movie-2020-birds-of-prey",
+    "category": "game-night",
+    "priority": 357,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مجموعة نساء تتقاطع مصائرهن مع مجرم خطير؛ تحالف غير متوقع ومطاردات وخطط تتغير."
   }
 ];

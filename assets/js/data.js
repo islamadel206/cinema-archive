@@ -1209,7 +1209,17 @@ const MOVIES = [
   {"year":2001,"rank":18,"title":"The Mummy Returns","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"مغامرة، أكشن، فانتازيا","imdb_id":"tt0209163"},
   {"year":2004,"rank":18,"title":"Meet the Fockers","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، رومانسية","imdb_id":"tt0290002"},
   {"year":2005,"rank":16,"title":"The Longest Yard","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"دراما، كوميديا، جريمة","imdb_id":"tt0398165"},
-  {"year":2010,"rank":23,"title":"Hot Tub Time Machine","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"خيال علمي، كوميديا، مغامرة","imdb_id":"tt1231587"}
+  {"year":2010,"rank":23,"title":"Hot Tub Time Machine","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"خيال علمي، كوميديا، مغامرة","imdb_id":"tt1231587"},
+  {"year":2013,"rank":54,"title":"The Internship","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt2234155"},
+  {"year":2022,"rank":42,"title":"Death on the Nile","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"غموض، جريمة، إثارة","imdb_id":"tt7657566"},
+  {"year":2013,"rank":55,"title":"Anchorman 2: The Legend Continues","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt1229340"},
+  {"year":2018,"rank":54,"title":"Maze Runner: The Death Cure","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"خيال علمي، أكشن، مغامرة، إثارة","imdb_id":"tt4500922"},
+  {"year":2018,"rank":55,"title":"The Commuter","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، إثارة، غموض","imdb_id":"tt1590193"},
+  {"year":2009,"rank":16,"title":"The Uninvited","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رعب","imdb_id":"tt0815245"},
+  {"year":2019,"rank":60,"title":"The Laundromat","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"جريمة، دراما","imdb_id":"tt5865326"},
+  {"year":1996,"rank":7,"title":"The Cable Guy","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، دراما، إثارة","imdb_id":"tt0115798"},
+  {"year":2016,"rank":57,"title":"Why Him?","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt4501244"},
+  {"year":2011,"rank":24,"title":"The Big Year","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt1053810"}
 ];
 
 /* ================= Netflix =================
