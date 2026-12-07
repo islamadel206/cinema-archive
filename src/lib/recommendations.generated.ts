@@ -485,5 +485,75 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2022-bullet-train",
     "category": "game-night",
     "priority": 95
+  },
+  {
+    "uid": "ca-archive-movie-1996-fargo",
+    "category": "game-night",
+    "priority": 96
+  },
+  {
+    "uid": "ca-popularity-movie-2014-wild-tales-community",
+    "category": "game-night",
+    "priority": 97
+  },
+  {
+    "uid": "ca-popularity-movie-2000-nine-queens-community",
+    "category": "game-night",
+    "priority": 98
+  },
+  {
+    "uid": "ca-archive-movie-2025-the-thursday-murder-club",
+    "category": "game-night",
+    "priority": 99
+  },
+  {
+    "uid": "ca-archive-movie-2008-crime-is-our-business",
+    "category": "game-night",
+    "priority": 100
+  },
+  {
+    "uid": "ca-archive-movie-2002-8-women",
+    "category": "game-night",
+    "priority": 101
+  },
+  {
+    "uid": "ca-archive-movie-2001-the-curse-of-the-jade-scorpion",
+    "category": "game-night",
+    "priority": 102
+  },
+  {
+    "uid": "ca-archive-movie-1997-the-wrong-guy",
+    "category": "game-night",
+    "priority": 103
+  },
+  {
+    "uid": "ca-archive-movie-2002-big-trouble",
+    "category": "game-night",
+    "priority": 104
+  },
+  {
+    "uid": "ca-archive-movie-1995-the-last-supper",
+    "category": "game-night",
+    "priority": 105
+  },
+  {
+    "uid": "ca-archive-movie-2023-a-haunting-in-venice",
+    "category": "game-night",
+    "priority": 106
+  },
+  {
+    "uid": "ca-archive-movie-2018-bad-times-at-the-el-royale",
+    "category": "game-night",
+    "priority": 107
+  },
+  {
+    "uid": "ca-archive-movie-2022-the-man-from-toronto",
+    "category": "game-night",
+    "priority": 108
+  },
+  {
+    "uid": "ca-archive-movie-2019-stuber",
+    "category": "game-night",
+    "priority": 109
   }
 ];

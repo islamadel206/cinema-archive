@@ -921,7 +921,19 @@ const MOVIES = [
   {"year":2009,"rank":5,"title":"The Informant!","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا سوداء، جريمة، دراما","imdb_id":"tt1130080"},
   {"year":2002,"rank":2,"title":"Confessions of a Dangerous Mind","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا سوداء، جريمة، دراما، إثارة","imdb_id":"tt0270288"},
   {"year":2020,"rank":33,"title":"The Lovebirds","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض، رومانسية","imdb_id":"tt8851668"},
-  {"year":2023,"rank":36,"title":"The Out-Laws","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا، جريمة، رومانسية","imdb_id":"tt11274492"}
+  {"year":2023,"rank":36,"title":"The Out-Laws","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا، جريمة، رومانسية","imdb_id":"tt11274492"},
+  {"year":1996,"rank":1,"title":"Fargo","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا سوداء، جريمة، دراما","imdb_id":"tt0116282"},
+  {"year":2025,"rank":31,"title":"The Thursday Murder Club","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، غموض، جريمة","imdb_id":"tt12001534"},
+  {"year":2008,"rank":8,"title":"Crime Is Our Business","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، غموض، جريمة","imdb_id":"tt1206478"},
+  {"year":2002,"rank":3,"title":"8 Women","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، غموض، جريمة","imdb_id":"tt0283832"},
+  {"year":2001,"rank":8,"title":"The Curse of the Jade Scorpion","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt0256524"},
+  {"year":1997,"rank":3,"title":"The Wrong Guy","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0120536"},
+  {"year":2002,"rank":4,"title":"Big Trouble","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0246464"},
+  {"year":1995,"rank":4,"title":"The Last Supper","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا سوداء، جريمة","imdb_id":"tt0113613"},
+  {"year":2023,"rank":37,"title":"A Haunting in Venice","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"غموض، جريمة، رعب","imdb_id":"tt22687790"},
+  {"year":2018,"rank":48,"title":"Bad Times at the El Royale","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"غموض، جريمة، إثارة","imdb_id":"tt6628394"},
+  {"year":2022,"rank":36,"title":"The Man from Toronto","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، أكشن، جريمة","imdb_id":"tt11671006"},
+  {"year":2019,"rank":46,"title":"Stuber","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، أكشن، جريمة","imdb_id":"tt7734218"}
 ];
 
 /* ================= Netflix =================
