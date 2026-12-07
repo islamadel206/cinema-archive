@@ -445,7 +445,7 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
   }
 
   const accepted = scored
-    .filter(item => item.fitScore >= 2 && item.title &&
+    .filter(item => item.fitScore >= 3 && item.title &&
       !seedTitles.has(normalize(item.title) + '|' + item.year) &&
       !catalogTitles.has(normalize(item.title) + '|' + item.year) &&
       !seedImdbIds.has(item.imdbId) && !catalogImdbIds.has(item.imdbId))
@@ -485,7 +485,7 @@ async function main() {
   const seenTitles = new Set();
   for (const item of seed.films) {
     if (!CATEGORIES.includes(item.category) || !item.title || !Number.isInteger(Number(item.year)) ||
-        Number(item.year) < 1900 || Number(item.year) > 2200) {
+        Number(item.year) < 1995 || Number(item.year) > new Date().getFullYear()) {
       throw new Error('يوجد اختيار غير صالح في ملف الترشيحات: ' + JSON.stringify(item));
     }
     if (item.imdb_id && (
