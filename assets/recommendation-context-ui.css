@@ -1,48 +1,54 @@
-/* Legacy build bridge: keep recommendation metadata out of poster cards. */
+/* Keep the recommendation context compact and readable in the story dialog. */
 .poster-card .poster-reference,
 .poster-card .poster-similarity {
   display: none !important;
 }
 
 .recommendation-context-bridge {
-  display: grid;
-  gap: 9px;
-  margin-top: 12px;
-  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  margin-top: 10px;
+  padding: 10px 14px;
   border: 1px solid rgba(200, 166, 109, .3);
   border-radius: 9px;
-  background: linear-gradient(120deg, rgba(200, 166, 109, .09), rgba(200, 166, 109, .025));
+  background: linear-gradient(110deg, rgba(200, 166, 109, .085), rgba(200, 166, 109, .025));
   text-align: start;
 }
 
 .recommendation-context-bridge-heading {
-  color: #d9bd8e;
-  font-size: 11px;
+  flex: 0 0 auto;
+  color: #e3c48f;
+  font-size: 13px;
   font-weight: 850;
-}
-
-.recommendation-context-bridge-row {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-.recommendation-context-bridge-row > span {
-  color: #8e9aaa;
-  font-size: 10px;
-  font-weight: 750;
-}
-
-.recommendation-context-bridge-row strong {
-  color: #f0e1c3;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.recommendation-context-bridge-row p {
-  margin: 0;
-  color: #c1c8d2;
-  font-size: 12px;
   line-height: 1.8;
+  white-space: nowrap;
+}
+
+.recommendation-context-bridge-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: #f0eee9;
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 1.85;
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .recommendation-context-bridge {
+    gap: 9px;
+    padding: 9px 10px;
+  }
+
+  .recommendation-context-bridge-heading {
+    font-size: 12px;
+  }
+
+  .recommendation-context-bridge-text {
+    font-size: 14px;
+  }
 }
