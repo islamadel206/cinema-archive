@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T17:39:08.568Z",
+ "generatedAt": "2026-12-07T17:59:09.462Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -3471,6 +3471,26 @@
    "id": "tt7657566",
    "rating": 6.3,
    "votes": 218077
+  },
+  "ca-netflix-movie-2014-neighbors": {
+   "id": "tt2004420",
+   "rating": 6.3,
+   "votes": 350807
+  },
+  "ca-archive-movie-2015-maze-runner-the-scorch-trials": {
+   "id": "tt4046784",
+   "rating": 6.3,
+   "votes": 316039
+  },
+  "ca-archive-movie-2015-the-visit": {
+   "id": "tt3567288",
+   "rating": 6.3,
+   "votes": 181342
+  },
+  "ca-archive-movie-2020-birds-of-prey": {
+   "id": "tt7713068",
+   "rating": 6,
+   "votes": 287611
   }
  }
 }

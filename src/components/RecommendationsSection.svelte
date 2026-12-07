@@ -3,7 +3,7 @@
   import Shelf from './Shelf.svelte';
   import type { CatalogRecord } from '../lib/types';
   import {
-    curatedRecommendations, recommendationBacklogTotal, recommendationBatchSize
+    curatedRecommendations, recommendationBacklogTotal
   } from '../lib/recommendations.generated';
 
   type View = 'watchlist' | 'watched' | 'favorites';
@@ -256,8 +256,8 @@
 <section class="archive-shell recommendations-shell" dir="rtl" aria-labelledby="recommendations-heading">
   <div class="results-heading" id="recommendations-heading">
     <div>
-      <span class="eyebrow">CINÉMA ARCHIVE · GAME NIGHT PICKS</span>
-      <h1>ترشيحات خاصة</h1>
+      <span class="eyebrow">CINÉMA ARCHIVE · GAME NIGHT</span>
+      <h1>Game Night</h1>
       <p>ترشيحات مرتبطة بفكرة وحبكة وأجواء فيلم Game Night: لعبة أو سهرة تتحول إلى لغز أو جريمة، أو زوجان وأصدقاء يتورطون في تحقيق كوميدي وفوضى متصاعدة — لا مجرد تشابه في النوع.</p>
       <p class="recommendations-reference">الفيلم المرجعي الثابت لكل الترشيحات: <b>Game Night (2018)</b></p>
     </div>
@@ -384,7 +384,7 @@
   <div class="results-heading recommendations-results-heading">
     <div>
       <span class="eyebrow">YOUR NEXT MOVIE</span>
-      <h2>أفلام بنفس أجواء Game Night</h2>
+      <h2>أفلام مرتبطة بـ Game Night</h2>
       <p>{order === 'priority' ? 'مرتبة حسب الأقرب لأجواء Game Night' :
         order === 'votes' ? 'مرتبة حسب عدد أصوات IMDb' :
         order === 'rating' ? 'مرتبة حسب تقييم IMDb' : 'مرتبة حسب تاريخ الإصدار'}
@@ -453,33 +453,19 @@
   {/if}
 
   {#if !loading}
-    <section class="recommendations-more" aria-label="إضافة دفعة ترشيحات جديدة">
+    <section class="recommendations-more" aria-label="منهجية قسم Game Night">
       <div class="recommendations-more-copy">
-        <span class="eyebrow">MORE GAME NIGHT PICKS</span>
-        <b>وسّع قائمة الترشيحات كل مرة</b>
-        {#if remainingRecommendationCount > 0}
-          <p>تم إدراج {allSelections.length} من {recommendationBacklogTotal} فيلمًا. مرجع التشابه ثابت: Game Night (2018). عند الضغط، يضيف الموقع الدفعة التالية بعد تدقيق القصة وIMDb، ويجهز صورها وتفاصيلها بنفس نظام الأرشيف.</p>
-        {:else}
-          <p>استهلكت كل الترشيحات الموجودة حاليًا. عند الضغط، يبحث الموقع في توصيات Game Night والأفلام المشابهة، ثم يراجع صلة كل قصة قبل الاعتماد. مرجع كل فيلم هو Game Night (2018)، مع شرط 1995 فما بعد وIMDb 6.0+ و50,000 صوت على الأقل ومنع التكرار.</p>
-        {/if}
+        <span class="eyebrow">GAME NIGHT · CURATION RULES</span>
+        <b>الفيلم المرجعي الثابت: Game Night (2018)</b>
+        <p>القائمة الحالية تضم {allSelections.length} عملًا. هذا القسم في وضع تصحيح البيانات فقط؛ لا توجد إضافة أعمال جديدة ولا يتغير ترتيب الترشيحات لمجرد تحديث القصص أو مصادرها.</p>
+        <p>معايير القائمة المحفوظة: سنة 1995 فما بعد، تقييم IMDb لا يقل عن 6.0، وعدد أصوات لا يقل عن 50,000، مع مطابقة معرّف IMDb والبوستر والقصة لكل عمل.</p>
+        <p>أي تصحيح لاحق يجب أن يحافظ على مرجع Game Night وعلى ملاحظة التشابه الخاصة بكل فيلم، وألا يستبدل القصة بمعلومات إنتاج أو مراجعات أو حرق للأحداث.</p>
         <div class="recommendations-progress" role="progressbar"
           aria-valuenow={publishedPercentage} aria-valuemin="0" aria-valuemax="100"
-          aria-label="نسبة إضافة قائمة الترشيحات الحالية">
+          aria-label="اكتمال القائمة الحالية">
           <span style={'width: ' + publishedPercentage + '%'}></span>
         </div>
       </div>
-      <button class="recommendations-add-batch" type="button"
-        disabled={addBatchBusy}
-        aria-busy={addBatchBusy}
-        onclick={() => onAddBatch(recommendationBatchSize)}>
-        {#if addBatchBusy}
-          <span class="recommendations-batch-spinner" aria-hidden="true"></span>
-          جارٍ تجهيز الدفعة في الخلفية…
-        {:else}
-          <b>{ownerCanAdd ? 'إضافة 40 ترشيحًا جديدًا' : 'تفعيل المالك وإضافة دفعة'}</b>
-          <small>دفعة جديدة · 1995+ · IMDb 6.0+ · 50 ألف صوت+</small>
-        {/if}
-      </button>
     </section>
   {/if}
 </section>

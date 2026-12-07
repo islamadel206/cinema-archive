@@ -3018,7 +3018,7 @@
       <button class:active={mode === 'netflix-movie'} class="netflix-tab" type="button" aria-pressed={mode === 'netflix-movie'} title="إنتاجات Netflix والعناوين التي توزعها أو ترخّصها في هذا الأرشيف" onclick={() => setMode('netflix-movie')}><b>N</b> Netflix · أفلام</button>
       <button class:active={isPopularity} type="button" aria-pressed={isPopularity} onclick={() => setMode('popularity-movie')}>الشعبية العالمية</button>
       <button class:active={showRecommendations} class="recommendations-mode-button" type="button" aria-pressed={showRecommendations}
-        onclick={() => { showRecommendations = true; window.scrollTo({ top: 0, behavior: 'smooth' }); }}>ترشيحات خاصة</button>
+        onclick={() => { showRecommendations = true; window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Game Night</button>
     </div>
 
     {#if isPopularity}

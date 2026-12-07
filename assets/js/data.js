@@ -1787,3 +1787,5 @@ const POPULARITY_RECORDS=[
 ];
 
 // Story-quality refresh trigger: rebuild all saved synopsis records with the current editorial metadata filters.
+
+/* GAME NIGHT RECOMMENDATIONS: corrections-only checkpoint; no new works are to be added. */

@@ -1,22 +1,27 @@
-name: Import researched recommendation films
+name: Game Night recommendation importer (paused; explicit opt-in only)
 run-name: "CINEMA RECS ${{ inputs.request_id || github.run_number }}"
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "data/recommendations-research.json"
+  # Import is paused. The workflow is manual-only and requires an explicit
+  # opt-in input; routine data corrections must never add films.
   workflow_dispatch:
     inputs:
+      enable_new_recommendations:
+        description: Keep false for corrections-only maintenance. Set true only after an explicit new user request to add films.
+        required: true
+        type: boolean
+        default: false
       request_id:
-        description: Unique recommendation batch request ID
-        required: true
+        description: Unique request ID (used only after explicit approval)
+        required: false
         type: string
+        default: "manual-approved-request"
       batch_size:
-        description: Number of new recommendations to import
-        required: true
+        description: Batch size (used only after explicit approval)
+        required: false
         type: choice
         options: ["20", "40"]
+        default: "20"
 
 permissions:
   contents: write
@@ -28,7 +33,7 @@ concurrency:
 
 jobs:
   import-recommendations:
-    if: ${{ github.event_name != 'push' || contains(github.event.head_commit.message, '[queue-batch]') }}
+    if: ${{ inputs.enable_new_recommendations == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
