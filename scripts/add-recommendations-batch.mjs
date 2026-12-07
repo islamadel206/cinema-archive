@@ -367,6 +367,60 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
 
   const candidatesByTmdbId = new Map();
   let page = Math.max(1, Number(seed.discoveryPage) || 1);
+
+  // Small editorially reviewed set from film-to-film similarity lists for
+  // Game Night. Resolve each IMDb ID through TMDB's external-ID endpoint,
+  // then send it through the same IMDb rating, vote, dedupe and asset pipeline.
+  const handReviewed = [
+    { imdbId: 'tt8946378', title: 'Knives Out', year: 2019,
+      note: 'جريمة داخل تجمع عائلي مغلق، محقق وأسرار متضاربة وألغاز متتابعة بنبرة كوميدية' },
+    { imdbId: 'tt7798634', title: 'Ready or Not', year: 2019,
+      note: 'لعبة اجتماعية بين عائلة تتحول إلى مطاردة فوضوية؛ أقرب الأمثلة لفكرة اللعبة التي تنقلب إلى خطر' },
+    { imdbId: 'tt7040874', title: 'A Simple Favor', year: 2018,
+      note: 'صداقة بين امرأتين تتحول إلى اختفاء وتحقيق وأسرار ومفاجآت سوداء' },
+    { imdbId: 'tt11564570', title: 'Glass Onion: A Knives Out Mystery', year: 2022,
+      note: 'مجموعة أصدقاء على جزيرة في لعبة غموض وجريمة مليئة بالخدع والانقلابات' },
+    { imdbId: 'tt3799694', title: 'The Nice Guys', year: 2016,
+      note: 'ثنائي غير متوافق يحقق في قضية معقدة وسط مواقف عبثية وكوميديا جريمة' },
+    { imdbId: 'tt2854926', title: 'Tag', year: 2018,
+      note: 'مجموعة أصدقاء تحول لعبة مطاردة إلى فوضى ومواقف كوميدية متصاعدة؛ تشابه مباشر في روح اللعب الجماعي' },
+    { imdbId: 'tt1670345', title: 'Now You See Me', year: 2013,
+      note: 'فريق من المخادعين يدخل لعبة قط وفأر مليئة بالألغاز والخدع والتحقيقات والمفاجآت' }
+  ];
+  const manuallyResolved = await mapLimit(handReviewed, 5, async item => {
+    try {
+      const found = await fetchTmdbV3('/find/' + item.imdbId, {
+        external_source: 'imdb_id', language: 'en-US'
+      });
+      const match = (Array.isArray(found?.movie_results) ? found.movie_results : []).find(row =>
+        Number(String(row?.release_date || '').slice(0, 4)) === item.year &&
+        normalize(row?.title || row?.original_title) === normalize(item.title) &&
+        row?.adult !== true
+      );
+      if (!match) {
+        console.warn('Editorial similarity pick could not be resolved exactly; skipping: ' + item.title);
+        return null;
+      }
+      const overview = String(match.overview || '').trim();
+      if (overview.length < 45) {
+        console.warn('Editorial similarity pick has no usable overview; skipping: ' + item.title);
+        return null;
+      }
+      return {
+        tmdbId: Number(match.id), title: item.title, year: item.year,
+        genreIds: [...new Set((Array.isArray(match.genre_ids) ? match.genre_ids : [])
+          .map(Number).filter(Number.isInteger))],
+        overview, discoverySource: 'editorial-game-night-similarity',
+        manuallyReviewed: true, curationNote: item.note
+      };
+    } catch (error) {
+      if (/HTTP 404\\b/.test(String(error?.message || error))) return null;
+      throw error;
+    }
+  });
+  for (const item of manuallyResolved.filter(Boolean)) {
+    if (!candidatesByTmdbId.has(item.tmdbId)) candidatesByTmdbId.set(item.tmdbId, item);
+  }
   const crimeDiscoverParams = {
     language: 'en-US', sort_by: 'vote_count.desc', page,
     'primary_release_date.gte': '1995-01-01', 'vote_count.gte': 5000,
@@ -411,7 +465,7 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
         const overview = String(item?.overview || '').trim();
         if (!Number.isSafeInteger(tmdbId) || tmdbId < 1 || !title || item?.adult === true ||
             year < 1995 || year > new Date().getFullYear() ||
-            !genreIds.includes(35) || !(genreIds.includes(80) || genreIds.includes(9648)) ||
+            (!item.manuallyReviewed && (!genreIds.includes(35) || !(genreIds.includes(80) || genreIds.includes(9648)))) ||
             overview.length < 45) return [];
         return [{ tmdbId, title, year, genreIds, overview, discoverySource: endpoint }];
       }).slice(0, 20);
@@ -469,7 +523,7 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
     if (!imdbId || !score || score.rating < 6.0 || score.votes < 50000) return [];
     return [{
       ...item, imdbId, rating: score.rating, votes: score.votes,
-      fitScore: gameNightOverviewScore(item.overview)
+      fitScore: item.manuallyReviewed ? 3 : gameNightOverviewScore(item.overview)
     }];
   });
 
@@ -499,7 +553,11 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
     imdb_id: item.imdbId, imdb_id_verified: true,
     imdb_id_source_url: 'https://www.imdb.com/title/' + item.imdbId + '/',
     genres: mapTmdbGenres(item.genreIds),
-    imdb_rating: item.rating, imdb_votes: item.votes
+    imdb_rating: item.rating, imdb_votes: item.votes,
+    ...(item.manuallyReviewed ? {
+      curationSource: 'Editorial Game Night similarity review',
+      curationNote: item.curationNote
+    } : {})
   }));
   return { films, page, candidatesChecked: candidates.length, accepted: films.length };
 }
