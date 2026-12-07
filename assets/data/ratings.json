@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T10:45:04.868Z",
+ "generatedAt": "2026-12-07T11:14:11.158Z",
  "ratings": {
   "ca-archive-movie-1984-beverly-hills-cop": {
    "id": "tt0086960",
@@ -1846,6 +1846,151 @@
    "id": "tt26547864",
    "rating": 5.7,
    "votes": 17165
+  },
+  "ca-archive-movie-2002-phone-booth": {
+   "id": "tt0183649",
+   "rating": 7.1,
+   "votes": 305570
+  },
+  "ca-archive-movie-2002-the-ring": {
+   "id": "tt0298130",
+   "rating": 7.1,
+   "votes": 410227
+  },
+  "ca-archive-movie-2003-mystic-river": {
+   "id": "tt0327056",
+   "rating": 7.9,
+   "votes": 537397
+  },
+  "ca-archive-movie-2004-saw": {
+   "id": "tt0387564",
+   "rating": 7.6,
+   "votes": 521162
+  },
+  "ca-archive-movie-2004-the-butterfly-effect": {
+   "id": "tt0289879",
+   "rating": 7.6,
+   "votes": 565915
+  },
+  "ca-archive-movie-2004-the-incredibles": {
+   "id": "tt0317705",
+   "rating": 8,
+   "votes": 924962
+  },
+  "ca-archive-movie-2004-the-village": {
+   "id": "tt0368447",
+   "rating": 6.6,
+   "votes": 301757
+  },
+  "ca-archive-movie-2005-brick": {
+   "id": "tt0393109",
+   "rating": 7.1,
+   "votes": 114971
+  },
+  "ca-archive-movie-2005-sin-city": {
+   "id": "tt0401792",
+   "rating": 8,
+   "votes": 826278
+  },
+  "ca-archive-movie-2005-the-constant-gardener": {
+   "id": "tt0387131",
+   "rating": 7.3,
+   "votes": 157161
+  },
+  "ca-archive-movie-2005-the-jacket": {
+   "id": "tt0366627",
+   "rating": 7.1,
+   "votes": 126220
+  },
+  "ca-archive-movie-2005-v-for-vendetta": {
+   "id": "tt0434409",
+   "rating": 8.1,
+   "votes": 1263562
+  },
+  "ca-archive-movie-2006-300": {
+   "id": "tt0416449",
+   "rating": 7.6,
+   "votes": 925831
+  },
+  "ca-archive-movie-2006-casino-royale": {
+   "id": "tt0381061",
+   "rating": 8,
+   "votes": 762633
+  },
+  "ca-archive-movie-2006-lucky-number-slevin": {
+   "id": "tt0425210",
+   "rating": 7.7,
+   "votes": 343261
+  },
+  "ca-archive-movie-2006-the-da-vinci-code": {
+   "id": "tt0382625",
+   "rating": 6.7,
+   "votes": 493094
+  },
+  "ca-archive-movie-2006-the-illusionist": {
+   "id": "tt0443543",
+   "rating": 7.5,
+   "votes": 408467
+  },
+  "ca-archive-movie-2007-gone-baby-gone": {
+   "id": "tt0452623",
+   "rating": 7.6,
+   "votes": 315193
+  },
+  "ca-archive-movie-2007-live-free-or-die-hard": {
+   "id": "tt0337978",
+   "rating": 7.1,
+   "votes": 439276
+  },
+  "ca-archive-movie-2008-quantum-of-solace": {
+   "id": "tt0830515",
+   "rating": 6.5,
+   "votes": 507601
+  },
+  "ca-archive-movie-2008-taken": {
+   "id": "tt0936501",
+   "rating": 7.7,
+   "votes": 681935
+  },
+  "ca-archive-movie-2008-wanted": {
+   "id": "tt0493464",
+   "rating": 6.7,
+   "votes": 432922
+  },
+  "ca-archive-movie-2009-ninja-assassin": {
+   "id": "tt1186367",
+   "rating": 6.3,
+   "votes": 80870
+  },
+  "ca-archive-movie-2010-kick-ass": {
+   "id": "tt1250777",
+   "rating": 7.6,
+   "votes": 627053
+  },
+  "ca-archive-movie-2010-the-expendables": {
+   "id": "tt1320253",
+   "rating": 6.4,
+   "votes": 384531
+  },
+  "ca-archive-movie-2011-fast-five": {
+   "id": "tt1596343",
+   "rating": 7.3,
+   "votes": 441291
+  },
+  "ca-archive-movie-2011-mission-impossible-ghost-protocol": {
+   "id": "tt1229238",
+   "rating": 7.4,
+   "votes": 572252
+  },
+  "ca-archive-movie-2012-django-unchained": {
+   "id": "tt1853728",
+   "rating": 8.5,
+   "votes": 1930053
+  },
+  "ca-archive-movie-2012-skyfall": {
+   "id": "tt1074638",
+   "rating": 7.8,
+   "votes": 786228
   }
  }
 }
