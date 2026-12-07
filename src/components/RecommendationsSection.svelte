@@ -267,7 +267,7 @@
   {/if}
 
   <div class="year-row recommendations-year-row">
-    <div class="year-label"><span>◷</span><b>سنة الإصدار · 1930+</b></div>
+    <div class="year-label"><span>◷</span><b>سنة الإصدار · 1995+</b></div>
     <div class="year-rail" role="group" aria-label="تصفية ترشيحات الأفلام حسب سنة الإصدار">
       <button class:active={selectedYear === 'all'} class="year-pill all-years" type="button"
         aria-pressed={selectedYear === 'all'} onclick={() => selectedYear = 'all'}>
