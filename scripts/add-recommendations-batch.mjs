@@ -403,7 +403,17 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
     { imdbId: 'tt5164214', title: "Ocean's Eight", year: 2018,
       note: 'فريق من النساء يخطط لعملية سرقة وسط مناسبة مزدحمة وخدع وأدوار مزدوجة وتوقيت فوضوي' },
     { imdbId: 'tt8629748', title: 'Spenser Confidential', year: 2020,
-      note: 'محقق سابق وشريك غير متوقع يتورطان في تحقيق جريمة وفساد ومطاردات ومواقف كوميدية متصاعدة' }
+      note: 'محقق سابق وشريك غير متوقع يتورطان في تحقيق جريمة وفساد ومطاردات ومواقف كوميدية متصاعدة' },
+    { imdbId: 'tt9764362', title: 'The Menu', year: 2022,
+      note: 'مجموعة ضيوف في تجربة طعام مغلقة تتحول إلى لغز خطير؛ تجمع اجتماعي ومفاجآت سوداء وتصاعد غير متوقع' },
+    { imdbId: 'tt3531824', title: 'Nerve', year: 2016,
+      note: 'لعبة تحديات جماعية عبر الإنترنت تتصاعد من جرأة بسيطة إلى مخاطر حقيقية وتلاعب بهوية اللاعبين' },
+    { imdbId: 'tt0884732', title: 'The Wedding Ringer', year: 2015,
+      note: 'خطة اجتماعية لخداع الجميع بشأن أصدقاء العريس تتحول إلى سلسلة مواقف فوضوية خلال مناسبة واحدة' },
+    { imdbId: 'tt0910936', title: 'Pineapple Express', year: 2008,
+      note: 'صديقان يشهدان جريمة فيتورطان مع عصابة ومطاردات؛ كوميديا جريمة قائمة على أخطاء تتصاعد وفوضى متلاحقة' },
+    { imdbId: 'tt3381008', title: 'The Brothers Grimsby', year: 2016,
+      note: 'أخوان غير متوافقين يتورطان في مؤامرة تجسس ومطاردات دولية؛ كوميديا جريمة ومواقف عبثية متصاعدة' }
   ];
   const manuallyResolved = await mapLimit(handReviewed, 5, async item => {
     try {
