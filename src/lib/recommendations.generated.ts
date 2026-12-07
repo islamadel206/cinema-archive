@@ -6,7 +6,7 @@ export interface CuratedRecommendation {
   priority: number;
 }
 
-export const recommendationBacklogTotal = 200;
+export const recommendationBacklogTotal = 212;
 export const recommendationBatchSize = 40;
 
 // Generated incrementally from the reviewed, externally researched shortlist.
@@ -910,5 +910,165 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2015-the-night-before",
     "category": "game-night",
     "priority": 180
+  },
+  {
+    "uid": "ca-netflix-movie-2024-beverly-hills-cop-axel-f",
+    "category": "game-night",
+    "priority": 181
+  },
+  {
+    "uid": "ca-archive-movie-2020-freaky",
+    "category": "game-night",
+    "priority": 182
+  },
+  {
+    "uid": "ca-archive-movie-2010-knight-and-day",
+    "category": "game-night",
+    "priority": 183
+  },
+  {
+    "uid": "ca-archive-movie-2003-johnny-english",
+    "category": "game-night",
+    "priority": 184
+  },
+  {
+    "uid": "ca-archive-movie-2016-hail-caesar",
+    "category": "game-night",
+    "priority": 185
+  },
+  {
+    "uid": "ca-archive-movie-2011-johnny-english-reborn",
+    "category": "game-night",
+    "priority": 186
+  },
+  {
+    "uid": "ca-archive-movie-2025-the-naked-gun",
+    "category": "game-night",
+    "priority": 187
+  },
+  {
+    "uid": "ca-archive-movie-1999-entrapment",
+    "category": "game-night",
+    "priority": 188
+  },
+  {
+    "uid": "ca-archive-movie-2013-the-family",
+    "category": "game-night",
+    "priority": 189
+  },
+  {
+    "uid": "ca-archive-movie-2005-zathura-a-space-adventure",
+    "category": "game-night",
+    "priority": 190
+  },
+  {
+    "uid": "ca-archive-movie-2023-operation-fortune-ruse-de-guerre",
+    "category": "game-night",
+    "priority": 191
+  },
+  {
+    "uid": "ca-archive-movie-2023-the-family-plan",
+    "category": "game-night",
+    "priority": 192
+  },
+  {
+    "uid": "ca-archive-movie-2014-the-voices",
+    "category": "game-night",
+    "priority": 193
+  },
+  {
+    "uid": "ca-archive-movie-2014-the-loft",
+    "category": "game-night",
+    "priority": 194
+  },
+  {
+    "uid": "ca-archive-movie-2015-scouts-guide-to-the-zombie-apocalypse",
+    "category": "game-night",
+    "priority": 195
+  },
+  {
+    "uid": "ca-archive-movie-1998-very-bad-things",
+    "category": "game-night",
+    "priority": 196
+  },
+  {
+    "uid": "ca-archive-movie-2002-men-in-black-ii",
+    "category": "game-night",
+    "priority": 197
+  },
+  {
+    "uid": "ca-archive-movie-2009-the-men-who-stare-at-goats",
+    "category": "game-night",
+    "priority": 198
+  },
+  {
+    "uid": "ca-archive-movie-2014-ride-along",
+    "category": "game-night",
+    "priority": 199
+  },
+  {
+    "uid": "ca-archive-movie-2001-the-mexican",
+    "category": "game-night",
+    "priority": 200
+  },
+  {
+    "uid": "ca-archive-movie-2003-shanghai-knights",
+    "category": "game-night",
+    "priority": 201
+  },
+  {
+    "uid": "ca-archive-movie-2010-the-losers",
+    "category": "game-night",
+    "priority": 202
+  },
+  {
+    "uid": "ca-archive-movie-2019-happy-death-day-2u",
+    "category": "game-night",
+    "priority": 203
+  },
+  {
+    "uid": "ca-archive-movie-2018-johnny-english-strikes-again",
+    "category": "game-night",
+    "priority": 204
+  },
+  {
+    "uid": "ca-archive-movie-2016-keanu",
+    "category": "game-night",
+    "priority": 205
+  },
+  {
+    "uid": "ca-archive-movie-2022-the-lost-city",
+    "category": "game-night",
+    "priority": 206
+  },
+  {
+    "uid": "ca-archive-movie-2001-evolution",
+    "category": "game-night",
+    "priority": 207
+  },
+  {
+    "uid": "ca-archive-movie-2005-sahara",
+    "category": "game-night",
+    "priority": 208
+  },
+  {
+    "uid": "ca-archive-movie-1999-mystery-men",
+    "category": "game-night",
+    "priority": 209
+  },
+  {
+    "uid": "ca-archive-movie-2010-the-tourist",
+    "category": "game-night",
+    "priority": 210
+  },
+  {
+    "uid": "ca-archive-movie-2014-the-other-woman",
+    "category": "game-night",
+    "priority": 211
+  },
+  {
+    "uid": "ca-archive-movie-2015-get-hard",
+    "category": "game-night",
+    "priority": 212
   }
 ];

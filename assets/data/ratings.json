@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T15:31:51.240Z",
+ "generatedAt": "2026-12-07T15:35:58.920Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -2466,6 +2466,141 @@
    "id": "tt27489557",
    "rating": 6.5,
    "votes": 126179
+  },
+  "ca-archive-movie-1998-very-bad-things": {
+   "id": "tt0124198",
+   "rating": 6.3,
+   "votes": 51513
+  },
+  "ca-archive-movie-1999-entrapment": {
+   "id": "tt0137494",
+   "rating": 6.3,
+   "votes": 131411
+  },
+  "ca-archive-movie-1999-mystery-men": {
+   "id": "tt0132347",
+   "rating": 6.1,
+   "votes": 74952
+  },
+  "ca-archive-movie-2001-evolution": {
+   "id": "tt0251075",
+   "rating": 6.1,
+   "votes": 143796
+  },
+  "ca-archive-movie-2001-the-mexican": {
+   "id": "tt0236493",
+   "rating": 6.2,
+   "votes": 122878
+  },
+  "ca-archive-movie-2002-men-in-black-ii": {
+   "id": "tt0120912",
+   "rating": 6.2,
+   "votes": 439369
+  },
+  "ca-archive-movie-2003-shanghai-knights": {
+   "id": "tt0300471",
+   "rating": 6.2,
+   "votes": 118996
+  },
+  "ca-archive-movie-2005-sahara": {
+   "id": "tt0318649",
+   "rating": 6.1,
+   "votes": 111210
+  },
+  "ca-archive-movie-2005-zathura-a-space-adventure": {
+   "id": "tt0406375",
+   "rating": 6.3,
+   "votes": 129305
+  },
+  "ca-archive-movie-2009-the-men-who-stare-at-goats": {
+   "id": "tt1234548",
+   "rating": 6.2,
+   "votes": 143052
+  },
+  "ca-archive-movie-2010-knight-and-day": {
+   "id": "tt1013743",
+   "rating": 6.3,
+   "votes": 227637
+  },
+  "ca-archive-movie-2010-the-losers": {
+   "id": "tt0480255",
+   "rating": 6.2,
+   "votes": 113316
+  },
+  "ca-archive-movie-2010-the-tourist": {
+   "id": "tt1243957",
+   "rating": 6,
+   "votes": 271470
+  },
+  "ca-archive-movie-2013-the-family": {
+   "id": "tt2404311",
+   "rating": 6.3,
+   "votes": 129663
+  },
+  "ca-archive-movie-2014-ride-along": {
+   "id": "tt1408253",
+   "rating": 6.2,
+   "votes": 131126
+  },
+  "ca-archive-movie-2014-the-loft": {
+   "id": "tt1850397",
+   "rating": 6.3,
+   "votes": 65169
+  },
+  "ca-archive-movie-2014-the-other-woman": {
+   "id": "tt2203939",
+   "rating": 6,
+   "votes": 162792
+  },
+  "ca-archive-movie-2014-the-voices": {
+   "id": "tt1567437",
+   "rating": 6.3,
+   "votes": 67710
+  },
+  "ca-archive-movie-2015-get-hard": {
+   "id": "tt2561572",
+   "rating": 6,
+   "votes": 158021
+  },
+  "ca-archive-movie-2015-scouts-guide-to-the-zombie-apocalypse": {
+   "id": "tt1727776",
+   "rating": 6.3,
+   "votes": 63139
+  },
+  "ca-archive-movie-2016-hail-caesar": {
+   "id": "tt0475290",
+   "rating": 6.3,
+   "votes": 151609
+  },
+  "ca-archive-movie-2016-keanu": {
+   "id": "tt4139124",
+   "rating": 6.2,
+   "votes": 56656
+  },
+  "ca-archive-movie-2019-happy-death-day-2u": {
+   "id": "tt8155288",
+   "rating": 6.2,
+   "votes": 98792
+  },
+  "ca-archive-movie-2020-freaky": {
+   "id": "tt10919380",
+   "rating": 6.4,
+   "votes": 84197
+  },
+  "ca-archive-movie-2023-operation-fortune-ruse-de-guerre": {
+   "id": "tt7985704",
+   "rating": 6.3,
+   "votes": 114985
+  },
+  "ca-archive-movie-2023-the-family-plan": {
+   "id": "tt16431870",
+   "rating": 6.3,
+   "votes": 67744
+  },
+  "ca-archive-movie-2025-the-naked-gun": {
+   "id": "tt3402138",
+   "rating": 6.3,
+   "votes": 138368
   }
  }
 }

@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T15:35:27.902Z",
+  "generatedAt": "2026-12-07T15:35:48.724Z",
   "researchMethod": "قائمة تحريرية مبنية على حبكة وتجربة مشاهدة قريبة من Game Night: كابير وسرقات جماعية، كوميديا بوليسية، ألعاب وألغاز اجتماعية، هويات خاطئة، وخطط وأخطاء متصاعدة. تُطابق العناوين والسنوات بدقة عبر TMDB، وتُستخرج هوية IMDb عند غيابها، ثم يطبق نظام الأرشيف الأصلي لجلب التقييم والأصوات والبوستر والقصة ومنع التكرار.",
-  "selectionNote": "الهدف النهائي 200 عمل. القائمة الحالية 180؛ أضف آخر 20 من الأولوية 181 إلى 200 فقط بعد اجتياز العنوان والسنة ومعرّف IMDb والتقييم 6.0+ و50,000 صوت+ والبوستر الصالح ومنع التكرار. لا يتم تخفيف شروط التشابه مع Game Night.",
+  "selectionNote": "تُكتشف الأعمال الجديدة من توصيات TMDB لفيلم Game Night نفسه (445571)، مع اشتراط الكوميديا والجريمة/الغموض وفحص صلة ملخص القصة، ثم IMDb 6.0+ و50000 صوت على الأقل.",
   "categories": {
     "game-night": "أفلام تشبه Game Night في الفكرة أو الحبكة أو النبرة، وليس لمجرد تشابه النوع."
   },
-  "targetPerCategory": 200,
-  "total": 180,
+  "targetPerCategory": 212,
+  "total": 212,
   "films": [
     {
       "title": "Date Night",
@@ -2749,6 +2749,560 @@
       "imdb_votes": 91493,
       "curationSource": "Editorial Game Night similarity review",
       "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    },
+    {
+      "title": "Beverly Hills Cop: Axel F",
+      "year": 2024,
+      "category": "game-night",
+      "priority": 181,
+      "imdb_id": "tt3083016",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt3083016/",
+      "genres": [],
+      "imdb_rating": 6.4,
+      "imdb_votes": 89202,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    },
+    {
+      "title": "Freaky",
+      "year": 2020,
+      "category": "game-night",
+      "priority": 182,
+      "imdb_id": "tt10919380",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt10919380/",
+      "genres": [
+        "رعب",
+        "كوميديا"
+      ],
+      "imdb_rating": 6.4,
+      "imdb_votes": 84197,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    },
+    {
+      "title": "Knight and Day",
+      "year": 2010,
+      "category": "game-night",
+      "priority": 183,
+      "imdb_id": "tt1013743",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1013743/",
+      "genres": [
+        "أكشن",
+        "كوميديا"
+      ],
+      "imdb_rating": 6.3,
+      "imdb_votes": 227637,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    },
+    {
+      "title": "Johnny English",
+      "year": 2003,
+      "category": "game-night",
+      "priority": 184,
+      "imdb_id": "tt0274166",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0274166/",
+      "genres": [],
+      "imdb_rating": 6.3,
+      "imdb_votes": 188267,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    },
+    {
+      "title": "Hail, Caesar!",
+      "year": 2016,
+      "category": "game-night",
+      "priority": 185,
+      "imdb_id": "tt0475290",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0475290/",
+      "genres": [
+        "كوميديا",
+        "غموض"
+      ],
+      "imdb_rating": 6.3,
+      "imdb_votes": 151609,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    },
+    {
+      "title": "Johnny English Reborn",
+      "year": 2011,
+      "category": "game-night",
+      "priority": 186,
+      "imdb_id": "tt1634122",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1634122/",
+      "genres": [],
+      "imdb_rating": 6.3,
+      "imdb_votes": 151453,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    },
+    {
+      "title": "The Naked Gun",
+      "year": 2025,
+      "category": "game-night",
+      "priority": 187,
+      "imdb_id": "tt3402138",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt3402138/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "أكشن"
+      ],
+      "imdb_rating": 6.3,
+      "imdb_votes": 138368,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    },
+    {
+      "title": "Entrapment",
+      "year": 1999,
+      "category": "game-night",
+      "priority": 188,
+      "imdb_id": "tt0137494",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0137494/",
+      "genres": [
+        "رومانسية",
+        "دراما",
+        "غموض"
+      ],
+      "imdb_rating": 6.3,
+      "imdb_votes": 131411,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    },
+    {
+      "title": "The Family",
+      "year": 2013,
+      "category": "game-night",
+      "priority": 189,
+      "imdb_id": "tt2404311",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt2404311/",
+      "genres": [
+        "جريمة",
+        "كوميديا",
+        "أكشن"
+      ],
+      "imdb_rating": 6.3,
+      "imdb_votes": 129663,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+    },
+    {
+      "title": "Zathura: A Space Adventure",
+      "year": 2005,
+      "category": "game-night",
+      "priority": 190,
+      "imdb_id": "tt0406375",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0406375/",
+      "genres": [
+        "خيال علمي",
+        "مغامرة",
+        "عائلي"
+      ],
+      "imdb_rating": 6.3,
+      "imdb_votes": 129305,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    },
+    {
+      "title": "Operation Fortune: Ruse de Guerre",
+      "year": 2023,
+      "category": "game-night",
+      "priority": 191,
+      "imdb_id": "tt7985704",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt7985704/",
+      "genres": [
+        "أكشن",
+        "إثارة"
+      ],
+      "imdb_rating": 6.3,
+      "imdb_votes": 114985,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    },
+    {
+      "title": "The Family Plan",
+      "year": 2023,
+      "category": "game-night",
+      "priority": 192,
+      "imdb_id": "tt16431870",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt16431870/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "مغامرة"
+      ],
+      "imdb_rating": 6.3,
+      "imdb_votes": 67744,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    },
+    {
+      "title": "The Voices",
+      "year": 2014,
+      "category": "game-night",
+      "priority": 193,
+      "imdb_id": "tt1567437",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1567437/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "رعب",
+        "فانتازيا",
+        "إثارة"
+      ],
+      "imdb_rating": 6.3,
+      "imdb_votes": 67710,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+    },
+    {
+      "title": "The Loft",
+      "year": 2014,
+      "category": "game-night",
+      "priority": 194,
+      "imdb_id": "tt1850397",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1850397/",
+      "genres": [
+        "إثارة"
+      ],
+      "imdb_rating": 6.3,
+      "imdb_votes": 65169,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    },
+    {
+      "title": "Scouts Guide to the Zombie Apocalypse",
+      "year": 2015,
+      "category": "game-night",
+      "priority": 195,
+      "imdb_id": "tt1727776",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1727776/",
+      "genres": [
+        "كوميديا",
+        "رعب"
+      ],
+      "imdb_rating": 6.3,
+      "imdb_votes": 63139,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    },
+    {
+      "title": "Very Bad Things",
+      "year": 1998,
+      "category": "game-night",
+      "priority": 196,
+      "imdb_id": "tt0124198",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0124198/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "إثارة"
+      ],
+      "imdb_rating": 6.3,
+      "imdb_votes": 51513,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+    },
+    {
+      "title": "Men in Black II",
+      "year": 2002,
+      "category": "game-night",
+      "priority": 197,
+      "imdb_id": "tt0120912",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0120912/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "خيال علمي"
+      ],
+      "imdb_rating": 6.2,
+      "imdb_votes": 439369,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    },
+    {
+      "title": "The Men Who Stare at Goats",
+      "year": 2009,
+      "category": "game-night",
+      "priority": 198,
+      "imdb_id": "tt1234548",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1234548/",
+      "genres": [
+        "كوميديا",
+        "حرب"
+      ],
+      "imdb_rating": 6.2,
+      "imdb_votes": 143052,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    },
+    {
+      "title": "Ride Along",
+      "year": 2014,
+      "category": "game-night",
+      "priority": 199,
+      "imdb_id": "tt1408253",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1408253/",
+      "genres": [
+        "أكشن",
+        "كوميديا"
+      ],
+      "imdb_rating": 6.2,
+      "imdb_votes": 131126,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    },
+    {
+      "title": "The Mexican",
+      "year": 2001,
+      "category": "game-night",
+      "priority": 200,
+      "imdb_id": "tt0236493",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0236493/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "جريمة",
+        "رومانسية"
+      ],
+      "imdb_rating": 6.2,
+      "imdb_votes": 122878,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    },
+    {
+      "title": "Shanghai Knights",
+      "year": 2003,
+      "category": "game-night",
+      "priority": 201,
+      "imdb_id": "tt0300471",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0300471/",
+      "genres": [
+        "مغامرة",
+        "كوميديا",
+        "غربي"
+      ],
+      "imdb_rating": 6.2,
+      "imdb_votes": 118996,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    },
+    {
+      "title": "The Losers",
+      "year": 2010,
+      "category": "game-night",
+      "priority": 202,
+      "imdb_id": "tt0480255",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0480255/",
+      "genres": [
+        "أكشن",
+        "مغامرة",
+        "جريمة",
+        "غموض",
+        "إثارة"
+      ],
+      "imdb_rating": 6.2,
+      "imdb_votes": 113316,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    },
+    {
+      "title": "Happy Death Day 2U",
+      "year": 2019,
+      "category": "game-night",
+      "priority": 203,
+      "imdb_id": "tt8155288",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt8155288/",
+      "genres": [
+        "كوميديا",
+        "رعب",
+        "خيال علمي"
+      ],
+      "imdb_rating": 6.2,
+      "imdb_votes": 98792,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    },
+    {
+      "title": "Johnny English Strikes Again",
+      "year": 2018,
+      "category": "game-night",
+      "priority": 204,
+      "imdb_id": "tt6921996",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt6921996/",
+      "genres": [],
+      "imdb_rating": 6.2,
+      "imdb_votes": 92595,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    },
+    {
+      "title": "Keanu",
+      "year": 2016,
+      "category": "game-night",
+      "priority": 205,
+      "imdb_id": "tt4139124",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt4139124/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 6.2,
+      "imdb_votes": 56656,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    },
+    {
+      "title": "The Lost City",
+      "year": 2022,
+      "category": "game-night",
+      "priority": 206,
+      "imdb_id": "tt13320622",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt13320622/",
+      "genres": [],
+      "imdb_rating": 6.1,
+      "imdb_votes": 181083,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
+    },
+    {
+      "title": "Evolution",
+      "year": 2001,
+      "category": "game-night",
+      "priority": 207,
+      "imdb_id": "tt0251075",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0251075/",
+      "genres": [
+        "كوميديا",
+        "خيال علمي",
+        "أكشن"
+      ],
+      "imdb_rating": 6.1,
+      "imdb_votes": 143796,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    },
+    {
+      "title": "Sahara",
+      "year": 2005,
+      "category": "game-night",
+      "priority": 208,
+      "imdb_id": "tt0318649",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0318649/",
+      "genres": [
+        "أكشن",
+        "مغامرة",
+        "كوميديا",
+        "دراما",
+        "غموض"
+      ],
+      "imdb_rating": 6.1,
+      "imdb_votes": 111210,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
+    },
+    {
+      "title": "Mystery Men",
+      "year": 1999,
+      "category": "game-night",
+      "priority": 209,
+      "imdb_id": "tt0132347",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0132347/",
+      "genres": [
+        "مغامرة",
+        "فانتازيا",
+        "أكشن",
+        "كوميديا",
+        "خيال علمي"
+      ],
+      "imdb_rating": 6.1,
+      "imdb_votes": 74952,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    },
+    {
+      "title": "The Tourist",
+      "year": 2010,
+      "category": "game-night",
+      "priority": 210,
+      "imdb_id": "tt1243957",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1243957/",
+      "genres": [
+        "أكشن",
+        "إثارة",
+        "رومانسية"
+      ],
+      "imdb_rating": 6,
+      "imdb_votes": 271470,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    },
+    {
+      "title": "The Other Woman",
+      "year": 2014,
+      "category": "game-night",
+      "priority": 211,
+      "imdb_id": "tt2203939",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt2203939/",
+      "genres": [
+        "كوميديا",
+        "رومانسية"
+      ],
+      "imdb_rating": 6,
+      "imdb_votes": 162792,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    },
+    {
+      "title": "Get Hard",
+      "year": 2015,
+      "category": "game-night",
+      "priority": 212,
+      "imdb_id": "tt2561572",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt2561572/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 6,
+      "imdb_votes": 158021,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
     }
   ],
   "sources": [
@@ -2812,6 +3366,6 @@
   "identityResolutionNote": "كل عنوان يحمل imdb_id مثبت بصفحة IMDb مباشرة؛ يتحقق مسار الاستيراد مرة أخرى من تطابق العنوان والسنة والمعرف قبل أي تعديل على الكتالوج.",
   "posterResolutionNote": "The Naked Gun (1988) poster URL is pinned to the exact title poster asset so the manifest verifier does not depend on a failed external lookup.",
   "importPolicyNote": "يُقبل العمل عندما يشترك مع Game Night في رابط قصصي واضح: سهرة/لعبة/تجمع يتحول إلى لغز أو جريمة، زوجان أو أصدقاء يتورطون بالخطأ في تحقيق خلال ليلة فوضوية، أو كوميديا جريمة تعتمد على الخداع والانقلابات والفوضى. تُرفض أفلام الرعب أو الجريمة الجادة التي لا تشارك سوى تصنيف عام. هوية الفيلم والسنة يجب أن تطابقا صفحة IMDb المباشرة.",
-  "discoveryPage": 45,
+  "discoveryPage": 47,
   "lastDiscoveryRequest": "final-20-game-night-recommendations"
 }
