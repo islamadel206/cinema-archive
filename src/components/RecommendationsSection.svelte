@@ -2,9 +2,7 @@
   import PosterCard from './PosterCard.svelte';
   import Shelf from './Shelf.svelte';
   import type { CatalogRecord } from '../lib/types';
-  import {
-    curatedRecommendations, recommendationBacklogTotal
-  } from '../lib/recommendations.generated';
+  import { curatedRecommendations } from '../lib/recommendations.generated';
 
   type View = 'watchlist' | 'watched' | 'favorites';
   type Order = 'priority' | 'votes' | 'rating' | 'date';
@@ -28,14 +26,11 @@
     onFavorite: (record: CatalogRecord) => void;
     onWatched: (record: CatalogRecord) => void;
     onStory: (record: CatalogRecord) => void;
-    addBatchBusy: boolean;
-    ownerCanAdd: boolean;
-    onAddBatch: (batchSize: number) => void;
   }
 
   let {
     loading, records, favorites, watched, workIdentityById,
-    onFavorite, onWatched, onStory, addBatchBusy, ownerCanAdd, onAddBatch
+    onFavorite, onWatched, onStory
   }: Props = $props();
 
   const selections: Selection[] = curatedRecommendations;
@@ -225,14 +220,6 @@
   const favoriteCount = $derived(availableItems.filter(item =>
     favoriteIdentities.has(item.identity)
   ).length);
-  const remainingRecommendationCount = $derived(
-    Math.max(0, recommendationBacklogTotal - allSelections.length)
-  );
-  const publishedPercentage = $derived(
-    recommendationBacklogTotal > 0
-      ? Math.min(100, Math.round(allSelections.length / recommendationBacklogTotal * 100))
-      : 100
-  );
   const visibleGenres = genreOptions;
   const shelfGroups = $derived.by(() => {
     const groups = new Map<number, CatalogRecord[]>();
@@ -452,22 +439,6 @@
     </div>
   {/if}
 
-  {#if !loading}
-    <section class="recommendations-more" aria-label="منهجية قسم Game Night">
-      <div class="recommendations-more-copy">
-        <span class="eyebrow">GAME NIGHT · CURATION RULES</span>
-        <b>الفيلم المرجعي الثابت: Game Night (2018)</b>
-        <p>القائمة الحالية تضم {allSelections.length} عملًا. هذا القسم في وضع تصحيح البيانات فقط؛ لا توجد إضافة أعمال جديدة ولا يتغير ترتيب الترشيحات لمجرد تحديث القصص أو مصادرها.</p>
-        <p>معايير القائمة المحفوظة: سنة 1995 فما بعد، تقييم IMDb لا يقل عن 6.0، وعدد أصوات لا يقل عن 50,000، مع مطابقة معرّف IMDb والبوستر والقصة لكل عمل.</p>
-        <p>أي تصحيح لاحق يجب أن يحافظ على مرجع Game Night وعلى ملاحظة التشابه الخاصة بكل فيلم، وألا يستبدل القصة بمعلومات إنتاج أو مراجعات أو حرق للأحداث.</p>
-        <div class="recommendations-progress" role="progressbar"
-          aria-valuenow={publishedPercentage} aria-valuemin="0" aria-valuemax="100"
-          aria-label="اكتمال القائمة الحالية">
-          <span style={'width: ' + publishedPercentage + '%'}></span>
-        </div>
-      </div>
-    </section>
-  {/if}
 </section>
 
 <style>
@@ -516,59 +487,6 @@
   .recommendations-results-heading { margin-top: 7px; }
   .recommendations-results-heading h2 { margin: 3px 0; font-size: 17px; color: #f0eef2; }
   .recommendations-grid { gap: 24px 17px; }
-  .recommendations-more {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 18px;
-    margin: 34px 0 18px;
-    padding: 18px 20px;
-    border: 1px solid #343b47;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #171c25, #11151d);
-  }
-  .recommendations-more-copy { min-width: 0; flex: 1; }
-  .recommendations-more-copy b { display: block; margin: 5px 0; color: #f2edf0; font-size: 15px; }
-  .recommendations-more-copy p { max-width: 680px; margin: 0; color: #aeb5c0; font-size: 11px; line-height: 1.8; }
-  .recommendations-progress {
-    height: 5px;
-    max-width: 520px;
-    margin-top: 12px;
-    overflow: hidden;
-    border-radius: 99px;
-    background: #303642;
-  }
-  .recommendations-progress span {
-    display: block;
-    height: 100%;
-    border-radius: inherit;
-    background: linear-gradient(90deg, #b68b4a, #e0bd7b);
-    transition: width .25s ease;
-  }
-  .recommendations-add-batch {
-    min-width: 185px;
-    display: grid;
-    justify-items: center;
-    gap: 4px;
-    padding: 11px 16px;
-    border: 1px solid #b28b53;
-    border-radius: 8px;
-    background: #251e17;
-    color: #f2d6a0;
-    cursor: pointer;
-    font: inherit;
-  }
-  .recommendations-add-batch b { font-size: 12px; }
-  .recommendations-add-batch small { color: #c4ae8b; font-size: 10px; }
-  .recommendations-add-batch:disabled { opacity: .65; cursor: wait; }
-  .recommendations-batch-spinner {
-    width: 17px; height: 17px;
-    border: 2px solid #6c5c46;
-    border-top-color: #e0bd7b;
-    border-radius: 50%;
-    animation: recommendations-spin .7s linear infinite;
-  }
-  @keyframes recommendations-spin { to { transform: rotate(360deg); } }
   @media(max-width:760px) {
     .recommendations-shell { padding-top: 12px; }
     .recommendations-search { max-width: none; }
@@ -587,7 +505,5 @@
     .recommendations-extra-filters { margin-inline-start: 0; }
     .recommendations-extra-filters button { min-height: 32px; padding: 3px 10px; font-size: 11px; }
 
-    .recommendations-more { align-items: stretch; flex-direction: column; padding: 15px; }
-    .recommendations-add-batch { width: 100%; }
   }
 </style>
