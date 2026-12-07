@@ -453,7 +453,7 @@
         {#if remainingRecommendationCount > 0}
           <p>تم إدراج {allSelections.length} من {recommendationBacklogTotal} ترشيحًا. عند الضغط، يضيف الموقع الدفعة التالية في الخلفية ويجهز صورها وتقييماتها وقصصها بنفس نظام الأرشيف.</p>
         {:else}
-          <p>استهلكت كل الترشيحات الموجودة حاليًا. اضغط للبحث تلقائيًا عن أفلام جديدة من 1995 فما بعد، مرتبطة باثنين على الأقل من أنواع Game Night الأربعة، بتقييم IMDb جيد ومن دون تكرار.</p>
+          <p>استهلكت كل الترشيحات الموجودة حاليًا. الدفعات الجديدة ستُختار من الأعمال التي توصي بها صفحة Game Night نفسها، مع مراجعة ملخص القصة للتأكد من قرب الفكرة والأجواء؛ مجرد الاشتراك في تصنيف واحد أو أكثر مش كفاية. ونحافظ على شرط IMDb 7.0+ وعدم التكرار.</p>
         {/if}
         <div class="recommendations-progress" role="progressbar"
           aria-valuenow={publishedPercentage} aria-valuemin="0" aria-valuemax="100"
