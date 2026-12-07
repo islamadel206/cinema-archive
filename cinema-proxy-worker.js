@@ -1032,6 +1032,148 @@ async function fetchAgregarrRatings(imdbIds, signal) {
   return ratings;
 }
 
+
+async function tmdbGameNightRecommendations(request, env, headers) {
+  if (!ORIGINS.includes(request.headers.get("Origin"))) {
+    return tmdbJsonResponse({ error: "forbidden_origin" }, 403, headers);
+  }
+  const token = String(env?.TMDB_READ_ACCESS_TOKEN || "").trim();
+  if (!token) return tmdbJsonResponse({ error: "tmdb_not_configured" }, 503, headers);
+
+  const requestUrl = new URL(request.url);
+  const genreIds = String(requestUrl.searchParams.get("genres") || "")
+    .split(",").map(value => Number(value)).filter(Number.isInteger);
+  const page = Number(requestUrl.searchParams.get("page") || 1);
+  const coreGenres = new Set([28, 35, 80, 9648]);
+  const validPair = genreIds.length === 2 &&
+    new Set(genreIds).size === 2 &&
+    genreIds.every(id => coreGenres.has(id));
+  if (!validPair || !Number.isInteger(page) || page < 1 || page > 500 ||
+      [...requestUrl.searchParams.keys()].some(key => !["genres", "page"].includes(key))) {
+    return tmdbJsonResponse({ error: "invalid_recommendation_query" }, 400, headers);
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), TMDB_UPSTREAM_TIMEOUT_MS);
+  try {
+    const params = new URLSearchParams({
+      include_adult: "false",
+      include_video: "false",
+      language: "en-US",
+      page: String(page),
+      primary_release_date_gte: "1995-01-01",
+      primary_release_date_lte: new Date().toISOString().slice(0, 10),
+      sort_by: "vote_average.desc",
+      vote_average_gte: "6.7",
+      vote_count_gte: "5000",
+      with_genres: genreIds.join(",")
+    });
+    // TMDB expects dotted query keys. URLSearchParams above keeps the values
+    // explicit while these names match its discover/movie API contract.
+    params.delete("primary_release_date_gte");
+    params.delete("primary_release_date_lte");
+    params.delete("vote_average_gte");
+    params.delete("vote_count_gte");
+    params.set("primary_release_date.gte", "1995-01-01");
+    params.set("primary_release_date.lte", new Date().toISOString().slice(0, 10));
+    params.set("vote_average.gte", "6.7");
+    params.set("vote_count.gte", "5000");
+
+    const payload = await fetchTmdbJson(
+      "/discover/movie?" + params.toString(),
+      token,
+      controller.signal,
+      21_600
+    );
+    const rows = Array.isArray(payload?.results) ? payload.results : [];
+    const candidates = rows.flatMap(item => {
+      const tmdbId = Number(item?.id);
+      const title = String(item?.title || item?.original_title || "").trim();
+      const year = Number(String(item?.release_date || "").slice(0, 4));
+      const actualGenres = [...new Set((Array.isArray(item?.genre_ids) ? item.genre_ids : [])
+        .map(Number).filter(id => coreGenres.has(id)))];
+      if (!Number.isSafeInteger(tmdbId) || !title || year < 1995 ||
+          year > new Date().getFullYear() ||
+          genreIds.some(id => !actualGenres.includes(id)) ||
+          Number(item?.vote_average) < 6.7 || Number(item?.vote_count) < 5000) return [];
+      return [{
+        tmdb_id: tmdbId,
+        title,
+        year,
+        genre_ids: [...new Set((Array.isArray(item?.genre_ids) ? item.genre_ids : []).map(Number))],
+        poster_path: typeof item?.poster_path === "string" ? item.poster_path : "",
+        tmdb_rating: Number(item?.vote_average),
+        tmdb_votes: Number(item?.vote_count)
+      }];
+    }).slice(0, 12);
+
+    const imdbIds = await mapWithConcurrency(candidates, 8, async item => {
+      try {
+        const external = await fetchTmdbJson(
+          "/movie/" + item.tmdb_id + "/external_ids",
+          token,
+          controller.signal,
+          2_592_000
+        );
+        const imdbId = String(external?.imdb_id || "").trim();
+        return /^tt\d{5,12}$/.test(imdbId) ? imdbId : null;
+      } catch (error) {
+        if (/tmdb_upstream_404/.test(String(error?.message || ""))) return null;
+        throw error;
+      }
+    });
+
+    const validIds = imdbIds.filter(Boolean);
+    let ratings = new Map();
+    if (validIds.length) {
+      try {
+        ratings = await fetchAgregarrRatings(validIds, controller.signal);
+      } catch {
+        return tmdbJsonResponse({ error: "imdb_ratings_unavailable" }, 503, headers);
+      }
+    }
+
+    const results = candidates.flatMap((item, index) => {
+      const imdbId = imdbIds[index];
+      const score = imdbId ? ratings.get(imdbId) : null;
+      if (!imdbId || !score || score.rating < 7.0 || score.votes < 5000) return [];
+      return [{
+        tmdb_id: item.tmdb_id,
+        imdb_id: imdbId,
+        title: item.title,
+        year: item.year,
+        genre_ids: item.genre_ids,
+        poster_path: item.poster_path,
+        rating: score.rating,
+        votes: score.votes
+      }];
+    }).sort((a, b) => b.rating - a.rating || b.votes - a.votes || a.title.localeCompare(b.title));
+
+    return tmdbJsonResponse({
+      source: "IMDb",
+      discovery_source: "TMDB",
+      genres: genreIds,
+      page,
+      total_pages: Math.min(500, Number(payload?.total_pages) || 0),
+      min_rating: 7.0,
+      min_vote_count: 5000,
+      results
+    }, 200, headers, 21_600);
+  } catch (error) {
+    const message = String(error?.message || "");
+    const upstreamStatus = Number(message.match(/tmdb_upstream_(\d+)/)?.[1] || 0);
+    if (upstreamStatus === 401 || upstreamStatus === 403) {
+      return tmdbJsonResponse({ error: "tmdb_auth_failed" }, 503, headers);
+    }
+    if (upstreamStatus === 429) {
+      return tmdbJsonResponse({ error: "tmdb_rate_limited" }, 503, headers);
+    }
+    return tmdbJsonResponse({ error: upstreamStatus ? "tmdb_upstream_error" : "tmdb_unavailable" }, 502, headers);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function tmdbYearDiscovery(request, env, headers) {
   if (!ORIGINS.includes(request.headers.get("Origin"))) {
     return tmdbJsonResponse({ error: "forbidden_origin" }, 403, headers);
@@ -1220,6 +1362,7 @@ export default {
     const isDeleteWorkStatus = requestUrl.pathname === "/delete-work/status";
     const isTmdbYear = requestUrl.pathname === "/tmdb/year";
     const isTmdbResolve = requestUrl.pathname === "/tmdb/resolve";
+    const isTmdbRecommendations = requestUrl.pathname === "/tmdb/recommendations";
     const headers = corsHeaders(request);
 
     if (request.method === "OPTIONS") {
@@ -1258,7 +1401,10 @@ export default {
     if (isTmdbResolve && request.method === "GET") {
       return tmdbResolveExternalId(request, env, headers);
     }
-    if ((isTmdbYear || isTmdbResolve) && request.method !== "GET") {
+    if (isTmdbRecommendations && request.method === "GET") {
+      return tmdbGameNightRecommendations(request, env, headers);
+    }
+    if ((isTmdbYear || isTmdbResolve || isTmdbRecommendations) && request.method !== "GET") {
       return tmdbJsonResponse({ error: "method_not_allowed" }, 405, headers);
     }
     if ((isAddWork || isAddWorkStatus || isOwnerSession || isRecommendationsAdd ||
