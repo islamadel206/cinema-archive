@@ -333,6 +333,98 @@ function gameNightOverviewScore(overview) {
   return signals.reduce((score, expression) => score + Number(expression.test(text)), 0);
 }
 
+async function discoverLegacyGameNightRecommendations(seed, records, posterManifest, workerBase, targetCount = 40) {
+  // Compatibility for an already-deployed Worker that still accepts genre pairs.
+  // The comedy requirement plus a synopsis-level plot check prevents crime-only titles.
+  const pairs = ['35,80', '35,9648'];
+  const candidatesByImdbId = new Map();
+  let page = Math.max(1, Number(seed.discoveryPage) || 1);
+  let totalPages = 1;
+
+  for (let turn = 0; turn < 2; turn++) {
+    for (const genres of pairs) {
+      const url = new URL('/tmdb/recommendations', workerBase);
+      url.searchParams.set('genres', genres);
+      url.searchParams.set('page', String(page));
+      let response;
+      try {
+        response = await fetch(url.toString(), {
+          method: 'GET',
+          headers: { Accept: 'application/json', Origin: 'https://islamadel206.github.io' },
+          redirect: 'manual',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(25000)
+        });
+      } catch (error) {
+        throw new Error('تعذر الاتصال بمصدر الترشيحات الاحتياطي: ' + String(error?.message || error));
+      }
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error('تعذر البحث الاحتياطي عن أفلام Game Night: ' +
+          String(payload?.error || ('HTTP ' + response.status)));
+      }
+      totalPages = Math.max(totalPages, Number(payload?.total_pages) || 1);
+      for (const row of Array.isArray(payload?.results) ? payload.results : []) {
+        const imdbId = String(row?.imdb_id || '').trim();
+        const year = Number(row?.year);
+        const genreIds = [...new Set((Array.isArray(row?.genre_ids) ? row.genre_ids : []).map(Number))];
+        if (!/^tt\d{5,12}$/.test(imdbId) || !String(row?.title || '').trim() ||
+            year < 1995 || year > new Date().getFullYear() ||
+            !genreIds.includes(35) || !(genreIds.includes(80) || genreIds.includes(9648)) ||
+            Number(row?.rating) < 7.0 || Number(row?.votes) < 5000) continue;
+        if (!candidatesByImdbId.has(imdbId)) {
+          candidatesByImdbId.set(imdbId, {
+            imdbId,
+            title: String(row.title).trim(),
+            year,
+            genreIds,
+            rating: Number(row.rating),
+            votes: Number(row.votes)
+          });
+        }
+      }
+    }
+    page = page >= totalPages ? 1 : page + 1;
+    if (totalPages === 1) break;
+  }
+
+  const synopsisChecked = await mapLimit([...candidatesByImdbId.values()], 6, async item => {
+    try {
+      const meta = await fetchJson(
+        'https://v3-cinemeta.strem.io/meta/movie/' + item.imdbId + '.json',
+        7000
+      );
+      const overview = String(meta?.meta?.description || meta?.meta?.overview || meta?.meta?.plot || '').trim();
+      return { ...item, overview, fitScore: gameNightOverviewScore(overview) };
+    } catch {
+      return { ...item, overview: '', fitScore: 0 };
+    }
+  });
+
+  const seedTitles = new Set(seed.films.map(item => normalize(item.title) + '|' + Number(item.year)));
+  const seedImdbIds = new Set(seed.films.map(item => String(item.imdb_id || '').trim()).filter(Boolean));
+  const catalogImdbIds = new Set(), catalogTitles = new Set();
+  for (const record of records) {
+    catalogTitles.add(normalize(record.title) + '|' + Number(record.year));
+    const id = String(record.imdb_id || posterManifest.posters?.[uidFor(record)]?.id || '').trim();
+    if (/^tt\d{5,12}$/.test(id)) catalogImdbIds.add(id);
+  }
+  const accepted = synopsisChecked
+    .filter(item => item.fitScore >= 2 &&
+      !seedTitles.has(normalize(item.title) + '|' + item.year) &&
+      !catalogTitles.has(normalize(item.title) + '|' + item.year) &&
+      !seedImdbIds.has(item.imdbId) && !catalogImdbIds.has(item.imdbId))
+    .sort((a,b) => b.fitScore-a.fitScore || b.rating-a.rating || b.votes-a.votes || b.year-a.year)
+    .slice(0, Math.max(40, targetCount));
+  const films = accepted.map((item,index)=>({
+    title:item.title,year:item.year,category:'game-night',priority:seed.films.length+index+1,
+    imdb_id:item.imdbId,imdb_id_verified:true,
+    imdb_id_source_url:'https://www.imdb.com/title/'+item.imdbId+'/',
+    genres:mapTmdbGenres(item.genreIds),imdb_rating:item.rating,imdb_votes:item.votes
+  }));
+  return {films,page,candidatesChecked:candidatesByImdbId.size,accepted:films.length};
+}
+
 async function discoverNextRecommendations(seed, records, posterManifest, targetCount = 40) {
   const config = JSON.parse(await readFile(path.join(ROOT, 'assets/data/worker-config.json'), 'utf8'));
   const workerBase = String(config?.baseUrl || '').trim();
@@ -357,6 +449,10 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
     }
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
+      if (response.status === 400 && payload?.error === 'invalid_recommendation_query') {
+        console.log('The deployed Worker is on the previous endpoint version; using comedy+crime/mystery candidates with Cinemeta synopsis checks.');
+        return discoverLegacyGameNightRecommendations(seed, records, posterManifest, workerBase, targetCount);
+      }
       throw new Error('تعذر جلب توصيات Game Night: ' +
         String(payload?.error || ('HTTP ' + response.status)) +
         '. تأكد من نشر Cloudflare Worker وضبط TMDB_READ_ACCESS_TOKEN.');
