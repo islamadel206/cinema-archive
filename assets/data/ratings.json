@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T16:04:48.621Z",
+ "generatedAt": "2026-12-07T16:44:33.801Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -2841,6 +2841,171 @@
    "id": "tt13320622",
    "rating": 6.1,
    "votes": 181083
+  },
+  "ca-archive-movie-1995-four-rooms": {
+   "id": "tt0113101",
+   "rating": 6.7,
+   "votes": 118259
+  },
+  "ca-archive-movie-1997-austin-powers-international-man-of-mystery": {
+   "id": "tt0118655",
+   "rating": 7,
+   "votes": 277712
+  },
+  "ca-archive-movie-1997-nothing-to-lose": {
+   "id": "tt0119807",
+   "rating": 6.7,
+   "votes": 53245
+  },
+  "ca-archive-movie-1999-austin-powers-the-spy-who-shagged-me": {
+   "id": "tt0145660",
+   "rating": 6.7,
+   "votes": 266218
+  },
+  "ca-archive-movie-1999-blue-streak": {
+   "id": "tt0181316",
+   "rating": 6.4,
+   "votes": 94555
+  },
+  "ca-archive-movie-2000-me-myself-irene": {
+   "id": "tt0183505",
+   "rating": 6.6,
+   "votes": 267259
+  },
+  "ca-archive-movie-2000-miss-congeniality": {
+   "id": "tt0212346",
+   "rating": 6.4,
+   "votes": 254640
+  },
+  "ca-archive-movie-2001-zoolander": {
+   "id": "tt0196229",
+   "rating": 6.5,
+   "votes": 322777
+  },
+  "ca-archive-movie-2002-austin-powers-in-goldmember": {
+   "id": "tt0295178",
+   "rating": 6.3,
+   "votes": 238082
+  },
+  "ca-archive-movie-2003-anger-management": {
+   "id": "tt0305224",
+   "rating": 6.3,
+   "votes": 245849
+  },
+  "ca-archive-movie-2005-fun-with-dick-and-jane": {
+   "id": "tt0369441",
+   "rating": 6.2,
+   "votes": 165229
+  },
+  "ca-archive-movie-2005-thank-you-for-smoking": {
+   "id": "tt0427944",
+   "rating": 7.5,
+   "votes": 237575
+  },
+  "ca-archive-movie-2005-wedding-crashers": {
+   "id": "tt0396269",
+   "rating": 7,
+   "votes": 405048
+  },
+  "ca-archive-movie-2006-running-scared": {
+   "id": "tt0404390",
+   "rating": 7.3,
+   "votes": 107756
+  },
+  "ca-archive-movie-2006-scoop": {
+   "id": "tt0457513",
+   "rating": 6.6,
+   "votes": 91347
+  },
+  "ca-archive-movie-2006-smokin-aces": {
+   "id": "tt0475394",
+   "rating": 6.6,
+   "votes": 159318
+  },
+  "ca-archive-movie-2007-hot-rod": {
+   "id": "tt0787475",
+   "rating": 6.7,
+   "votes": 100869
+  },
+  "ca-archive-movie-2007-knocked-up": {
+   "id": "tt0478311",
+   "rating": 6.9,
+   "votes": 404677
+  },
+  "ca-archive-movie-2007-superbad": {
+   "id": "tt0829482",
+   "rating": 7.6,
+   "votes": 709232
+  },
+  "ca-archive-movie-2008-role-models": {
+   "id": "tt0430922",
+   "rating": 6.8,
+   "votes": 254246
+  },
+  "ca-archive-movie-2009-exam": {
+   "id": "tt1258197",
+   "rating": 6.7,
+   "votes": 137050
+  },
+  "ca-archive-movie-2009-i-love-you-man": {
+   "id": "tt1155056",
+   "rating": 7,
+   "votes": 227989
+  },
+  "ca-archive-movie-2009-the-proposal": {
+   "id": "tt1041829",
+   "rating": 6.8,
+   "votes": 407452
+  },
+  "ca-archive-movie-2010-tucker-and-dale-vs-evil": {
+   "id": "tt1465522",
+   "rating": 7.5,
+   "votes": 213067
+  },
+  "ca-archive-movie-2011-bridesmaids": {
+   "id": "tt1478338",
+   "rating": 6.8,
+   "votes": 330040
+  },
+  "ca-archive-movie-2011-just-go-with-it": {
+   "id": "tt1564367",
+   "rating": 6.4,
+   "votes": 296483
+  },
+  "ca-archive-movie-2012-this-means-war": {
+   "id": "tt1596350",
+   "rating": 6.3,
+   "votes": 202378
+  },
+  "ca-archive-movie-2014-inherent-vice": {
+   "id": "tt1791528",
+   "rating": 6.6,
+   "votes": 121299
+  },
+  "ca-archive-movie-2019-booksmart": {
+   "id": "tt1489887",
+   "rating": 7.1,
+   "votes": 143069
+  },
+  "ca-archive-movie-2019-good-boys": {
+   "id": "tt6977338",
+   "rating": 6.7,
+   "votes": 91613
+  },
+  "ca-archive-movie-2019-long-shot": {
+   "id": "tt2139881",
+   "rating": 6.8,
+   "votes": 130369
+  },
+  "ca-archive-movie-2023-no-hard-feelings": {
+   "id": "tt15671028",
+   "rating": 6.3,
+   "votes": 225549
+  },
+  "ca-archive-movie-2025-heads-of-state": {
+   "id": "tt13357520",
+   "rating": 6.4,
+   "votes": 74024
   }
  }
 }
