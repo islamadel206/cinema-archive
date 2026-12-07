@@ -51,17 +51,10 @@
   const story = $derived(verifiedStory(entry || undefined));
   const storyNeedsReview = $derived(entry?.plot?.qualityReviewRequired === true);
 
-  const recommendationContext = $derived.by(() => {
-    const rawReference = record.recommendationReference;
-    if (!rawReference || typeof rawReference !== 'object') return null;
-    const reference = rawReference as { title?: unknown; year?: unknown };
-    const title = String(reference.title || '').trim();
-    const year = Number(reference.year);
-    if (!title || !Number.isInteger(year)) return null;
-    const reason = typeof record.recommendationSimilarityNote === 'string'
-      ? record.recommendationSimilarityNote.trim() : '';
-    return { title, year, reason };
-  });
+  const recommendationContext = $derived(
+    typeof record.recommendationSimilarityNote === 'string'
+      ? record.recommendationSimilarityNote.trim() : ''
+  );
 
   function storyMethodLabel(value?: string): string {
     const provider = String(value || '').trim().toLowerCase();
@@ -691,19 +684,11 @@
         </div>
       {/if}
       {#if recommendationContext}
-        <aside class="recommendation-context" aria-label="سبب ترشيح هذا العمل">
-          <div class="recommendation-context-heading">تفاصيل التشابه</div>
-          <div class="recommendation-reference">
-            <span>مرجع التشابه</span>
-            <strong>{recommendationContext.title} ({recommendationContext.year})</strong>
-          </div>
-          {#if recommendationContext.reason}
-            <div class="recommendation-reason">
-              <span>سبب التشابه</span>
-              <p>{recommendationContext.reason}</p>
-            </div>
-          {/if}
+        <aside class="recommendation-context" aria-label="تفاصيل التشابه">
+          <strong class="recommendation-context-heading">تفاصيل التشابه</strong>
+          <p class="recommendation-context-text">{recommendationContext}</p>
         </aside>
+      {/if}       </aside>
       {/if}
       {#if showDeleteServicePending}
         <p class="detail-delete-pending">زر الحذف سيظهر هنا بعد تفعيل خدمة الحذف على الخادم</p>
@@ -1050,46 +1035,46 @@
   }
 
   .recommendation-context {
-    display: grid;
-    gap: 9px;
-    text-align: start;
-    margin-top: 14px;
-    padding: 12px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+    margin-top: 10px;
+    padding: 10px 14px;
     border: 1px solid rgba(200, 166, 109, .3);
     border-radius: 9px;
-    background: linear-gradient(120deg, rgba(200, 166, 109, .09), rgba(200, 166, 109, .025));
+    background: linear-gradient(110deg, rgba(200, 166, 109, .085), rgba(200, 166, 109, .025));
+    text-align: start;
   }
 
   .recommendation-context-heading {
-    color: #d9bd8e;
-    font-size: 11px;
+    flex: 0 0 auto;
+    color: #e3c48f;
+    font-size: 13px;
     font-weight: 850;
-  }
-
-  .recommendation-reference,
-  .recommendation-reason {
-    display: grid;
-    gap: 4px;
-  }
-
-  .recommendation-reference > span,
-  .recommendation-reason > span {
-    color: #8e9aaa;
-    font-size: 10px;
-    font-weight: 750;
-  }
-
-  .recommendation-reference strong {
-    color: #f0e1c3;
-    font-size: 12px;
-    line-height: 1.5;
-  }
-
-  .recommendation-reason p {
-    margin: 0;
-    color: #c1c8d2;
-    font-size: 12px;
     line-height: 1.8;
+    white-space: nowrap;
+  }
+
+  .recommendation-context-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    color: #f0eee9;
+    font-size: 15px;
+    font-weight: 550;
+    line-height: 1.85;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 560px) {
+    .recommendation-context {
+      gap: 9px;
+      padding: 9px 10px;
+    }
+    .recommendation-context-heading { font-size: 12px; }
+    .recommendation-context-text { font-size: 14px; }
   }
 
 </style>
