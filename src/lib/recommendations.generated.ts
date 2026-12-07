@@ -3043,5 +3043,137 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "tmdbId": 445571
     },
     "similarityNote": "رحلة عائلية تنحرف عن مسارها مع سلسلة من الأخطاء والمواقف غير المتوقعة."
+  },
+  {
+    "uid": "ca-archive-movie-2022-amsterdam",
+    "category": "game-night",
+    "priority": 253,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "ثلاثة أصدقاء يتورطون في جريمة قتل ويكشفون مؤامرة؛ تحقيق جماعي وخدع سياسية ومفاجآت."
+  },
+  {
+    "uid": "ca-archive-movie-2012-the-five-year-engagement",
+    "category": "game-night",
+    "priority": 254,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "خطيبان تؤجل خطط زواجهما مرارًا، فتتراكم القرارات والمواقف العائلية غير المتوقعة."
+  },
+  {
+    "uid": "ca-archive-movie-2018-blockers",
+    "category": "game-night",
+    "priority": 255,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "ثلاثة آباء يكتشفون خطة بناتهم في حفلة التخرج ويحاولون إيقافها؛ مطاردات وسوء فهم وفوضى ليلة واحدة."
+  },
+  {
+    "uid": "ca-archive-movie-2010-takers",
+    "category": "game-night",
+    "priority": 256,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "فريق لصوص محترفين يخطط لعملية سرقة كبيرة بينما يلاحقهم محقق؛ خطة جماعية وانقلابات ومطاردة."
+  },
+  {
+    "uid": "ca-archive-movie-2008-what-happens-in-vegas",
+    "category": "game-night",
+    "priority": 257,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "غريبان يتزوجان بعد ليلة فوضوية ثم يتنافسان على جائزة مالية؛ خداع ومواقف زوجية متصاعدة."
+  },
+  {
+    "uid": "ca-archive-movie-2012-the-campaign",
+    "category": "game-night",
+    "priority": 258,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مرشحان يتصارعان في حملة انتخابية تتحول إلى معركة خدع وتسريبات ومؤامرات كوميدية."
+  },
+  {
+    "uid": "ca-archive-movie-2015-american-ultra",
+    "category": "game-night",
+    "priority": 259,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "شاب عادي يكتشف أنه عميل نائم فتتحول حياته مع صديقته إلى مطاردة ومؤامرة؛ هوية سرية وفوضى كوميدية."
+  },
+  {
+    "uid": "ca-archive-movie-2009-duplicity",
+    "category": "game-night",
+    "priority": 260,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "عميلان سابقان يتحولان إلى شريكين في الاحتيال والتجسس على شركتين؛ خطط مزدوجة وخدع متبادلة."
+  },
+  {
+    "uid": "ca-archive-movie-2000-shaft",
+    "category": "game-night",
+    "priority": 261,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "محقق خاص يلاحق شبكة جريمة ويواجه مشتبهين وخططًا متقاطعة؛ تحقيق ومطاردات بنبرة ساخرة."
+  },
+  {
+    "uid": "ca-archive-movie-2015-circle",
+    "category": "game-night",
+    "priority": 262,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مجموعة غرباء تُجبر على لعبة تصويت للبقاء؛ قواعد مفاجئة وتحالفات وقرارات جماعية."
+  },
+  {
+    "uid": "ca-archive-movie-2017-chips",
+    "category": "game-night",
+    "priority": 263,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "شرطيان مختلفان يتخفيان للتحقيق في شبكة فساد وسرقة؛ مطاردات وشراكة متنافرة ومواقف كوميدية."
   }
 ];

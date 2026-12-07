@@ -1149,7 +1149,18 @@ const MOVIES = [
   {"year":2002,"rank":13,"title":"Austin Powers in Goldmember","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0295178"},
   {"year":2023,"rank":42,"title":"No Hard Feelings","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، رومانسية","imdb_id":"tt15671028"},
   {"year":2012,"rank":10,"title":"This Means War","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا، رومانسية","imdb_id":"tt1596350"},
-  {"year":2005,"rank":14,"title":"Fun with Dick and Jane","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0369441"}
+  {"year":2005,"rank":14,"title":"Fun with Dick and Jane","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0369441"},
+  {"year":2022,"rank":41,"title":"Amsterdam","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"غموض، كوميديا، دراما","imdb_id":"tt10304142"},
+  {"year":2012,"rank":11,"title":"The Five-Year Engagement","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، دراما، رومانسية","imdb_id":"tt1195478"},
+  {"year":2018,"rank":52,"title":"Blockers","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt2531344"},
+  {"year":2010,"rank":21,"title":"Takers","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، جريمة، دراما، إثارة","imdb_id":"tt1135084"},
+  {"year":2008,"rank":14,"title":"What Happens in Vegas","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، رومانسية","imdb_id":"tt1033643"},
+  {"year":2012,"rank":12,"title":"The Campaign","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt1790886"},
+  {"year":2015,"rank":47,"title":"American Ultra","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا","imdb_id":"tt3316948"},
+  {"year":2009,"rank":14,"title":"Duplicity","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رومانسية، كوميديا، جريمة","imdb_id":"tt1135487"},
+  {"year":2000,"rank":11,"title":"Shaft","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، مغامرة، جريمة، إثارة","imdb_id":"tt0162650"},
+  {"year":2015,"rank":48,"title":"Circle","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رعب، خيال علمي، غموض، إثارة","imdb_id":"tt3118452"},
+  {"year":2017,"rank":56,"title":"CHiPs","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا، جريمة","imdb_id":"tt0493405"}
 ];
 
 /* ================= Netflix =================

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T16:44:33.801Z",
+ "generatedAt": "2026-12-07T17:04:24.359Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -3006,6 +3006,61 @@
    "id": "tt13357520",
    "rating": 6.4,
    "votes": 74024
+  },
+  "ca-archive-movie-2000-shaft": {
+   "id": "tt0162650",
+   "rating": 6,
+   "votes": 86583
+  },
+  "ca-archive-movie-2008-what-happens-in-vegas": {
+   "id": "tt1033643",
+   "rating": 6.1,
+   "votes": 199204
+  },
+  "ca-archive-movie-2009-duplicity": {
+   "id": "tt1135487",
+   "rating": 6.1,
+   "votes": 54582
+  },
+  "ca-archive-movie-2010-takers": {
+   "id": "tt1135084",
+   "rating": 6.2,
+   "votes": 69148
+  },
+  "ca-archive-movie-2012-the-campaign": {
+   "id": "tt1790886",
+   "rating": 6.1,
+   "votes": 144749
+  },
+  "ca-archive-movie-2012-the-five-year-engagement": {
+   "id": "tt1195478",
+   "rating": 6.2,
+   "votes": 106269
+  },
+  "ca-archive-movie-2015-american-ultra": {
+   "id": "tt3316948",
+   "rating": 6.1,
+   "votes": 101673
+  },
+  "ca-archive-movie-2015-circle": {
+   "id": "tt3118452",
+   "rating": 6,
+   "votes": 73658
+  },
+  "ca-archive-movie-2017-chips": {
+   "id": "tt0493405",
+   "rating": 6,
+   "votes": 55268
+  },
+  "ca-archive-movie-2018-blockers": {
+   "id": "tt2531344",
+   "rating": 6.2,
+   "votes": 93300
+  },
+  "ca-archive-movie-2022-amsterdam": {
+   "id": "tt10304142",
+   "rating": 6.2,
+   "votes": 110096
   }
  }
 }
