@@ -14,7 +14,7 @@ const normalizeTitle = value => String(value || '').toLowerCase().replace(/[^a-z
 const rejectedOutliers = new Set(['saw', 'se7en', 'zodiac']);
 const invalidRecommendations = seed.films.filter(item => rejectedOutliers.has(normalizeTitle(item.title)) || Number(item.year) < 1995 || Number(item.year) > new Date().getFullYear());
 const invalidImdbThresholds = seed.films.filter(item =>
-  !/^tt\\d{5,12}$/.test(String(item.imdb_id || '')) ||
+  !/^tt\d{5,12}$/.test(String(item.imdb_id || '')) ||
   item.imdb_id_verified !== true ||
   String(item.imdb_id_source_url || '') !== 'https://www.imdb.com/title/' + item.imdb_id + '/' ||
   !Number.isFinite(Number(item.imdb_rating)) || Number(item.imdb_rating) < 6.0 ||
