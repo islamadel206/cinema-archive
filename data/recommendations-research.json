@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T16:18:48.291Z",
-  "researchMethod": "الفيلم المرجعي الثابت لكل الترشيحات هو Game Night (2018)، IMDb tt2704998 / TMDB 445571. تُجمع المرشحات من قوائم التشابه المباشر والمصادر التحريرية وقوائم TMDB، ثم تُراجع الحبكة يدويًا أو من ملخص موثوق. شروط القبول: فيلم 1995+، IMDb 6.0+، 50,000 صوت+، معرّف IMDb دقيق، سجل أرشيف وبوستر، ومنع التكرار. يحتفظ كل عنصر بمرجع الفيلم الأساسي وبملاحظة التشابه عند توفرها.",
-  "selectionNote": "كل الترشيحات مرتبطة مباشرة بتجربة Game Night (2018) بوصفه الفيلم المرجعي الأساسي. لا يُقبل عمل إلا بعد التأكد من سنة 1995 فما بعد وهوية IMDb والتقييم 6.0+ و50,000 صوت على الأقل، ومن وجود صلة واضحة في الحبكة أو أجواء المجموعة والجريمة/الغموض والفوضى المتصاعدة، مع منع التكرار.",
+  "generatedAt": "2026-12-07T16:42:43.855Z",
+  "researchMethod": "الفيلم المرجعي لكل الترشيحات هو Game Night (2018) IMDb tt2704998 / TMDB 445571. تُراجع الحبكة والتجربة: مجموعة أو ثنائي، لعبة أو خدعة أو جريمة أو لغز، ومفاجآت أو سوء فهم أو فوضى متصاعدة. لا يكفي الاشتراك في تصنيف عام. شروط القبول 1995+، IMDb 6.0+، 50,000 صوت+، هوية دقيقة، بوستر وقصة وملاحظة تشابه.",
+  "selectionNote": "Game Night (2018) هو الفيلم المرجعي الثابت لكل الترشيحات. كل عنوان يحمل ملاحظة تشابه محددة، ولا يُقبل إلا إذا كان 1995+، وتقييم IMDb 6.0+، وعدد الأصوات 50,000+، مع هوية موثقة ومنع التكرار.",
   "categories": {
     "game-night": "أفلام تشبه Game Night في الفكرة أو الحبكة أو النبرة، وليس لمجرد تشابه النوع."
   },
@@ -24,7 +24,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "موعد عشاء زوجين يتحول بسبب تشابه الهوية إلى مطاردة وجريمة في ليلة واحدة؛ سهرة اجتماعية تخرج عن السيطرة."
     },
     {
       "title": "It's What's Inside",
@@ -47,7 +49,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "مجموعة أصدقاء تجتمع قبل زفاف؛ تبديل هويات يكشف أسرارًا ويحوّل السهرة إلى لغز جماعي."
     },
     {
       "title": "Bodies Bodies Bodies",
@@ -69,7 +73,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "لعبة أصدقاء في حفلة تتحول إلى جريمة حقيقية؛ اتهامات متبادلة وسوء فهم وفوضى سوداء."
     },
     {
       "title": "Kiss Kiss Bang Bang",
@@ -86,7 +92,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "لص يُخلط بينه وبين ممثل ويشارك محققًا خاصًا في تحقيق قتل؛ هوية خاطئة وخدع ساخرة."
     },
     {
       "title": "Go",
@@ -108,7 +116,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "صفقة واحدة تربط مجموعة أشخاص خلال ليلة؛ قصص متقاطعة وقرارات خاطئة ومطاردات."
     },
     {
       "title": "See How They Run",
@@ -125,7 +135,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "جريمة قتل وسط فريق مسرحي تحوّل التجمع إلى دائرة مشتبهين وتحقيق ساخر."
     },
     {
       "title": "Hot Fuzz",
@@ -142,7 +154,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "شرطي صارم وشريك غير متوقع يكشفان جرائم بلدة تبدو هادئة؛ شراكة متنافرة ومؤامرة كوميدية."
     },
     {
       "title": "21 Jump Street",
@@ -159,7 +173,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "شرطيان يتخفيان كطالبين لكشف شبكة مخدرات؛ تنكر وسوء تفاهم وخطط تفشل."
     },
     {
       "title": "The Other Guys",
@@ -176,7 +192,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "ثنائي شرطة غير متوافق يتعثر في قضية مالية؛ تحقيق ومطاردة ومفاجآت كوميدية."
     },
     {
       "title": "Horrible Bosses",
@@ -193,7 +211,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "ثلاثة أصدقاء يخططون لجريمة بلا خبرة؛ كل خطأ يسبب مشكلة أكبر."
     },
     {
       "title": "Horrible Bosses 2",
@@ -210,7 +230,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "الأصدقاء يخططون لخطف وابتزاز بعد فشل مشروع؛ مؤامرة مرتجلة تنقلب لفوضى."
     },
     {
       "title": "The Hangover",
@@ -227,7 +249,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "أصدقاء يستيقظون بعد ليلة صاخبة بلا ذاكرة أو عريس؛ يجمعون الأدلة ويتتبعون ما حدث."
     },
     {
       "title": "The Hangover Part II",
@@ -244,7 +268,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "سهرة زفاف تنتهي باختفاء صديق وفقدان الذاكرة؛ رحلة بحث وأخطاء متتالية."
     },
     {
       "title": "The Heat",
@@ -261,7 +287,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "محققة FBI ومحققة شرطة مختلفتان تكشفان شبكة مخدرات؛ تحقيق وجريمة وكوميديا شراكة."
     },
     {
       "title": "The Whole Nine Yards",
@@ -278,7 +306,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "طبيب أسنان يكتشف أن جاره قاتل مأجور فيتورط بخطة وسوء فهم."
     },
     {
       "title": "Let's Be Cops",
@@ -295,7 +325,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "صديقان يتظاهران بأنهما شرطيان ثم يواجهان مجرمين حقيقيين؛ هوية مزيفة وفوضى."
     },
     {
       "title": "30 Minutes or Less",
@@ -312,7 +344,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "عامل توصيل يُجبر على سرقة بنك مع صديقه؛ خطة مرتجلة ومخاطر متصاعدة."
     },
     {
       "title": "Rat Race",
@@ -329,7 +363,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "فرق تتنافس في سباق للفوز بالمال؛ قواعد ومفاجآت وفوضى لعبة جماعية."
     },
     {
       "title": "Super Troopers",
@@ -350,7 +386,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "مجموعة شرطة تمزح وتتنافس ثم تتورط في تحقيق مخدرات؛ فريق فوضوي."
     },
     {
       "title": "Rush Hour",
@@ -367,7 +405,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "شرطيان مختلفان يتعاونان لإنقاذ مخطوفة؛ شراكة ومطاردات وسوء تفاهم."
     },
     {
       "title": "Rush Hour 2",
@@ -384,7 +424,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "الثنائي يحقق في قتل وتزوير نقدي؛ خدع ومطاردات."
     },
     {
       "title": "Rush Hour 3",
@@ -401,7 +443,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "الثنائي يتتبع اغتيالًا إلى شبكة سرية؛ تحقيق وتضليل ومطاردة."
     },
     {
       "title": "Snatch",
@@ -422,7 +466,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "لصوص وعصابات تتنافس على ألماسة؛ خطط وخدع وسوء فهم."
     },
     {
       "title": "Lock, Stock and Two Smoking Barrels",
@@ -444,7 +490,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "أربعة أصدقاء يخسرون في بوكر ويدخلون شبكة ديون وسرقات."
     },
     {
       "title": "Logan Lucky",
@@ -461,7 +509,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "أشقاء وأصدقاء يخططون لسرقة أثناء سباق؛ فريق غير محترف وخطة معقدة."
     },
     {
       "title": "Ocean's Eleven",
@@ -478,7 +528,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "فريق متخصص ينفذ سرقة كازينو؛ أدوار وخداع وانقلابات."
     },
     {
       "title": "The Italian Job",
@@ -495,7 +547,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "فريق لصوص يعيد ترتيب سرقة ذهب بعد خيانة؛ خطة جماعية ومفاجآت."
     },
     {
       "title": "The Brothers Bloom",
@@ -517,7 +571,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "شقيقان محتالان يخططان لخدعة طويلة؛ أدوار وأكاذيب وانقلابات."
     },
     {
       "title": "Matchstick Men",
@@ -539,7 +595,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "محتال وشريكه ينفذان خدعًا، لكن دخول شخص جديد يغير قواعد اللعبة."
     },
     {
       "title": "Tower Heist",
@@ -561,7 +619,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "موظفون يتحدون لسرقة مدير احتال عليهم؛ فريق غير متخصص وخطة مرتجلة."
     },
     {
       "title": "Bandits",
@@ -583,7 +643,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "لصان بنوك يهربان في علاقة ومطاردة غير متوقعتين؛ جريمة وخدع."
     },
     {
       "title": "The Ladykillers",
@@ -604,7 +666,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "مجرمون يتظاهرون بأنهم فرقة موسيقية لسرقة منزل؛ خطة تنهار بفوضى كوميدية."
     },
     {
       "title": "In Bruges",
@@ -621,7 +685,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "قاتلان مأجوران يختبئان بعد مهمة فاشلة؛ أسرار ومواقف عبثية وجريمة سوداء."
     },
     {
       "title": "Seven Psychopaths",
@@ -638,7 +704,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "كاتب يتورط مع خاطفي كلب وعصابات؛ خطط متشابكة وفوضى."
     },
     {
       "title": "Burn After Reading",
@@ -660,7 +728,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "أشخاص يخلطون ملفًا سريًا بمعلومات استخبارات؛ سوء فهم وخدع وجريمة عبثية."
     },
     {
       "title": "The Big Lebowski",
@@ -677,7 +747,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "رجل يُخلط بينه وبين مليونير ويتورط في اختطاف وفدية؛ هوية خاطئة."
     },
     {
       "title": "The Guard",
@@ -694,7 +766,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "شرطي محلي وعميل FBI يحققان في تهريب؛ شراكة غير متوافقة."
     },
     {
       "title": "RocknRolla",
@@ -711,7 +785,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "عصابات ومحتالون يتنافسون على المال والنفوذ؛ خطط وخيانات وانقلابات."
     },
     {
       "title": "Pain & Gain",
@@ -728,7 +804,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "ثلاثة رجال يخططون لخطف وابتزاز ثري؛ قلة الخبرة تقلب الخطة."
     },
     {
       "title": "I Love You Phillip Morris",
@@ -751,7 +829,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "محتال يختلق هويات ويهرب من السجن؛ خداع وصفقات ومواقف غير متوقعة."
     },
     {
       "title": "The Informant!",
@@ -773,7 +853,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "موظف مخبر في قضية تلاعب؛ أكاذيبه تعقّد التحقيق بكوميديا خداع."
     },
     {
       "title": "Confessions of a Dangerous Mind",
@@ -796,7 +878,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "مقدم مسابقات يزعم أنه يعمل مع CIA؛ لعبة تلفزيونية ومؤامرة وهوية سرية."
     },
     {
       "title": "Catch Me If You Can",
@@ -813,7 +897,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "محتال ينتحل هويات متعددة ووكيل FBI يطارده؛ لعبة خداع وتبديل أدوار."
     },
     {
       "title": "Fargo",
@@ -835,7 +921,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "خطة اختطاف فدية تنهار بسلسلة قرارات سيئة؛ تحقيق وكوميديا سوداء."
     },
     {
       "title": "The Thursday Murder Club",
@@ -857,7 +945,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "أصدقاء متقاعدون يحلون جرائم من خلال لقاءاتهم؛ لغز جماعي وتعاون."
     },
     {
       "title": "Lucky Number Slevin",
@@ -879,7 +969,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "رجل يُخلط بينه وبين آخر فيُسحب لصراع عصابات؛ هوية خاطئة والتواءات."
     },
     {
       "title": "Grosse Pointe Blank",
@@ -901,7 +993,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "قاتل محترف يعود للقاء مدرسته بينما تلاحقه مهمة؛ هوية سرية وتجمع اجتماعي."
     },
     {
       "title": "Out of Sight",
@@ -922,7 +1016,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "لص بنك ومحققة اتحادية يدخلان لعبة مطاردة وخداع."
     },
     {
       "title": "Andhadhun",
@@ -944,7 +1040,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "عازف بيانو يتورط في قتل عبر أكاذيب وشهود متناقضين؛ لغز وكوميديا سوداء."
     },
     {
       "title": "Hera Pheri",
@@ -965,7 +1063,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "ثلاثة رجال يتورطون في مكالمة خاطئة وفدية؛ خطف وسوء فهم وفوضى."
     },
     {
       "title": "Tropic Thunder",
@@ -986,7 +1086,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "ممثلون يظنون أنهم يصورون حربًا بينما يواجهون خطرًا حقيقيًا؛ التباس وفوضى جماعية."
     },
     {
       "title": "Bad Boys: Ride or Die",
@@ -1008,7 +1110,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "ثنائي شرطة يُتهم قائده بالفساد فيكشف مؤامرة؛ تحقيق وخداع ومطاردات."
     },
     {
       "title": "The Wrecking Crew",
@@ -1031,7 +1135,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "شقيقان يحققان في وفاة والدهما ويكشفان أسرارًا عائلية وجريمة."
     },
     {
       "title": "Stand Up Guys",
@@ -1054,7 +1160,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "رفيقان من عالم الجريمة يواجهان ليلة مليئة بالمشكلات؛ خطة ومطاردة."
     },
     {
       "title": "Army of Thieves",
@@ -1076,7 +1184,9 @@
         "year": 2018,
         "imdbId": "tt2704998",
         "tmdbId": 445571
-      }
+      },
+      "curationSource": "Reviewed Game Night similarity rationale",
+      "curationNote": "فريق محترفي خزائن ينفذ سرقات؛ ألغاز وأدوار جماعية وتخطيط يشبه اللعبة."
     },
     {
       "title": "The Spy Who Dumped Me",

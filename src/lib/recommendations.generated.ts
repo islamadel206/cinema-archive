@@ -29,7 +29,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "موعد عشاء زوجين يتحول بسبب تشابه الهوية إلى مطاردة وجريمة في ليلة واحدة؛ سهرة اجتماعية تخرج عن السيطرة."
   },
   {
     "uid": "ca-archive-movie-2024-it-s-what-s-inside",
@@ -40,7 +41,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "مجموعة أصدقاء تجتمع قبل زفاف؛ تبديل هويات يكشف أسرارًا ويحوّل السهرة إلى لغز جماعي."
   },
   {
     "uid": "ca-archive-movie-2022-bodies-bodies-bodies",
@@ -51,7 +53,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "لعبة أصدقاء في حفلة تتحول إلى جريمة حقيقية؛ اتهامات متبادلة وسوء فهم وفوضى سوداء."
   },
   {
     "uid": "ca-archive-movie-2005-kiss-kiss-bang-bang",
@@ -62,7 +65,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "لص يُخلط بينه وبين ممثل ويشارك محققًا خاصًا في تحقيق قتل؛ هوية خاطئة وخدع ساخرة."
   },
   {
     "uid": "ca-archive-movie-1999-go",
@@ -73,7 +77,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "صفقة واحدة تربط مجموعة أشخاص خلال ليلة؛ قصص متقاطعة وقرارات خاطئة ومطاردات."
   },
   {
     "uid": "ca-archive-movie-2022-see-how-they-run",
@@ -84,7 +89,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "جريمة قتل وسط فريق مسرحي تحوّل التجمع إلى دائرة مشتبهين وتحقيق ساخر."
   },
   {
     "uid": "ca-archive-movie-2007-hot-fuzz",
@@ -95,7 +101,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "شرطي صارم وشريك غير متوقع يكشفان جرائم بلدة تبدو هادئة؛ شراكة متنافرة ومؤامرة كوميدية."
   },
   {
     "uid": "ca-archive-movie-2012-21-jump-street",
@@ -106,7 +113,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "شرطيان يتخفيان كطالبين لكشف شبكة مخدرات؛ تنكر وسوء تفاهم وخطط تفشل."
   },
   {
     "uid": "ca-archive-movie-2010-the-other-guys",
@@ -117,7 +125,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "ثنائي شرطة غير متوافق يتعثر في قضية مالية؛ تحقيق ومطاردة ومفاجآت كوميدية."
   },
   {
     "uid": "ca-archive-movie-2011-horrible-bosses",
@@ -128,7 +137,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "ثلاثة أصدقاء يخططون لجريمة بلا خبرة؛ كل خطأ يسبب مشكلة أكبر."
   },
   {
     "uid": "ca-archive-movie-2014-horrible-bosses-2",
@@ -139,7 +149,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "الأصدقاء يخططون لخطف وابتزاز بعد فشل مشروع؛ مؤامرة مرتجلة تنقلب لفوضى."
   },
   {
     "uid": "ca-archive-movie-2009-the-hangover",
@@ -150,7 +161,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "أصدقاء يستيقظون بعد ليلة صاخبة بلا ذاكرة أو عريس؛ يجمعون الأدلة ويتتبعون ما حدث."
   },
   {
     "uid": "ca-archive-movie-2011-the-hangover-part-ii",
@@ -161,7 +173,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "سهرة زفاف تنتهي باختفاء صديق وفقدان الذاكرة؛ رحلة بحث وأخطاء متتالية."
   },
   {
     "uid": "ca-archive-movie-2013-the-heat",
@@ -172,7 +185,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "محققة FBI ومحققة شرطة مختلفتان تكشفان شبكة مخدرات؛ تحقيق وجريمة وكوميديا شراكة."
   },
   {
     "uid": "ca-archive-movie-2000-the-whole-nine-yards",
@@ -183,7 +197,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "طبيب أسنان يكتشف أن جاره قاتل مأجور فيتورط بخطة وسوء فهم."
   },
   {
     "uid": "ca-archive-movie-2014-let-s-be-cops",
@@ -194,7 +209,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "صديقان يتظاهران بأنهما شرطيان ثم يواجهان مجرمين حقيقيين؛ هوية مزيفة وفوضى."
   },
   {
     "uid": "ca-archive-movie-2011-30-minutes-or-less",
@@ -205,7 +221,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "عامل توصيل يُجبر على سرقة بنك مع صديقه؛ خطة مرتجلة ومخاطر متصاعدة."
   },
   {
     "uid": "ca-archive-movie-2001-rat-race",
@@ -216,7 +233,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "فرق تتنافس في سباق للفوز بالمال؛ قواعد ومفاجآت وفوضى لعبة جماعية."
   },
   {
     "uid": "ca-archive-movie-2001-super-troopers",
@@ -227,7 +245,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "مجموعة شرطة تمزح وتتنافس ثم تتورط في تحقيق مخدرات؛ فريق فوضوي."
   },
   {
     "uid": "ca-archive-movie-1998-rush-hour",
@@ -238,7 +257,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "شرطيان مختلفان يتعاونان لإنقاذ مخطوفة؛ شراكة ومطاردات وسوء تفاهم."
   },
   {
     "uid": "ca-archive-movie-2001-rush-hour-2",
@@ -249,7 +269,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "الثنائي يحقق في قتل وتزوير نقدي؛ خدع ومطاردات."
   },
   {
     "uid": "ca-archive-movie-2007-rush-hour-3",
@@ -260,7 +281,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "الثنائي يتتبع اغتيالًا إلى شبكة سرية؛ تحقيق وتضليل ومطاردة."
   },
   {
     "uid": "ca-archive-movie-2000-snatch",
@@ -271,7 +293,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "لصوص وعصابات تتنافس على ألماسة؛ خطط وخدع وسوء فهم."
   },
   {
     "uid": "ca-archive-movie-1998-lock-stock-and-two-smoking-barrels",
@@ -282,7 +305,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "أربعة أصدقاء يخسرون في بوكر ويدخلون شبكة ديون وسرقات."
   },
   {
     "uid": "ca-archive-movie-2017-logan-lucky",
@@ -293,7 +317,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "أشقاء وأصدقاء يخططون لسرقة أثناء سباق؛ فريق غير محترف وخطة معقدة."
   },
   {
     "uid": "ca-archive-movie-2001-ocean-s-eleven",
@@ -304,7 +329,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "فريق متخصص ينفذ سرقة كازينو؛ أدوار وخداع وانقلابات."
   },
   {
     "uid": "ca-archive-movie-2003-the-italian-job",
@@ -315,7 +341,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "فريق لصوص يعيد ترتيب سرقة ذهب بعد خيانة؛ خطة جماعية ومفاجآت."
   },
   {
     "uid": "ca-archive-movie-2008-the-brothers-bloom",
@@ -326,7 +353,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "شقيقان محتالان يخططان لخدعة طويلة؛ أدوار وأكاذيب وانقلابات."
   },
   {
     "uid": "ca-archive-movie-2003-matchstick-men",
@@ -337,7 +365,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "محتال وشريكه ينفذان خدعًا، لكن دخول شخص جديد يغير قواعد اللعبة."
   },
   {
     "uid": "ca-archive-movie-2011-tower-heist",
@@ -348,7 +377,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "موظفون يتحدون لسرقة مدير احتال عليهم؛ فريق غير متخصص وخطة مرتجلة."
   },
   {
     "uid": "ca-archive-movie-2001-bandits",
@@ -359,7 +389,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "لصان بنوك يهربان في علاقة ومطاردة غير متوقعتين؛ جريمة وخدع."
   },
   {
     "uid": "ca-archive-movie-2004-the-ladykillers",
@@ -370,7 +401,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "مجرمون يتظاهرون بأنهم فرقة موسيقية لسرقة منزل؛ خطة تنهار بفوضى كوميدية."
   },
   {
     "uid": "ca-archive-movie-2008-in-bruges",
@@ -381,7 +413,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "قاتلان مأجوران يختبئان بعد مهمة فاشلة؛ أسرار ومواقف عبثية وجريمة سوداء."
   },
   {
     "uid": "ca-archive-movie-2012-seven-psychopaths",
@@ -392,7 +425,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "كاتب يتورط مع خاطفي كلب وعصابات؛ خطط متشابكة وفوضى."
   },
   {
     "uid": "ca-archive-movie-2008-burn-after-reading",
@@ -403,7 +437,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "أشخاص يخلطون ملفًا سريًا بمعلومات استخبارات؛ سوء فهم وخدع وجريمة عبثية."
   },
   {
     "uid": "ca-archive-movie-1998-the-big-lebowski",
@@ -414,7 +449,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "رجل يُخلط بينه وبين مليونير ويتورط في اختطاف وفدية؛ هوية خاطئة."
   },
   {
     "uid": "ca-archive-movie-2011-the-guard",
@@ -425,7 +461,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "شرطي محلي وعميل FBI يحققان في تهريب؛ شراكة غير متوافقة."
   },
   {
     "uid": "ca-archive-movie-2008-rocknrolla",
@@ -436,7 +473,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "عصابات ومحتالون يتنافسون على المال والنفوذ؛ خطط وخيانات وانقلابات."
   },
   {
     "uid": "ca-archive-movie-2013-pain-gain",
@@ -447,7 +485,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "ثلاثة رجال يخططون لخطف وابتزاز ثري؛ قلة الخبرة تقلب الخطة."
   },
   {
     "uid": "ca-archive-movie-2009-i-love-you-phillip-morris",
@@ -458,7 +497,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "محتال يختلق هويات ويهرب من السجن؛ خداع وصفقات ومواقف غير متوقعة."
   },
   {
     "uid": "ca-archive-movie-2009-the-informant",
@@ -469,7 +509,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "موظف مخبر في قضية تلاعب؛ أكاذيبه تعقّد التحقيق بكوميديا خداع."
   },
   {
     "uid": "ca-archive-movie-2002-confessions-of-a-dangerous-mind",
@@ -480,7 +521,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "مقدم مسابقات يزعم أنه يعمل مع CIA؛ لعبة تلفزيونية ومؤامرة وهوية سرية."
   },
   {
     "uid": "ca-archive-movie-2002-catch-me-if-you-can",
@@ -491,7 +533,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "محتال ينتحل هويات متعددة ووكيل FBI يطارده؛ لعبة خداع وتبديل أدوار."
   },
   {
     "uid": "ca-archive-movie-1996-fargo",
@@ -502,7 +545,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "خطة اختطاف فدية تنهار بسلسلة قرارات سيئة؛ تحقيق وكوميديا سوداء."
   },
   {
     "uid": "ca-archive-movie-2025-the-thursday-murder-club",
@@ -513,7 +557,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "أصدقاء متقاعدون يحلون جرائم من خلال لقاءاتهم؛ لغز جماعي وتعاون."
   },
   {
     "uid": "ca-archive-movie-2006-lucky-number-slevin",
@@ -524,7 +569,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "رجل يُخلط بينه وبين آخر فيُسحب لصراع عصابات؛ هوية خاطئة والتواءات."
   },
   {
     "uid": "ca-archive-movie-1997-grosse-pointe-blank",
@@ -535,7 +581,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "قاتل محترف يعود للقاء مدرسته بينما تلاحقه مهمة؛ هوية سرية وتجمع اجتماعي."
   },
   {
     "uid": "ca-archive-movie-1998-out-of-sight",
@@ -546,7 +593,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "لص بنك ومحققة اتحادية يدخلان لعبة مطاردة وخداع."
   },
   {
     "uid": "ca-archive-movie-2018-andhadhun",
@@ -557,7 +605,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "عازف بيانو يتورط في قتل عبر أكاذيب وشهود متناقضين؛ لغز وكوميديا سوداء."
   },
   {
     "uid": "ca-archive-movie-2000-hera-pheri",
@@ -568,7 +617,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "ثلاثة رجال يتورطون في مكالمة خاطئة وفدية؛ خطف وسوء فهم وفوضى."
   },
   {
     "uid": "ca-archive-movie-2008-tropic-thunder",
@@ -579,7 +629,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "ممثلون يظنون أنهم يصورون حربًا بينما يواجهون خطرًا حقيقيًا؛ التباس وفوضى جماعية."
   },
   {
     "uid": "ca-archive-movie-2024-bad-boys-ride-or-die",
@@ -590,7 +641,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "ثنائي شرطة يُتهم قائده بالفساد فيكشف مؤامرة؛ تحقيق وخداع ومطاردات."
   },
   {
     "uid": "ca-archive-movie-2026-the-wrecking-crew",
@@ -601,7 +653,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "شقيقان يحققان في وفاة والدهما ويكشفان أسرارًا عائلية وجريمة."
   },
   {
     "uid": "ca-archive-movie-2012-stand-up-guys",
@@ -612,7 +665,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "رفيقان من عالم الجريمة يواجهان ليلة مليئة بالمشكلات؛ خطة ومطاردة."
   },
   {
     "uid": "ca-archive-movie-2021-army-of-thieves",
@@ -623,7 +677,8 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "year": 2018,
       "imdbId": "tt2704998",
       "tmdbId": 445571
-    }
+    },
+    "similarityNote": "فريق محترفي خزائن ينفذ سرقات؛ ألغاز وأدوار جماعية وتخطيط يشبه اللعبة."
   },
   {
     "uid": "ca-archive-movie-2018-the-spy-who-dumped-me",
