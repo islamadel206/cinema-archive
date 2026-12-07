@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T12:36:32.492Z",
+  "generatedAt": "2026-12-07T12:37:25.339Z",
   "researchMethod": "اختيار تحريري مرتبط بتجربة Game Night: كوميديا جريمة/غموض وألغاز ومواقف فوضوية تتصاعد، مع التحقق من IMDb rating/votes من لقطة التقييمات المحفوظة في المشروع. لا يكفي الاشتراك في تصنيف عام.",
-  "selectionNote": "قائمة أولية مدققة حول تجربة Game Night؛ كل فيلم في القائمة المنشورة له هوية IMDb موثقة وتقييم لا يقل عن 6.0 و50,000 صوت على الأقل، وسنة 1995 فما بعد. عند نفادها يُستكمل البحث من توصيات Game Night نفسها مع تطبيق الشروط نفسها.",
+  "selectionNote": "تُكتشف الأعمال الجديدة من توصيات TMDB لفيلم Game Night نفسه (445571)، مع اشتراط الكوميديا والجريمة/الغموض وفحص صلة ملخص القصة، ثم IMDb 6.0+ و50000 صوت على الأقل.",
   "categories": {
     "game-night": "أفلام تشبه Game Night في الفكرة أو الحبكة أو النبرة، وليس لمجرد تشابه النوع."
   },
-  "targetPerCategory": 100,
-  "total": 52,
+  "targetPerCategory": 53,
+  "total": 53,
   "films": [
     {
       "title": "Date Night",
@@ -697,6 +697,23 @@
       "imdb_id_source_url": "https://www.imdb.com/title/tt4919268/",
       "imdb_rating": 6.5,
       "imdb_votes": 118022
+    },
+    {
+      "title": "The Wrecking Crew",
+      "year": 2026,
+      "category": "game-night",
+      "priority": 53,
+      "imdb_id": "tt33046197",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt33046197/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 6.4,
+      "imdb_votes": 57180
     }
   ],
   "sources": [
@@ -760,5 +777,5 @@
   "identityResolutionNote": "كل عنوان يحمل imdb_id مثبت بصفحة IMDb مباشرة؛ يتحقق مسار الاستيراد مرة أخرى من تطابق العنوان والسنة والمعرف قبل أي تعديل على الكتالوج.",
   "posterResolutionNote": "The Naked Gun (1988) poster URL is pinned to the exact title poster asset so the manifest verifier does not depend on a failed external lookup.",
   "importPolicyNote": "يُقبل العمل عندما يشترك مع Game Night في رابط قصصي واضح: سهرة/لعبة/تجمع يتحول إلى لغز أو جريمة، زوجان أو أصدقاء يتورطون بالخطأ في تحقيق خلال ليلة فوضوية، أو كوميديا جريمة تعتمد على الخداع والانقلابات والفوضى. تُرفض أفلام الرعب أو الجريمة الجادة التي لا تشارك سوى تصنيف عام. هوية الفيلم والسنة يجب أن تطابقا صفحة IMDb المباشرة.",
-  "discoveryPage": 3
+  "discoveryPage": 5
 }

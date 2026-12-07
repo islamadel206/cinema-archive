@@ -6,7 +6,7 @@ export interface CuratedRecommendation {
   priority: number;
 }
 
-export const recommendationBacklogTotal = 52;
+export const recommendationBacklogTotal = 53;
 export const recommendationBatchSize = 40;
 
 // Generated incrementally from the reviewed, externally researched shortlist.
@@ -270,5 +270,10 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2024-bad-boys-ride-or-die",
     "category": "game-night",
     "priority": 52
+  },
+  {
+    "uid": "ca-archive-movie-2026-the-wrecking-crew",
+    "category": "game-night",
+    "priority": 53
   }
 ];

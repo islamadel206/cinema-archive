@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T12:20:18.466Z",
+ "generatedAt": "2026-12-07T12:37:25.865Z",
  "ratings": {
   "ca-archive-movie-1984-beverly-hills-cop": {
    "id": "tt0086960",
@@ -2171,6 +2171,11 @@
    "id": "tt0107507",
    "rating": 7.3,
    "votes": 50418
+  },
+  "ca-archive-movie-2026-the-wrecking-crew": {
+   "id": "tt33046197",
+   "rating": 6.4,
+   "votes": 57180
   }
  }
 }
