@@ -428,7 +428,7 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
   const scored = candidates.flatMap((item, index) => {
     const imdbId = imdbIds[index];
     const score = imdbId ? ratings.get(imdbId) : null;
-    if (!imdbId || !score || score.rating < 7.0 || score.votes < 5000) return [];
+    if (!imdbId || !score || score.rating < 6.0 || score.votes < 50000) return [];
     return [{
       ...item, imdbId, rating: score.rating, votes: score.votes,
       fitScore: gameNightOverviewScore(item.overview)
@@ -594,7 +594,7 @@ async function main() {
       seed.total = seed.films.length;
       seed.targetPerCategory = seed.films.length;
       seed.generatedAt = new Date().toISOString();
-      seed.selectionNote = 'تُكتشف الأعمال الجديدة من توصيات TMDB لفيلم Game Night نفسه (445571)، مع اشتراط الكوميديا والجريمة/الغموض وفحص صلة ملخص القصة، ثم IMDb 7.0+ و5000 صوت على الأقل.';
+      seed.selectionNote = 'تُكتشف الأعمال الجديدة من توصيات TMDB لفيلم Game Night نفسه (445571)، مع اشتراط الكوميديا والجريمة/الغموض وفحص صلة ملخص القصة، ثم IMDb 6.0+ و50000 صوت على الأقل.';
       await writeFile(SEED_PATH, JSON.stringify(seed, null, 2) + '\n', 'utf8');
       discoveryCursorChanged = true;
       console.log('Queued ' + discovered.films.length + ' premise-matched IMDb recommendations from ' +
