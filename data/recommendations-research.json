@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T12:18:27.267Z",
-  "researchMethod": "قائمة تحريرية مستوحاة من فكرة Game Night نفسها: كوميديا اجتماعية مع جريمة أو لغز أو عملية تنقلب إلى فوضى ومواقف غير متوقعة. لا يكفي الاشتراك في تصنيف الجريمة/الغموض وحده.",
-  "selectionNote": "أُعيدت مراجعة الترشيحات المنشورة وإزالة الأعمال الجادة أو الرعب الدموي التي لا تشبه Game Night. القائمة الحالية تضم 100 عملاً منشورًا مختارًا بعناية و21 عنوانًا تاليًا. البحث التلقائي التالي يستخدم توصيات TMDB للفيلم Game Night نفسه (445571)، مع اشتراط الكوميديا والجريمة/الغموض وفحص ملخص القصة، إضافة إلى IMDb 7.0+ و5000 صوت على الأقل.",
+  "generatedAt": "2026-12-07T12:19:52.991Z",
+  "researchMethod": "قائمة تحريرية مرتبطة بفكرة Game Night نفسها: سهرة أو لعبة اجتماعية تنقلب إلى لغز أو جريمة، أو زوجان/أصدقاء يتورطون في تحقيق كوميدي ومواقف متصاعدة، أو عملية جريمة تتحول إلى فوضى ساخرة. لا يكفي الاشتراك في تصنيف سينمائي عام.",
+  "selectionNote": "القائمة الحالية تضم 127 فيلمًا مختارًا ومراجعًا. أضيفت هذه الدفعة من اختيارات لها صلة واضحة بحبكة Game Night ونبرته: لغز جريمة في سهرة، ضيوف يحاولون حل جريمة، زوجان يحققان في موت مريب، أو كوميديا جريمة قائمة على الخداع والفوضى. كل العناوين الجديدة لها هويات IMDb مثبتة بصفحاتها المباشرة.",
   "categories": {
-    "game-night": "ترشيحات أفلام مرتبطة بالأنواع الأربعة لفيلم Game Night: الأكشن والكوميديا والجريمة والغموض"
+    "game-night": "أفلام تشبه Game Night في الفكرة أو الحبكة أو النبرة، وليس لمجرد تشابه النوع."
   },
-  "targetPerCategory": 121,
-  "total": 121,
+  "targetPerCategory": 127,
+  "total": 127,
   "films": [
     {
       "title": "Date Night",
@@ -1259,6 +1259,88 @@
         "كوميديا"
       ],
       "priority": 121
+    },
+    {
+      "title": "Clue",
+      "year": 1985,
+      "category": "game-night",
+      "priority": 122,
+      "imdb_id": "tt0088930",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0088930/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض"
+      ]
+    },
+    {
+      "title": "Murder by Death",
+      "year": 1976,
+      "category": "game-night",
+      "priority": 123,
+      "imdb_id": "tt0074937",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0074937/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض"
+      ]
+    },
+    {
+      "title": "Manhattan Murder Mystery",
+      "year": 1993,
+      "category": "game-night",
+      "priority": 124,
+      "imdb_id": "tt0107507",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0107507/",
+      "genres": [
+        "كوميديا",
+        "غموض"
+      ]
+    },
+    {
+      "title": "The Thin Man",
+      "year": 1934,
+      "category": "game-night",
+      "priority": 125,
+      "imdb_id": "tt0025878",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0025878/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض"
+      ]
+    },
+    {
+      "title": "After the Thin Man",
+      "year": 1936,
+      "category": "game-night",
+      "priority": 126,
+      "imdb_id": "tt0027260",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0027260/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض"
+      ]
+    },
+    {
+      "title": "A Fish Called Wanda",
+      "year": 1988,
+      "category": "game-night",
+      "priority": 127,
+      "imdb_id": "tt0095159",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0095159/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ]
     }
   ],
   "sources": [
@@ -1319,8 +1401,8 @@
       "url": "https://www.imdb.com/list/ls029419887/"
     }
   ],
-  "identityResolutionNote": "All 54 titles not already present in the archive now have IMDb IDs pinned to exact title/year pages, with verified direct title-page source URLs and genre tags. This avoids repeated network-dependent title searches; the site still uses its normal poster, rating, synopsis and awards pipelines.",
+  "identityResolutionNote": "كل عنوان يحمل imdb_id مثبت بصفحة IMDb مباشرة؛ يتحقق مسار الاستيراد مرة أخرى من تطابق العنوان والسنة والمعرف قبل أي تعديل على الكتالوج.",
   "posterResolutionNote": "The Naked Gun (1988) poster URL is pinned to the exact title poster asset so the manifest verifier does not depend on a failed external lookup.",
-  "importPolicyNote": "يُقبل العنوان فقط إذا جاء من صفحة توصيات Game Night نفسها، وكان كوميديا مع جريمة أو غموض، ويؤيد ملخصه صلة اجتماعية/تحقيق/جريمة/موقف فوضوي. يمنع الاعتماد على تشابه النوع العام وحده. تُراجع هوية IMDb والسنة والصورة والقصة عبر مسارات الأرشيف المعتادة.",
+  "importPolicyNote": "يُقبل العمل عندما يشترك مع Game Night في رابط قصصي واضح: سهرة/لعبة/تجمع يتحول إلى لغز أو جريمة، زوجان أو أصدقاء يتورطون بالخطأ في تحقيق خلال ليلة فوضوية، أو كوميديا جريمة تعتمد على الخداع والانقلابات والفوضى. تُرفض أفلام الرعب أو الجريمة الجادة التي لا تشارك سوى تصنيف عام. هوية الفيلم والسنة يجب أن تطابقا صفحة IMDb المباشرة.",
   "discoveryPage": 3
 }
