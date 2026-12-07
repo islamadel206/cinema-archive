@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T16:04:48.614Z",
+  "generatedAt": "2026-12-07T16:16:54.973Z",
   "researchMethod": "الفيلم المرجعي الثابت لكل الترشيحات هو Game Night (2018)، IMDb tt2704998 / TMDB 445571. تُجمع المرشحات من قوائم التشابه المباشر والمصادر التحريرية وقوائم TMDB، ثم تُراجع الحبكة يدويًا أو من ملخص موثوق. شروط القبول: فيلم 1995+، IMDb 6.0+، 50,000 صوت+، معرّف IMDb دقيق، سجل أرشيف وبوستر، ومنع التكرار. يحتفظ كل عنصر بمرجع الفيلم الأساسي وبملاحظة التشابه عند توفرها.",
   "selectionNote": "كل الترشيحات مرتبطة مباشرة بتجربة Game Night (2018) بوصفه الفيلم المرجعي الأساسي. لا يُقبل عمل إلا بعد التأكد من سنة 1995 فما بعد وهوية IMDb والتقييم 6.0+ و50,000 صوت على الأقل، ومن وجود صلة واضحة في الحبكة أو أجواء المجموعة والجريمة/الغموض والفوضى المتصاعدة، مع منع التكرار.",
   "categories": {
@@ -4796,7 +4796,7 @@
   "posterResolutionNote": "The Naked Gun (1988) poster URL is pinned to the exact title poster asset so the manifest verifier does not depend on a failed external lookup.",
   "importPolicyNote": "يُقبل العمل عندما يشترك مع Game Night في رابط قصصي واضح: سهرة/لعبة/تجمع يتحول إلى لغز أو جريمة، زوجان أو أصدقاء يتورطون بالخطأ في تحقيق خلال ليلة فوضوية، أو كوميديا جريمة تعتمد على الخداع والانقلابات والفوضى. تُرفض أفلام الرعب أو الجريمة الجادة التي لا تشارك سوى تصنيف عام. هوية الفيلم والسنة يجب أن تطابقا صفحة IMDb المباشرة.",
   "discoveryPage": 47,
-  "lastDiscoveryRequest": "final-20-game-night-recommendations",
+  "lastDiscoveryRequest": "add-100-more-game-night-curated-candidates",
   "referenceFilm": {
     "title": "Game Night",
     "year": 2018,
