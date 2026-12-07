@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T13:12:56.974Z",
+  "generatedAt": "2026-12-07T13:16:16.999Z",
   "researchMethod": "اختيار تحريري مرتبط بتجربة Game Night: كوميديا جريمة/غموض وألغاز ومواقف فوضوية تتصاعد. تُجمع المرشحات من توصيات TMDB والأفلام المشابهة لفيلم Game Night نفسه، إضافة إلى بحث TMDB مقيد بنوعي الكوميديا+الجريمة والكوميديا+الغموض. لا يُقبل أي مرشح إلا إذا اجتمعت في ملخصه ثلاثة محاور: مجموعة أشخاص/أصدقاء أو عائلة، جريمة/لغز/تحقيق، ثم خطأ أو مفاجأة أو فوضى تتصاعد؛ وبعدها تُفحص هوية IMDb والتقييم والأصوات والبوستر والقصة.",
-  "selectionNote": "كل فيلم منشور من 1995 فما بعد بتقييم IMDb لا يقل عن 6.0 و50,000 صوت على الأقل. يستمر البحث من توصيات وأفلام Game Night المشابهة، ومن بحث TMDB المقيد بالكوميديا+الجريمة أو الكوميديا+الغموض، مع اشتراط إشارات الحبكة الثلاثة ومنع التكرار.",
+  "selectionNote": "كل فيلم منشور من 1995 فما بعد بتقييم IMDb لا يقل عن 6.0 و50,000 صوت على الأقل. يشمل البحث توصيات وأفلام Game Night المشابهة وبحث TMDB المقيد، مع مراجعة تحريرية مباشرة للأعمال المدرجة في قوائم التشابه؛ لا يكفي النوع السينمائي وحده، وتُراجع القصة والهوية والبوستر والتقييم.",
   "categories": {
     "game-night": "أفلام تشبه Game Night في الفكرة أو الحبكة أو النبرة، وليس لمجرد تشابه النوع."
   },
   "targetPerCategory": 100,
-  "total": 55,
+  "total": 59,
   "films": [
     {
       "title": "Date Night",
@@ -747,6 +747,62 @@
       ],
       "imdb_rating": 6.4,
       "imdb_votes": 99996
+    },
+    {
+      "title": "The Spy Who Dumped Me",
+      "year": 2018,
+      "category": "game-night",
+      "priority": 56,
+      "existingUid": "ca-archive-movie-2018-the-spy-who-dumped-me",
+      "imdb_id": "tt6663582",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt6663582/",
+      "imdb_rating": 6.1,
+      "imdb_votes": 88320,
+      "curationSource": "Letterboxd similar films for Game Night + manual premise review",
+      "curationNote": "صديقتان تتورطان في مؤامرة تجسس بعد اكتشاف أن الحبيب السابق عميل؛ كوميديا هوية خاطئة ومطاردات وفوضى"
+    },
+    {
+      "title": "Stuber",
+      "year": 2019,
+      "category": "game-night",
+      "priority": 57,
+      "existingUid": "ca-archive-movie-2019-stuber",
+      "imdb_id": "tt7734218",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt7734218/",
+      "imdb_rating": 6.2,
+      "imdb_votes": 55292,
+      "curationSource": "Letterboxd similar films for Game Night + manual premise review",
+      "curationNote": "سائق Uber يُجبر على مرافقة شرطي في مطاردة قاتل؛ ثنائي غير متوافق ومواقف متصاعدة وكوميديا جريمة"
+    },
+    {
+      "title": "Spy",
+      "year": 2015,
+      "category": "game-night",
+      "priority": 58,
+      "existingUid": "ca-archive-movie-2015-spy",
+      "imdb_id": "tt3079380",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt3079380/",
+      "imdb_rating": 7,
+      "imdb_votes": 277911,
+      "curationSource": "Letterboxd similar films for Game Night + manual premise review",
+      "curationNote": "موظفة استخبارات تدخل مهمة ميدانية بعد انهيار الخطة؛ تبدلات هوية ومواقف تجسس كوميدية تتصاعد"
+    },
+    {
+      "title": "The Unbearable Weight of Massive Talent",
+      "year": 2022,
+      "category": "game-night",
+      "priority": 59,
+      "existingUid": "ca-archive-movie-2022-the-unbearable-weight-of-massive-talent",
+      "imdb_id": "tt11291274",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt11291274/",
+      "imdb_rating": 7,
+      "imdb_votes": 183030,
+      "curationSource": "Letterboxd similar films for Game Night + manual premise review",
+      "curationNote": "زيارة تبدو عادية تتحول إلى تورط في مؤامرة بين معجب خطير وعميل CIA؛ كوميديا جريمة وثنائي غير متوقع"
     }
   ],
   "sources": [
