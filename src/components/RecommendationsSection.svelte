@@ -207,16 +207,13 @@
     netflixOnly || !!search.trim()
   );
 
-  const eligibleSelectionCount = $derived(allSelections.filter(selection => {
-    const record = recordById.get(selection.uid);
-    if (record) return record.kind === 'movie' && record.year >= MIN_RECOMMENDATION_YEAR;
+  const missingSelectionCount = $derived(loading ? 0 : allSelections.filter(selection => {
     const yearMatch = selection.uid.match(/-([0-9][0-9][0-9][0-9])-/);
     const year = yearMatch ? Number(yearMatch[1]) : null;
-    return year === null || year >= MIN_RECOMMENDATION_YEAR;
+    if (year !== null && year < MIN_RECOMMENDATION_YEAR) return false;
+    const record = recordById.get(selection.uid);
+    return !record || record.kind !== 'movie' || record.year < MIN_RECOMMENDATION_YEAR;
   }).length);
-  const missingSelectionCount = $derived(
-    loading ? 0 : Math.max(0, eligibleSelectionCount - availableItems.length)
-  );
   const totalCount = $derived(availableItems.length);
   const watchlistCount = $derived(availableItems.filter(item =>
     !watchedIdentities.has(item.identity)
