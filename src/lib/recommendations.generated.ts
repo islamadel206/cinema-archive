@@ -1230,7 +1230,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+    "similarityNote": "أسرة محدودة الدخل تتسلل للعمل لدى أسرة ثرية بهويات مختلفة؛ خطط متداخلة وسوء تقدير يحوّلان الموقف إلى كوميديا سوداء متوترة."
   },
   {
     "uid": "ca-archive-movie-2014-the-grand-budapest-hotel",
@@ -1242,7 +1242,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    "similarityNote": "موظف فندق وصديقه يتورطان في قضية لوحة ثمينة وميراث؛ مطاردة عبثية وشخصيات متشابكة وخطط تتغير باستمرار."
   },
   {
     "uid": "ca-archive-movie-2016-zootopia",
@@ -1254,7 +1254,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    "similarityNote": "محققة أرنب تتعاون مع ثعلب محتال لكشف قضية اختفاء؛ ثنائي متضاد وتحقيق مليء بالخدع والمواقف الكوميدية."
   },
   {
     "uid": "ca-popularity-movie-2000-nine-queens-community",
@@ -1266,7 +1266,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    "similarityNote": "محتالان يتعاونان لبيع طوابع نادرة في صفقة معقدة؛ لعبة خداع متبادلة وخطط تتغير مع كل معلومة."
   },
   {
     "uid": "ca-archive-movie-2004-shaun-of-the-dead",
@@ -1278,7 +1278,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "أصدقاء يحاولون النجاة من تفشٍّ غامض أثناء لمّ شملهم؛ خطة مرتجلة وفوضى جماعية تمزج الرعب بالكوميديا."
   },
   {
     "uid": "ca-archive-movie-1997-the-game",
@@ -1290,7 +1290,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "رجل ثري يدخل تجربة غامضة تختلط فيها قواعد اللعبة بالواقع؛ خدع متلاحقة وشك متصاعد يجعلان كل خطوة موضع تساؤل."
   },
   {
     "uid": "ca-archive-movie-2018-deadpool-2",
@@ -1302,7 +1302,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    "similarityNote": "مرتزق يجمع فريقًا غير تقليدي لحماية شاب غامض؛ شخصيات متنافرة وخطة مرتجلة وكوميديا حركة فوضوية."
   },
   {
     "uid": "ca-archive-movie-2006-inside-man",
@@ -1314,7 +1314,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    "similarityNote": "محقق يواجه عملية سطو مصرفي محكمة التفاصيل؛ لعبة ذكاء بين الطرفين وأسرار تتكشف دون وضوح النوايا."
   },
   {
     "uid": "ca-archive-movie-2014-what-we-do-in-the-shadows",
@@ -1326,7 +1326,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "مجموعة مصاصي دماء تتشارك السكن وتتعامل مع تفاصيل الحياة اليومية؛ كوميديا جماعية من تصادم الشخصيات والمواقف العبثية."
   },
   {
     "uid": "ca-archive-movie-2018-the-favourite",
@@ -1338,7 +1338,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+    "similarityNote": "صراع نفوذ داخل القصر بين الملكة ومقربتيها؛ تحالفات متبدلة ومناورات وخداع بنبرة كوميدية سوداء."
   },
   {
     "uid": "ca-archive-movie-2011-sherlock-holmes-a-game-of-shadows",
@@ -1350,7 +1350,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "هولمز وواتسون يلاحقان مؤامرة واسعة عبر ألغاز وخدع؛ شراكة متنافرة وتحقيق سريع مليء بالمفاجآت."
   },
   {
     "uid": "ca-archive-movie-1999-galaxy-quest",
@@ -1362,7 +1362,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "طاقم مسلسل خيال علمي يجد نفسه في مهمة فضائية حقيقية؛ فريق غير مستعد وقواعد جديدة ومواقف كوميدية متصاعدة."
   },
   {
     "uid": "ca-archive-movie-1997-men-in-black",
@@ -1374,7 +1374,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "عميل جديد ينضم إلى محقق فضائي لمواجهة تهديدات متخفية بين البشر؛ هويات سرية وشراكة ساخرة ومطاردات."
   },
   {
     "uid": "ca-archive-movie-2003-identity",
@@ -1386,7 +1386,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "مسافرون يجدون أنفسهم عالقين في فندق مع جرائم غامضة؛ دائرة مشتبهين وأسرار متداخلة ولغز مغلق."
   },
   {
     "uid": "ca-archive-movie-2025-wake-up-dead-man-a-knives-out-mystery",
@@ -1398,7 +1398,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "محقق شهير يتعاون مع قس شاب لكشف جريمة مستحيلة داخل كنيسة صغيرة؛ مجموعة مشتبهين وتحقيق قائم على الأسرار والتضليل."
   },
   {
     "uid": "ca-archive-movie-2011-the-adventures-of-tintin",
@@ -1410,7 +1410,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
+    "similarityNote": "صحفي شاب يجمع فريقًا لتعقب سر مخفي وراء خريطة قديمة؛ ألغاز ومطاردات وخطة تتعقد في مغامرة مرحة."
   },
   {
     "uid": "ca-archive-movie-2010-the-next-three-days",
@@ -1422,7 +1422,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "رجل عادي يضع خطة معقدة لإنقاذ زوجته من السجن؛ ارتجال تحت ضغط وتوتر يتصاعد مع كل خطوة."
   },
   {
     "uid": "ca-archive-movie-2017-the-death-of-stalin",
@@ -1434,7 +1434,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+    "similarityNote": "وفاة مفاجئة تشعل صراعًا ساخرًا على السلطة بين قادة متنافسين؛ تحالفات مؤقتة ومناورات وسوء تقدير متكرر."
   },
   {
     "uid": "ca-archive-movie-2023-dungeons-dragons-honor-among-thieves",
@@ -1446,7 +1446,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    "similarityNote": "مجموعة مغامرين غير متجانسة تنفذ مهمة لاستعادة شيء ثمين؛ فريق مرتجل وخطط تتعثر ومغامرة بروح كوميدية."
   },
   {
     "uid": "ca-archive-movie-2017-american-made",
@@ -1458,7 +1458,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    "similarityNote": "طيار مدني يدخل عالم التهريب والعمليات السرية؛ صفقات متشابكة وقرارات مرتجلة ومخاطر تتصاعد بنبرة ساخرة."
   },
   {
     "uid": "ca-archive-movie-2008-the-bank-job",
@@ -1470,7 +1470,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    "similarityNote": "مجموعة تنفذ سرقة بنك فتتقاطع خطتها مع أسرار أطراف متعددة؛ توزيع أدوار وخداع ومفاجآت تغيّر مسار العملية."
   },
   {
     "uid": "ca-archive-movie-1999-election",
@@ -1482,7 +1482,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+    "similarityNote": "مدرس وطالبة يدخلان منافسة انتخابية مدرسية تتحول إلى صراع شخصي؛ حيل صغيرة ومناورات ومواقف كوميدية لاذعة."
   },
   {
     "uid": "ca-archive-movie-2001-gosford-park",
@@ -1494,7 +1494,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "جريمة تقع أثناء تجمع داخل قصر يضم ضيوفًا وخدمًا؛ دائرة مشتبهين واسعة وأسرار متقاطعة وتحقيق ساخر."
   },
   {
     "uid": "ca-archive-movie-2010-four-lions",
@@ -1506,7 +1506,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+    "similarityNote": "مجموعة أصدقاء تحاول تنفيذ مخطط خطير رغم ارتباكها؛ قرارات سيئة وتنسيق فوضوي وكوميديا سوداء."
   },
   {
     "uid": "ca-archive-movie-2022-the-outfit",
@@ -1518,7 +1518,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "خياط هادئ يجد نفسه وسط عصابات متصارعة داخل متجره؛ مكان محدود وأسرار متبادلة ولعبة شك وذكاء."
   },
   {
     "uid": "ca-archive-movie-1995-jumanji",
@@ -1530,7 +1530,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "أطفال يكتشفون لعبة لوحية تحوّل اللعب إلى مغامرة واقعية؛ قواعد غير متوقعة وتعاون جماعي وفوضى تتزايد."
   },
   {
     "uid": "ca-archive-movie-2013-coherence",
@@ -1542,7 +1542,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "أصدقاء يجتمعون على العشاء في ليلة تحدث خلالها ظواهر غريبة؛ شكوك متبادلة وأسئلة تتراكم داخل مجموعة واحدة."
   },
   {
     "uid": "ca-archive-movie-2018-bad-times-at-the-el-royale",
@@ -1554,7 +1554,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "غرباء يصلون إلى فندق معزول ولكل منهم ما يخفيه؛ أسرار متقاطعة وشخصيات مشبوهة ولغز يتكشف تدريجيًا."
   },
   {
     "uid": "ca-archive-movie-1997-wag-the-dog",
@@ -1566,7 +1566,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+    "similarityNote": "مستشارون يصنعون أزمة إعلامية لصرف الانتباه عن فضيحة؛ خداع منظم وتمثيل متواصل وكوميديا سياسية ساخرة."
   },
   {
     "uid": "ca-archive-movie-2010-red",
@@ -1578,7 +1578,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "عميل متقاعد يعيد جمع زملائه بعد استهدافهم؛ فريق غير تقليدي ومؤامرة سرية ومطاردات بروح كوميدية."
   },
   {
     "uid": "ca-archive-movie-2003-bad-santa",
@@ -1590,7 +1590,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+    "similarityNote": "مجرم يتخفى في زي سانتا لتنفيذ سرقة داخل متجر؛ هوية مزيفة وخطة تتعثر وكوميديا جريمة سوداء."
   },
   {
     "uid": "ca-archive-movie-2018-american-animals",
@@ -1602,7 +1602,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    "similarityNote": "طلاب يخططون لسرقة مخطوطات نادرة مستلهمين أفلام الجريمة؛ خطة هاوية تتغير مع الشك والضغط وتعدد وجهات النظر."
   },
   {
     "uid": "ca-archive-movie-2017-jumanji-welcome-to-the-jungle",
@@ -1614,7 +1614,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "أربعة مراهقين يدخلون لعبة فيديو بأجساد وشخصيات مختلفة؛ تحديات جماعية وقواعد متبدلة وفوضى كوميدية."
   },
   {
     "uid": "ca-archive-movie-2004-national-treasure",
@@ -1626,7 +1626,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
+    "similarityNote": "باحث عن الكنوز يتبع شفرات تاريخية تقوده إلى سر مخفي؛ ألغاز ومطاردات وفريق يعمل تحت ضغط الوقت."
   },
   {
     "uid": "ca-archive-movie-2013-the-world-s-end",
@@ -1638,7 +1638,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "أصدقاء قدامى يجتمعون لإكمال جولة حانات توقفت منذ سنوات؛ لقاء عادي يتحول إلى مغامرة غريبة وفوضى جماعية."
   },
   {
     "uid": "ca-archive-movie-1999-the-thomas-crown-affair",
@@ -1650,7 +1650,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    "similarityNote": "محقق تأمين يطارد رجل أعمال مشتبهًا بسرقة لوحة فنية؛ لعبة قط وفأر وخداع متبادل وتبدل مستمر للأدوار."
   },
   {
     "uid": "ca-archive-movie-1995-get-shorty",
@@ -1662,7 +1662,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    "similarityNote": "رجل من عالم الجريمة يدخل صناعة السينما ويحاول فرض طريقته؛ مصالح متضاربة وخطط مرتجلة وكوميديا جريمة."
   },
   {
     "uid": "ca-archive-movie-2022-the-bad-guys",
@@ -1674,7 +1674,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    "similarityNote": "فريق لصوص محترفين يحاول تنفيذ عملية كبيرة وسط محاولات لتغيير صورته؛ حيل جماعية وأدوار مزدوجة ومواقف ساخرة."
   },
   {
     "uid": "ca-archive-movie-2017-i-don-t-feel-at-home-in-this-world-anymore",
@@ -1686,7 +1686,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+    "similarityNote": "امرأة وجارها يبدآن البحث عن ممتلكات مسروقة فيتورطان مع مجرمين؛ ثنائي غير متمرس وفوضى جريمة سوداء."
   },
   {
     "uid": "ca-archive-movie-2007-the-lookout",
@@ -1698,7 +1698,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    "similarityNote": "موظف بنك ينجذب إلى مجموعة تخطط لسرقة؛ استغلال الثقة وخطة تتطلب دقة وضغط يتصاعد على شخص عادي."
   },
   {
     "uid": "ca-archive-movie-2012-men-in-black-3",
@@ -1710,7 +1710,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "عميل يسافر عبر الزمن لإنقاذ شريكه ومواجهة تهديد سري؛ مهمة غير مألوفة وشراكة ساخرة وخطط تتبدل."
   },
   {
     "uid": "ca-archive-movie-1995-bad-boys",
@@ -1722,7 +1722,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    "similarityNote": "شرطيان مختلفان يحققان في قضية مخدرات معقدة؛ شراكة متنافرة ومطاردات وسوء تفاهم بروح كوميدية."
   },
   {
     "uid": "ca-archive-movie-2024-the-fall-guy",
@@ -1734,7 +1734,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "بديل ممثل يبحث عن نجم سينمائي مفقود ويصطدم بمؤامرة؛ تحقيق ومطاردات ومواقف ساخرة خلف كواليس التصوير."
   },
   {
     "uid": "ca-archive-movie-1998-the-mask-of-zorro",
@@ -1746,7 +1746,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
+    "similarityNote": "مقاتل مقنّع يدرّب حليفًا شابًا لمواجهة حاكم فاسد؛ ثنائي غير متوقع وخطة تنكر ومغامرة مليئة بالمناورات."
   },
   {
     "uid": "ca-archive-movie-2001-the-score",
@@ -1758,7 +1758,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    "similarityNote": "لص محترف يوافق على عملية سرقة أخيرة مع فريق متعدد المصالح؛ تخطيط دقيق وثقة متبادلة يصعب ضمانها."
   },
   {
     "uid": "ca-netflix-movie-2022-enola-holmes-2",
@@ -1770,7 +1770,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "محققة شابة تتولى قضية اختفاء تقودها إلى شبكة أكبر؛ تنكر وتتبع أدلة وشخصيات تخفي أكثر مما تظهر."
   },
   {
     "uid": "ca-archive-movie-1996-the-long-kiss-goodnight",
@@ -1782,7 +1782,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "امرأة فاقدة الذاكرة تكتشف ماضيًا سريًا يجرّها إلى مؤامرة؛ هوية خفية وتحالف غير متوقع ومطاردات."
   },
   {
     "uid": "ca-archive-movie-2012-project-x",
@@ -1794,7 +1794,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "حفلة منزلية يقيمها مراهقون تخرج سريعًا عن السيطرة؛ مجموعة كبيرة وقرارات متسرعة وفوضى تتصاعد خلال ليلة واحدة."
   },
   {
     "uid": "ca-archive-movie-2020-enola-holmes",
@@ -1806,7 +1806,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "فتاة ذكية تبحث عن والدتها وتدخل عالم التحقيقات؛ ألغاز وتنكر وشخصيات لا تكشف كل أوراقها."
   },
   {
     "uid": "ca-archive-movie-2013-2-guns",
@@ -1818,7 +1818,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    "similarityNote": "رجلان يعملان سرًا لجهتين مختلفتين ويكتشفان أنهما خُدعا؛ هويات مزدوجة وشراكة اضطرارية ومطاردات."
   },
   {
     "uid": "ca-archive-movie-1999-analyze-this",
@@ -1830,7 +1830,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    "similarityNote": "زعيم عصابة يلجأ إلى طبيب نفسي للتعامل مع أزماته؛ ثنائي غير متوافق ومواقف محرجة تمزج الجريمة بالكوميديا."
   },
   {
     "uid": "ca-archive-movie-2000-the-replacements",
@@ -1842,7 +1842,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "لاعبون احتياطيون يشكلون فريقًا لإنقاذ موسم رياضي؛ شخصيات غير متجانسة وتعاون مرتجل وروح كوميدية جماعية."
   },
   {
     "uid": "ca-archive-movie-2019-the-good-liar",
@@ -1854,7 +1854,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    "similarityNote": "محتال محترف يقترب من أرملة ثرية بهدف الخداع؛ لعبة ثقة ومعلومات ناقصة وتبدل مستمر في ميزان السيطرة."
   },
   {
     "uid": "ca-archive-movie-2013-this-is-the-end",
@@ -1866,7 +1866,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "مجموعة أصدقاء تواجه نهاية العالم أثناء تجمعهم في منزل؛ خلافات شخصية وتعاون اضطراري وفوضى كوميدية."
   },
   {
     "uid": "ca-archive-movie-2019-jumanji-the-next-level",
@@ -1878,7 +1878,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "الأصدقاء يعودون إلى اللعبة لكن الأدوار والقواعد تتغير؛ فريق يحاول التكيف مع مفاجآت ومهام غير متوقعة."
   },
   {
     "uid": "ca-archive-movie-2003-bad-boys-ii",
@@ -1890,7 +1890,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    "similarityNote": "ثنائي شرطة يلاحق شبكة تهريب مخدرات وسط خلافاتهما المعتادة؛ تحقيق سريع ومطاردات وكوميديا شراكة."
   },
   {
     "uid": "ca-archive-movie-2010-machete",
@@ -1902,7 +1902,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "عميل سابق يُستدرج إلى مهمة سياسية ثم يكتشف شبكة خداع؛ هويات متخفية وانتقام ومطاردات بطابع ساخر."
   },
   {
     "uid": "ca-archive-movie-2013-red-2",
@@ -1914,7 +1914,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "فريق من العملاء المتقاعدين يعود لمهمة دولية معقدة؛ هويات سرية وتحالفات متبدلة ومطاردات كوميدية."
   },
   {
     "uid": "ca-archive-movie-1998-lethal-weapon-4",
@@ -1926,7 +1926,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    "similarityNote": "شرطيان مختلفان يواجهان شبكة جريمة جديدة مع شريك ثالث؛ احتكاك مستمر ومطاردات ومواقف كوميدية."
   },
   {
     "uid": "ca-archive-movie-2020-the-hunt",
@@ -1938,7 +1938,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "غرباء يجدون أنفسهم داخل لعبة مطاردة لا يعرفون قواعدها؛ لعبة خطرة وتحالفات مؤقتة وسخرية من صراعات المجتمع."
   },
   {
     "uid": "ca-archive-movie-2003-the-rundown",
@@ -1950,7 +1950,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    "similarityNote": "صياد جوائز يُرسل لإعادة شاب من منطقة خطرة؛ ثنائي متنافر ومهمة تتحول إلى سلسلة مواجهات ومفارقات."
   },
   {
     "uid": "ca-archive-movie-2000-shanghai-noon",
@@ -1962,7 +1962,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    "similarityNote": "حارس صيني يتعاون مع خارج عن القانون لإنقاذ أميرة؛ شراكة غير متوقعة ومطاردات وكوميديا مغامرات."
   },
   {
     "uid": "ca-archive-movie-2013-last-vegas",
@@ -1974,7 +1974,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "أصدقاء مسنون يجتمعون للاحتفال بزفاف في لاس فيغاس؛ اختلاف طباعهم يصنع مواقف جماعية وفوضى مرحة."
   },
   {
     "uid": "ca-archive-movie-2017-going-in-style",
@@ -1986,7 +1986,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    "similarityNote": "ثلاثة أصدقاء متقاعدون يقررون سرقة بنك بعد ضياع مدخراتهم؛ خطة غير احترافية وتحالف مرتجل ومواقف كوميدية."
   },
   {
     "uid": "ca-archive-movie-2005-mr-mrs-smith",
@@ -1998,7 +1998,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "زوجان يكتشفان أن لكل منهما حياة سرية كقاتل محترف؛ هويات مزدوجة وخداع متبادل ومطاردات كوميدية."
   },
   {
     "uid": "ca-archive-movie-2014-the-interview",
@@ -2010,7 +2010,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "مقدم برنامج ومنتجه يحصلان على مهمة صحفية شديدة الخطورة؛ تنكر وارتباك وخطط لا تسير كما توقعا."
   },
   {
     "uid": "ca-archive-movie-2012-the-dictator",
@@ -2022,7 +2022,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+    "similarityNote": "حاكم استبدادي يجد نفسه بعيدًا عن عالمه المعتاد في نيويورك؛ مواقف سياسية عبثية وسوء فهم وكوميديا ساخرة."
   },
   {
     "uid": "ca-archive-movie-2017-murder-on-the-orient-express",
@@ -2034,7 +2034,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "جريمة تقع داخل قطار فاخر يحمل مجموعة ركاب؛ دائرة مغلقة من المشتبهين وتحقيق يكشف تضارب الروايات."
   },
   {
     "uid": "ca-archive-movie-2007-national-treasure-book-of-secrets",
@@ -2046,7 +2046,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
+    "similarityNote": "باحث عن الكنوز يتبع أدلة تاريخية جديدة لإثبات حقيقة غامضة؛ شفرات ومطاردات وفريق في سباق مع الوقت."
   },
   {
     "uid": "ca-archive-movie-2023-a-haunting-in-venice",
@@ -2058,7 +2058,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "محقق يشارك في جلسة تحضير أرواح تتحول إلى قضية قتل؛ تجمع مغلق وشهادات متضاربة وغموض يتصاعد."
   },
   {
     "uid": "ca-archive-movie-2024-abigail",
@@ -2070,7 +2070,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "مجموعة خاطفين تحتجز فتاة في قصر معزول ولا تسير خطتهم كما توقعوا؛ شك متبادل ورعب ممزوج بفوضى سوداء."
   },
   {
     "uid": "ca-archive-movie-2009-the-international",
@@ -2082,7 +2082,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "محقق من الإنتربول يتتبع بنكًا متورطًا في شبكة دولية؛ تحقيق متعدد الأطراف وخداع ومطاردات."
   },
   {
     "uid": "ca-archive-movie-2009-a-perfect-getaway",
@@ -2094,7 +2094,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "زوجان في رحلة استجمام يلتقيان بمسافرين تثير تصرفاتهم الشك؛ ثقة متزعزعة ومجموعة صغيرة ولغز مستمر."
   },
   {
     "uid": "ca-archive-movie-2023-totally-killer",
@@ -2106,7 +2106,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "مراهقة تعود إلى الماضي لمحاولة حل سلسلة جرائم؛ لغز هوية قاتل ومواقف رعب كوميدية وتحديات غير متوقعة."
   },
   {
     "uid": "ca-archive-movie-2015-the-final-girls",
@@ -2118,7 +2118,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "مجموعة أصدقاء تجد نفسها داخل عالم فيلم رعب قديم؛ قواعد سينمائية تتحول إلى واقع ومواقف جماعية ساخرة."
   },
   {
     "uid": "ca-archive-movie-2016-now-you-see-me-2",
@@ -2130,7 +2130,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    "similarityNote": "فريق من المخادعين يعود لعملية تعتمد على عروض وخدع معقدة؛ تنكر وأدوار مزدوجة ومفاجآت متلاحقة."
   },
   {
     "uid": "ca-archive-movie-2019-escape-room",
@@ -2142,7 +2142,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "غرباء يُدعون إلى غرف ألغاز تبدو كتحدٍّ ترفيهي؛ قواعد لعبة تتحول إلى خطر حقيقي وتفرض تعاونًا وشكًا."
   },
   {
     "uid": "ca-archive-movie-2010-from-paris-with-love",
@@ -2154,7 +2154,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "موظف استخبارات يرافق عميلًا ميدانيًا غير تقليدي في مهمة سرية؛ ثنائي متنافر وخطط مرتجلة ومطاردات."
   },
   {
     "uid": "ca-netflix-movie-2017-the-babysitter",
@@ -2166,7 +2166,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "صبي يكتشف سرًا خطيرًا يحيط بمربيته وأصدقائها؛ ليلة منزلية تنقلب إلى مطاردة ورعب كوميدي."
   },
   {
     "uid": "ca-archive-movie-2015-the-night-before",
@@ -2178,7 +2178,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "ثلاثة أصدقاء يحاولون قضاء ليلة عيد الميلاد الأخيرة بتقاليدهم المعتادة؛ مغامرة ليلية ومواقف اجتماعية فوضوية."
   },
   {
     "uid": "ca-netflix-movie-2024-beverly-hills-cop-axel-f",
@@ -2190,7 +2190,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    "similarityNote": "محقق يعود إلى بيفرلي هيلز لمتابعة قضية تمس عائلته؛ شراكات جديدة ومطاردات وتعليقات ساخرة."
   },
   {
     "uid": "ca-archive-movie-2020-freaky",
@@ -2202,7 +2202,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "طالبة ومجرم خطير يتبادلان الجسد في ظروف غريبة؛ ارتباك الهوية ومواقف مطاردة تجمع الرعب بالكوميديا."
   },
   {
     "uid": "ca-archive-movie-2010-knight-and-day",
@@ -2214,7 +2214,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "امرأة عادية تتورط في رحلة مع عميل سري يصعب الوثوق به؛ هويات ملتبسة ومطاردات وشراكة غير متوقعة."
   },
   {
     "uid": "ca-archive-movie-2003-johnny-english",
@@ -2226,7 +2226,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "موظف استخبارات غير تقليدي يتولى مهمة لإحباط مؤامرة؛ تنكر وخطط تتعثر وكوميديا قائمة على سوء التقدير."
   },
   {
     "uid": "ca-archive-movie-2016-hail-caesar",
@@ -2238,7 +2238,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "مسؤول داخل استوديو هوليوود يحاول حل اختفاء نجم أثناء التصوير؛ شخصيات كثيرة وخيوط متداخلة وفوضى خلف الكواليس."
   },
   {
     "uid": "ca-archive-movie-2011-johnny-english-reborn",
@@ -2250,7 +2250,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "جاسوس يعود لمواجهة مؤامرة تستهدف شخصية سياسية؛ مهمة سرية وتنكر وأخطاء كوميدية متتابعة."
   },
   {
     "uid": "ca-archive-movie-2025-the-naked-gun",
@@ -2262,7 +2262,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    "similarityNote": "المحقق فرانك دريبن الابن يتولى قضية لإنقاذ الشرطة والمدينة؛ تحقيق بوليسي مليء بالمفارقات والسخرية والمطاردات."
   },
   {
     "uid": "ca-archive-movie-1999-entrapment",
@@ -2274,7 +2274,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    "similarityNote": "محققة تأمين تحاول الإيقاع بلص محترف ثم تدخل معه في خطة سرقة؛ خداع متبادل ولعبة ثقة وتبدل للأدوار."
   },
   {
     "uid": "ca-archive-movie-2013-the-family",
@@ -2286,7 +2286,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+    "similarityNote": "عائلة من عالم الجريمة تحاول بدء حياة هادئة تحت هوية جديدة؛ أسرار قديمة وسلوكيات تكشفهم ومواقف كوميدية."
   },
   {
     "uid": "ca-archive-movie-2005-zathura-a-space-adventure",
@@ -2298,7 +2298,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "شقيقان يبدآن لعبة فضائية فتتحول تحدياتها إلى واقع؛ قواعد غير متوقعة وتعاون اضطراري وفوضى مغامرات."
   },
   {
     "uid": "ca-archive-movie-2023-operation-fortune-ruse-de-guerre",
@@ -2310,7 +2310,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "فريق استخبارات ينفذ عملية سرية لإيقاف صفقة خطيرة؛ تنكر وخدع وتبديل أدوار ومواقف ساخرة."
   },
   {
     "uid": "ca-archive-movie-2023-the-family-plan",
@@ -2322,7 +2322,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "أب يبدو عاديًا يضطر إلى حماية أسرته خلال رحلة بعد ظهور ماضيه السري؛ هوية مزدوجة ومطاردات وكوميديا عائلية."
   },
   {
     "uid": "ca-archive-movie-2014-the-voices",
@@ -2334,7 +2334,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+    "similarityNote": "رجل هادئ تتداخل لديه الحياة اليومية مع تصورات غير مألوفة؛ كوميديا سوداء وجريمة وسوء تقدير يتصاعد تدريجيًا."
   },
   {
     "uid": "ca-archive-movie-2014-the-loft",
@@ -2346,7 +2346,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "خمسة أصدقاء يتشاركون شقة سرية ثم يجدون أنفسهم أمام جريمة؛ دائرة مغلقة وشك متبادل وأسرار شخصية."
   },
   {
     "uid": "ca-archive-movie-2015-scouts-guide-to-the-zombie-apocalypse",
@@ -2358,7 +2358,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "ثلاثة كشافة يواجهون تفشي زومبي خلال رحلة تخييم؛ فريق غير مستعد وخطة نجاة مليئة بالمواقف العبثية."
   },
   {
     "uid": "ca-archive-movie-1998-very-bad-things",
@@ -2370,7 +2370,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+    "similarityNote": "حفلة عزوبية تنقلب إلى أزمة يحاول أصحابها إخفاءها؛ قرار متهور يجر سلسلة أخطاء وكوميديا جريمة سوداء."
   },
   {
     "uid": "ca-archive-movie-2002-men-in-black-ii",
@@ -2382,7 +2382,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "عميل فضائي يحاول إعادة شريكه لمواجهة تهديد متخفٍ؛ هوية سرية وشراكة ساخرة ومطاردات خيال علمي."
   },
   {
     "uid": "ca-archive-movie-2009-the-men-who-stare-at-goats",
@@ -2394,7 +2394,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "صحفي يتتبع وحدة عسكرية تدّعي امتلاك قدرات غير مألوفة؛ مهمة سرية وشخصيات غريبة وسخرية من عالم التجسس."
   },
   {
     "uid": "ca-archive-movie-2014-ride-along",
@@ -2406,7 +2406,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    "similarityNote": "حارس أمن يرافق شقيق خطيبته الشرطي في جولة ميدانية؛ ثنائي غير متوافق ومطاردات ومواقف كوميدية."
   },
   {
     "uid": "ca-archive-movie-2001-the-mexican",
@@ -2418,7 +2418,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+    "similarityNote": "رجل يُكلّف باستعادة مسدس نادر بينما تتشابك حوله مصالح متعددة؛ مهمة مرتجلة وخداع ومطاردات بطابع كوميدي."
   },
   {
     "uid": "ca-archive-movie-2003-shanghai-knights",
@@ -2430,7 +2430,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    "similarityNote": "ثنائي يسافر إلى لندن لملاحقة جريمة وحماية أثر تاريخي؛ شراكة متنافرة ومغامرة مليئة بالمطاردات والمفارقات."
   },
   {
     "uid": "ca-archive-movie-2010-the-losers",
@@ -2442,7 +2442,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "فريق عمليات خاصة يتعرض للخيانة ويحاول كشف من ورّطه؛ خطة انتقام جماعية وتخفٍّ ومؤامرة متعددة الأطراف."
   },
   {
     "uid": "ca-archive-movie-2019-happy-death-day-2u",
@@ -2454,7 +2454,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+    "similarityNote": "طالبة تجد نفسها أمام دورة زمنية جديدة وتحاول فهم قواعدها؛ لغز متكرر ومواقف رعب كوميدية وتجارب غير متوقعة."
   },
   {
     "uid": "ca-archive-movie-2018-johnny-english-strikes-again",
@@ -2466,7 +2466,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "جاسوس يعود بعد اختراق رقمي يكشف هويات العملاء؛ مهمة تنكرية وأخطاء متتابعة وكوميديا تجسس."
   },
   {
     "uid": "ca-archive-movie-2016-keanu",
@@ -2478,7 +2478,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    "similarityNote": "صديقان يتنكران في هيئة أفراد عصابة لاستعادة قط صغير؛ هوية مزيفة ومواقف إجرامية عبثية وخطة تزداد تعقيدًا."
   },
   {
     "uid": "ca-archive-movie-2022-the-lost-city",
@@ -2490,7 +2490,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
+    "similarityNote": "كاتبة روايات مغامرات تُختطف للبحث عن كنز ويلاحقها عارض أزياء؛ ثنائي غير متوقع ومطاردات وكوميديا مغامرات."
   },
   {
     "uid": "ca-archive-movie-2001-evolution",
@@ -2502,7 +2502,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "علماء يواجهون شكلًا غريبًا من الحياة بعد سقوط نيزك؛ تحقيق جماعي وتجارب تخرج عن السيطرة وكوميديا خيال علمي."
   },
   {
     "uid": "ca-archive-movie-2005-sahara",
@@ -2514,7 +2514,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
+    "similarityNote": "مغامران يتبعان أدلة في الصحراء بحثًا عن سر تاريخي؛ فريق متنوع ومطاردات ومهمة تتعقد مع كل اكتشاف."
   },
   {
     "uid": "ca-archive-movie-1999-mystery-men",
@@ -2526,7 +2526,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+    "similarityNote": "مجموعة أبطال هواة تتحد لإنقاذ المدينة رغم اختلاف قدراتهم؛ فريق غير متجانس وخطط مرتجلة وكوميديا جماعية."
   },
   {
     "uid": "ca-archive-movie-2010-the-tourist",
@@ -2538,7 +2538,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+    "similarityNote": "سائح يجد نفسه متورطًا في مطاردة بعد الخلط بين هويته وهوية رجل مطلوب؛ خداع متبادل ومطاردات وغموض."
   },
   {
     "uid": "ca-archive-movie-2014-the-other-woman",
@@ -2550,7 +2550,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+    "similarityNote": "ثلاث نساء يكتشفن ارتباطهن بالرجل نفسه ويتحدن لمواجهته؛ تحالف غير متوقع وخطط انتقام ومواقف كوميدية."
   },
   {
     "uid": "ca-archive-movie-2015-get-hard",
@@ -2562,7 +2562,7 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "imdbId": "tt2704998",
       "tmdbId": 445571
     },
-    "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+    "similarityNote": "رجل أعمال يستعين بشخص لا يعرف السجن ليعدّه للحياة خلف القضبان؛ افتراضات خاطئة وثنائي متضاد وكوميديا سوء فهم."
   },
   {
     "uid": "ca-archive-movie-2007-superbad",
