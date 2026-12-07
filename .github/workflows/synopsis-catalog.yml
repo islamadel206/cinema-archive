@@ -124,7 +124,7 @@ jobs:
             done
           fi
           story_only=false
-          if [[ "$INPUT_MODE" == "story-only" || ( "$EVENT_NAME" == "push" && ( "$COMMIT_SUBJECT" == *"[official-source-refresh]"* || "$COMMIT_SUBJECT" == *"[catalog-only:story-quality-fix]"* || "$COMMIT_SUBJECT" == *"[catalog-only:curated-story]"* ) ) ]]; then
+          if [[ "$INPUT_MODE" == "story-only" || ( "$EVENT_NAME" == "push" && ( "$COMMIT_SUBJECT" == *"[official-source-refresh]"* || "$COMMIT_SUBJECT" == *"[catalog-only:story-quality-fix]"* || "$COMMIT_SUBJECT" == *"[catalog-only:curated-story]"* || "$COMMIT_SUBJECT" == *"[curated-story]"* ) ) ]]; then
             story_only=true
             if [[ -z "$normalized" ]]; then
               normalized="$(node -e 'const fs=require("node:fs"); const report=JSON.parse(fs.readFileSync("assets/data/official-source-audit.json","utf8")); const ids=[...new Set((report.recordsNeedingOriginalSource||[]).filter(item=>Number(item?.sourceRank)<5).map(item=>String(item?.uid||"").trim()).filter(uid=>/^ca-[A-Za-z0-9-]{3,180}$/.test(uid)))]; if(!ids.length) process.exit(2); process.stdout.write(ids.join(","));')"

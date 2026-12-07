@@ -11,7 +11,7 @@
   type DisplayMode = 'grid' | 'shelves';
   type Selection = { uid: string; category: 'game-night'; priority: number };
   const MIN_RECOMMENDATION_YEAR = 1995;
-  const GAME_NIGHT_GENRES = ['غموض', 'كوميديا', 'جريمة'] as const;
+  const GAME_NIGHT_GENRES = ['أكشن', 'كوميديا', 'جريمة', 'غموض'] as const;
 
   interface Props {
     loading: boolean;
@@ -257,7 +257,7 @@
     <div>
       <span class="eyebrow">CINÉMA ARCHIVE · GAME NIGHT PICKS</span>
       <h1>ترشيحات خاصة</h1>
-      <p>ترشيحات مرتبطة بأنواع الفيلم الأصلية: غموض وكوميديا وجريمة فقط، ومن سنة 1995 فما بعد.</p>
+      <p>ترشيحات مرتبطة بالفئات الأساسية لفيلم Game Night: أكشن وكوميديا وجريمة وغموض، ومن سنة 1995 فما بعد.</p>
     </div>
     <div class="result-count">
       <b>{totalCount}</b>
