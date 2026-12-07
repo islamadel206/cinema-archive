@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T13:28:17.986Z",
+  "generatedAt": "2026-12-07T13:28:38.489Z",
   "researchMethod": "تُجمع الترشيحات من توصيات وأفلام مشابهة لـGame Night ومن قائمة تحريرية منتقاة ومن بحث TMDB المقيد بالكوميديا والجريمة أو الغموض. كل عنوان يمر بتدقيق سنة 1995+ وهوية IMDb وتقييم 6.0+ و50,000 صوت+، ثم يمنع التكرار ويعيد استخدام سجل الأرشيف المطابق عند وجوده.",
   "selectionNote": "تُكتشف الأعمال الجديدة من توصيات TMDB لفيلم Game Night نفسه (445571)، مع اشتراط الكوميديا والجريمة/الغموض وفحص صلة ملخص القصة، ثم IMDb 6.0+ و50000 صوت على الأقل.",
   "categories": {
     "game-night": "أفلام تشبه Game Night في الفكرة أو الحبكة أو النبرة، وليس لمجرد تشابه النوع."
   },
   "targetPerCategory": 100,
-  "total": 66,
+  "total": 69,
   "films": [
     {
       "title": "Date Night",
@@ -926,6 +926,60 @@
       "imdb_votes": 166334,
       "curationSource": "Editorial Game Night similarity review",
       "curationNote": "مجموعة أصدقاء تحول لعبة مطاردة إلى فوضى ومواقف كوميدية متصاعدة؛ تشابه مباشر في روح اللعب الجماعي"
+    },
+    {
+      "title": "Bullet Train",
+      "year": 2022,
+      "category": "game-night",
+      "priority": 67,
+      "imdb_id": "tt12593682",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt12593682/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "إثارة"
+      ],
+      "imdb_rating": 7.3,
+      "imdb_votes": 554319,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "مجموعة قتلة بأهداف متقاطعة داخل قطار واحد؛ هويات وأسرار وسوء تفاهم وفوضى جريمة كوميدية سريعة"
+    },
+    {
+      "title": "War Dogs",
+      "year": 2016,
+      "category": "game-night",
+      "priority": 68,
+      "imdb_id": "tt2005151",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt2005151/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "دراما"
+      ],
+      "imdb_rating": 7.1,
+      "imdb_votes": 313495,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "صديقان يدخلان صفقة سلاح أكبر من قدرتهما؛ سلسلة أخطاء ومخاطر ومواقف جريمة كوميدية تتصاعد"
+    },
+    {
+      "title": "22 Jump Street",
+      "year": 2014,
+      "category": "game-night",
+      "priority": 69,
+      "imdb_id": "tt2294449",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt2294449/",
+      "genres": [
+        "جريمة",
+        "كوميديا",
+        "أكشن"
+      ],
+      "imdb_rating": 7,
+      "imdb_votes": 449420,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "ثنائي شرطة متنكر يحقق في شبكة مخدرات وسط أخطاء ومطاردات ومواقف كوميدية متصاعدة"
     }
   ],
   "sources": [
@@ -989,6 +1043,6 @@
   "identityResolutionNote": "كل عنوان يحمل imdb_id مثبت بصفحة IMDb مباشرة؛ يتحقق مسار الاستيراد مرة أخرى من تطابق العنوان والسنة والمعرف قبل أي تعديل على الكتالوج.",
   "posterResolutionNote": "The Naked Gun (1988) poster URL is pinned to the exact title poster asset so the manifest verifier does not depend on a failed external lookup.",
   "importPolicyNote": "يُقبل العمل عندما يشترك مع Game Night في رابط قصصي واضح: سهرة/لعبة/تجمع يتحول إلى لغز أو جريمة، زوجان أو أصدقاء يتورطون بالخطأ في تحقيق خلال ليلة فوضوية، أو كوميديا جريمة تعتمد على الخداع والانقلابات والفوضى. تُرفض أفلام الرعب أو الجريمة الجادة التي لا تشارك سوى تصنيف عام. هوية الفيلم والسنة يجب أن تطابقا صفحة IMDb المباشرة.",
-  "discoveryPage": 29,
+  "discoveryPage": 31,
   "lastDiscoveryRequest": "continue-game-night-editorial-list-and-tmdb-from-page-29"
 }

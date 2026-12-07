@@ -340,5 +340,20 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2018-tag",
     "category": "game-night",
     "priority": 66
+  },
+  {
+    "uid": "ca-archive-movie-2022-bullet-train",
+    "category": "game-night",
+    "priority": 67
+  },
+  {
+    "uid": "ca-archive-movie-2016-war-dogs",
+    "category": "game-night",
+    "priority": 68
+  },
+  {
+    "uid": "ca-archive-movie-2014-22-jump-street",
+    "category": "game-night",
+    "priority": 69
   }
 ];
