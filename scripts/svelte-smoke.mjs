@@ -977,7 +977,7 @@ try {
   // while it is in the scroll-ahead buffer, then decode before it is reached.
   const scrollAheadTarget = await page.evaluate(() => {
     const candidates = [...document.querySelectorAll(
-      '.archive-current-results:not([hidden]) .results-grid .poster-card[data-poster-renderer="full"] img[loading="lazy"]'
+      '.archive-current-results:not([hidden]) .results-grid .poster-card img[loading="lazy"]'
     )].map(image => ({ image, rect: image.getBoundingClientRect() }))
       .filter(item => item.rect.top > innerHeight + 1800 && item.image.getAttribute('src'))
       .sort((a, b) => a.rect.top - b.rect.top);
@@ -996,6 +996,14 @@ try {
   });
   assert.ok(scrollAheadTarget?.recordId,
     'The first archive load must expose a lazy poster outside the initial scroll-ahead window.');
+  // The target starts as a lightweight card. Once it enters the hydration
+  // buffer it becomes a full PosterCard, whose independent warmup observer
+  // should promote the image before the card reaches the viewport.
+  await page.waitForFunction(recordId => {
+    const card = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card')]
+      .find(item => item.getAttribute('data-record-id') === recordId);
+    return card?.dataset.posterRenderer === 'full';
+  }, scrollAheadTarget.recordId, { timeout: 8000 });
   await page.waitForFunction(recordId => {
     const card = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card[data-poster-renderer="full"]')]
       .find(item => item.getAttribute('data-record-id') === recordId);
