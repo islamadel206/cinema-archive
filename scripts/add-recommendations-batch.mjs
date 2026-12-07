@@ -397,7 +397,7 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
       const id = String(external?.imdb_id || '').trim();
       return /^tt\d{5,12}$/.test(id) ? id : null;
     } catch (error) {
-      if (/HTTP 404\\b/.test(String(error?.message || error))) return null;
+      if (/HTTP 404\b/.test(String(error?.message || error))) return null;
       throw error;
     }
   });
