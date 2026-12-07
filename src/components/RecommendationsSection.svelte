@@ -41,7 +41,6 @@
   let order = $state<Order>('priority');
   let direction = $state<'asc' | 'desc'>('desc');
   let yearDirection = $state<'asc' | 'desc'>('desc');
-  let showAllGenres = $state(false);
   let displayMode = $state<DisplayMode>('grid');
   let netflixOnly = $state(false);
 
@@ -123,7 +122,6 @@
         record.title, record.year, record.genres, record.imdb_id || '',
         ...(record.titleAliases || [])
       ].join(' ').toLocaleLowerCase().includes(term)) return false;
-      const recordTags = tags(record);
       if (selectedGenres.length && !selectedGenres.every(genre =>
         hasRelatedGenre(record, genre)
       )) return false;
@@ -200,7 +198,6 @@
     direction = 'desc';
     yearDirection = 'desc';
     search = '';
-    showAllGenres = false;
     displayMode = 'grid';
     netflixOnly = false;
   }
