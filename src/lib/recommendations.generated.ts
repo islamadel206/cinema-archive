@@ -955,5 +955,205 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2007-zodiac",
     "category": "game-night",
     "priority": 189
+  },
+  {
+    "uid": "ca-archive-movie-1995-se7en",
+    "category": "game-night",
+    "priority": 190
+  },
+  {
+    "uid": "ca-archive-movie-1995-the-usual-suspects",
+    "category": "game-night",
+    "priority": 191
+  },
+  {
+    "uid": "ca-archive-movie-1997-l-a-confidential",
+    "category": "game-night",
+    "priority": 192
+  },
+  {
+    "uid": "ca-archive-movie-1997-grosse-pointe-blank",
+    "category": "game-night",
+    "priority": 193
+  },
+  {
+    "uid": "ca-archive-movie-1998-out-of-sight",
+    "category": "game-night",
+    "priority": 194
+  },
+  {
+    "uid": "ca-archive-movie-1995-heat",
+    "category": "game-night",
+    "priority": 195
+  },
+  {
+    "uid": "ca-archive-movie-2001-training-day",
+    "category": "game-night",
+    "priority": 196
+  },
+  {
+    "uid": "ca-archive-movie-2005-lord-of-war",
+    "category": "game-night",
+    "priority": 197
+  },
+  {
+    "uid": "ca-archive-movie-2011-the-lincoln-lawyer",
+    "category": "game-night",
+    "priority": 198
+  },
+  {
+    "uid": "ca-archive-movie-2013-the-wolf-of-wall-street",
+    "category": "game-night",
+    "priority": 199
+  },
+  {
+    "uid": "ca-archive-movie-2013-filth",
+    "category": "game-night",
+    "priority": 200
+  },
+  {
+    "uid": "ca-archive-movie-2014-the-grand-budapest-hotel",
+    "category": "game-night",
+    "priority": 201
+  },
+  {
+    "uid": "ca-archive-movie-2017-three-billboards-outside-ebbing-missouri",
+    "category": "game-night",
+    "priority": 202
+  },
+  {
+    "uid": "ca-archive-movie-2013-drishyam",
+    "category": "game-night",
+    "priority": 203
+  },
+  {
+    "uid": "ca-archive-movie-2018-andhadhun",
+    "category": "game-night",
+    "priority": 204
+  },
+  {
+    "uid": "ca-archive-movie-2019-badla",
+    "category": "game-night",
+    "priority": 205
+  },
+  {
+    "uid": "ca-archive-movie-2012-kahaani",
+    "category": "game-night",
+    "priority": 206
+  },
+  {
+    "uid": "ca-archive-movie-2019-agent-sai-srinivasa-athreya",
+    "category": "game-night",
+    "priority": 207
+  },
+  {
+    "uid": "ca-archive-movie-2022-monica-o-my-darling",
+    "category": "game-night",
+    "priority": 208
+  },
+  {
+    "uid": "ca-archive-movie-2000-hera-pheri",
+    "category": "game-night",
+    "priority": 209
+  },
+  {
+    "uid": "ca-archive-movie-2006-phir-hera-pheri",
+    "category": "game-night",
+    "priority": 210
+  },
+  {
+    "uid": "ca-archive-movie-2011-delhi-belly",
+    "category": "game-night",
+    "priority": 211
+  },
+  {
+    "uid": "ca-archive-movie-2021-jathi-ratnalu",
+    "category": "game-night",
+    "priority": 212
+  },
+  {
+    "uid": "ca-archive-movie-2019-mathu-vadalara",
+    "category": "game-night",
+    "priority": 213
+  },
+  {
+    "uid": "ca-archive-movie-2019-brochevarevarura",
+    "category": "game-night",
+    "priority": 214
+  },
+  {
+    "uid": "ca-popularity-movie-2012-gangs-of-wasseypur-community",
+    "category": "game-night",
+    "priority": 215
+  },
+  {
+    "uid": "ca-archive-movie-2019-evaru",
+    "category": "game-night",
+    "priority": 216
+  },
+  {
+    "uid": "ca-archive-movie-2007-manorama-six-feet-under",
+    "category": "game-night",
+    "priority": 217
+  },
+  {
+    "uid": "ca-archive-movie-2017-midnight-runners",
+    "category": "game-night",
+    "priority": 218
+  },
+  {
+    "uid": "ca-archive-movie-2019-extreme-job",
+    "category": "game-night",
+    "priority": 219
+  },
+  {
+    "uid": "ca-archive-movie-2015-veteran",
+    "category": "game-night",
+    "priority": 220
+  },
+  {
+    "uid": "ca-archive-movie-2022-the-roundup",
+    "category": "game-night",
+    "priority": 221
+  },
+  {
+    "uid": "ca-popularity-movie-2008-the-good-the-bad-the-weird-community",
+    "category": "game-night",
+    "priority": 222
+  },
+  {
+    "uid": "ca-archive-movie-2004-ferpect-crime",
+    "category": "game-night",
+    "priority": 223
+  },
+  {
+    "uid": "ca-archive-movie-2021-free-guy",
+    "category": "game-night",
+    "priority": 224
+  },
+  {
+    "uid": "ca-archive-movie-2018-stree",
+    "category": "game-night",
+    "priority": 225
+  },
+  {
+    "uid": "ca-archive-movie-2022-the-batman",
+    "category": "game-night",
+    "priority": 226
+  },
+  {
+    "uid": "ca-archive-movie-2004-kung-fu-hustle",
+    "category": "game-night",
+    "priority": 227
+  },
+  {
+    "uid": "ca-archive-movie-2010-scott-pilgrim-vs-the-world",
+    "category": "game-night",
+    "priority": 228
+  },
+  {
+    "uid": "ca-archive-movie-2006-the-departed",
+    "category": "game-night",
+    "priority": 229
   }
 ];

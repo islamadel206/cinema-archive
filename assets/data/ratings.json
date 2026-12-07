@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T11:14:11.158Z",
+ "generatedAt": "2026-12-07T11:17:49.848Z",
  "ratings": {
   "ca-archive-movie-1984-beverly-hills-cop": {
    "id": "tt0086960",
@@ -1991,6 +1991,161 @@
    "id": "tt1074638",
    "rating": 7.8,
    "votes": 786228
+  },
+  "ca-archive-movie-1995-heat": {
+   "id": "tt0113277",
+   "rating": 8.3,
+   "votes": 826869
+  },
+  "ca-archive-movie-1997-grosse-pointe-blank": {
+   "id": "tt0119229",
+   "rating": 7.3,
+   "votes": 106693
+  },
+  "ca-archive-movie-1997-l-a-confidential": {
+   "id": "tt0119488",
+   "rating": 8.2,
+   "votes": 667773
+  },
+  "ca-archive-movie-1998-out-of-sight": {
+   "id": "tt0120780",
+   "rating": 7,
+   "votes": 107075
+  },
+  "ca-archive-movie-2000-hera-pheri": {
+   "id": "tt0242519",
+   "rating": 8.2,
+   "votes": 82687
+  },
+  "ca-archive-movie-2001-training-day": {
+   "id": "tt0139654",
+   "rating": 7.8,
+   "votes": 531046
+  },
+  "ca-archive-movie-2004-ferpect-crime": {
+   "id": "tt0395125",
+   "rating": 7,
+   "votes": 13814
+  },
+  "ca-archive-movie-2004-kung-fu-hustle": {
+   "id": "tt0373074",
+   "rating": 7.7,
+   "votes": 167713
+  },
+  "ca-archive-movie-2005-lord-of-war": {
+   "id": "tt0399295",
+   "rating": 7.6,
+   "votes": 365145
+  },
+  "ca-archive-movie-2006-phir-hera-pheri": {
+   "id": "tt0419058",
+   "rating": 7.4,
+   "votes": 33264
+  },
+  "ca-archive-movie-2006-the-departed": {
+   "id": "tt0407887",
+   "rating": 8.5,
+   "votes": 1593459
+  },
+  "ca-archive-movie-2007-manorama-six-feet-under": {
+   "id": "tt0959317",
+   "rating": 7.6,
+   "votes": 18
+  },
+  "ca-archive-movie-2010-scott-pilgrim-vs-the-world": {
+   "id": "tt0446029",
+   "rating": 7.5,
+   "votes": 503732
+  },
+  "ca-archive-movie-2011-delhi-belly": {
+   "id": "tt1934231",
+   "rating": 7.6,
+   "votes": 35585
+  },
+  "ca-archive-movie-2011-the-lincoln-lawyer": {
+   "id": "tt1189340",
+   "rating": 7.3,
+   "votes": 274563
+  },
+  "ca-archive-movie-2012-kahaani": {
+   "id": "tt1821480",
+   "rating": 8.1,
+   "votes": 70923
+  },
+  "ca-archive-movie-2013-drishyam": {
+   "id": "tt3417422",
+   "rating": 8.4,
+   "votes": 50312
+  },
+  "ca-archive-movie-2013-filth": {
+   "id": "tt1450321",
+   "rating": 7,
+   "votes": 123832
+  },
+  "ca-archive-movie-2015-veteran": {
+   "id": "tt4768764",
+   "rating": 7,
+   "votes": 9535
+  },
+  "ca-archive-movie-2017-midnight-runners": {
+   "id": "tt7056732",
+   "rating": 7.3,
+   "votes": 12241
+  },
+  "ca-archive-movie-2018-andhadhun": {
+   "id": "tt8108198",
+   "rating": 8.2,
+   "votes": 119497
+  },
+  "ca-archive-movie-2018-stree": {
+   "id": "tt8108202",
+   "rating": 7.5,
+   "votes": 49116
+  },
+  "ca-archive-movie-2019-agent-sai-srinivasa-athreya": {
+   "id": "tt10214826",
+   "rating": 8.3,
+   "votes": 22804
+  },
+  "ca-archive-movie-2019-badla": {
+   "id": "tt8130968",
+   "rating": 7.8,
+   "votes": 35604
+  },
+  "ca-archive-movie-2019-brochevarevarura": {
+   "id": "tt9742334",
+   "rating": 8,
+   "votes": 5412
+  },
+  "ca-archive-movie-2019-evaru": {
+   "id": "tt8388508",
+   "rating": 7.3,
+   "votes": 12046
+  },
+  "ca-archive-movie-2019-extreme-job": {
+   "id": "tt9541602",
+   "rating": 7.1,
+   "votes": 16399
+  },
+  "ca-archive-movie-2019-mathu-vadalara": {
+   "id": "tt11469744",
+   "rating": 8.2,
+   "votes": 6188
+  },
+  "ca-archive-movie-2021-jathi-ratnalu": {
+   "id": "tt11306376",
+   "rating": 7.4,
+   "votes": 9054
+  },
+  "ca-archive-movie-2022-monica-o-my-darling": {
+   "id": "tt15128068",
+   "rating": 7.4,
+   "votes": 24647
+  },
+  "ca-archive-movie-2022-the-roundup": {
+   "id": "tt15838850",
+   "rating": 7,
+   "votes": 16332
   }
  }
 }
