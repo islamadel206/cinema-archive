@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T17:31:44.999Z",
+ "generatedAt": "2026-12-07T17:33:24.826Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -3236,6 +3236,151 @@
    "id": "tt8526872",
    "rating": 7.2,
    "votes": 68904
+  },
+  "ca-archive-movie-1997-liar-liar": {
+   "id": "tt0119528",
+   "rating": 6.9,
+   "votes": 369680
+  },
+  "ca-archive-movie-1998-the-faculty": {
+   "id": "tt0133751",
+   "rating": 6.6,
+   "votes": 151371
+  },
+  "ca-archive-movie-1999-bowfinger": {
+   "id": "tt0131325",
+   "rating": 6.5,
+   "votes": 78679
+  },
+  "ca-archive-movie-1999-the-bone-collector": {
+   "id": "tt0145681",
+   "rating": 6.7,
+   "votes": 204252
+  },
+  "ca-archive-movie-2000-boiler-room": {
+   "id": "tt0181984",
+   "rating": 7,
+   "votes": 61365
+  },
+  "ca-archive-movie-2000-meet-the-parents": {
+   "id": "tt0212338",
+   "rating": 7,
+   "votes": 386431
+  },
+  "ca-archive-movie-2001-the-mummy-returns": {
+   "id": "tt0209163",
+   "rating": 6.4,
+   "votes": 373653
+  },
+  "ca-archive-movie-2004-dodgeball-a-true-underdog-story": {
+   "id": "tt0364725",
+   "rating": 6.7,
+   "votes": 290806
+  },
+  "ca-archive-movie-2004-meet-the-fockers": {
+   "id": "tt0290002",
+   "rating": 6.4,
+   "votes": 307189
+  },
+  "ca-archive-movie-2004-secret-window": {
+   "id": "tt0363988",
+   "rating": 6.5,
+   "votes": 225116
+  },
+  "ca-archive-movie-2004-the-manchurian-candidate": {
+   "id": "tt0368008",
+   "rating": 6.6,
+   "votes": 124416
+  },
+  "ca-archive-movie-2005-hitch": {
+   "id": "tt0386588",
+   "rating": 6.6,
+   "votes": 353622
+  },
+  "ca-archive-movie-2005-the-longest-yard": {
+   "id": "tt0398165",
+   "rating": 6.4,
+   "votes": 215598
+  },
+  "ca-archive-movie-2008-21": {
+   "id": "tt0478087",
+   "rating": 6.8,
+   "votes": 284215
+  },
+  "ca-archive-movie-2008-step-brothers": {
+   "id": "tt0838283",
+   "rating": 6.9,
+   "votes": 347181
+  },
+  "ca-archive-movie-2008-vantage-point": {
+   "id": "tt0443274",
+   "rating": 6.6,
+   "votes": 159016
+  },
+  "ca-archive-movie-2010-hot-tub-time-machine": {
+   "id": "tt1231587",
+   "rating": 6.4,
+   "votes": 200966
+  },
+  "ca-archive-movie-2011-carnage": {
+   "id": "tt1692486",
+   "rating": 7.1,
+   "votes": 140032
+  },
+  "ca-archive-movie-2011-the-adjustment-bureau": {
+   "id": "tt1385826",
+   "rating": 7,
+   "votes": 286347
+  },
+  "ca-archive-movie-2011-unknown": {
+   "id": "tt1401152",
+   "rating": 6.8,
+   "votes": 278693
+  },
+  "ca-archive-movie-2012-ted": {
+   "id": "tt1637725",
+   "rating": 6.9,
+   "votes": 724500
+  },
+  "ca-archive-movie-2013-the-call": {
+   "id": "tt1911644",
+   "rating": 6.7,
+   "votes": 136471
+  },
+  "ca-archive-movie-2014-non-stop": {
+   "id": "tt2024469",
+   "rating": 6.9,
+   "votes": 290390
+  },
+  "ca-archive-movie-2014-the-guest": {
+   "id": "tt2980592",
+   "rating": 6.7,
+   "votes": 116953
+  },
+  "ca-archive-movie-2016-ghostbusters": {
+   "id": "tt1289401",
+   "rating": 6.8,
+   "votes": 262060
+  },
+  "ca-archive-movie-2016-the-girl-on-the-train": {
+   "id": "tt3631112",
+   "rating": 6.5,
+   "votes": 215066
+  },
+  "ca-archive-movie-2018-the-old-man-the-gun": {
+   "id": "tt2837574",
+   "rating": 6.7,
+   "votes": 53301
+  },
+  "ca-archive-movie-2019-the-lego-movie-2-the-second-part": {
+   "id": "tt3513498",
+   "rating": 6.5,
+   "votes": 87939
+  },
+  "ca-archive-movie-2023-missing": {
+   "id": "tt10855768",
+   "rating": 7.1,
+   "votes": 73712
   }
  }
 }
