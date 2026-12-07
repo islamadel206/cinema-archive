@@ -479,6 +479,8 @@
         {/if}
       </button>
     </section>
+  {/if}
+</section>
 
 <style>
   .recommendations-shell { padding-top: 23px; }
