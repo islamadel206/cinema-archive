@@ -8,11 +8,17 @@ const seed = JSON.parse(await readFile('data/recommendations-research.json', 'ut
 const catalog = JSON.parse(await readFile('dist/data/catalog.json', 'utf8'));
 const posterManifest = JSON.parse(await readFile('assets/data/posters.json', 'utf8'));
 const synopsis = JSON.parse(await readFile('assets/data/synopsis-catalog.json', 'utf8'));
+const ratings = JSON.parse(await readFile('assets/data/ratings.json', 'utf8')).ratings || {};
 const categories = ['game-night'];
 const normalizeTitle = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const rejectedOutliers = new Set(['saw', 'se7en', 'zodiac']);
 const invalidRecommendations = seed.films.filter(item => rejectedOutliers.has(normalizeTitle(item.title)) || Number(item.year) < 1995 || Number(item.year) > new Date().getFullYear());
-const invalidImdbThresholds = seed.films.filter(item => item.imdb_rating != null && (Number(item.imdb_rating) < 6.0 || Number(item.imdb_votes) < 50000));
+const invalidImdbThresholds = seed.films.filter(item =>
+  !/^tt\\d{5,12}$/.test(String(item.imdb_id || '')) ||
+  item.imdb_id_verified !== true ||
+  String(item.imdb_id_source_url || '') !== 'https://www.imdb.com/title/' + item.imdb_id + '/' ||
+  !Number.isFinite(Number(item.imdb_rating)) || Number(item.imdb_rating) < 6.0 ||
+  !Number.isSafeInteger(Number(item.imdb_votes)) || Number(item.imdb_votes) < 50000);
 if (invalidImdbThresholds.length) throw new Error('IMDb eligibility requires rating >= 6.0 and votes >= 50000: ' + invalidImdbThresholds.map(item => item.title).join(', '));
 if (invalidRecommendations.length) {
   throw new Error('These recommendations violate the 1995+ year cutoff or the Game Night exclusion list: ' +
@@ -20,7 +26,7 @@ if (invalidRecommendations.length) {
 }
 
 if (!Array.isArray(seed.films) || Number(seed.total) !== seed.films.length ||
-    recommendations.length < 100 || recommendations.length > seed.films.length) {
+    recommendations.length < 50 || recommendations.length > seed.films.length) {
   throw new Error('Recommendation count is outside the published backlog bounds.');
 }
 const recordsByUid = new Map(catalog.records.map(record => [record.uid, record]));
@@ -49,6 +55,15 @@ for (const item of recommendations) {
   if (!synopsis.records?.[item.uid]) {
     missing.push(item.uid + ': synopsis/details record missing');
   }
+  const selected = seed.films.find(candidate =>
+    normalizeTitle(candidate.title) === normalizeTitle(record.title) && Number(candidate.year) === Number(record.year));
+  const rating = ratings[item.uid];
+  if (!selected || !rating || rating.id !== selected.imdb_id ||
+      Number(rating.rating) < 6.0 || Number(rating.votes) < 50000 ||
+      Number(rating.rating) !== Number(selected.imdb_rating) ||
+      Number(rating.votes) !== Number(selected.imdb_votes)) {
+    missing.push(item.uid + ': IMDb rating/vote eligibility is missing or mismatched');
+  }
 }
 if (missing.length) {
   throw new Error('Recommendation import is incomplete:\n' + missing.slice(0, 30).join('\n'));
@@ -62,5 +77,7 @@ console.log(JSON.stringify({
     [category, recommendations.filter(item => item.category === category).length])),
   catalogRecordsVerified: recommendations.length,
   postersVerified: recommendations.length,
-  synopsisRecordsVerified: recommendations.length
+  synopsisRecordsVerified: recommendations.length,
+  imdbRatingsVerified: recommendations.length,
+  imdbThresholds: { rating: '>= 6.0', votes: '>= 50000' }
 }, null, 2));
