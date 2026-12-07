@@ -10,7 +10,7 @@
   type Order = 'priority' | 'votes' | 'rating' | 'date';
   type DisplayMode = 'grid' | 'shelves';
   type Selection = { uid: string; category: 'game-night'; priority: number };
-  const MIN_RECOMMENDATION_YEAR = 1995;
+  const MIN_RECOMMENDATION_YEAR = 1930;
   const GAME_NIGHT_GENRES = ['أكشن', 'كوميديا', 'جريمة', 'غموض'] as const;
 
   interface Props {
@@ -252,7 +252,7 @@
     <div>
       <span class="eyebrow">CINÉMA ARCHIVE · GAME NIGHT PICKS</span>
       <h1>ترشيحات خاصة</h1>
-      <p>ترشيحات مرتبطة بالفئات الأساسية لفيلم Game Night: أكشن وكوميديا وجريمة وغموض، ومن سنة 1995 فما بعد.</p>
+      <p>ترشيحات مرتبطة بفكرة وحبكة وأجواء فيلم Game Night: لعبة أو سهرة تتحول إلى لغز أو جريمة، أو زوجان وأصدقاء يتورطون في تحقيق كوميدي وفوضى متصاعدة — لا مجرد تشابه في النوع.</p>
     </div>
     <div class="result-count">
       <b>{totalCount}</b>
@@ -267,7 +267,7 @@
   {/if}
 
   <div class="year-row recommendations-year-row">
-    <div class="year-label"><span>◷</span><b>سنة الإصدار · 1995+</b></div>
+    <div class="year-label"><span>◷</span><b>سنة الإصدار · 1930+</b></div>
     <div class="year-rail" role="group" aria-label="تصفية ترشيحات الأفلام حسب سنة الإصدار">
       <button class:active={selectedYear === 'all'} class="year-pill all-years" type="button"
         aria-pressed={selectedYear === 'all'} onclick={() => selectedYear = 'all'}>
@@ -470,7 +470,7 @@
           جارٍ تجهيز الدفعة في الخلفية…
         {:else}
           <b>{ownerCanAdd ? 'إضافة 40 ترشيحًا جديدًا' : 'تفعيل المالك وإضافة دفعة'}</b>
-          <small>دفعة جديدة · 1995+ · IMDb 7.0+</small>
+          <small>دفعة جديدة · 1930+ · IMDb 7.0+</small>
         {/if}
       </button>
     </section>
