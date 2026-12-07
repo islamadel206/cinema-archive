@@ -1,0 +1,48 @@
+/* Legacy build bridge: keep recommendation metadata out of poster cards. */
+.poster-card .poster-reference,
+.poster-card .poster-similarity {
+  display: none !important;
+}
+
+.recommendation-context-bridge {
+  display: grid;
+  gap: 9px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(200, 166, 109, .3);
+  border-radius: 9px;
+  background: linear-gradient(120deg, rgba(200, 166, 109, .09), rgba(200, 166, 109, .025));
+  text-align: start;
+}
+
+.recommendation-context-bridge-heading {
+  color: #d9bd8e;
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.recommendation-context-bridge-row {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.recommendation-context-bridge-row > span {
+  color: #8e9aaa;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.recommendation-context-bridge-row strong {
+  color: #f0e1c3;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.recommendation-context-bridge-row p {
+  margin: 0;
+  color: #c1c8d2;
+  font-size: 12px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
