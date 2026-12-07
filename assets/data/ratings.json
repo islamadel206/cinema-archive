@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T17:33:24.826Z",
+ "generatedAt": "2026-12-07T17:38:34.376Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -3381,6 +3381,46 @@
    "id": "tt10855768",
    "rating": 7.1,
    "votes": 73712
+  },
+  "ca-archive-movie-2019-the-platform": {
+   "id": "tt8228288",
+   "rating": 7,
+   "votes": 333330
+  },
+  "ca-archive-movie-2015-the-gift": {
+   "id": "tt4178092",
+   "rating": 7,
+   "votes": 189610
+  },
+  "ca-archive-movie-2014-the-maze-runner": {
+   "id": "tt1790864",
+   "rating": 6.8,
+   "votes": 577597
+  },
+  "ca-archive-movie-2024-the-ministry-of-ungentlemanly-warfare": {
+   "id": "tt5177120",
+   "rating": 6.8,
+   "votes": 179332
+  },
+  "ca-archive-movie-2022-the-adam-project": {
+   "id": "tt2463208",
+   "rating": 6.7,
+   "votes": 265030
+  },
+  "ca-archive-movie-2019-zombieland-double-tap": {
+   "id": "tt1560220",
+   "rating": 6.6,
+   "votes": 231783
+  },
+  "ca-archive-movie-2020-borat-subsequent-moviefilm": {
+   "id": "tt13143964",
+   "rating": 6.6,
+   "votes": 168389
+  },
+  "ca-archive-movie-2021-jungle-cruise": {
+   "id": "tt0870154",
+   "rating": 6.5,
+   "votes": 231277
   }
  }
 }
