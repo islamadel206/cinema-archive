@@ -280,5 +280,10 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2012-stand-up-guys",
     "category": "game-night",
     "priority": 54
+  },
+  {
+    "uid": "ca-archive-movie-2021-army-of-thieves",
+    "category": "game-night",
+    "priority": 55
   }
 ];

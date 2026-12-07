@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T12:55:06.123Z",
+ "generatedAt": "2026-12-07T12:57:48.983Z",
  "ratings": {
   "ca-archive-movie-1984-beverly-hills-cop": {
    "id": "tt0086960",
@@ -2181,6 +2181,11 @@
    "id": "tt1389096",
    "rating": 6.4,
    "votes": 60215
+  },
+  "ca-archive-movie-2021-army-of-thieves": {
+   "id": "tt13024674",
+   "rating": 6.4,
+   "votes": 99996
   }
  }
 }

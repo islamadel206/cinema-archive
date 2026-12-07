@@ -1032,7 +1032,8 @@ const MOVIES = [
   {"year":1934,"rank":1,"title":"The Thin Man","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt0025878"},
   {"year":1936,"rank":1,"title":"After the Thin Man","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt0027260"},
   {"year":2026,"rank":30,"title":"The Wrecking Crew","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا، جريمة، غموض","imdb_id":"tt33046197"},
-  {"year":2012,"rank":6,"title":"Stand Up Guys","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"إثارة، كوميديا، أكشن، جريمة","imdb_id":"tt1389096"}
+  {"year":2012,"rank":6,"title":"Stand Up Guys","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"إثارة، كوميديا، أكشن، جريمة","imdb_id":"tt1389096"},
+  {"year":2021,"rank":33,"title":"Army of Thieves","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، جريمة، كوميديا","imdb_id":"tt13024674"}
 ];
 
 /* ================= Netflix =================
