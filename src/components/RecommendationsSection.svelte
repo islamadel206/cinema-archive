@@ -9,7 +9,13 @@
   type View = 'watchlist' | 'watched' | 'favorites';
   type Order = 'priority' | 'votes' | 'rating' | 'date';
   type DisplayMode = 'grid' | 'shelves';
-  type Selection = { uid: string; category: 'game-night'; priority: number };
+  type Selection = {
+    uid: string;
+    category: 'game-night';
+    priority: number;
+    referenceFilm: { title: string; year: number; imdbId: string; tmdbId: number };
+    similarityNote: string;
+  };
   const MIN_RECOMMENDATION_YEAR = 1995;
   const GAME_NIGHT_GENRES = ['أكشن', 'كوميديا', 'جريمة', 'غموض'] as const;
 
@@ -98,7 +104,7 @@
   const availableItems = $derived.by(() => allSelections.flatMap(selection => {
     const record = recordById.get(selection.uid);
     return record && record.kind === 'movie' && record.year >= MIN_RECOMMENDATION_YEAR
-      ? [{ record, identity: identity(record), priority: selection.priority }]
+      ? [{ record: { ...record, recommendationReference: selection.referenceFilm, recommendationSimilarityNote: selection.similarityNote }, identity: identity(record), priority: selection.priority }]
       : [];
   }));
 
@@ -452,9 +458,9 @@
         <span class="eyebrow">MORE GAME NIGHT PICKS</span>
         <b>وسّع قائمة الترشيحات كل مرة</b>
         {#if remainingRecommendationCount > 0}
-          <p>تم إدراج {allSelections.length} من {recommendationBacklogTotal} ترشيحًا. عند الضغط، يضيف الموقع الدفعة التالية في الخلفية ويجهز صورها وتقييماتها وقصصها بنفس نظام الأرشيف.</p>
+          <p>تم إدراج {allSelections.length} من {recommendationBacklogTotal} فيلمًا. مرجع التشابه ثابت: Game Night (2018). عند الضغط، يضيف الموقع الدفعة التالية بعد تدقيق القصة وIMDb، ويجهز صورها وتفاصيلها بنفس نظام الأرشيف.</p>
         {:else}
-          <p>استهلكت كل الترشيحات الموجودة حاليًا. عند الضغط، يبحث الموقع في توصيات وأفلام Game Night المشابهة، ويضم قائمة تشابه منتقاة يدويًا وبحثًا محدودًا بالكوميديا والجريمة أو الغموض. كل مرشح يمر على فحص هوية IMDb وشرط 1995 فما بعد وتقييم 6.0+ و50,000 صوت على الأقل، مع منع التكرار.</p>
+          <p>استهلكت كل الترشيحات الموجودة حاليًا. عند الضغط، يبحث الموقع في توصيات Game Night والأفلام المشابهة، ثم يراجع صلة كل قصة قبل الاعتماد. مرجع كل فيلم هو Game Night (2018)، مع شرط 1995 فما بعد وIMDb 6.0+ و50,000 صوت على الأقل ومنع التكرار.</p>
         {/if}
         <div class="recommendations-progress" role="progressbar"
           aria-valuenow={publishedPercentage} aria-valuemin="0" aria-valuemax="100"

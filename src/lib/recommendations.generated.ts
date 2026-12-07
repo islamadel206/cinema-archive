@@ -15,7 +15,7 @@ export interface CuratedRecommendation {
   similarityNote: string;
 }
 
-export const recommendationBacklogTotal = 312;
+export const recommendationBacklogTotal = 363;
 export const recommendationBatchSize = 40;
 
 // Generated incrementally from the reviewed, externally researched shortlist.

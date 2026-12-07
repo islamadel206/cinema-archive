@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T17:04:24.359Z",
+ "generatedAt": "2026-12-07T17:25:15.307Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -3061,6 +3061,31 @@
    "id": "tt10304142",
    "rating": 6.2,
    "votes": 110096
+  },
+  "ca-archive-movie-2016-the-accountant": {
+   "id": "tt2140479",
+   "rating": 7.3,
+   "votes": 407035
+  },
+  "ca-netflix-movie-2005-the-40-year-old-virgin": {
+   "id": "tt0405422",
+   "rating": 7.1,
+   "votes": 511777
+  },
+  "ca-archive-movie-2021-free-guy": {
+   "id": "tt6264654",
+   "rating": 7.1,
+   "votes": 502639
+  },
+  "ca-netflix-movie-2019-triple-frontier": {
+   "id": "tt1488606",
+   "rating": 6.5,
+   "votes": 164930
+  },
+  "ca-archive-movie-2023-scream-vi": {
+   "id": "tt17663992",
+   "rating": 6.4,
+   "votes": 158143
   }
  }
 }

@@ -71,6 +71,18 @@
     ...(Array.isArray(record.poster_fallbacks) ? record.poster_fallbacks.map(originalSourceUrl) : [])
   ].filter(Boolean))]);
   const initials = $derived((record.title.match(/[A-Za-z0-9\u0600-\u06ff]/)?.[0] || 'C').toUpperCase());
+  const recommendationReference = $derived.by(() => {
+    const value = record.recommendationReference;
+    if (!value || typeof value !== 'object') return '';
+    const reference = value as { title?: unknown; year?: unknown };
+    const title = String(reference.title || '').trim();
+    const year = Number(reference.year);
+    return title && Number.isInteger(year) ? title + ' (' + year + ')' : '';
+  });
+  const recommendationSimilarityNote = $derived(
+    typeof record.recommendationSimilarityNote === 'string'
+      ? record.recommendationSimilarityNote.trim() : ''
+  );
   const imdbId = $derived(
     /^tt\d{5,12}$/.test(record.imdb_id || '') ? record.imdb_id! :
     /^tt\d{5,12}$/.test(record.poster?.id || '') ? record.poster!.id! : ''
@@ -283,6 +295,18 @@
       <p class="poster-genres" title={record.genres}>{record.genres.replaceAll('،', ' · ')}</p>
     {:else}
       <p class="poster-genres poster-genres-empty">—</p>
+    {/if}
+    {#if recommendationReference}
+      <p class="poster-reference" title={recommendationSimilarityNote}
+        style="margin:4px 0 2px;color:#c7a875;font-size:10px;line-height:1.4">
+        مرجع التشابه: {recommendationReference}
+      </p>
+      {#if recommendationSimilarityNote}
+        <details class="poster-similarity" style="margin:0 0 3px;color:#aeb5c0;font-size:10px">
+          <summary style="cursor:pointer">سبب التشابه</summary>
+          <p style="margin:3px 0;line-height:1.5">{recommendationSimilarityNote}</p>
+        </details>
+      {/if}
     {/if}
   </div>
 
