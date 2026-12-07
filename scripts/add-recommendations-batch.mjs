@@ -599,7 +599,7 @@ async function main() {
       }
       seed.discoveryPage = nextPage;
       seed.total = seed.films.length;
-      seed.targetPerCategory = seed.films.length;
+      seed.targetPerCategory = Math.max(100, Number(seed.targetPerCategory) || 0, seed.films.length);
       seed.generatedAt = new Date().toISOString();
       seed.selectionNote = 'تُكتشف الأعمال الجديدة من توصيات TMDB لفيلم Game Night نفسه (445571)، مع اشتراط الكوميديا والجريمة/الغموض وفحص صلة ملخص القصة، ثم IMDb 6.0+ و50000 صوت على الأقل.';
       await writeFile(SEED_PATH, JSON.stringify(seed, null, 2) + '\n', 'utf8');
@@ -778,7 +778,7 @@ async function main() {
     '  priority: number;',
     '}',
     '',
-    'export const recommendationBacklogTotal = ' + seed.films.length + ';',
+    'export const recommendationBacklogTotal = ' + Math.max(100, Number(seed.targetPerCategory) || 0, seed.films.length) + ';',
     'export const recommendationBatchSize = 40;',
     '',
     '// Generated incrementally from the reviewed, externally researched shortlist.',
