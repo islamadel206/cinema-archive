@@ -710,5 +710,205 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2007-the-lookout",
     "category": "game-night",
     "priority": 140
+  },
+  {
+    "uid": "ca-archive-movie-2012-men-in-black-3",
+    "category": "game-night",
+    "priority": 141
+  },
+  {
+    "uid": "ca-archive-movie-1995-bad-boys",
+    "category": "game-night",
+    "priority": 142
+  },
+  {
+    "uid": "ca-archive-movie-2024-the-fall-guy",
+    "category": "game-night",
+    "priority": 143
+  },
+  {
+    "uid": "ca-archive-movie-1998-the-mask-of-zorro",
+    "category": "game-night",
+    "priority": 144
+  },
+  {
+    "uid": "ca-archive-movie-2001-the-score",
+    "category": "game-night",
+    "priority": 145
+  },
+  {
+    "uid": "ca-netflix-movie-2022-enola-holmes-2",
+    "category": "game-night",
+    "priority": 146
+  },
+  {
+    "uid": "ca-archive-movie-1996-the-long-kiss-goodnight",
+    "category": "game-night",
+    "priority": 147
+  },
+  {
+    "uid": "ca-archive-movie-2012-project-x",
+    "category": "game-night",
+    "priority": 148
+  },
+  {
+    "uid": "ca-archive-movie-2020-enola-holmes",
+    "category": "game-night",
+    "priority": 149
+  },
+  {
+    "uid": "ca-archive-movie-2013-2-guns",
+    "category": "game-night",
+    "priority": 150
+  },
+  {
+    "uid": "ca-archive-movie-1999-analyze-this",
+    "category": "game-night",
+    "priority": 151
+  },
+  {
+    "uid": "ca-archive-movie-2000-the-replacements",
+    "category": "game-night",
+    "priority": 152
+  },
+  {
+    "uid": "ca-archive-movie-2019-the-good-liar",
+    "category": "game-night",
+    "priority": 153
+  },
+  {
+    "uid": "ca-archive-movie-2013-this-is-the-end",
+    "category": "game-night",
+    "priority": 154
+  },
+  {
+    "uid": "ca-archive-movie-2019-jumanji-the-next-level",
+    "category": "game-night",
+    "priority": 155
+  },
+  {
+    "uid": "ca-archive-movie-2003-bad-boys-ii",
+    "category": "game-night",
+    "priority": 156
+  },
+  {
+    "uid": "ca-archive-movie-2010-machete",
+    "category": "game-night",
+    "priority": 157
+  },
+  {
+    "uid": "ca-archive-movie-2013-red-2",
+    "category": "game-night",
+    "priority": 158
+  },
+  {
+    "uid": "ca-archive-movie-1998-lethal-weapon-4",
+    "category": "game-night",
+    "priority": 159
+  },
+  {
+    "uid": "ca-archive-movie-2020-the-hunt",
+    "category": "game-night",
+    "priority": 160
+  },
+  {
+    "uid": "ca-archive-movie-2003-the-rundown",
+    "category": "game-night",
+    "priority": 161
+  },
+  {
+    "uid": "ca-archive-movie-2000-shanghai-noon",
+    "category": "game-night",
+    "priority": 162
+  },
+  {
+    "uid": "ca-archive-movie-2013-last-vegas",
+    "category": "game-night",
+    "priority": 163
+  },
+  {
+    "uid": "ca-archive-movie-2017-going-in-style",
+    "category": "game-night",
+    "priority": 164
+  },
+  {
+    "uid": "ca-archive-movie-2005-mr-mrs-smith",
+    "category": "game-night",
+    "priority": 165
+  },
+  {
+    "uid": "ca-archive-movie-2014-the-interview",
+    "category": "game-night",
+    "priority": 166
+  },
+  {
+    "uid": "ca-archive-movie-2012-the-dictator",
+    "category": "game-night",
+    "priority": 167
+  },
+  {
+    "uid": "ca-archive-movie-2017-murder-on-the-orient-express",
+    "category": "game-night",
+    "priority": 168
+  },
+  {
+    "uid": "ca-archive-movie-2007-national-treasure-book-of-secrets",
+    "category": "game-night",
+    "priority": 169
+  },
+  {
+    "uid": "ca-archive-movie-2023-a-haunting-in-venice",
+    "category": "game-night",
+    "priority": 170
+  },
+  {
+    "uid": "ca-archive-movie-2024-abigail",
+    "category": "game-night",
+    "priority": 171
+  },
+  {
+    "uid": "ca-archive-movie-2009-the-international",
+    "category": "game-night",
+    "priority": 172
+  },
+  {
+    "uid": "ca-archive-movie-2009-a-perfect-getaway",
+    "category": "game-night",
+    "priority": 173
+  },
+  {
+    "uid": "ca-archive-movie-2023-totally-killer",
+    "category": "game-night",
+    "priority": 174
+  },
+  {
+    "uid": "ca-archive-movie-2015-the-final-girls",
+    "category": "game-night",
+    "priority": 175
+  },
+  {
+    "uid": "ca-archive-movie-2016-now-you-see-me-2",
+    "category": "game-night",
+    "priority": 176
+  },
+  {
+    "uid": "ca-archive-movie-2019-escape-room",
+    "category": "game-night",
+    "priority": 177
+  },
+  {
+    "uid": "ca-archive-movie-2010-from-paris-with-love",
+    "category": "game-night",
+    "priority": 178
+  },
+  {
+    "uid": "ca-netflix-movie-2017-the-babysitter",
+    "category": "game-night",
+    "priority": 179
+  },
+  {
+    "uid": "ca-archive-movie-2015-the-night-before",
+    "category": "game-night",
+    "priority": 180
   }
 ];

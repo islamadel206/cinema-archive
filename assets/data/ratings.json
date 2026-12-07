@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T15:27:24.031Z",
+ "generatedAt": "2026-12-07T15:31:51.240Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -2331,6 +2331,141 @@
    "id": "tt8115900",
    "rating": 6.9,
    "votes": 83865
+  },
+  "ca-archive-movie-1996-the-long-kiss-goodnight": {
+   "id": "tt0116908",
+   "rating": 6.8,
+   "votes": 94608
+  },
+  "ca-archive-movie-1998-lethal-weapon-4": {
+   "id": "tt0122151",
+   "rating": 6.6,
+   "votes": 182758
+  },
+  "ca-archive-movie-1998-the-mask-of-zorro": {
+   "id": "tt0120746",
+   "rating": 6.8,
+   "votes": 213395
+  },
+  "ca-archive-movie-1999-analyze-this": {
+   "id": "tt0122933",
+   "rating": 6.7,
+   "votes": 171468
+  },
+  "ca-archive-movie-2000-shanghai-noon": {
+   "id": "tt0184894",
+   "rating": 6.6,
+   "votes": 144057
+  },
+  "ca-archive-movie-2000-the-replacements": {
+   "id": "tt0191397",
+   "rating": 6.7,
+   "votes": 75675
+  },
+  "ca-archive-movie-2001-the-score": {
+   "id": "tt0227445",
+   "rating": 6.8,
+   "votes": 146473
+  },
+  "ca-archive-movie-2003-the-rundown": {
+   "id": "tt0327850",
+   "rating": 6.6,
+   "votes": 149670
+  },
+  "ca-archive-movie-2005-mr-mrs-smith": {
+   "id": "tt0356910",
+   "rating": 6.5,
+   "votes": 606887
+  },
+  "ca-archive-movie-2007-national-treasure-book-of-secrets": {
+   "id": "tt0465234",
+   "rating": 6.5,
+   "votes": 270862
+  },
+  "ca-archive-movie-2009-a-perfect-getaway": {
+   "id": "tt0971209",
+   "rating": 6.5,
+   "votes": 83384
+  },
+  "ca-archive-movie-2009-the-international": {
+   "id": "tt0963178",
+   "rating": 6.5,
+   "votes": 105120
+  },
+  "ca-archive-movie-2010-from-paris-with-love": {
+   "id": "tt1179034",
+   "rating": 6.4,
+   "votes": 128820
+  },
+  "ca-archive-movie-2010-machete": {
+   "id": "tt0985694",
+   "rating": 6.6,
+   "votes": 211036
+  },
+  "ca-archive-movie-2012-men-in-black-3": {
+   "id": "tt1409024",
+   "rating": 6.8,
+   "votes": 418453
+  },
+  "ca-archive-movie-2012-project-x": {
+   "id": "tt1636826",
+   "rating": 6.7,
+   "votes": 264821
+  },
+  "ca-archive-movie-2012-the-dictator": {
+   "id": "tt1645170",
+   "rating": 6.5,
+   "votes": 375989
+  },
+  "ca-archive-movie-2013-last-vegas": {
+   "id": "tt1204975",
+   "rating": 6.6,
+   "votes": 141377
+  },
+  "ca-archive-movie-2013-red-2": {
+   "id": "tt1821694",
+   "rating": 6.6,
+   "votes": 190805
+  },
+  "ca-archive-movie-2014-the-interview": {
+   "id": "tt2788710",
+   "rating": 6.5,
+   "votes": 381607
+  },
+  "ca-archive-movie-2015-the-final-girls": {
+   "id": "tt2118624",
+   "rating": 6.5,
+   "votes": 58705
+  },
+  "ca-archive-movie-2015-the-night-before": {
+   "id": "tt3530002",
+   "rating": 6.4,
+   "votes": 91493
+  },
+  "ca-archive-movie-2017-going-in-style": {
+   "id": "tt2568862",
+   "rating": 6.6,
+   "votes": 101310
+  },
+  "ca-archive-movie-2019-escape-room": {
+   "id": "tt5886046",
+   "rating": 6.4,
+   "votes": 163552
+  },
+  "ca-archive-movie-2019-the-good-liar": {
+   "id": "tt5563334",
+   "rating": 6.7,
+   "votes": 56036
+  },
+  "ca-archive-movie-2023-totally-killer": {
+   "id": "tt11426232",
+   "rating": 6.5,
+   "votes": 72043
+  },
+  "ca-archive-movie-2024-abigail": {
+   "id": "tt27489557",
+   "rating": 6.5,
+   "votes": 126179
   }
  }
 }
