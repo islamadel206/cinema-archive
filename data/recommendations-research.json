@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T15:35:48.724Z",
-  "researchMethod": "قائمة تحريرية مبنية على حبكة وتجربة مشاهدة قريبة من Game Night: كابير وسرقات جماعية، كوميديا بوليسية، ألعاب وألغاز اجتماعية، هويات خاطئة، وخطط وأخطاء متصاعدة. تُطابق العناوين والسنوات بدقة عبر TMDB، وتُستخرج هوية IMDb عند غيابها، ثم يطبق نظام الأرشيف الأصلي لجلب التقييم والأصوات والبوستر والقصة ومنع التكرار.",
-  "selectionNote": "تُكتشف الأعمال الجديدة من توصيات TMDB لفيلم Game Night نفسه (445571)، مع اشتراط الكوميديا والجريمة/الغموض وفحص صلة ملخص القصة، ثم IMDb 6.0+ و50000 صوت على الأقل.",
+  "generatedAt": "2026-12-07T16:04:48.614Z",
+  "researchMethod": "الفيلم المرجعي الثابت لكل الترشيحات هو Game Night (2018)، IMDb tt2704998 / TMDB 445571. تُجمع المرشحات من قوائم التشابه المباشر والمصادر التحريرية وقوائم TMDB، ثم تُراجع الحبكة يدويًا أو من ملخص موثوق. شروط القبول: فيلم 1995+، IMDb 6.0+، 50,000 صوت+، معرّف IMDb دقيق، سجل أرشيف وبوستر، ومنع التكرار. يحتفظ كل عنصر بمرجع الفيلم الأساسي وبملاحظة التشابه عند توفرها.",
+  "selectionNote": "كل الترشيحات مرتبطة مباشرة بتجربة Game Night (2018) بوصفه الفيلم المرجعي الأساسي. لا يُقبل عمل إلا بعد التأكد من سنة 1995 فما بعد وهوية IMDb والتقييم 6.0+ و50,000 صوت على الأقل، ومن وجود صلة واضحة في الحبكة أو أجواء المجموعة والجريمة/الغموض والفوضى المتصاعدة، مع منع التكرار.",
   "categories": {
     "game-night": "أفلام تشبه Game Night في الفكرة أو الحبكة أو النبرة، وليس لمجرد تشابه النوع."
   },
-  "targetPerCategory": 212,
+  "targetPerCategory": 312,
   "total": 212,
   "films": [
     {
@@ -18,7 +18,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt1279935/",
       "imdb_rating": 6.3,
-      "imdb_votes": 181645
+      "imdb_votes": 181645,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "It's What's Inside",
@@ -35,7 +41,13 @@
         "إثارة"
       ],
       "imdb_rating": 6.6,
-      "imdb_votes": 55687
+      "imdb_votes": 55687,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Bodies Bodies Bodies",
@@ -51,7 +63,13 @@
         "غموض"
       ],
       "imdb_rating": 6.1,
-      "imdb_votes": 93018
+      "imdb_votes": 93018,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Kiss Kiss Bang Bang",
@@ -62,7 +80,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt0373469/",
       "imdb_rating": 7.4,
-      "imdb_votes": 252627
+      "imdb_votes": 252627,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Go",
@@ -78,7 +102,13 @@
         "إثارة"
       ],
       "imdb_rating": 7.2,
-      "imdb_votes": 81880
+      "imdb_votes": 81880,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "See How They Run",
@@ -89,7 +119,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt13640696/",
       "imdb_rating": 6.5,
-      "imdb_votes": 76084
+      "imdb_votes": 76084,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Hot Fuzz",
@@ -100,7 +136,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt0425112/",
       "imdb_rating": 7.8,
-      "imdb_votes": 576434
+      "imdb_votes": 576434,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "21 Jump Street",
@@ -111,7 +153,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt1232829/",
       "imdb_rating": 7.2,
-      "imdb_votes": 660103
+      "imdb_votes": 660103,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "The Other Guys",
@@ -122,7 +170,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt1386588/",
       "imdb_rating": 6.7,
-      "imdb_votes": 315504
+      "imdb_votes": 315504,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Horrible Bosses",
@@ -133,7 +187,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt1499658/",
       "imdb_rating": 6.9,
-      "imdb_votes": 494180
+      "imdb_votes": 494180,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Horrible Bosses 2",
@@ -144,7 +204,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt2170439/",
       "imdb_rating": 6.3,
-      "imdb_votes": 196733
+      "imdb_votes": 196733,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "The Hangover",
@@ -155,7 +221,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt1119646/",
       "imdb_rating": 7.7,
-      "imdb_votes": 952551
+      "imdb_votes": 952551,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "The Hangover Part II",
@@ -166,7 +238,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt1411697/",
       "imdb_rating": 6.5,
-      "imdb_votes": 590492
+      "imdb_votes": 590492,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "The Heat",
@@ -177,7 +255,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt2404463/",
       "imdb_rating": 6.6,
-      "imdb_votes": 192087
+      "imdb_votes": 192087,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "The Whole Nine Yards",
@@ -188,7 +272,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt0190138/",
       "imdb_rating": 6.7,
-      "imdb_votes": 137595
+      "imdb_votes": 137595,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Let's Be Cops",
@@ -199,7 +289,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt1924435/",
       "imdb_rating": 6.4,
-      "imdb_votes": 145729
+      "imdb_votes": 145729,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "30 Minutes or Less",
@@ -210,7 +306,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt1622547/",
       "imdb_rating": 6,
-      "imdb_votes": 112349
+      "imdb_votes": 112349,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Rat Race",
@@ -221,7 +323,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt0250687/",
       "imdb_rating": 6.5,
-      "imdb_votes": 132527
+      "imdb_votes": 132527,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Super Troopers",
@@ -236,7 +344,13 @@
         "جريمة"
       ],
       "imdb_rating": 7,
-      "imdb_votes": 121633
+      "imdb_votes": 121633,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Rush Hour",
@@ -247,7 +361,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt0120812/",
       "imdb_rating": 7.1,
-      "imdb_votes": 338971
+      "imdb_votes": 338971,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Rush Hour 2",
@@ -258,7 +378,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt0266915/",
       "imdb_rating": 6.7,
-      "imdb_votes": 266501
+      "imdb_votes": 266501,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Rush Hour 3",
@@ -269,7 +395,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt0293564/",
       "imdb_rating": 6.3,
-      "imdb_votes": 204180
+      "imdb_votes": 204180,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Snatch",
@@ -284,7 +416,13 @@
         "كوميديا"
       ],
       "imdb_rating": 8.2,
-      "imdb_votes": 992080
+      "imdb_votes": 992080,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Lock, Stock and Two Smoking Barrels",
@@ -300,7 +438,13 @@
         "إثارة"
       ],
       "imdb_rating": 8.1,
-      "imdb_votes": 657840
+      "imdb_votes": 657840,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Logan Lucky",
@@ -311,7 +455,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt5439796/",
       "imdb_rating": 7,
-      "imdb_votes": 179607
+      "imdb_votes": 179607,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Ocean's Eleven",
@@ -322,7 +472,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt0240772/",
       "imdb_rating": 7.7,
-      "imdb_votes": 689864
+      "imdb_votes": 689864,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "The Italian Job",
@@ -333,7 +489,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt0317740/",
       "imdb_rating": 7,
-      "imdb_votes": 412517
+      "imdb_votes": 412517,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "The Brothers Bloom",
@@ -349,7 +511,13 @@
         "مغامرة"
       ],
       "imdb_rating": 6.7,
-      "imdb_votes": 54453
+      "imdb_votes": 54453,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Matchstick Men",
@@ -365,7 +533,13 @@
         "دراما"
       ],
       "imdb_rating": 7.2,
-      "imdb_votes": 147508
+      "imdb_votes": 147508,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Tower Heist",
@@ -381,7 +555,13 @@
         "جريمة"
       ],
       "imdb_rating": 6.2,
-      "imdb_votes": 159759
+      "imdb_votes": 159759,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Bandits",
@@ -397,7 +577,13 @@
         "رومانسية"
       ],
       "imdb_rating": 6.5,
-      "imdb_votes": 75285
+      "imdb_votes": 75285,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "The Ladykillers",
@@ -412,7 +598,13 @@
         "جريمة"
       ],
       "imdb_rating": 6.2,
-      "imdb_votes": 113541
+      "imdb_votes": 113541,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "In Bruges",
@@ -423,7 +615,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt0780536/",
       "imdb_rating": 7.9,
-      "imdb_votes": 502102
+      "imdb_votes": 502102,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Seven Psychopaths",
@@ -434,7 +632,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt1931533/",
       "imdb_rating": 7.1,
-      "imdb_votes": 293136
+      "imdb_votes": 293136,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Burn After Reading",
@@ -450,7 +654,13 @@
         "إثارة"
       ],
       "imdb_rating": 7,
-      "imdb_votes": 382677
+      "imdb_votes": 382677,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "The Big Lebowski",
@@ -461,7 +671,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt0118715/",
       "imdb_rating": 8.1,
-      "imdb_votes": 929321
+      "imdb_votes": 929321,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "The Guard",
@@ -472,7 +688,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt1540133/",
       "imdb_rating": 7.3,
-      "imdb_votes": 103071
+      "imdb_votes": 103071,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "RocknRolla",
@@ -483,7 +705,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt1032755/",
       "imdb_rating": 7.2,
-      "imdb_votes": 278262
+      "imdb_votes": 278262,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Pain & Gain",
@@ -494,7 +722,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt1980209/",
       "imdb_rating": 6.4,
-      "imdb_votes": 244260
+      "imdb_votes": 244260,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "I Love You Phillip Morris",
@@ -511,7 +745,13 @@
         "رومانسية"
       ],
       "imdb_rating": 6.6,
-      "imdb_votes": 104702
+      "imdb_votes": 104702,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "The Informant!",
@@ -527,7 +767,13 @@
         "دراما"
       ],
       "imdb_rating": 6.5,
-      "imdb_votes": 70735
+      "imdb_votes": 70735,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Confessions of a Dangerous Mind",
@@ -544,7 +790,13 @@
         "إثارة"
       ],
       "imdb_rating": 7,
-      "imdb_votes": 96650
+      "imdb_votes": 96650,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Catch Me If You Can",
@@ -555,7 +807,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt0264464/",
       "imdb_rating": 8.1,
-      "imdb_votes": 1277238
+      "imdb_votes": 1277238,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Fargo",
@@ -571,7 +829,13 @@
         "دراما"
       ],
       "imdb_rating": 8.1,
-      "imdb_votes": 804565
+      "imdb_votes": 804565,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "The Thursday Murder Club",
@@ -587,7 +851,13 @@
         "جريمة"
       ],
       "imdb_rating": 6.5,
-      "imdb_votes": 94942
+      "imdb_votes": 94942,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Lucky Number Slevin",
@@ -603,7 +873,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt0425210/",
       "imdb_rating": 7.7,
-      "imdb_votes": 343261
+      "imdb_votes": 343261,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Grosse Pointe Blank",
@@ -619,7 +895,13 @@
         "جريمة"
       ],
       "imdb_rating": 7.3,
-      "imdb_votes": 106693
+      "imdb_votes": 106693,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Out of Sight",
@@ -634,7 +916,13 @@
         "جريمة"
       ],
       "imdb_rating": 7,
-      "imdb_votes": 107075
+      "imdb_votes": 107075,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Andhadhun",
@@ -650,7 +938,13 @@
         "غموض"
       ],
       "imdb_rating": 8.2,
-      "imdb_votes": 119497
+      "imdb_votes": 119497,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Hera Pheri",
@@ -665,7 +959,13 @@
         "جريمة"
       ],
       "imdb_rating": 8.2,
-      "imdb_votes": 82687
+      "imdb_votes": 82687,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Tropic Thunder",
@@ -680,7 +980,13 @@
         "كوميديا"
       ],
       "imdb_rating": 7.1,
-      "imdb_votes": 501884
+      "imdb_votes": 501884,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Bad Boys: Ride or Die",
@@ -696,7 +1002,13 @@
       "imdb_id_verified": true,
       "imdb_id_source_url": "https://www.imdb.com/title/tt4919268/",
       "imdb_rating": 6.5,
-      "imdb_votes": 118022
+      "imdb_votes": 118022,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "The Wrecking Crew",
@@ -713,7 +1025,13 @@
         "غموض"
       ],
       "imdb_rating": 6.4,
-      "imdb_votes": 57180
+      "imdb_votes": 57180,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Stand Up Guys",
@@ -730,7 +1048,13 @@
         "جريمة"
       ],
       "imdb_rating": 6.4,
-      "imdb_votes": 60215
+      "imdb_votes": 60215,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "Army of Thieves",
@@ -746,7 +1070,13 @@
         "كوميديا"
       ],
       "imdb_rating": 6.4,
-      "imdb_votes": 99996
+      "imdb_votes": 99996,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      }
     },
     {
       "title": "The Spy Who Dumped Me",
@@ -760,7 +1090,14 @@
       "imdb_rating": 6.1,
       "imdb_votes": 88320,
       "curationSource": "Letterboxd similar films for Game Night + manual premise review",
-      "curationNote": "صديقتان تتورطان في مؤامرة تجسس بعد اكتشاف أن الحبيب السابق عميل؛ كوميديا هوية خاطئة ومطاردات وفوضى"
+      "curationNote": "صديقتان تتورطان في مؤامرة تجسس بعد اكتشاف أن الحبيب السابق عميل؛ كوميديا هوية خاطئة ومطاردات وفوضى",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "صديقتان تتورطان في مؤامرة تجسس بعد اكتشاف أن الحبيب السابق عميل؛ كوميديا هوية خاطئة ومطاردات وفوضى"
     },
     {
       "title": "Stuber",
@@ -774,7 +1111,14 @@
       "imdb_rating": 6.2,
       "imdb_votes": 55292,
       "curationSource": "Letterboxd similar films for Game Night + manual premise review",
-      "curationNote": "سائق Uber يُجبر على مرافقة شرطي في مطاردة قاتل؛ ثنائي غير متوافق ومواقف متصاعدة وكوميديا جريمة"
+      "curationNote": "سائق Uber يُجبر على مرافقة شرطي في مطاردة قاتل؛ ثنائي غير متوافق ومواقف متصاعدة وكوميديا جريمة",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "سائق Uber يُجبر على مرافقة شرطي في مطاردة قاتل؛ ثنائي غير متوافق ومواقف متصاعدة وكوميديا جريمة"
     },
     {
       "title": "Spy",
@@ -788,7 +1132,14 @@
       "imdb_rating": 7,
       "imdb_votes": 277911,
       "curationSource": "Letterboxd similar films for Game Night + manual premise review",
-      "curationNote": "موظفة استخبارات تدخل مهمة ميدانية بعد انهيار الخطة؛ تبدلات هوية ومواقف تجسس كوميدية تتصاعد"
+      "curationNote": "موظفة استخبارات تدخل مهمة ميدانية بعد انهيار الخطة؛ تبدلات هوية ومواقف تجسس كوميدية تتصاعد",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "موظفة استخبارات تدخل مهمة ميدانية بعد انهيار الخطة؛ تبدلات هوية ومواقف تجسس كوميدية تتصاعد"
     },
     {
       "title": "The Unbearable Weight of Massive Talent",
@@ -802,7 +1153,14 @@
       "imdb_rating": 7,
       "imdb_votes": 183030,
       "curationSource": "Letterboxd similar films for Game Night + manual premise review",
-      "curationNote": "زيارة تبدو عادية تتحول إلى تورط في مؤامرة بين معجب خطير وعميل CIA؛ كوميديا جريمة وثنائي غير متوقع"
+      "curationNote": "زيارة تبدو عادية تتحول إلى تورط في مؤامرة بين معجب خطير وعميل CIA؛ كوميديا جريمة وثنائي غير متوقع",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "زيارة تبدو عادية تتحول إلى تورط في مؤامرة بين معجب خطير وعميل CIA؛ كوميديا جريمة وثنائي غير متوقع"
     },
     {
       "title": "Knives Out",
@@ -820,7 +1178,14 @@
       "imdb_rating": 7.9,
       "imdb_votes": 899210,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "جريمة داخل تجمع عائلي مغلق، محقق وأسرار متضاربة وألغاز متتابعة بنبرة كوميدية"
+      "curationNote": "جريمة داخل تجمع عائلي مغلق، محقق وأسرار متضاربة وألغاز متتابعة بنبرة كوميدية",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "جريمة داخل تجمع عائلي مغلق، محقق وأسرار متضاربة وألغاز متتابعة بنبرة كوميدية"
     },
     {
       "title": "The Nice Guys",
@@ -838,7 +1203,14 @@
       "imdb_rating": 7.4,
       "imdb_votes": 430023,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي غير متوافق يحقق في قضية معقدة وسط مواقف عبثية وكوميديا جريمة"
+      "curationNote": "ثنائي غير متوافق يحقق في قضية معقدة وسط مواقف عبثية وكوميديا جريمة",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي غير متوافق يحقق في قضية معقدة وسط مواقف عبثية وكوميديا جريمة"
     },
     {
       "title": "Now You See Me",
@@ -855,7 +1227,14 @@
       "imdb_rating": 7.2,
       "imdb_votes": 782826,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "فريق من المخادعين يدخل لعبة قط وفأر مليئة بالألغاز والخدع والتحقيقات والمفاجآت"
+      "curationNote": "فريق من المخادعين يدخل لعبة قط وفأر مليئة بالألغاز والخدع والتحقيقات والمفاجآت",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "فريق من المخادعين يدخل لعبة قط وفأر مليئة بالألغاز والخدع والتحقيقات والمفاجآت"
     },
     {
       "title": "Glass Onion: A Knives Out Mystery",
@@ -873,7 +1252,14 @@
       "imdb_rating": 7.1,
       "imdb_votes": 538810,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة أصدقاء على جزيرة في لعبة غموض وجريمة مليئة بالخدع والانقلابات"
+      "curationNote": "مجموعة أصدقاء على جزيرة في لعبة غموض وجريمة مليئة بالخدع والانقلابات",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة أصدقاء على جزيرة في لعبة غموض وجريمة مليئة بالخدع والانقلابات"
     },
     {
       "title": "Ready or Not",
@@ -890,7 +1276,14 @@
       "imdb_rating": 6.9,
       "imdb_votes": 272452,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "لعبة اجتماعية بين عائلة تتحول إلى مطاردة فوضوية؛ أقرب الأمثلة لفكرة اللعبة التي تنقلب إلى خطر"
+      "curationNote": "لعبة اجتماعية بين عائلة تتحول إلى مطاردة فوضوية؛ أقرب الأمثلة لفكرة اللعبة التي تنقلب إلى خطر",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "لعبة اجتماعية بين عائلة تتحول إلى مطاردة فوضوية؛ أقرب الأمثلة لفكرة اللعبة التي تنقلب إلى خطر"
     },
     {
       "title": "A Simple Favor",
@@ -908,7 +1301,14 @@
       "imdb_rating": 6.7,
       "imdb_votes": 193217,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "صداقة بين امرأتين تتحول إلى اختفاء وتحقيق وأسرار ومفاجآت سوداء"
+      "curationNote": "صداقة بين امرأتين تتحول إلى اختفاء وتحقيق وأسرار ومفاجآت سوداء",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "صداقة بين امرأتين تتحول إلى اختفاء وتحقيق وأسرار ومفاجآت سوداء"
     },
     {
       "title": "Tag",
@@ -925,7 +1325,14 @@
       "imdb_rating": 6.5,
       "imdb_votes": 166334,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة أصدقاء تحول لعبة مطاردة إلى فوضى ومواقف كوميدية متصاعدة؛ تشابه مباشر في روح اللعب الجماعي"
+      "curationNote": "مجموعة أصدقاء تحول لعبة مطاردة إلى فوضى ومواقف كوميدية متصاعدة؛ تشابه مباشر في روح اللعب الجماعي",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة أصدقاء تحول لعبة مطاردة إلى فوضى ومواقف كوميدية متصاعدة؛ تشابه مباشر في روح اللعب الجماعي"
     },
     {
       "title": "Bullet Train",
@@ -943,7 +1350,14 @@
       "imdb_rating": 7.3,
       "imdb_votes": 554319,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة قتلة بأهداف متقاطعة داخل قطار واحد؛ هويات وأسرار وسوء تفاهم وفوضى جريمة كوميدية سريعة"
+      "curationNote": "مجموعة قتلة بأهداف متقاطعة داخل قطار واحد؛ هويات وأسرار وسوء تفاهم وفوضى جريمة كوميدية سريعة",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة قتلة بأهداف متقاطعة داخل قطار واحد؛ هويات وأسرار وسوء تفاهم وفوضى جريمة كوميدية سريعة"
     },
     {
       "title": "War Dogs",
@@ -961,7 +1375,14 @@
       "imdb_rating": 7.1,
       "imdb_votes": 313495,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "صديقان يدخلان صفقة سلاح أكبر من قدرتهما؛ سلسلة أخطاء ومخاطر ومواقف جريمة كوميدية تتصاعد"
+      "curationNote": "صديقان يدخلان صفقة سلاح أكبر من قدرتهما؛ سلسلة أخطاء ومخاطر ومواقف جريمة كوميدية تتصاعد",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "صديقان يدخلان صفقة سلاح أكبر من قدرتهما؛ سلسلة أخطاء ومخاطر ومواقف جريمة كوميدية تتصاعد"
     },
     {
       "title": "22 Jump Street",
@@ -979,7 +1400,14 @@
       "imdb_rating": 7,
       "imdb_votes": 449420,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي شرطة متنكر يحقق في شبكة مخدرات وسط أخطاء ومطاردات ومواقف كوميدية متصاعدة"
+      "curationNote": "ثنائي شرطة متنكر يحقق في شبكة مخدرات وسط أخطاء ومطاردات ومواقف كوميدية متصاعدة",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي شرطة متنكر يحقق في شبكة مخدرات وسط أخطاء ومطاردات ومواقف كوميدية متصاعدة"
     },
     {
       "title": "The Gentlemen",
@@ -993,7 +1421,14 @@
       "imdb_rating": 7.8,
       "imdb_votes": 473885,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "شبكة جريمة كوميدية متعددة الأطراف؛ خطط ومساومات وانقلابات متتابعة تتحول إلى فوضى ساخرة"
+      "curationNote": "شبكة جريمة كوميدية متعددة الأطراف؛ خطط ومساومات وانقلابات متتابعة تتحول إلى فوضى ساخرة",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "شبكة جريمة كوميدية متعددة الأطراف؛ خطط ومساومات وانقلابات متتابعة تتحول إلى فوضى ساخرة"
     },
     {
       "title": "We're the Millers",
@@ -1007,7 +1442,14 @@
       "imdb_rating": 7,
       "imdb_votes": 534321,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة تتظاهر بأنها عائلة لتنفيذ عملية تهريب؛ سلسلة أخطاء وسوء تفاهم ومواقف إجرامية عبثية"
+      "curationNote": "مجموعة تتظاهر بأنها عائلة لتنفيذ عملية تهريب؛ سلسلة أخطاء وسوء تفاهم ومواقف إجرامية عبثية",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة تتظاهر بأنها عائلة لتنفيذ عملية تهريب؛ سلسلة أخطاء وسوء تفاهم ومواقف إجرامية عبثية"
     },
     {
       "title": "Red Notice",
@@ -1021,7 +1463,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 363350,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "محقق وفريق لصوص يدخلون لعبة قط وفأر وخداع متبادل وخطط تتغير باستمرار وسط كوميديا جريمة"
+      "curationNote": "محقق وفريق لصوص يدخلون لعبة قط وفأر وخداع متبادل وخطط تتغير باستمرار وسط كوميديا جريمة",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "محقق وفريق لصوص يدخلون لعبة قط وفأر وخداع متبادل وخطط تتغير باستمرار وسط كوميديا جريمة"
     },
     {
       "title": "Ocean's Eight",
@@ -1035,7 +1484,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 266919,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "فريق من النساء يخطط لعملية سرقة وسط مناسبة مزدحمة وخدع وأدوار مزدوجة وتوقيت فوضوي"
+      "curationNote": "فريق من النساء يخطط لعملية سرقة وسط مناسبة مزدحمة وخدع وأدوار مزدوجة وتوقيت فوضوي",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "فريق من النساء يخطط لعملية سرقة وسط مناسبة مزدحمة وخدع وأدوار مزدوجة وتوقيت فوضوي"
     },
     {
       "title": "Spenser Confidential",
@@ -1049,7 +1505,14 @@
       "imdb_rating": 6.2,
       "imdb_votes": 108411,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "محقق سابق وشريك غير متوقع يتورطان في تحقيق جريمة وفساد ومطاردات ومواقف كوميدية متصاعدة"
+      "curationNote": "محقق سابق وشريك غير متوقع يتورطان في تحقيق جريمة وفساد ومطاردات ومواقف كوميدية متصاعدة",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "محقق سابق وشريك غير متوقع يتورطان في تحقيق جريمة وفساد ومطاردات ومواقف كوميدية متصاعدة"
     },
     {
       "title": "Murder Mystery",
@@ -1063,7 +1526,14 @@
       "imdb_rating": 6.1,
       "imdb_votes": 194979,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "زوجان عاديان في رحلة تتحول إلى اتهام بجريمة وتحقيق ومفاجآت ومواقف كوميدية متصاعدة"
+      "curationNote": "زوجان عاديان في رحلة تتحول إلى اتهام بجريمة وتحقيق ومفاجآت ومواقف كوميدية متصاعدة",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "زوجان عاديان في رحلة تتحول إلى اتهام بجريمة وتحقيق ومفاجآت ومواقف كوميدية متصاعدة"
     },
     {
       "title": "The Menu",
@@ -1077,7 +1547,14 @@
       "imdb_rating": 7.1,
       "imdb_votes": 525509,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة ضيوف في تجربة طعام مغلقة تتحول إلى لغز خطير؛ تجمع اجتماعي ومفاجآت سوداء وتصاعد غير متوقع"
+      "curationNote": "مجموعة ضيوف في تجربة طعام مغلقة تتحول إلى لغز خطير؛ تجمع اجتماعي ومفاجآت سوداء وتصاعد غير متوقع",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة ضيوف في تجربة طعام مغلقة تتحول إلى لغز خطير؛ تجمع اجتماعي ومفاجآت سوداء وتصاعد غير متوقع"
     },
     {
       "title": "Pineapple Express",
@@ -1095,7 +1572,14 @@
       "imdb_rating": 6.9,
       "imdb_votes": 376910,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "صديقان يشهدان جريمة فيتورطان مع عصابة ومطاردات؛ كوميديا جريمة قائمة على أخطاء تتصاعد وفوضى متلاحقة"
+      "curationNote": "صديقان يشهدان جريمة فيتورطان مع عصابة ومطاردات؛ كوميديا جريمة قائمة على أخطاء تتصاعد وفوضى متلاحقة",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "صديقان يشهدان جريمة فيتورطان مع عصابة ومطاردات؛ كوميديا جريمة قائمة على أخطاء تتصاعد وفوضى متلاحقة"
     },
     {
       "title": "The Wedding Ringer",
@@ -1111,7 +1595,14 @@
       "imdb_rating": 6.6,
       "imdb_votes": 86409,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "خطة اجتماعية لخداع الجميع بشأن أصدقاء العريس تتحول إلى سلسلة مواقف فوضوية خلال مناسبة واحدة"
+      "curationNote": "خطة اجتماعية لخداع الجميع بشأن أصدقاء العريس تتحول إلى سلسلة مواقف فوضوية خلال مناسبة واحدة",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "خطة اجتماعية لخداع الجميع بشأن أصدقاء العريس تتحول إلى سلسلة مواقف فوضوية خلال مناسبة واحدة"
     },
     {
       "title": "Nerve",
@@ -1129,7 +1620,14 @@
       "imdb_rating": 6.5,
       "imdb_votes": 149474,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "لعبة تحديات جماعية عبر الإنترنت تتصاعد من جرأة بسيطة إلى مخاطر حقيقية وتلاعب بهوية اللاعبين"
+      "curationNote": "لعبة تحديات جماعية عبر الإنترنت تتصاعد من جرأة بسيطة إلى مخاطر حقيقية وتلاعب بهوية اللاعبين",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "لعبة تحديات جماعية عبر الإنترنت تتصاعد من جرأة بسيطة إلى مخاطر حقيقية وتلاعب بهوية اللاعبين"
     },
     {
       "title": "The Brothers Grimsby",
@@ -1143,7 +1641,14 @@
       "imdb_rating": 6.2,
       "imdb_votes": 122510,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "أخوان غير متوافقين يتورطان في مؤامرة تجسس ومطاردات دولية؛ كوميديا جريمة ومواقف عبثية متصاعدة"
+      "curationNote": "أخوان غير متوافقين يتورطان في مؤامرة تجسس ومطاردات دولية؛ كوميديا جريمة ومواقف عبثية متصاعدة",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "أخوان غير متوافقين يتورطان في مؤامرة تجسس ومطاردات دولية؛ كوميديا جريمة ومواقف عبثية متصاعدة"
     },
     {
       "title": "American Hustle",
@@ -1157,7 +1662,14 @@
       "imdb_rating": 7.2,
       "imdb_votes": 523820,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "محتالان يتورطان مع عميل FBI في عملية خداع واسعة؛ تنقلب الخطط والتحالفات مع سلسلة من الخدع والازدواجية"
+      "curationNote": "محتالان يتورطان مع عميل FBI في عملية خداع واسعة؛ تنقلب الخطط والتحالفات مع سلسلة من الخدع والازدواجية",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "محتالان يتورطان مع عميل FBI في عملية خداع واسعة؛ تنقلب الخطط والتحالفات مع سلسلة من الخدع والازدواجية"
     },
     {
       "title": "The Hitman's Bodyguard",
@@ -1171,7 +1683,14 @@
       "imdb_rating": 6.9,
       "imdb_votes": 266441,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "حارس شخصي مضطر لحماية قاتل محترف؛ ثنائي متنافر وسط مطاردة وجريمة ومواقف كوميدية تتصاعد خلال مهمة واحدة"
+      "curationNote": "حارس شخصي مضطر لحماية قاتل محترف؛ ثنائي متنافر وسط مطاردة وجريمة ومواقف كوميدية تتصاعد خلال مهمة واحدة",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "حارس شخصي مضطر لحماية قاتل محترف؛ ثنائي متنافر وسط مطاردة وجريمة ومواقف كوميدية تتصاعد خلال مهمة واحدة"
     },
     {
       "title": "Happy Death Day",
@@ -1185,7 +1704,14 @@
       "imdb_rating": 6.6,
       "imdb_votes": 191725,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "طالبة تُقتل في يوم عيد ميلادها وتعيد اليوم نفسه؛ تحاول كشف هوية القاتل وسط لغز متكرر وكوميديا سوداء"
+      "curationNote": "طالبة تُقتل في يوم عيد ميلادها وتعيد اليوم نفسه؛ تحاول كشف هوية القاتل وسط لغز متكرر وكوميديا سوداء",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "طالبة تُقتل في يوم عيد ميلادها وتعيد اليوم نفسه؛ تحاول كشف هوية القاتل وسط لغز متكرر وكوميديا سوداء"
     },
     {
       "title": "Get Smart",
@@ -1199,7 +1725,14 @@
       "imdb_rating": 6.5,
       "imdb_votes": 242142,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عميل غير متمرس وشريكة محترفة يحاولان إحباط منظمة تجسس؛ هويات متبدلة وخطط تفشل ومواقف كوميدية متتابعة"
+      "curationNote": "عميل غير متمرس وشريكة محترفة يحاولان إحباط منظمة تجسس؛ هويات متبدلة وخطط تفشل ومواقف كوميدية متتابعة",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عميل غير متمرس وشريكة محترفة يحاولان إحباط منظمة تجسس؛ هويات متبدلة وخطط تفشل ومواقف كوميدية متتابعة"
     },
     {
       "title": "Central Intelligence",
@@ -1213,7 +1746,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 244566,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "صديقان قديمان يُسحبان إلى عملية استخباراتية بعد عودة أحدهما بهوية جديدة؛ سوء فهم ومطاردات ومؤامرة كوميدية"
+      "curationNote": "صديقان قديمان يُسحبان إلى عملية استخباراتية بعد عودة أحدهما بهوية جديدة؛ سوء فهم ومطاردات ومؤامرة كوميدية",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "صديقان قديمان يُسحبان إلى عملية استخباراتية بعد عودة أحدهما بهوية جديدة؛ سوء فهم ومطاردات ومؤامرة كوميدية"
     },
     {
       "title": "Ricky Stanicky",
@@ -1229,7 +1769,14 @@
       "imdb_rating": 6.2,
       "imdb_votes": 64500,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثلاثة أصدقاء يخترعون شخصًا وهميًا لتغطية مقلب قديم؛ تستمر الكذبة سنوات ثم تنهار في مناسبة اجتماعية وتتحول إلى فوضى"
+      "curationNote": "ثلاثة أصدقاء يخترعون شخصًا وهميًا لتغطية مقلب قديم؛ تستمر الكذبة سنوات ثم تنهار في مناسبة اجتماعية وتتحول إلى فوضى",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثلاثة أصدقاء يخترعون شخصًا وهميًا لتغطية مقلب قديم؛ تستمر الكذبة سنوات ثم تنهار في مناسبة اجتماعية وتتحول إلى فوضى"
     },
     {
       "title": "Starsky & Hutch",
@@ -1246,7 +1793,14 @@
       "imdb_rating": 6.1,
       "imdb_votes": 163611,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "شرطيان مختلفان يحققان في شبكة إجرامية؛ تنكر ومخبرون وخطط مرتجلة وكوميديا ثنائية فوضوية"
+      "curationNote": "شرطيان مختلفان يحققان في شبكة إجرامية؛ تنكر ومخبرون وخطط مرتجلة وكوميديا ثنائية فوضوية",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "شرطيان مختلفان يحققان في شبكة إجرامية؛ تنكر ومخبرون وخطط مرتجلة وكوميديا ثنائية فوضوية"
     },
     {
       "title": "Palm Springs",
@@ -1260,7 +1814,14 @@
       "imdb_rating": 7.4,
       "imdb_votes": 221760,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "وصيفة شرف وضيف زفاف يعلقان في اليوم نفسه؛ سر مشترك ولعبة متكررة ومواقف اجتماعية تتحول إلى فوضى كوميدية"
+      "curationNote": "وصيفة شرف وضيف زفاف يعلقان في اليوم نفسه؛ سر مشترك ولعبة متكررة ومواقف اجتماعية تتحول إلى فوضى كوميدية",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "وصيفة شرف وضيف زفاف يعلقان في اليوم نفسه؛ سر مشترك ولعبة متكررة ومواقف اجتماعية تتحول إلى فوضى كوميدية"
     },
     {
       "title": "The Man from U.N.C.L.E.",
@@ -1274,7 +1835,14 @@
       "imdb_rating": 7.2,
       "imdb_votes": 363239,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عميلان من دولتين متنافستين وشريكة ثالثة يدخلون مهمة سرية؛ خطط وخداع وتبديل ولاءات وكوميديا تجسس"
+      "curationNote": "عميلان من دولتين متنافستين وشريكة ثالثة يدخلون مهمة سرية؛ خطط وخداع وتبديل ولاءات وكوميديا تجسس",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عميلان من دولتين متنافستين وشريكة ثالثة يدخلون مهمة سرية؛ خطط وخداع وتبديل ولاءات وكوميديا تجسس"
     },
     {
       "title": "Ocean's Thirteen",
@@ -1288,7 +1856,14 @@
       "imdb_rating": 6.9,
       "imdb_votes": 393074,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "فريق أصدقاء ينفذ خطة سرقة معقدة داخل فندق وكازينو؛ تنكر وتوقيت وأدوار مزدوجة ومفاجآت متتابعة"
+      "curationNote": "فريق أصدقاء ينفذ خطة سرقة معقدة داخل فندق وكازينو؛ تنكر وتوقيت وأدوار مزدوجة ومفاجآت متتابعة",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "فريق أصدقاء ينفذ خطة سرقة معقدة داخل فندق وكازينو؛ تنكر وتوقيت وأدوار مزدوجة ومفاجآت متتابعة"
     },
     {
       "title": "The A-Team",
@@ -1302,7 +1877,14 @@
       "imdb_rating": 6.7,
       "imdb_votes": 279458,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "فريق سابق يُتهم بجريمة لم يرتكبها ويخطط لإثبات براءته عبر عمليات خداع وتنكر ومهمات تنقلب إلى فوضى"
+      "curationNote": "فريق سابق يُتهم بجريمة لم يرتكبها ويخطط لإثبات براءته عبر عمليات خداع وتنكر ومهمات تنقلب إلى فوضى",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "فريق سابق يُتهم بجريمة لم يرتكبها ويخطط لإثبات براءته عبر عمليات خداع وتنكر ومهمات تنقلب إلى فوضى"
     },
     {
       "title": "Focus",
@@ -1320,7 +1902,14 @@
       "imdb_rating": 6.6,
       "imdb_votes": 298972,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "محتال محترف وشريكته يدخلان لعبة خداع وسرقة تقوم على قراءة الناس والتضليل وتبديل الخطط والانقلابات"
+      "curationNote": "محتال محترف وشريكته يدخلان لعبة خداع وسرقة تقوم على قراءة الناس والتضليل وتبديل الخطط والانقلابات",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "محتال محترف وشريكته يدخلان لعبة خداع وسرقة تقوم على قراءة الناس والتضليل وتبديل الخطط والانقلابات"
     },
     {
       "title": "Ocean's Twelve",
@@ -1334,7 +1923,14 @@
       "imdb_rating": 6.5,
       "imdb_votes": 444917,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "فريق لصوص يعود في عملية سرقة جديدة بعد انكشاف هوياتهم؛ تحديات متبادلة وخدع وخطط متشابكة بين عدة أطراف"
+      "curationNote": "فريق لصوص يعود في عملية سرقة جديدة بعد انكشاف هوياتهم؛ تحديات متبادلة وخدع وخطط متشابكة بين عدة أطراف",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "فريق لصوص يعود في عملية سرقة جديدة بعد انكشاف هوياتهم؛ تحديات متبادلة وخدع وخطط متشابكة بين عدة أطراف"
     },
     {
       "title": "The Change-Up",
@@ -1350,7 +1946,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 208414,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "صديقان يستيقظان بعد ليلة سكر في جسدي بعضهما؛ هويات متبدلة ومحاولات لإصلاح الأخطاء قبل أن تتفاقم الفوضى"
+      "curationNote": "صديقان يستيقظان بعد ليلة سكر في جسدي بعضهما؛ هويات متبدلة ومحاولات لإصلاح الأخطاء قبل أن تتفاقم الفوضى",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "صديقان يستيقظان بعد ليلة سكر في جسدي بعضهما؛ هويات متبدلة ومحاولات لإصلاح الأخطاء قبل أن تتفاقم الفوضى"
     },
     {
       "title": "Sherlock Holmes",
@@ -1364,7 +1967,14 @@
       "imdb_rating": 7.5,
       "imdb_votes": 714574,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "محقق وشريكه يفكان سلسلة جرائم وألغاز بخدع واستنتاجات ومواقف ساخرة وحركة سريعة"
+      "curationNote": "محقق وشريكه يفكان سلسلة جرائم وألغاز بخدع واستنتاجات ومواقف ساخرة وحركة سريعة",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "محقق وشريكه يفكان سلسلة جرائم وألغاز بخدع واستنتاجات ومواقف ساخرة وحركة سريعة"
     },
     {
       "title": "Bugonia",
@@ -1378,7 +1988,14 @@
       "imdb_rating": 7.4,
       "imdb_votes": 237444,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "رجلان يختطفان مديرة شركة بسبب مؤامرة يعتقدان أنها حقيقة؛ تحقيقات متبادلة وسوء فهم وفوضى سوداء"
+      "curationNote": "رجلان يختطفان مديرة شركة بسبب مؤامرة يعتقدان أنها حقيقة؛ تحقيقات متبادلة وسوء فهم وفوضى سوداء",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "رجلان يختطفان مديرة شركة بسبب مؤامرة يعتقدان أنها حقيقة؛ تحقيقات متبادلة وسوء فهم وفوضى سوداء"
     },
     {
       "title": "The Sheep Detectives",
@@ -1392,7 +2009,14 @@
       "imdb_rating": 7.3,
       "imdb_votes": 129990,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة أغنام تحاول حل جريمة قتل راعيها؛ لغز جماعي كوميدي وتحقيق قائم على clues وتضارب الاستنتاجات"
+      "curationNote": "مجموعة أغنام تحاول حل جريمة قتل راعيها؛ لغز جماعي كوميدي وتحقيق قائم على clues وتضارب الاستنتاجات",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة أغنام تحاول حل جريمة قتل راعيها؛ لغز جماعي كوميدي وتحقيق قائم على clues وتضارب الاستنتاجات"
     },
     {
       "title": "Bad Boys for Life",
@@ -1406,7 +2030,14 @@
       "imdb_rating": 6.5,
       "imdb_votes": 201034,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي شرطة يعود للتحقيق في مؤامرة جريمة؛ أسرار وهوية مخفية ومطاردات وخلافات كوميدية بين شريكين"
+      "curationNote": "ثنائي شرطة يعود للتحقيق في مؤامرة جريمة؛ أسرار وهوية مخفية ومطاردات وخلافات كوميدية بين شريكين",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي شرطة يعود للتحقيق في مؤامرة جريمة؛ أسرار وهوية مخفية ومطاردات وخلافات كوميدية بين شريكين"
     },
     {
       "title": "Ready or Not 2: Here I Come",
@@ -1420,7 +2051,14 @@
       "imdb_rating": 6.5,
       "imdb_votes": 84220,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "لعبة بقاء عائلية تتحول إلى مطاردة وجريمة؛ تكملة مباشرة لفكرة اللعبة القاتلة والفوضى الكوميدية"
+      "curationNote": "لعبة بقاء عائلية تتحول إلى مطاردة وجريمة؛ تكملة مباشرة لفكرة اللعبة القاتلة والفوضى الكوميدية",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "لعبة بقاء عائلية تتحول إلى مطاردة وجريمة؛ تكملة مباشرة لفكرة اللعبة القاتلة والفوضى الكوميدية"
     },
     {
       "title": "I Care a Lot",
@@ -1434,7 +2072,14 @@
       "imdb_rating": 6.4,
       "imdb_votes": 161685,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "محتالة تدير خطة استغلال منظمة تصطدم بعائلة خطيرة؛ خداع متبادل وخطط تنقلب ومفاجآت جريمة سوداء"
+      "curationNote": "محتالة تدير خطة استغلال منظمة تصطدم بعائلة خطيرة؛ خداع متبادل وخطط تنقلب ومفاجآت جريمة سوداء",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "محتالة تدير خطة استغلال منظمة تصطدم بعائلة خطيرة؛ خداع متبادل وخطط تنقلب ومفاجآت جريمة سوداء"
     },
     {
       "title": "Parasite",
@@ -1448,7 +2093,14 @@
       "imdb_rating": 8.5,
       "imdb_votes": 1212643,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
     },
     {
       "title": "The Grand Budapest Hotel",
@@ -1462,7 +2114,14 @@
       "imdb_rating": 8.1,
       "imdb_votes": 994102,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
     },
     {
       "title": "Zootopia",
@@ -1476,7 +2135,14 @@
       "imdb_rating": 8,
       "imdb_votes": 655114,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
     },
     {
       "title": "Nine Queens",
@@ -1490,7 +2156,14 @@
       "imdb_rating": 7.9,
       "imdb_votes": 64510,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
     },
     {
       "title": "Shaun of the Dead",
@@ -1507,7 +2180,14 @@
       "imdb_rating": 7.8,
       "imdb_votes": 649222,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "The Game",
@@ -1521,7 +2201,14 @@
       "imdb_rating": 7.7,
       "imdb_votes": 481848,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "Deadpool 2",
@@ -1535,7 +2222,14 @@
       "imdb_rating": 7.6,
       "imdb_votes": 765353,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
     },
     {
       "title": "Inside Man",
@@ -1549,7 +2243,14 @@
       "imdb_rating": 7.6,
       "imdb_votes": 432524,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
     },
     {
       "title": "What We Do in the Shadows",
@@ -1566,7 +2267,14 @@
       "imdb_rating": 7.6,
       "imdb_votes": 217397,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "The Favourite",
@@ -1580,7 +2288,14 @@
       "imdb_rating": 7.5,
       "imdb_votes": 263010,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
     },
     {
       "title": "Sherlock Holmes: A Game of Shadows",
@@ -1594,7 +2309,14 @@
       "imdb_rating": 7.4,
       "imdb_votes": 507558,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "Galaxy Quest",
@@ -1612,7 +2334,14 @@
       "imdb_rating": 7.4,
       "imdb_votes": 194527,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "Men in Black",
@@ -1631,7 +2360,14 @@
       "imdb_rating": 7.3,
       "imdb_votes": 676927,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "Identity",
@@ -1645,7 +2381,14 @@
       "imdb_rating": 7.3,
       "imdb_votes": 300909,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "Wake Up Dead Man: A Knives Out Mystery",
@@ -1659,7 +2402,14 @@
       "imdb_rating": 7.3,
       "imdb_votes": 268591,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "The Adventures of Tintin",
@@ -1677,7 +2427,14 @@
       "imdb_rating": 7.3,
       "imdb_votes": 258733,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
+      "curationNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
     },
     {
       "title": "The Next Three Days",
@@ -1696,7 +2453,14 @@
       "imdb_rating": 7.3,
       "imdb_votes": 217766,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "The Death of Stalin",
@@ -1714,7 +2478,14 @@
       "imdb_rating": 7.3,
       "imdb_votes": 129715,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
     },
     {
       "title": "Dungeons & Dragons: Honor Among Thieves",
@@ -1728,7 +2499,14 @@
       "imdb_rating": 7.2,
       "imdb_votes": 281183,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
     },
     {
       "title": "American Made",
@@ -1742,7 +2520,14 @@
       "imdb_rating": 7.2,
       "imdb_votes": 240320,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
     },
     {
       "title": "The Bank Job",
@@ -1756,7 +2541,14 @@
       "imdb_rating": 7.2,
       "imdb_votes": 199258,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
     },
     {
       "title": "Election",
@@ -1773,7 +2565,14 @@
       "imdb_rating": 7.2,
       "imdb_votes": 112811,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
     },
     {
       "title": "Gosford Park",
@@ -1791,7 +2590,14 @@
       "imdb_rating": 7.2,
       "imdb_votes": 104184,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "Four Lions",
@@ -1809,7 +2615,14 @@
       "imdb_rating": 7.2,
       "imdb_votes": 92606,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
     },
     {
       "title": "The Outfit",
@@ -1823,7 +2636,14 @@
       "imdb_rating": 7.2,
       "imdb_votes": 89331,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "Jumanji",
@@ -1841,7 +2661,14 @@
       "imdb_rating": 7.1,
       "imdb_votes": 423267,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "Coherence",
@@ -1855,7 +2682,14 @@
       "imdb_rating": 7.1,
       "imdb_votes": 182125,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "Bad Times at the El Royale",
@@ -1869,7 +2703,14 @@
       "imdb_rating": 7.1,
       "imdb_votes": 182102,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "Wag the Dog",
@@ -1886,7 +2727,14 @@
       "imdb_rating": 7.1,
       "imdb_votes": 94914,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
     },
     {
       "title": "RED",
@@ -1906,7 +2754,14 @@
       "imdb_rating": 7,
       "imdb_votes": 342357,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "Bad Santa",
@@ -1924,7 +2779,14 @@
       "imdb_rating": 7,
       "imdb_votes": 169798,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
     },
     {
       "title": "American Animals",
@@ -1942,7 +2804,14 @@
       "imdb_rating": 7,
       "imdb_votes": 54244,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
     },
     {
       "title": "Jumanji: Welcome to the Jungle",
@@ -1956,7 +2825,14 @@
       "imdb_rating": 6.9,
       "imdb_votes": 517147,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "National Treasure",
@@ -1974,7 +2850,14 @@
       "imdb_rating": 6.9,
       "imdb_votes": 383589,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
+      "curationNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
     },
     {
       "title": "The World's End",
@@ -1992,7 +2875,14 @@
       "imdb_rating": 6.9,
       "imdb_votes": 316772,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "The Thomas Crown Affair",
@@ -2010,7 +2900,14 @@
       "imdb_rating": 6.9,
       "imdb_votes": 111955,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
     },
     {
       "title": "Get Shorty",
@@ -2028,7 +2925,14 @@
       "imdb_rating": 6.9,
       "imdb_votes": 97729,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
     },
     {
       "title": "The Bad Guys",
@@ -2049,7 +2953,14 @@
       "imdb_rating": 6.9,
       "imdb_votes": 83865,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
     },
     {
       "title": "I Don't Feel at Home in This World Anymore",
@@ -2068,7 +2979,14 @@
       "imdb_rating": 6.9,
       "imdb_votes": 68580,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
     },
     {
       "title": "The Lookout",
@@ -2086,7 +3004,14 @@
       "imdb_rating": 6.9,
       "imdb_votes": 62501,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
     },
     {
       "title": "Men in Black 3",
@@ -2104,7 +3029,14 @@
       "imdb_rating": 6.8,
       "imdb_votes": 418453,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "Bad Boys",
@@ -2118,7 +3050,14 @@
       "imdb_rating": 6.8,
       "imdb_votes": 320994,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
     },
     {
       "title": "The Fall Guy",
@@ -2132,7 +3071,14 @@
       "imdb_rating": 6.8,
       "imdb_votes": 278388,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "The Mask of Zorro",
@@ -2149,7 +3095,14 @@
       "imdb_rating": 6.8,
       "imdb_votes": 213395,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
+      "curationNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
     },
     {
       "title": "The Score",
@@ -2169,7 +3122,14 @@
       "imdb_rating": 6.8,
       "imdb_votes": 146473,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
     },
     {
       "title": "Enola Holmes 2",
@@ -2183,7 +3143,14 @@
       "imdb_rating": 6.8,
       "imdb_votes": 128476,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "The Long Kiss Goodnight",
@@ -2202,7 +3169,14 @@
       "imdb_rating": 6.8,
       "imdb_votes": 94608,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "Project X",
@@ -2218,7 +3192,14 @@
       "imdb_rating": 6.7,
       "imdb_votes": 264821,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "Enola Holmes",
@@ -2232,7 +3213,14 @@
       "imdb_rating": 6.7,
       "imdb_votes": 257672,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "2 Guns",
@@ -2246,7 +3234,14 @@
       "imdb_rating": 6.7,
       "imdb_votes": 240405,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
     },
     {
       "title": "Analyze This",
@@ -2263,7 +3258,14 @@
       "imdb_rating": 6.7,
       "imdb_votes": 171468,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
     },
     {
       "title": "The Replacements",
@@ -2279,7 +3281,14 @@
       "imdb_rating": 6.7,
       "imdb_votes": 75675,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "The Good Liar",
@@ -2295,7 +3304,14 @@
       "imdb_rating": 6.7,
       "imdb_votes": 56036,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
     },
     {
       "title": "This Is the End",
@@ -2309,7 +3325,14 @@
       "imdb_rating": 6.6,
       "imdb_votes": 461032,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "Jumanji: The Next Level",
@@ -2323,7 +3346,14 @@
       "imdb_rating": 6.6,
       "imdb_votes": 328765,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "Bad Boys II",
@@ -2337,7 +3367,14 @@
       "imdb_rating": 6.6,
       "imdb_votes": 292453,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
     },
     {
       "title": "Machete",
@@ -2355,7 +3392,14 @@
       "imdb_rating": 6.6,
       "imdb_votes": 211036,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "RED 2",
@@ -2375,7 +3419,14 @@
       "imdb_rating": 6.6,
       "imdb_votes": 190805,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "Lethal Weapon 4",
@@ -2393,7 +3444,14 @@
       "imdb_rating": 6.6,
       "imdb_votes": 182758,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
     },
     {
       "title": "The Hunt",
@@ -2407,7 +3465,14 @@
       "imdb_rating": 6.6,
       "imdb_votes": 160485,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "The Rundown",
@@ -2426,7 +3491,14 @@
       "imdb_rating": 6.6,
       "imdb_votes": 149670,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
     },
     {
       "title": "Shanghai Noon",
@@ -2444,7 +3516,14 @@
       "imdb_rating": 6.6,
       "imdb_votes": 144057,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
     },
     {
       "title": "Last Vegas",
@@ -2460,7 +3539,14 @@
       "imdb_rating": 6.6,
       "imdb_votes": 141377,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "Going in Style",
@@ -2478,7 +3564,14 @@
       "imdb_rating": 6.6,
       "imdb_votes": 101310,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
     },
     {
       "title": "Mr. & Mrs. Smith",
@@ -2497,7 +3590,14 @@
       "imdb_rating": 6.5,
       "imdb_votes": 606887,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "The Interview",
@@ -2514,7 +3614,14 @@
       "imdb_rating": 6.5,
       "imdb_votes": 381607,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "The Dictator",
@@ -2530,7 +3637,14 @@
       "imdb_rating": 6.5,
       "imdb_votes": 375989,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
     },
     {
       "title": "Murder on the Orient Express",
@@ -2544,7 +3658,14 @@
       "imdb_rating": 6.5,
       "imdb_votes": 327341,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "National Treasure: Book of Secrets",
@@ -2562,7 +3683,14 @@
       "imdb_rating": 6.5,
       "imdb_votes": 270862,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
+      "curationNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
     },
     {
       "title": "A Haunting in Venice",
@@ -2576,7 +3704,14 @@
       "imdb_rating": 6.5,
       "imdb_votes": 145763,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "Abigail",
@@ -2594,7 +3729,14 @@
       "imdb_rating": 6.5,
       "imdb_votes": 126179,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "The International",
@@ -2613,7 +3755,14 @@
       "imdb_rating": 6.5,
       "imdb_votes": 105120,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "A Perfect Getaway",
@@ -2631,7 +3780,14 @@
       "imdb_rating": 6.5,
       "imdb_votes": 83384,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "Totally Killer",
@@ -2649,7 +3805,14 @@
       "imdb_rating": 6.5,
       "imdb_votes": 72043,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "The Final Girls",
@@ -2666,7 +3829,14 @@
       "imdb_rating": 6.5,
       "imdb_votes": 58705,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "Now You See Me 2",
@@ -2680,7 +3850,14 @@
       "imdb_rating": 6.4,
       "imdb_votes": 369029,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
     },
     {
       "title": "Escape Room",
@@ -2698,7 +3875,14 @@
       "imdb_rating": 6.4,
       "imdb_votes": 163552,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "From Paris with Love",
@@ -2716,7 +3900,14 @@
       "imdb_rating": 6.4,
       "imdb_votes": 128820,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "The Babysitter",
@@ -2730,7 +3921,14 @@
       "imdb_rating": 6.4,
       "imdb_votes": 126687,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "The Night Before",
@@ -2748,7 +3946,14 @@
       "imdb_rating": 6.4,
       "imdb_votes": 91493,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "Beverly Hills Cop: Axel F",
@@ -2762,7 +3967,14 @@
       "imdb_rating": 6.4,
       "imdb_votes": 89202,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
     },
     {
       "title": "Freaky",
@@ -2779,7 +3991,14 @@
       "imdb_rating": 6.4,
       "imdb_votes": 84197,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "Knight and Day",
@@ -2796,7 +4015,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 227637,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "Johnny English",
@@ -2810,7 +4036,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 188267,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "Hail, Caesar!",
@@ -2827,7 +4060,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 151609,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "Johnny English Reborn",
@@ -2841,7 +4081,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 151453,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "The Naked Gun",
@@ -2859,7 +4106,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 138368,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
     },
     {
       "title": "Entrapment",
@@ -2877,7 +4131,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 131411,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
     },
     {
       "title": "The Family",
@@ -2895,7 +4156,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 129663,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
     },
     {
       "title": "Zathura: A Space Adventure",
@@ -2913,7 +4181,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 129305,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "Operation Fortune: Ruse de Guerre",
@@ -2930,7 +4205,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 114985,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "The Family Plan",
@@ -2948,7 +4230,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 67744,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "The Voices",
@@ -2968,7 +4257,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 67710,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
     },
     {
       "title": "The Loft",
@@ -2984,7 +4280,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 65169,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "Scouts Guide to the Zombie Apocalypse",
@@ -3001,7 +4304,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 63139,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "Very Bad Things",
@@ -3019,7 +4329,14 @@
       "imdb_rating": 6.3,
       "imdb_votes": 51513,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
     },
     {
       "title": "Men in Black II",
@@ -3037,7 +4354,14 @@
       "imdb_rating": 6.2,
       "imdb_votes": 439369,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "The Men Who Stare at Goats",
@@ -3054,7 +4378,14 @@
       "imdb_rating": 6.2,
       "imdb_votes": 143052,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "Ride Along",
@@ -3071,7 +4402,14 @@
       "imdb_rating": 6.2,
       "imdb_votes": 131126,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
     },
     {
       "title": "The Mexican",
@@ -3090,7 +4428,14 @@
       "imdb_rating": 6.2,
       "imdb_votes": 122878,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
+      "curationNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "عملية سرقة أو احتيال جماعية تتبدل خططها وتنكشف فيها الخدع؛ التشابه في لعبة العقول والفوضى المتصاعدة."
     },
     {
       "title": "Shanghai Knights",
@@ -3108,7 +4453,14 @@
       "imdb_rating": 6.2,
       "imdb_votes": 118996,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
     },
     {
       "title": "The Losers",
@@ -3128,7 +4480,14 @@
       "imdb_rating": 6.2,
       "imdb_votes": 113316,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "Happy Death Day 2U",
@@ -3146,7 +4505,14 @@
       "imdb_rating": 6.2,
       "imdb_votes": 98792,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
+      "curationNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "مجموعة شخصيات تدور بينها جريمة أو اختفاء، ويظهر كل واحد كمشتبه به مع انكشاف الأسرار."
     },
     {
       "title": "Johnny English Strikes Again",
@@ -3160,7 +4526,14 @@
       "imdb_rating": 6.2,
       "imdb_votes": 92595,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "Keanu",
@@ -3178,7 +4551,14 @@
       "imdb_rating": 6.2,
       "imdb_votes": 56656,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
     },
     {
       "title": "The Lost City",
@@ -3192,7 +4572,14 @@
       "imdb_rating": 6.1,
       "imdb_votes": 181083,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
+      "curationNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
     },
     {
       "title": "Evolution",
@@ -3210,7 +4597,14 @@
       "imdb_rating": 6.1,
       "imdb_votes": 143796,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "Sahara",
@@ -3230,7 +4624,14 @@
       "imdb_rating": 6.1,
       "imdb_votes": 111210,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
+      "curationNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "فريق غير متجانس يدخل مهمة أو لغزًا، وتتعطل خطته في سلسلة مفاجآت ومواقف مرحة."
     },
     {
       "title": "Mystery Men",
@@ -3250,7 +4651,14 @@
       "imdb_rating": 6.1,
       "imdb_votes": 74952,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
+      "curationNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة، وتتحول اختلافاتهم إلى أخطاء ومواقف كوميدية."
     },
     {
       "title": "The Tourist",
@@ -3268,7 +4676,14 @@
       "imdb_rating": 6,
       "imdb_votes": 271470,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
+      "curationNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "هويات سرية ومؤامرة وشركاء غير متوافقين؛ خداع متبادل ومطاردات وخطط تتبدل."
     },
     {
       "title": "The Other Woman",
@@ -3285,7 +4700,14 @@
       "imdb_rating": 6,
       "imdb_votes": 162792,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
+      "curationNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي، مع أسرار وقواعد غير متوقعة وفوضى تتصاعد."
     },
     {
       "title": "Get Hard",
@@ -3302,7 +4724,14 @@
       "imdb_rating": 6,
       "imdb_votes": 158021,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
+      "curationNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء.",
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "similarityNote": "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء."
     }
   ],
   "sources": [
@@ -3367,5 +4796,11 @@
   "posterResolutionNote": "The Naked Gun (1988) poster URL is pinned to the exact title poster asset so the manifest verifier does not depend on a failed external lookup.",
   "importPolicyNote": "يُقبل العمل عندما يشترك مع Game Night في رابط قصصي واضح: سهرة/لعبة/تجمع يتحول إلى لغز أو جريمة، زوجان أو أصدقاء يتورطون بالخطأ في تحقيق خلال ليلة فوضوية، أو كوميديا جريمة تعتمد على الخداع والانقلابات والفوضى. تُرفض أفلام الرعب أو الجريمة الجادة التي لا تشارك سوى تصنيف عام. هوية الفيلم والسنة يجب أن تطابقا صفحة IMDb المباشرة.",
   "discoveryPage": 47,
-  "lastDiscoveryRequest": "final-20-game-night-recommendations"
+  "lastDiscoveryRequest": "final-20-game-night-recommendations",
+  "referenceFilm": {
+    "title": "Game Night",
+    "year": 2018,
+    "imdbId": "tt2704998",
+    "tmdbId": 445571
+  }
 }

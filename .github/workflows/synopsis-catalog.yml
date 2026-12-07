@@ -11,6 +11,7 @@ on:
       - "assets/data/posters.json"
       - "assets/data/synopsis-curated-overrides.json"
       - "assets/data/synopsis-story-repair-baseline.json"
+      - "assets/data/synopsis-audit.json"
   pull_request:
     paths:
       - "assets/js/data.js"

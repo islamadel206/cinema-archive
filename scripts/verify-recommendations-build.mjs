@@ -10,6 +10,8 @@ const posterManifest = JSON.parse(await readFile('assets/data/posters.json', 'ut
 const synopsis = JSON.parse(await readFile('assets/data/synopsis-catalog.json', 'utf8'));
 const ratings = JSON.parse(await readFile('assets/data/ratings.json', 'utf8')).ratings || {};
 const categories = ['game-night'];
+const GAME_NIGHT_REFERENCE = { title: 'Game Night', year: 2018, imdbId: 'tt2704998', tmdbId: 445571 };
+const backlogTarget = Math.max(seed.films.length, Number(seed.targetPerCategory) || 0);
 const normalizeTitle = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const parseVoteCount = value => {
   if (typeof value === 'number') return Number.isSafeInteger(value) ? value : 0;
@@ -26,7 +28,9 @@ const invalidImdbThresholds = seed.films.filter(item =>
   item.imdb_id_verified !== true ||
   String(item.imdb_id_source_url || '') !== 'https://www.imdb.com/title/' + item.imdb_id + '/' ||
   !Number.isFinite(Number(item.imdb_rating)) || Number(item.imdb_rating) < 6.0 ||
-  !Number.isSafeInteger(Number(item.imdb_votes)) || Number(item.imdb_votes) < 50000);
+  !Number.isSafeInteger(Number(item.imdb_votes)) || Number(item.imdb_votes) < 50000 ||
+  item.referenceFilm?.title !== GAME_NIGHT_REFERENCE.title || Number(item.referenceFilm?.year) !== GAME_NIGHT_REFERENCE.year ||
+  String(item.referenceFilm?.imdbId || '') !== GAME_NIGHT_REFERENCE.imdbId || Number(item.referenceFilm?.tmdbId) !== GAME_NIGHT_REFERENCE.tmdbId);
 if (invalidImdbThresholds.length) throw new Error('IMDb eligibility requires rating >= 6.0 and votes >= 50000: ' + invalidImdbThresholds.map(item => item.title).join(', '));
 if (invalidRecommendations.length) {
   throw new Error('These recommendations violate the 1995+ year cutoff or the Game Night exclusion list: ' +
@@ -49,6 +53,11 @@ for (const category of categories) {
 const missing = [];
 for (const item of recommendations) {
   const record = recordsByUid.get(item.uid);
+  const seedItem = seed.films[Number(item.priority) - 1];
+  if (!seedItem || JSON.stringify(item.referenceFilm) !== JSON.stringify(GAME_NIGHT_REFERENCE) ||
+      JSON.stringify(seedItem.referenceFilm) !== JSON.stringify(GAME_NIGHT_REFERENCE)) {
+    missing.push(item.uid + ': reference film must remain Game Night (2018)');
+  }
   if (!record || record.kind !== 'movie') {
     missing.push(item.uid + ': catalog record missing or not a movie');
     continue;
@@ -81,8 +90,8 @@ if (missing.length) {
 console.log(JSON.stringify({
   status: 'passed',
   recommendations: recommendations.length,
-  backlogTotal: seed.films.length,
-  pendingRecommendations: Math.max(0, seed.films.length - recommendations.length),
+  backlogTotal: backlogTarget,
+  pendingRecommendations: Math.max(0, backlogTarget - recommendations.length),
   perCategory: Object.fromEntries(categories.map(category =>
     [category, recommendations.filter(item => item.category === category).length])),
   catalogRecordsVerified: recommendations.length,

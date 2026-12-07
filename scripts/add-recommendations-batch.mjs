@@ -343,6 +343,7 @@ async function resolveImdbId(item) {
 
 
 const GAME_NIGHT_FILM_TMDB_ID = 445571;
+const GAME_NIGHT_REFERENCE = Object.freeze({ title: 'Game Night', year: 2018, imdbId: 'tt2704998', tmdbId: GAME_NIGHT_FILM_TMDB_ID });
 
 function gameNightOverviewScore(overview) {
   const text = normalize(String(overview || ''));
@@ -861,7 +862,9 @@ async function main() {
         item.imdb_id_verified !== true ||
         String(item.imdb_id_source_url || '') !== 'https://www.imdb.com/title/' + item.imdb_id + '/' ||
         !Number.isFinite(Number(item.imdb_rating)) || Number(item.imdb_rating) < 6.0 ||
-        !Number.isSafeInteger(Number(item.imdb_votes)) || Number(item.imdb_votes) < 50000) {
+        !Number.isSafeInteger(Number(item.imdb_votes)) || Number(item.imdb_votes) < 50000 ||
+        item.referenceFilm?.title !== GAME_NIGHT_REFERENCE.title || Number(item.referenceFilm?.year) !== GAME_NIGHT_REFERENCE.year ||
+        String(item.referenceFilm?.imdbId || '') !== GAME_NIGHT_REFERENCE.imdbId || Number(item.referenceFilm?.tmdbId) !== GAME_NIGHT_REFERENCE.tmdbId) {
       throw new Error('IMDb eligibility requires a verified ID, rating >= 6.0 and votes >= 50000: ' + item.title);
     }
     const key = normalize(item.title) + '|' + Number(item.year);
@@ -949,6 +952,7 @@ async function main() {
     throw new Error('معرّف طلب الدفعة غير صالح.');
   }
   const startIndex = existingRecommendations.length;
+  const backlogTarget = Math.max(seed.films.length, Number(seed.targetPerCategory) || 0);
   let discoveryCursorChanged = false;
   let batchFilms = seed.films.slice(startIndex, startIndex + batchSize);
   if (batchFilms.length === 0) {
@@ -985,8 +989,8 @@ async function main() {
     const outputs = [
       'selected_count=0', 'added_count=0', 'added_uids=',
       'recommendation_count=' + existingRecommendations.length,
-      'backlog_total=' + seed.films.length,
-      'remaining_count=' + Math.max(0, seed.films.length - existingRecommendations.length),
+      'backlog_total=' + backlogTarget,
+      'remaining_count=' + Math.max(0, backlogTarget - existingRecommendations.length),
       'discovery_cursor_changed=' + String(discoveryCursorChanged)
     ];
     if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, outputs.join('\n') + '\n');
@@ -1014,7 +1018,7 @@ async function main() {
     }
     const key = normalize(item.title) + '|' + Number(item.year);
     if (existing) {
-      outputByWork.set(key, { uid: uidFor(existing), category: item.category, priority: item.priority });
+      outputByWork.set(key, { uid: uidFor(existing), category: item.category, priority: item.priority, referenceFilm: { ...GAME_NIGHT_REFERENCE }, ...(item.curationNote ? { similarityNote: item.curationNote } : {}) });
       console.log('[' + (seedIndex + 1) + '/' + seed.films.length + '] Reused exact existing identity: ' + item.title + ' (' + item.year + ')');
     } else {
       newCandidates.push({ item, index: seedIndex, key });
@@ -1057,7 +1061,7 @@ async function main() {
         throw new Error('IMDb ID collision: ' + item.title + ' (' + item.year + ') shares ' +
           imdbId + ' with ' + conflicting.title + ' (' + conflicting.year + ').');
       }
-      outputByWork.set(key, { uid: uidFor(conflicting), category: item.category, priority: item.priority });
+      outputByWork.set(key, { uid: uidFor(conflicting), category: item.category, priority: item.priority, referenceFilm: { ...GAME_NIGHT_REFERENCE }, ...(item.curationNote ? { similarityNote: item.curationNote } : {}) });
       continue;
     }
 
@@ -1087,7 +1091,7 @@ async function main() {
     }
     newRecords.push(record);
     knownImdbIds.set(imdbId, record);
-    outputByWork.set(key, { uid, category: item.category, priority: item.priority });
+    outputByWork.set(key, { uid, category: item.category, priority: item.priority, referenceFilm: { ...GAME_NIGHT_REFERENCE }, ...(item.curationNote ? { similarityNote: item.curationNote } : {}) });
     newlyAddedUids.push(uid);
     console.log('[' + (index + 1) + '/' + seed.films.length + '] Prepared verified archive record: ' +
       item.title + ' (' + year + ') · ' + uid);
@@ -1141,7 +1145,7 @@ async function main() {
     '  priority: number;',
     '}',
     '',
-    'export const recommendationBacklogTotal = ' + Math.max(100, Number(seed.targetPerCategory) || 0, seed.films.length) + ';',
+    'export const recommendationBacklogTotal = ' + backlogTarget + ';',
     'export const recommendationBatchSize = 40;',
     '',
     '// Generated incrementally from the reviewed, externally researched shortlist.',
@@ -1155,7 +1159,7 @@ async function main() {
     category, output.filter(item => item.category === category).length
   ]));
   const addedUnique = [...new Set(newlyAddedUids)];
-  const remainingCount = Math.max(0, seed.films.length - output.length);
+  const remainingCount = Math.max(0, backlogTarget - output.length);
   const summary = [
     '## دفعة ترشيحات Game Night اكتملت',
     '',
@@ -1173,7 +1177,7 @@ async function main() {
       'added_count=' + addedUnique.length + '\n' +
       'selected_count=' + batchOutput.length + '\n' +
       'recommendation_count=' + output.length + '\n' +
-      'backlog_total=' + seed.films.length + '\n' +
+      'backlog_total=' + backlogTarget + '\n' +
       'remaining_count=' + remainingCount + '\n' +
       'discovery_cursor_changed=' + String(discoveryCursorChanged) + '\n');
   }

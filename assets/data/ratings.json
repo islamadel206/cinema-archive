@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T15:35:58.920Z",
+ "generatedAt": "2026-12-07T16:04:48.621Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -2601,6 +2601,246 @@
    "id": "tt3402138",
    "rating": 6.3,
    "votes": 138368
+  },
+  "ca-archive-movie-2019-knives-out": {
+   "id": "tt8946378",
+   "rating": 7.9,
+   "votes": 899210
+  },
+  "ca-archive-movie-2016-the-nice-guys": {
+   "id": "tt3799694",
+   "rating": 7.4,
+   "votes": 430023
+  },
+  "ca-archive-movie-2013-now-you-see-me": {
+   "id": "tt1670345",
+   "rating": 7.2,
+   "votes": 782826
+  },
+  "ca-archive-movie-2022-glass-onion-a-knives-out-mystery": {
+   "id": "tt11564570",
+   "rating": 7.1,
+   "votes": 538810
+  },
+  "ca-archive-movie-2019-ready-or-not": {
+   "id": "tt7798634",
+   "rating": 6.9,
+   "votes": 272452
+  },
+  "ca-archive-movie-2018-a-simple-favor": {
+   "id": "tt7040874",
+   "rating": 6.7,
+   "votes": 193217
+  },
+  "ca-archive-movie-2018-tag": {
+   "id": "tt2854926",
+   "rating": 6.5,
+   "votes": 166334
+  },
+  "ca-archive-movie-2022-bullet-train": {
+   "id": "tt12593682",
+   "rating": 7.3,
+   "votes": 554319
+  },
+  "ca-archive-movie-2016-war-dogs": {
+   "id": "tt2005151",
+   "rating": 7.1,
+   "votes": 313495
+  },
+  "ca-archive-movie-2014-22-jump-street": {
+   "id": "tt2294449",
+   "rating": 7,
+   "votes": 449420
+  },
+  "ca-archive-movie-2019-the-gentlemen": {
+   "id": "tt8367814",
+   "rating": 7.8,
+   "votes": 473885
+  },
+  "ca-archive-movie-2013-we-re-the-millers": {
+   "id": "tt1723121",
+   "rating": 7,
+   "votes": 534321
+  },
+  "ca-archive-movie-2021-red-notice": {
+   "id": "tt7991608",
+   "rating": 6.3,
+   "votes": 363350
+  },
+  "ca-archive-movie-2018-ocean-s-eight": {
+   "id": "tt5164214",
+   "rating": 6.3,
+   "votes": 266919
+  },
+  "ca-netflix-movie-2020-spenser-confidential": {
+   "id": "tt8629748",
+   "rating": 6.2,
+   "votes": 108411
+  },
+  "ca-netflix-movie-2019-murder-mystery": {
+   "id": "tt1618434",
+   "rating": 6.1,
+   "votes": 194979
+  },
+  "ca-archive-movie-2022-the-menu": {
+   "id": "tt9764362",
+   "rating": 7.1,
+   "votes": 525509
+  },
+  "ca-archive-movie-2013-american-hustle": {
+   "id": "tt1800241",
+   "rating": 7.2,
+   "votes": 523820
+  },
+  "ca-archive-movie-2017-the-hitman-s-bodyguard": {
+   "id": "tt1959563",
+   "rating": 6.9,
+   "votes": 266441
+  },
+  "ca-archive-movie-2017-happy-death-day": {
+   "id": "tt5308322",
+   "rating": 6.6,
+   "votes": 191725
+  },
+  "ca-archive-movie-2016-central-intelligence": {
+   "id": "tt1489889",
+   "rating": 6.3,
+   "votes": 244566
+  },
+  "ca-archive-movie-2020-palm-springs": {
+   "id": "tt9484998",
+   "rating": 7.4,
+   "votes": 221760
+  },
+  "ca-archive-movie-2015-the-man-from-u-n-c-l-e": {
+   "id": "tt1638355",
+   "rating": 7.2,
+   "votes": 363239
+  },
+  "ca-archive-movie-2025-bugonia": {
+   "id": "tt12300742",
+   "rating": 7.4,
+   "votes": 237444
+  },
+  "ca-archive-movie-2026-the-sheep-detectives": {
+   "id": "tt32565993",
+   "rating": 7.3,
+   "votes": 129990
+  },
+  "ca-archive-movie-2020-bad-boys-for-life": {
+   "id": "tt1502397",
+   "rating": 6.5,
+   "votes": 201034
+  },
+  "ca-archive-movie-2020-i-care-a-lot": {
+   "id": "tt9893250",
+   "rating": 6.4,
+   "votes": 161685
+  },
+  "ca-archive-movie-2019-parasite": {
+   "id": "tt6751668",
+   "rating": 8.5,
+   "votes": 1212643
+  },
+  "ca-archive-movie-2014-the-grand-budapest-hotel": {
+   "id": "tt2278388",
+   "rating": 8.1,
+   "votes": 994102
+  },
+  "ca-archive-movie-2016-zootopia": {
+   "id": "tt2948356",
+   "rating": 8,
+   "votes": 655114
+  },
+  "ca-archive-movie-2018-deadpool-2": {
+   "id": "tt5463162",
+   "rating": 7.6,
+   "votes": 765353
+  },
+  "ca-archive-movie-2018-the-favourite": {
+   "id": "tt5083738",
+   "rating": 7.5,
+   "votes": 263010
+  },
+  "ca-archive-movie-2025-wake-up-dead-man-a-knives-out-mystery": {
+   "id": "tt14364480",
+   "rating": 7.3,
+   "votes": 268591
+  },
+  "ca-archive-movie-2023-dungeons-dragons-honor-among-thieves": {
+   "id": "tt2906216",
+   "rating": 7.2,
+   "votes": 281183
+  },
+  "ca-archive-movie-2017-american-made": {
+   "id": "tt3532216",
+   "rating": 7.2,
+   "votes": 240320
+  },
+  "ca-archive-movie-2013-coherence": {
+   "id": "tt2866360",
+   "rating": 7.1,
+   "votes": 182125
+  },
+  "ca-archive-movie-2017-jumanji-welcome-to-the-jungle": {
+   "id": "tt2283362",
+   "rating": 6.9,
+   "votes": 517147
+  },
+  "ca-archive-movie-2024-the-fall-guy": {
+   "id": "tt1684562",
+   "rating": 6.8,
+   "votes": 278388
+  },
+  "ca-netflix-movie-2022-enola-holmes-2": {
+   "id": "tt14641788",
+   "rating": 6.8,
+   "votes": 128476
+  },
+  "ca-archive-movie-2020-enola-holmes": {
+   "id": "tt7846844",
+   "rating": 6.7,
+   "votes": 257672
+  },
+  "ca-archive-movie-2013-this-is-the-end": {
+   "id": "tt1245492",
+   "rating": 6.6,
+   "votes": 461032
+  },
+  "ca-archive-movie-2019-jumanji-the-next-level": {
+   "id": "tt7975244",
+   "rating": 6.6,
+   "votes": 328765
+  },
+  "ca-archive-movie-2020-the-hunt": {
+   "id": "tt8244784",
+   "rating": 6.6,
+   "votes": 160485
+  },
+  "ca-archive-movie-2017-murder-on-the-orient-express": {
+   "id": "tt3402236",
+   "rating": 6.5,
+   "votes": 327341
+  },
+  "ca-archive-movie-2016-now-you-see-me-2": {
+   "id": "tt3110958",
+   "rating": 6.4,
+   "votes": 369029
+  },
+  "ca-netflix-movie-2017-the-babysitter": {
+   "id": "tt4225622",
+   "rating": 6.4,
+   "votes": 126687
+  },
+  "ca-netflix-movie-2024-beverly-hills-cop-axel-f": {
+   "id": "tt3083016",
+   "rating": 6.4,
+   "votes": 89202
+  },
+  "ca-archive-movie-2022-the-lost-city": {
+   "id": "tt13320622",
+   "rating": 6.1,
+   "votes": 181083
   }
  }
 }
