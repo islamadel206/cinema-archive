@@ -393,10 +393,37 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
     { imdbId: 'tt12593682', title: 'Bullet Train', year: 2022,
       note: 'مجموعة قتلة بأهداف متقاطعة داخل قطار واحد؛ هويات وأسرار وسوء تفاهم وفوضى جريمة كوميدية سريعة' },
     { imdbId: 'tt2294449', title: '22 Jump Street', year: 2014,
-      note: 'ثنائي شرطة متنكر يحقق في شبكة مخدرات وسط أخطاء ومطاردات ومواقف كوميدية متصاعدة' }
+      note: 'ثنائي شرطة متنكر يحقق في شبكة مخدرات وسط أخطاء ومطاردات ومواقف كوميدية متصاعدة' },
+    { imdbId: 'tt1618434', title: 'Murder Mystery', year: 2019,
+      note: 'زوجان عاديان في رحلة تتحول إلى اتهام بجريمة وتحقيق ومفاجآت ومواقف كوميدية متصاعدة' },
+    { imdbId: 'tt1723121', title: "We're the Millers", year: 2013,
+      note: 'مجموعة تتظاهر بأنها عائلة لتنفيذ عملية تهريب؛ سلسلة أخطاء وسوء تفاهم ومواقف إجرامية عبثية' },
+    { imdbId: 'tt7991608', title: 'Red Notice', year: 2021,
+      note: 'محقق وفريق لصوص يدخلون لعبة قط وفأر وخداع متبادل وخطط تتغير باستمرار وسط كوميديا جريمة' },
+    { imdbId: 'tt5164214', title: "Ocean's Eight", year: 2018,
+      note: 'فريق من النساء يخطط لعملية سرقة وسط مناسبة مزدحمة وخدع وأدوار مزدوجة وتوقيت فوضوي' },
+    { imdbId: 'tt8629748', title: 'Spenser Confidential', year: 2020,
+      note: 'محقق سابق وشريك غير متوقع يتورطان في تحقيق جريمة وفساد ومطاردات ومواقف كوميدية متصاعدة' }
   ];
   const manuallyResolved = await mapLimit(handReviewed, 5, async item => {
     try {
+      const existingRecord = records.find(record =>
+        record.kind === 'movie' &&
+        Number(record.year) === Number(item.year) &&
+        normalize(record.title) === normalize(item.title)
+      );
+      const existingId = existingRecord
+        ? String(existingRecord.imdb_id || posterManifest.posters?.[uidFor(existingRecord)]?.id || '').trim()
+        : '';
+      if (existingRecord && existingId === item.imdbId) {
+        return {
+          tmdbId: -Number(item.imdbId.slice(2)), imdbId: item.imdbId,
+          title: item.title, year: item.year,
+          genreIds: [], overview: item.note,
+          discoverySource: 'editorial-game-night-similarity',
+          manuallyReviewed: true, curationNote: item.note
+        };
+      }
       const found = await fetchTmdbV3('/find/' + item.imdbId, {
         external_source: 'imdb_id', language: 'en-US'
       });
