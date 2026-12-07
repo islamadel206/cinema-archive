@@ -57,8 +57,8 @@ jobs:
         id: batch
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
-          RECOMMENDATION_REQUEST_ID: ${{ inputs.request_id }}
-          RECOMMENDATION_BATCH_SIZE: ${{ inputs.batch_size }}
+          RECOMMENDATION_REQUEST_ID: ${{ inputs.request_id || format('cinema-recs-{0}', github.sha) }}
+          RECOMMENDATION_BATCH_SIZE: ${{ inputs.batch_size || '20' }}
         run: node scripts/add-recommendations-batch.mjs
 
       - name: Resolve and verify posters for newly imported films

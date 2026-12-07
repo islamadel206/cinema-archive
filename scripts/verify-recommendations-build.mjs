@@ -11,7 +11,7 @@ const synopsis = JSON.parse(await readFile('assets/data/synopsis-catalog.json', 
 const categories = ['game-night'];
 
 if (!Array.isArray(seed.films) || Number(seed.total) !== seed.films.length ||
-    recommendations.length < 120 || recommendations.length > seed.films.length) {
+    recommendations.length < 100 || recommendations.length > seed.films.length) {
   throw new Error('Recommendation count is outside the published backlog bounds.');
 }
 const recordsByUid = new Map(catalog.records.map(record => [record.uid, record]));

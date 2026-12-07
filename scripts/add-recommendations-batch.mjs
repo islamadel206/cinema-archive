@@ -323,7 +323,7 @@ async function resolveImdbId(item) {
 async function main() {
   const seed = JSON.parse(await readFile(SEED_PATH, 'utf8'));
   if (seed.schemaVersion !== 1 || !Array.isArray(seed.films) ||
-      seed.films.length < 120 || Number(seed.total) !== seed.films.length) {
+      seed.films.length < 100 || Number(seed.total) !== seed.films.length) {
     throw new Error('ملف الترشيحات غير مكتمل أو أن الإجمالي لا يطابق عدد الأفلام.');
   }
   for (const category of CATEGORIES) {

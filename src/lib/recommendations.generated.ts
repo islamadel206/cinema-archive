@@ -6,609 +6,484 @@ export interface CuratedRecommendation {
   priority: number;
 }
 
-export const recommendationBacklogTotal = 160;
+export const recommendationBacklogTotal = 109;
 export const recommendationBatchSize = 40;
 
 // Generated incrementally from the reviewed, externally researched shortlist.
 export const curatedRecommendations: CuratedRecommendation[] = [
   {
-    "uid": "ca-archive-movie-1985-clue",
+    "uid": "ca-archive-movie-2010-date-night",
     "category": "game-night",
     "priority": 1
   },
   {
-    "uid": "ca-archive-movie-2010-date-night",
+    "uid": "ca-archive-movie-2024-it-s-what-s-inside",
     "category": "game-night",
     "priority": 2
   },
   {
-    "uid": "ca-archive-movie-2024-it-s-what-s-inside",
+    "uid": "ca-archive-movie-1997-the-man-who-knew-too-little",
     "category": "game-night",
     "priority": 3
   },
   {
-    "uid": "ca-archive-movie-1997-the-man-who-knew-too-little",
+    "uid": "ca-netflix-movie-2019-murder-mystery",
     "category": "game-night",
     "priority": 4
   },
   {
-    "uid": "ca-netflix-movie-2019-murder-mystery",
+    "uid": "ca-archive-movie-2019-knives-out",
     "category": "game-night",
     "priority": 5
   },
   {
-    "uid": "ca-archive-movie-2019-knives-out",
+    "uid": "ca-archive-movie-2022-bodies-bodies-bodies",
     "category": "game-night",
     "priority": 6
   },
   {
-    "uid": "ca-archive-movie-2022-bodies-bodies-bodies",
+    "uid": "ca-archive-movie-2019-ready-or-not",
     "category": "game-night",
     "priority": 7
   },
   {
-    "uid": "ca-archive-movie-2019-ready-or-not",
+    "uid": "ca-archive-movie-2005-kiss-kiss-bang-bang",
     "category": "game-night",
     "priority": 8
   },
   {
-    "uid": "ca-archive-movie-1989-the-burbs",
+    "uid": "ca-archive-movie-1999-go",
     "category": "game-night",
     "priority": 9
   },
   {
-    "uid": "ca-archive-movie-1976-murder-by-death",
+    "uid": "ca-archive-movie-2016-the-nice-guys",
     "category": "game-night",
     "priority": 10
   },
   {
-    "uid": "ca-archive-movie-2005-kiss-kiss-bang-bang",
+    "uid": "ca-archive-movie-1998-the-big-hit",
     "category": "game-night",
     "priority": 11
   },
   {
-    "uid": "ca-archive-movie-1934-the-thin-man",
+    "uid": "ca-archive-movie-2018-a-simple-favor",
     "category": "game-night",
     "priority": 12
   },
   {
-    "uid": "ca-archive-movie-1999-go",
+    "uid": "ca-archive-movie-1997-the-game",
     "category": "game-night",
     "priority": 13
   },
   {
-    "uid": "ca-archive-movie-1973-the-last-of-sheila",
+    "uid": "ca-archive-movie-2011-flypaper",
     "category": "game-night",
     "priority": 14
   },
   {
-    "uid": "ca-archive-movie-1936-after-the-thin-man",
+    "uid": "ca-archive-movie-2009-mystery-team",
     "category": "game-night",
     "priority": 15
   },
   {
-    "uid": "ca-archive-movie-2016-the-nice-guys",
+    "uid": "ca-archive-movie-2022-glass-onion-a-knives-out-mystery",
     "category": "game-night",
     "priority": 16
   },
   {
-    "uid": "ca-archive-movie-1998-the-big-hit",
+    "uid": "ca-archive-movie-2023-murder-mystery-2",
     "category": "game-night",
     "priority": 17
   },
   {
-    "uid": "ca-archive-movie-2018-a-simple-favor",
+    "uid": "ca-archive-movie-2022-see-how-they-run",
     "category": "game-night",
     "priority": 18
   },
   {
-    "uid": "ca-archive-movie-1997-the-game",
+    "uid": "ca-archive-movie-2020-the-kid-detective",
     "category": "game-night",
     "priority": 19
   },
   {
-    "uid": "ca-archive-movie-1972-sleuth",
+    "uid": "ca-archive-movie-2018-the-spy-who-dumped-me",
     "category": "game-night",
     "priority": 20
   },
   {
-    "uid": "ca-archive-movie-2011-flypaper",
+    "uid": "ca-archive-movie-2007-hot-fuzz",
     "category": "game-night",
     "priority": 21
   },
   {
-    "uid": "ca-archive-movie-2009-mystery-team",
+    "uid": "ca-archive-movie-2012-21-jump-street",
     "category": "game-night",
     "priority": 22
   },
   {
-    "uid": "ca-archive-movie-2022-glass-onion-a-knives-out-mystery",
+    "uid": "ca-archive-movie-2014-22-jump-street",
     "category": "game-night",
     "priority": 23
   },
   {
-    "uid": "ca-archive-movie-2023-murder-mystery-2",
+    "uid": "ca-archive-movie-2010-the-other-guys",
     "category": "game-night",
     "priority": 24
   },
   {
-    "uid": "ca-archive-movie-2022-see-how-they-run",
+    "uid": "ca-archive-movie-2011-horrible-bosses",
     "category": "game-night",
     "priority": 25
   },
   {
-    "uid": "ca-archive-movie-2020-the-kid-detective",
+    "uid": "ca-archive-movie-2014-horrible-bosses-2",
     "category": "game-night",
     "priority": 26
   },
   {
-    "uid": "ca-archive-movie-1993-manhattan-murder-mystery",
+    "uid": "ca-archive-movie-2009-the-hangover",
     "category": "game-night",
     "priority": 27
   },
   {
-    "uid": "ca-archive-movie-2018-the-spy-who-dumped-me",
+    "uid": "ca-archive-movie-2011-the-hangover-part-ii",
     "category": "game-night",
     "priority": 28
   },
   {
-    "uid": "ca-archive-movie-2007-hot-fuzz",
+    "uid": "ca-archive-movie-2013-the-hangover-part-iii",
     "category": "game-night",
     "priority": 29
   },
   {
-    "uid": "ca-archive-movie-2012-21-jump-street",
+    "uid": "ca-archive-movie-2018-tag",
     "category": "game-night",
     "priority": 30
   },
   {
-    "uid": "ca-archive-movie-2014-22-jump-street",
+    "uid": "ca-archive-movie-2013-the-heat",
     "category": "game-night",
     "priority": 31
   },
   {
-    "uid": "ca-archive-movie-2010-the-other-guys",
+    "uid": "ca-archive-movie-2000-the-whole-nine-yards",
     "category": "game-night",
     "priority": 32
   },
   {
-    "uid": "ca-archive-movie-2011-horrible-bosses",
+    "uid": "ca-archive-movie-2014-let-s-be-cops",
     "category": "game-night",
     "priority": 33
   },
   {
-    "uid": "ca-archive-movie-2014-horrible-bosses-2",
+    "uid": "ca-archive-movie-2011-30-minutes-or-less",
     "category": "game-night",
     "priority": 34
   },
   {
-    "uid": "ca-archive-movie-2009-the-hangover",
+    "uid": "ca-archive-movie-2010-due-date",
     "category": "game-night",
     "priority": 35
   },
   {
-    "uid": "ca-archive-movie-2011-the-hangover-part-ii",
+    "uid": "ca-archive-movie-2001-rat-race",
     "category": "game-night",
     "priority": 36
   },
   {
-    "uid": "ca-archive-movie-2013-the-hangover-part-iii",
+    "uid": "ca-archive-movie-2015-vacation",
     "category": "game-night",
     "priority": 37
   },
   {
-    "uid": "ca-archive-movie-2018-tag",
+    "uid": "ca-archive-movie-2001-super-troopers",
     "category": "game-night",
     "priority": 38
   },
   {
-    "uid": "ca-archive-movie-2013-the-heat",
+    "uid": "ca-archive-movie-2018-super-troopers-2",
     "category": "game-night",
     "priority": 39
   },
   {
-    "uid": "ca-archive-movie-2000-the-whole-nine-yards",
+    "uid": "ca-archive-movie-2017-rough-night",
     "category": "game-night",
     "priority": 40
   },
   {
-    "uid": "ca-archive-movie-2014-let-s-be-cops",
+    "uid": "ca-archive-movie-2015-the-overnight",
     "category": "game-night",
     "priority": 41
   },
   {
-    "uid": "ca-archive-movie-2011-30-minutes-or-less",
+    "uid": "ca-archive-movie-1998-rush-hour",
     "category": "game-night",
     "priority": 42
   },
   {
-    "uid": "ca-archive-movie-2010-due-date",
+    "uid": "ca-archive-movie-2001-rush-hour-2",
     "category": "game-night",
     "priority": 43
   },
   {
-    "uid": "ca-archive-movie-2001-rat-race",
+    "uid": "ca-archive-movie-2007-rush-hour-3",
     "category": "game-night",
     "priority": 44
   },
   {
-    "uid": "ca-archive-movie-2015-vacation",
+    "uid": "ca-archive-movie-2022-confess-fletch",
     "category": "game-night",
     "priority": 45
   },
   {
-    "uid": "ca-archive-movie-2001-super-troopers",
+    "uid": "ca-archive-movie-2006-the-pink-panther",
     "category": "game-night",
     "priority": 46
   },
   {
-    "uid": "ca-archive-movie-2018-super-troopers-2",
+    "uid": "ca-archive-movie-2016-keeping-up-with-the-joneses",
     "category": "game-night",
     "priority": 47
   },
   {
-    "uid": "ca-archive-movie-2017-rough-night",
+    "uid": "ca-archive-movie-2008-get-smart",
     "category": "game-night",
     "priority": 48
   },
   {
-    "uid": "ca-archive-movie-2015-the-overnight",
+    "uid": "ca-archive-movie-2003-johnny-english",
     "category": "game-night",
     "priority": 49
   },
   {
-    "uid": "ca-archive-movie-1989-weekend-at-bernie-s",
+    "uid": "ca-archive-movie-2011-johnny-english-reborn",
     "category": "game-night",
     "priority": 50
   },
   {
-    "uid": "ca-archive-movie-1982-48-hrs",
+    "uid": "ca-archive-movie-2018-johnny-english-strikes-again",
     "category": "game-night",
     "priority": 51
   },
   {
-    "uid": "ca-archive-movie-1998-rush-hour",
+    "uid": "ca-archive-movie-2015-spy",
     "category": "game-night",
     "priority": 52
   },
   {
-    "uid": "ca-archive-movie-2001-rush-hour-2",
+    "uid": "ca-archive-movie-2016-the-brothers-grimsby",
     "category": "game-night",
     "priority": 53
   },
   {
-    "uid": "ca-archive-movie-2007-rush-hour-3",
+    "uid": "ca-archive-movie-2016-central-intelligence",
     "category": "game-night",
     "priority": 54
   },
   {
-    "uid": "ca-archive-movie-1985-fletch",
+    "uid": "ca-archive-movie-2017-the-hitman-s-bodyguard",
     "category": "game-night",
     "priority": 55
   },
   {
-    "uid": "ca-archive-movie-2022-confess-fletch",
+    "uid": "ca-archive-movie-2015-the-man-from-u-n-c-l-e",
     "category": "game-night",
     "priority": 56
   },
   {
-    "uid": "ca-archive-movie-1963-the-pink-panther",
+    "uid": "ca-archive-movie-2019-the-gentlemen",
     "category": "game-night",
     "priority": 57
   },
   {
-    "uid": "ca-archive-movie-1964-a-shot-in-the-dark",
+    "uid": "ca-archive-movie-2000-snatch",
     "category": "game-night",
     "priority": 58
   },
   {
-    "uid": "ca-archive-movie-1975-the-return-of-the-pink-panther",
+    "uid": "ca-archive-movie-1998-lock-stock-and-two-smoking-barrels",
     "category": "game-night",
     "priority": 59
   },
   {
-    "uid": "ca-archive-movie-1976-the-pink-panther-strikes-again",
+    "uid": "ca-archive-movie-2017-logan-lucky",
     "category": "game-night",
     "priority": 60
   },
   {
-    "uid": "ca-archive-movie-2006-the-pink-panther",
+    "uid": "ca-archive-movie-2001-ocean-s-eleven",
     "category": "game-night",
     "priority": 61
   },
   {
-    "uid": "ca-archive-movie-1978-the-cheap-detective",
+    "uid": "ca-archive-movie-2004-ocean-s-twelve",
     "category": "game-night",
     "priority": 62
   },
   {
-    "uid": "ca-archive-movie-1988-the-naked-gun",
+    "uid": "ca-archive-movie-2007-ocean-s-thirteen",
     "category": "game-night",
     "priority": 63
   },
   {
-    "uid": "ca-archive-movie-1991-the-naked-gun-21-2-the-smell-of-fear",
+    "uid": "ca-archive-movie-2018-ocean-s-eight",
     "category": "game-night",
     "priority": 64
   },
   {
-    "uid": "ca-archive-movie-2016-keeping-up-with-the-joneses",
+    "uid": "ca-archive-movie-2013-now-you-see-me",
     "category": "game-night",
     "priority": 65
   },
   {
-    "uid": "ca-archive-movie-2008-get-smart",
+    "uid": "ca-archive-movie-2016-now-you-see-me-2",
     "category": "game-night",
     "priority": 66
   },
   {
-    "uid": "ca-archive-movie-2003-johnny-english",
+    "uid": "ca-archive-movie-2003-the-italian-job",
     "category": "game-night",
     "priority": 67
   },
   {
-    "uid": "ca-archive-movie-2011-johnny-english-reborn",
+    "uid": "ca-archive-movie-2008-the-brothers-bloom",
     "category": "game-night",
     "priority": 68
   },
   {
-    "uid": "ca-archive-movie-2018-johnny-english-strikes-again",
+    "uid": "ca-archive-movie-2003-matchstick-men",
     "category": "game-night",
     "priority": 69
   },
   {
-    "uid": "ca-archive-movie-2015-spy",
+    "uid": "ca-archive-movie-2011-tower-heist",
     "category": "game-night",
     "priority": 70
   },
   {
-    "uid": "ca-archive-movie-2016-the-brothers-grimsby",
+    "uid": "ca-archive-movie-2001-bandits",
     "category": "game-night",
     "priority": 71
   },
   {
-    "uid": "ca-archive-movie-2016-central-intelligence",
+    "uid": "ca-archive-movie-2004-the-ladykillers",
     "category": "game-night",
     "priority": 72
   },
   {
-    "uid": "ca-archive-movie-2017-the-hitman-s-bodyguard",
+    "uid": "ca-archive-movie-2000-small-time-crooks",
     "category": "game-night",
     "priority": 73
   },
   {
-    "uid": "ca-archive-movie-2015-the-man-from-u-n-c-l-e",
+    "uid": "ca-archive-movie-2001-one-night-at-mccool-s",
     "category": "game-night",
     "priority": 74
   },
   {
-    "uid": "ca-archive-movie-2019-the-gentlemen",
+    "uid": "ca-archive-movie-2008-in-bruges",
     "category": "game-night",
     "priority": 75
   },
   {
-    "uid": "ca-archive-movie-2000-snatch",
+    "uid": "ca-archive-movie-2012-seven-psychopaths",
     "category": "game-night",
     "priority": 76
   },
   {
-    "uid": "ca-archive-movie-1998-lock-stock-and-two-smoking-barrels",
+    "uid": "ca-archive-movie-2008-burn-after-reading",
     "category": "game-night",
     "priority": 77
   },
   {
-    "uid": "ca-archive-movie-2017-logan-lucky",
+    "uid": "ca-archive-movie-1998-the-big-lebowski",
     "category": "game-night",
     "priority": 78
   },
   {
-    "uid": "ca-archive-movie-2001-ocean-s-eleven",
+    "uid": "ca-archive-movie-2011-the-guard",
     "category": "game-night",
     "priority": 79
   },
   {
-    "uid": "ca-archive-movie-2004-ocean-s-twelve",
+    "uid": "ca-archive-movie-2005-the-matador",
     "category": "game-night",
     "priority": 80
   },
   {
-    "uid": "ca-archive-movie-2007-ocean-s-thirteen",
+    "uid": "ca-archive-movie-2008-rocknrolla",
     "category": "game-night",
     "priority": 81
   },
   {
-    "uid": "ca-archive-movie-2018-ocean-s-eight",
+    "uid": "ca-archive-movie-2013-pain-gain",
     "category": "game-night",
     "priority": 82
   },
   {
-    "uid": "ca-archive-movie-2013-now-you-see-me",
+    "uid": "ca-archive-movie-2016-war-dogs",
     "category": "game-night",
     "priority": 83
   },
   {
-    "uid": "ca-archive-movie-2016-now-you-see-me-2",
+    "uid": "ca-archive-movie-2013-american-hustle",
     "category": "game-night",
     "priority": 84
   },
   {
-    "uid": "ca-archive-movie-2003-the-italian-job",
+    "uid": "ca-archive-movie-2009-i-love-you-phillip-morris",
     "category": "game-night",
     "priority": 85
   },
   {
-    "uid": "ca-archive-movie-2008-the-brothers-bloom",
+    "uid": "ca-archive-movie-2009-the-informant",
     "category": "game-night",
     "priority": 86
   },
   {
-    "uid": "ca-archive-movie-2003-matchstick-men",
+    "uid": "ca-archive-movie-2002-confessions-of-a-dangerous-mind",
     "category": "game-night",
     "priority": 87
   },
   {
-    "uid": "ca-archive-movie-2011-tower-heist",
+    "uid": "ca-archive-movie-2002-catch-me-if-you-can",
     "category": "game-night",
     "priority": 88
   },
   {
-    "uid": "ca-archive-movie-2001-bandits",
+    "uid": "ca-archive-movie-2021-red-notice",
     "category": "game-night",
     "priority": 89
   },
   {
-    "uid": "ca-archive-movie-1988-dirty-rotten-scoundrels",
+    "uid": "ca-archive-movie-2020-the-lovebirds",
     "category": "game-night",
     "priority": 90
   },
   {
-    "uid": "ca-archive-movie-2004-the-ladykillers",
+    "uid": "ca-archive-movie-2023-the-out-laws",
     "category": "game-night",
     "priority": 91
   },
   {
-    "uid": "ca-archive-movie-2000-small-time-crooks",
+    "uid": "ca-archive-movie-2022-the-unbearable-weight-of-massive-talent",
     "category": "game-night",
     "priority": 92
   },
   {
-    "uid": "ca-archive-movie-1973-the-sting",
+    "uid": "ca-archive-movie-2022-the-menu",
     "category": "game-night",
     "priority": 93
   },
   {
-    "uid": "ca-archive-movie-1990-quick-change",
+    "uid": "ca-archive-movie-2020-palm-springs",
     "category": "game-night",
     "priority": 94
   },
   {
-    "uid": "ca-archive-movie-1986-ruthless-people",
+    "uid": "ca-archive-movie-2022-bullet-train",
     "category": "game-night",
     "priority": 95
-  },
-  {
-    "uid": "ca-archive-movie-2001-one-night-at-mccool-s",
-    "category": "game-night",
-    "priority": 96
-  },
-  {
-    "uid": "ca-archive-movie-2008-in-bruges",
-    "category": "game-night",
-    "priority": 97
-  },
-  {
-    "uid": "ca-archive-movie-2012-seven-psychopaths",
-    "category": "game-night",
-    "priority": 98
-  },
-  {
-    "uid": "ca-archive-movie-2008-burn-after-reading",
-    "category": "game-night",
-    "priority": 99
-  },
-  {
-    "uid": "ca-archive-movie-1996-fargo",
-    "category": "game-night",
-    "priority": 100
-  },
-  {
-    "uid": "ca-archive-movie-1998-the-big-lebowski",
-    "category": "game-night",
-    "priority": 101
-  },
-  {
-    "uid": "ca-archive-movie-1988-a-fish-called-wanda",
-    "category": "game-night",
-    "priority": 102
-  },
-  {
-    "uid": "ca-archive-movie-2011-the-guard",
-    "category": "game-night",
-    "priority": 103
-  },
-  {
-    "uid": "ca-archive-movie-2005-the-matador",
-    "category": "game-night",
-    "priority": 104
-  },
-  {
-    "uid": "ca-archive-movie-2008-rocknrolla",
-    "category": "game-night",
-    "priority": 105
-  },
-  {
-    "uid": "ca-archive-movie-2013-pain-gain",
-    "category": "game-night",
-    "priority": 106
-  },
-  {
-    "uid": "ca-archive-movie-2016-war-dogs",
-    "category": "game-night",
-    "priority": 107
-  },
-  {
-    "uid": "ca-archive-movie-2013-american-hustle",
-    "category": "game-night",
-    "priority": 108
-  },
-  {
-    "uid": "ca-archive-movie-2009-i-love-you-phillip-morris",
-    "category": "game-night",
-    "priority": 109
-  },
-  {
-    "uid": "ca-archive-movie-2009-the-informant",
-    "category": "game-night",
-    "priority": 110
-  },
-  {
-    "uid": "ca-archive-movie-2002-confessions-of-a-dangerous-mind",
-    "category": "game-night",
-    "priority": 111
-  },
-  {
-    "uid": "ca-archive-movie-2002-catch-me-if-you-can",
-    "category": "game-night",
-    "priority": 112
-  },
-  {
-    "uid": "ca-archive-movie-2021-red-notice",
-    "category": "game-night",
-    "priority": 113
-  },
-  {
-    "uid": "ca-archive-movie-2020-the-lovebirds",
-    "category": "game-night",
-    "priority": 114
-  },
-  {
-    "uid": "ca-archive-movie-2023-the-out-laws",
-    "category": "game-night",
-    "priority": 115
-  },
-  {
-    "uid": "ca-archive-movie-2022-the-unbearable-weight-of-massive-talent",
-    "category": "game-night",
-    "priority": 116
-  },
-  {
-    "uid": "ca-archive-movie-2022-the-menu",
-    "category": "game-night",
-    "priority": 117
-  },
-  {
-    "uid": "ca-archive-movie-2020-palm-springs",
-    "category": "game-night",
-    "priority": 118
-  },
-  {
-    "uid": "ca-popularity-movie-2014-wild-tales-community",
-    "category": "game-night",
-    "priority": 119
-  },
-  {
-    "uid": "ca-popularity-movie-2000-nine-queens-community",
-    "category": "game-night",
-    "priority": 120
   }
 ];
