@@ -385,7 +385,15 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
     { imdbId: 'tt2854926', title: 'Tag', year: 2018,
       note: 'مجموعة أصدقاء تحول لعبة مطاردة إلى فوضى ومواقف كوميدية متصاعدة؛ تشابه مباشر في روح اللعب الجماعي' },
     { imdbId: 'tt1670345', title: 'Now You See Me', year: 2013,
-      note: 'فريق من المخادعين يدخل لعبة قط وفأر مليئة بالألغاز والخدع والتحقيقات والمفاجآت' }
+      note: 'فريق من المخادعين يدخل لعبة قط وفأر مليئة بالألغاز والخدع والتحقيقات والمفاجآت' },
+    { imdbId: 'tt8367814', title: 'The Gentlemen', year: 2019,
+      note: 'شبكة جريمة كوميدية متعددة الأطراف؛ خطط ومساومات وانقلابات متتابعة تتحول إلى فوضى ساخرة' },
+    { imdbId: 'tt2005151', title: 'War Dogs', year: 2016,
+      note: 'صديقان يدخلان صفقة سلاح أكبر من قدرتهما؛ سلسلة أخطاء ومخاطر ومواقف جريمة كوميدية تتصاعد' },
+    { imdbId: 'tt12593682', title: 'Bullet Train', year: 2022,
+      note: 'مجموعة قتلة بأهداف متقاطعة داخل قطار واحد؛ هويات وأسرار وسوء تفاهم وفوضى جريمة كوميدية سريعة' },
+    { imdbId: 'tt2294449', title: '22 Jump Street', year: 2014,
+      note: 'ثنائي شرطة متنكر يحقق في شبكة مخدرات وسط أخطاء ومطاردات ومواقف كوميدية متصاعدة' }
   ];
   const manuallyResolved = await mapLimit(handReviewed, 5, async item => {
     try {
