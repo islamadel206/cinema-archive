@@ -480,5 +480,35 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2011-the-change-up",
     "category": "game-night",
     "priority": 94
+  },
+  {
+    "uid": "ca-archive-movie-2009-sherlock-holmes",
+    "category": "game-night",
+    "priority": 95
+  },
+  {
+    "uid": "ca-archive-movie-2025-bugonia",
+    "category": "game-night",
+    "priority": 96
+  },
+  {
+    "uid": "ca-archive-movie-2026-the-sheep-detectives",
+    "category": "game-night",
+    "priority": 97
+  },
+  {
+    "uid": "ca-archive-movie-2020-bad-boys-for-life",
+    "category": "game-night",
+    "priority": 98
+  },
+  {
+    "uid": "ca-archive-movie-2026-ready-or-not-2-here-i-come",
+    "category": "game-night",
+    "priority": 99
+  },
+  {
+    "uid": "ca-archive-movie-2020-i-care-a-lot",
+    "category": "game-night",
+    "priority": 100
   }
 ];

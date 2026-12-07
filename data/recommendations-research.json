@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T13:43:57.740Z",
+  "generatedAt": "2026-12-07T13:44:20.350Z",
   "researchMethod": "تُجمع الترشيحات من توصيات وأفلام مشابهة لـGame Night ومن قائمة تحريرية منتقاة ومن بحث TMDB المقيد بالكوميديا والجريمة أو الغموض. كل عنوان يمر بتدقيق سنة 1995+ وهوية IMDb وتقييم 6.0+ و50,000 صوت+، ثم يمنع التكرار ويعيد استخدام سجل الأرشيف المطابق عند وجوده.",
-  "selectionNote": "القائمة النهائية تستهدف 100 فيلم من سنة 1995 فما بعد، بتقييم IMDb 6.0+ و50,000 صوت+، مع هوية IMDb مطابقة ومنع التكرار. الاختيارات الأخيرة تركز على ألعاب النجاة، ألغاز جماعية، الخداع والسرقة، والكوميديا البوليسية ذات المواقف المتصاعدة.",
+  "selectionNote": "تُكتشف الأعمال الجديدة من توصيات TMDB لفيلم Game Night نفسه (445571)، مع اشتراط الكوميديا والجريمة/الغموض وفحص صلة ملخص القصة، ثم IMDb 6.0+ و50000 صوت على الأقل.",
   "categories": {
     "game-night": "أفلام تشبه Game Night في الفكرة أو الحبكة أو النبرة، وليس لمجرد تشابه النوع."
   },
   "targetPerCategory": 100,
-  "total": 94,
+  "total": 100,
   "films": [
     {
       "title": "Date Night",
@@ -1351,6 +1351,90 @@
       "imdb_votes": 208414,
       "curationSource": "Editorial Game Night similarity review",
       "curationNote": "صديقان يستيقظان بعد ليلة سكر في جسدي بعضهما؛ هويات متبدلة ومحاولات لإصلاح الأخطاء قبل أن تتفاقم الفوضى"
+    },
+    {
+      "title": "Sherlock Holmes",
+      "year": 2009,
+      "category": "game-night",
+      "priority": 95,
+      "imdb_id": "tt0988045",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0988045/",
+      "genres": [],
+      "imdb_rating": 7.5,
+      "imdb_votes": 714574,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "محقق وشريكه يفكان سلسلة جرائم وألغاز بخدع واستنتاجات ومواقف ساخرة وحركة سريعة"
+    },
+    {
+      "title": "Bugonia",
+      "year": 2025,
+      "category": "game-night",
+      "priority": 96,
+      "imdb_id": "tt12300742",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt12300742/",
+      "genres": [],
+      "imdb_rating": 7.4,
+      "imdb_votes": 237444,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "رجلان يختطفان مديرة شركة بسبب مؤامرة يعتقدان أنها حقيقة؛ تحقيقات متبادلة وسوء فهم وفوضى سوداء"
+    },
+    {
+      "title": "The Sheep Detectives",
+      "year": 2026,
+      "category": "game-night",
+      "priority": 97,
+      "imdb_id": "tt32565993",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt32565993/",
+      "genres": [],
+      "imdb_rating": 7.3,
+      "imdb_votes": 129990,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "مجموعة أغنام تحاول حل جريمة قتل راعيها؛ لغز جماعي كوميدي وتحقيق قائم على clues وتضارب الاستنتاجات"
+    },
+    {
+      "title": "Bad Boys for Life",
+      "year": 2020,
+      "category": "game-night",
+      "priority": 98,
+      "imdb_id": "tt1502397",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1502397/",
+      "genres": [],
+      "imdb_rating": 6.5,
+      "imdb_votes": 201034,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "ثنائي شرطة يعود للتحقيق في مؤامرة جريمة؛ أسرار وهوية مخفية ومطاردات وخلافات كوميدية بين شريكين"
+    },
+    {
+      "title": "Ready or Not 2: Here I Come",
+      "year": 2026,
+      "category": "game-night",
+      "priority": 99,
+      "imdb_id": "tt33978029",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt33978029/",
+      "genres": [],
+      "imdb_rating": 6.5,
+      "imdb_votes": 84220,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "لعبة بقاء عائلية تتحول إلى مطاردة وجريمة؛ تكملة مباشرة لفكرة اللعبة القاتلة والفوضى الكوميدية"
+    },
+    {
+      "title": "I Care a Lot",
+      "year": 2020,
+      "category": "game-night",
+      "priority": 100,
+      "imdb_id": "tt9893250",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt9893250/",
+      "genres": [],
+      "imdb_rating": 6.4,
+      "imdb_votes": 161685,
+      "curationSource": "Editorial Game Night similarity review",
+      "curationNote": "محتالة تدير خطة استغلال منظمة تصطدم بعائلة خطيرة؛ خداع متبادل وخطط تنقلب ومفاجآت جريمة سوداء"
     }
   ],
   "sources": [
@@ -1414,6 +1498,6 @@
   "identityResolutionNote": "كل عنوان يحمل imdb_id مثبت بصفحة IMDb مباشرة؛ يتحقق مسار الاستيراد مرة أخرى من تطابق العنوان والسنة والمعرف قبل أي تعديل على الكتالوج.",
   "posterResolutionNote": "The Naked Gun (1988) poster URL is pinned to the exact title poster asset so the manifest verifier does not depend on a failed external lookup.",
   "importPolicyNote": "يُقبل العمل عندما يشترك مع Game Night في رابط قصصي واضح: سهرة/لعبة/تجمع يتحول إلى لغز أو جريمة، زوجان أو أصدقاء يتورطون بالخطأ في تحقيق خلال ليلة فوضوية، أو كوميديا جريمة تعتمد على الخداع والانقلابات والفوضى. تُرفض أفلام الرعب أو الجريمة الجادة التي لا تشارك سوى تصنيف عام. هوية الفيلم والسنة يجب أن تطابقا صفحة IMDb المباشرة.",
-  "discoveryPage": 39,
+  "discoveryPage": 41,
   "lastDiscoveryRequest": "complete-game-night-curated-100-final-six"
 }
