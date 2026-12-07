@@ -11,9 +11,9 @@ const synopsis = JSON.parse(await readFile('assets/data/synopsis-catalog.json', 
 const categories = ['game-night'];
 const normalizeTitle = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const rejectedOutliers = new Set(['saw', 'se7en', 'zodiac']);
-const invalidRecommendations = seed.films.filter(item => rejectedOutliers.has(normalizeTitle(item.title)));
+const invalidRecommendations = seed.films.filter(item => rejectedOutliers.has(normalizeTitle(item.title)) || Number(item.year) < 1995 || Number(item.year) > new Date().getFullYear());
 if (invalidRecommendations.length) {
-  throw new Error('These crime/mystery-only titles are not valid Game Night recommendations: ' +
+  throw new Error('These recommendations violate the 1995+ year cutoff or the Game Night exclusion list: ' +
     invalidRecommendations.map(item => item.title).join(', '));
 }
 
