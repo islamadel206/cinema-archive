@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T10:44:09.726Z",
-  "researchMethod": "تم الإبقاء على الترشيحات الأصلية القريبة قصصيًا من Game Night، ثم توسيع القوائم من صفحات بحث IMDb وقوائم IMDb للفيلم الروائي ضمن Action, Comedy, Crime, Mystery. شرط العرض يبدأ من 1995 حصريًا داخل هذا القسم. بيانات الأنواع النهائية تُراجع من مصادر IMDb/TMDB لكل عنوان؛ لا تُنشأ فئات مستقلة مثل Adventure أو Thriller أو Horror.",
-  "selectionNote": "335 فيلمًا من 1995 فما بعد. الأنواع الأربعة المعتمدة حصريًا هي الأكشن والكوميديا والجريمة والغموض؛ يمكن للفيلم أن يظهر في أكثر من فئة فقط حسب تصنيفه الفعلي. أولوية الاختيار تبدأ بالأقرب إلى أجواء Game Night، ثم التوسعة من قوائم IMDb للفئات الأربع مرتبة بعدد الأصوات/الشعبية.",
+  "generatedAt": "2026-12-07T11:02:01.741Z",
+  "researchMethod": "ترشيحات قريبة من روح Game Night: ألغاز وتحقيقات وجرائم كوميدية وسرقات وأكشن كوميدي ومجموعات في مواقف فوضوية. جميع الأعمال 1995 فما بعد. بعد القائمة المحررة، يعتمد التوسّع المستمر على تقاطعات نوعين على الأقل من الأنواع الأربعة الأساسية، ويشترط IMDb 7.0 على الأقل و5000 صوت على الأقل، مع استبعاد عناوين ومعرّفات IMDb الموجودة.",
+  "selectionNote": "تمت إضافة 50 عملًا جديدًا (1995 فما بعد) إلى قائمة Game Night، بعد مراجعة تقييماتهم وهويات IMDb. زر الإضافة لا يختفي: بعد استهلاك القائمة، يستكشف تلقائيًا أفلامًا جديدة مرتبطة بنوعين على الأقل من الأنواع الأربعة: الأكشن والكوميديا والجريمة والغموض، بتقييم IMDb 7.0+ وأصوات كافية، مع منع التكرار.",
   "categories": {
     "game-night": "ترشيحات أفلام مرتبطة بالأنواع الأربعة لفيلم Game Night: الأكشن والكوميديا والجريمة والغموض"
   },
-  "targetPerCategory": 100,
-  "total": 335,
+  "targetPerCategory": 385,
+  "total": 385,
   "films": [
     {
       "title": "Date Night",
@@ -3237,6 +3237,710 @@
         "غموض"
       ],
       "priority": 335
+    },
+    {
+      "title": "Se7en",
+      "year": 1995,
+      "category": "game-night",
+      "priority": 336,
+      "imdb_id": "tt0114369",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0114369/",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 8.6
+    },
+    {
+      "title": "The Usual Suspects",
+      "year": 1995,
+      "category": "game-night",
+      "priority": 337,
+      "imdb_id": "tt0114814",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0114814/",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 8.5
+    },
+    {
+      "title": "L.A. Confidential",
+      "year": 1997,
+      "category": "game-night",
+      "priority": 338,
+      "imdb_id": "tt0119488",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0119488/",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 8.2
+    },
+    {
+      "title": "Grosse Pointe Blank",
+      "year": 1997,
+      "category": "game-night",
+      "priority": 339,
+      "imdb_id": "tt0119229",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0119229/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 7.3
+    },
+    {
+      "title": "Out of Sight",
+      "year": 1998,
+      "category": "game-night",
+      "priority": 340,
+      "imdb_id": "tt0120780",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0120780/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 7
+    },
+    {
+      "title": "Heat",
+      "year": 1995,
+      "category": "game-night",
+      "priority": 341,
+      "imdb_id": "tt0113277",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0113277/",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "imdb_rating": 8.3
+    },
+    {
+      "title": "Training Day",
+      "year": 2001,
+      "category": "game-night",
+      "priority": 342,
+      "imdb_id": "tt0139654",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0139654/",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "imdb_rating": 7.8
+    },
+    {
+      "title": "Lord of War",
+      "year": 2005,
+      "category": "game-night",
+      "priority": 343,
+      "imdb_id": "tt0399295",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0399295/",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "imdb_rating": 7.6
+    },
+    {
+      "title": "The Lincoln Lawyer",
+      "year": 2011,
+      "category": "game-night",
+      "priority": 344,
+      "imdb_id": "tt1189340",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1189340/",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 7.3
+    },
+    {
+      "title": "The Wolf of Wall Street",
+      "year": 2013,
+      "category": "game-night",
+      "priority": 345,
+      "imdb_id": "tt0993846",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0993846/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 8.2
+    },
+    {
+      "title": "Filth",
+      "year": 2013,
+      "category": "game-night",
+      "priority": 346,
+      "imdb_id": "tt1450321",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1450321/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 7
+    },
+    {
+      "title": "The Grand Budapest Hotel",
+      "year": 2014,
+      "category": "game-night",
+      "priority": 347,
+      "imdb_id": "tt2278388",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt2278388/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 8.1
+    },
+    {
+      "title": "Three Billboards Outside Ebbing, Missouri",
+      "year": 2017,
+      "category": "game-night",
+      "priority": 348,
+      "imdb_id": "tt5027774",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt5027774/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 8.1
+    },
+    {
+      "title": "Drishyam",
+      "year": 2013,
+      "category": "game-night",
+      "priority": 349,
+      "imdb_id": "tt3417422",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt3417422/",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 8.2
+    },
+    {
+      "title": "Andhadhun",
+      "year": 2018,
+      "category": "game-night",
+      "priority": 350,
+      "imdb_id": "tt8108198",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt8108198/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 8.2
+    },
+    {
+      "title": "Badla",
+      "year": 2019,
+      "category": "game-night",
+      "priority": 351,
+      "imdb_id": "tt8130968",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt8130968/",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 7.8
+    },
+    {
+      "title": "Kahaani",
+      "year": 2012,
+      "category": "game-night",
+      "priority": 352,
+      "imdb_id": "tt1821480",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1821480/",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 8.1
+    },
+    {
+      "title": "Agent Sai Srinivasa Athreya",
+      "year": 2019,
+      "category": "game-night",
+      "priority": 353,
+      "imdb_id": "tt10214826",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt10214826/",
+      "genres": [
+        "كوميديا",
+        "غموض"
+      ],
+      "imdb_rating": 8.3
+    },
+    {
+      "title": "Monica, O My Darling",
+      "year": 2022,
+      "category": "game-night",
+      "priority": 354,
+      "imdb_id": "tt15128068",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt15128068/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 7.4
+    },
+    {
+      "title": "Hera Pheri",
+      "year": 2000,
+      "category": "game-night",
+      "priority": 355,
+      "imdb_id": "tt0242519",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0242519/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 8.2
+    },
+    {
+      "title": "Phir Hera Pheri",
+      "year": 2006,
+      "category": "game-night",
+      "priority": 356,
+      "imdb_id": "tt0419058",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0419058/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 7.4
+    },
+    {
+      "title": "Delhi Belly",
+      "year": 2011,
+      "category": "game-night",
+      "priority": 357,
+      "imdb_id": "tt1934231",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1934231/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 7.6
+    },
+    {
+      "title": "Jathi Ratnalu",
+      "year": 2021,
+      "category": "game-night",
+      "priority": 358,
+      "imdb_id": "tt11306376",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt11306376/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 7.4
+    },
+    {
+      "title": "Mathu Vadalara",
+      "year": 2019,
+      "category": "game-night",
+      "priority": 359,
+      "imdb_id": "tt11469744",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt11469744/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 8.2
+    },
+    {
+      "title": "Brochevarevarura",
+      "year": 2019,
+      "category": "game-night",
+      "priority": 360,
+      "imdb_id": "tt9742334",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt9742334/",
+      "genres": [
+        "كوميديا",
+        "غموض"
+      ],
+      "imdb_rating": 8
+    },
+    {
+      "title": "Gangs of Wasseypur",
+      "year": 2012,
+      "category": "game-night",
+      "priority": 361,
+      "imdb_id": "tt1954470",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1954470/",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "imdb_rating": 8.2
+    },
+    {
+      "title": "Evaru",
+      "year": 2019,
+      "category": "game-night",
+      "priority": 362,
+      "imdb_id": "tt8388508",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt8388508/",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 8.1
+    },
+    {
+      "title": "Manorama Six Feet Under",
+      "year": 2007,
+      "category": "game-night",
+      "priority": 363,
+      "imdb_id": "tt0959317",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0959317/",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 7.6
+    },
+    {
+      "title": "Midnight Runners",
+      "year": 2017,
+      "category": "game-night",
+      "priority": 364,
+      "imdb_id": "tt7056732",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt7056732/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 7.3
+    },
+    {
+      "title": "Extreme Job",
+      "year": 2019,
+      "category": "game-night",
+      "priority": 365,
+      "imdb_id": "tt9541602",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt9541602/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 7.1
+    },
+    {
+      "title": "Veteran",
+      "year": 2015,
+      "category": "game-night",
+      "priority": 366,
+      "imdb_id": "tt4768764",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt4768764/",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 7
+    },
+    {
+      "title": "The Roundup",
+      "year": 2022,
+      "category": "game-night",
+      "priority": 367,
+      "imdb_id": "tt15838850",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt15838850/",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "imdb_rating": 7
+    },
+    {
+      "title": "The Good, the Bad, the Weird",
+      "year": 2008,
+      "category": "game-night",
+      "priority": 368,
+      "imdb_id": "tt0901487",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0901487/",
+      "genres": [
+        "أكشن",
+        "كوميديا"
+      ],
+      "imdb_rating": 7.2
+    },
+    {
+      "title": "Ferpect Crime",
+      "year": 2004,
+      "category": "game-night",
+      "priority": 369,
+      "imdb_id": "tt0395125",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0395125/",
+      "genres": [
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 7
+    },
+    {
+      "title": "Free Guy",
+      "year": 2021,
+      "category": "game-night",
+      "priority": 370,
+      "imdb_id": "tt6264654",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt6264654/",
+      "genres": [
+        "أكشن",
+        "كوميديا"
+      ],
+      "imdb_rating": 7.1
+    },
+    {
+      "title": "Stree",
+      "year": 2018,
+      "category": "game-night",
+      "priority": 371,
+      "imdb_id": "tt8108202",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt8108202/",
+      "genres": [
+        "كوميديا",
+        "غموض"
+      ],
+      "imdb_rating": 7.5
+    },
+    {
+      "title": "The Batman",
+      "year": 2022,
+      "category": "game-night",
+      "priority": 372,
+      "imdb_id": "tt1877830",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1877830/",
+      "genres": [
+        "أكشن",
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 7.8
+    },
+    {
+      "title": "Kung Fu Hustle",
+      "year": 2004,
+      "category": "game-night",
+      "priority": 373,
+      "imdb_id": "tt0373074",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0373074/",
+      "genres": [
+        "أكشن",
+        "كوميديا"
+      ],
+      "imdb_rating": 7.7
+    },
+    {
+      "title": "Scott Pilgrim vs. the World",
+      "year": 2010,
+      "category": "game-night",
+      "priority": 374,
+      "imdb_id": "tt0446029",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0446029/",
+      "genres": [
+        "أكشن",
+        "كوميديا"
+      ],
+      "imdb_rating": 7.5
+    },
+    {
+      "title": "The Departed",
+      "year": 2006,
+      "category": "game-night",
+      "priority": 375,
+      "imdb_id": "tt0407887",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0407887/",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "imdb_rating": 8.5
+    },
+    {
+      "title": "No Country for Old Men",
+      "year": 2007,
+      "category": "game-night",
+      "priority": 376,
+      "imdb_id": "tt0477348",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0477348/",
+      "genres": [
+        "جريمة"
+      ],
+      "imdb_rating": 8.2
+    },
+    {
+      "title": "The Death of Stalin",
+      "year": 2017,
+      "category": "game-night",
+      "priority": 377,
+      "imdb_id": "tt4686844",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt4686844/",
+      "genres": [
+        "كوميديا"
+      ],
+      "imdb_rating": 7.3
+    },
+    {
+      "title": "Bad Genius",
+      "year": 2017,
+      "category": "game-night",
+      "priority": 378,
+      "imdb_id": "tt6788942",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt6788942/",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 7.6
+    },
+    {
+      "title": "The Accountant",
+      "year": 2016,
+      "category": "game-night",
+      "priority": 379,
+      "imdb_id": "tt2140479",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt2140479/",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "imdb_rating": 7.3
+    },
+    {
+      "title": "The Bank Job",
+      "year": 2008,
+      "category": "game-night",
+      "priority": 380,
+      "imdb_id": "tt0200465",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0200465/",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 7.2
+    },
+    {
+      "title": "Inside Man",
+      "year": 2006,
+      "category": "game-night",
+      "priority": 381,
+      "imdb_id": "tt0454848",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0454848/",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 7.6
+    },
+    {
+      "title": "Tropic Thunder",
+      "year": 2008,
+      "category": "game-night",
+      "priority": 382,
+      "imdb_id": "tt0942385",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0942385/",
+      "genres": [
+        "أكشن",
+        "كوميديا"
+      ],
+      "imdb_rating": 7.1
+    },
+    {
+      "title": "Mr. Brooks",
+      "year": 2007,
+      "category": "game-night",
+      "priority": 383,
+      "imdb_id": "tt0780571",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0780571/",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 7.2
+    },
+    {
+      "title": "Drishyam 2",
+      "year": 2021,
+      "category": "game-night",
+      "priority": 384,
+      "imdb_id": "tt12361178",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt12361178/",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 8.4
+    },
+    {
+      "title": "Ratsasan",
+      "year": 2018,
+      "category": "game-night",
+      "priority": 385,
+      "imdb_id": "tt7060344",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt7060344/",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "imdb_rating": 8.3
     }
   ],
   "sources": [
@@ -3299,5 +4003,6 @@
   ],
   "identityResolutionNote": "All 54 titles not already present in the archive now have IMDb IDs pinned to exact title/year pages, with verified direct title-page source URLs and genre tags. This avoids repeated network-dependent title searches; the site still uses its normal poster, rating, synopsis and awards pipelines.",
   "posterResolutionNote": "The Naked Gun (1988) poster URL is pinned to the exact title poster asset so the manifest verifier does not depend on a failed external lookup.",
-  "importPolicyNote": "Curated poster URLs from trusted HTTPS TMDB image paths are preserved through the archive poster manifest."
+  "importPolicyNote": "Curated poster URLs from trusted HTTPS TMDB image paths are preserved through the archive poster manifest.",
+  "discoveryPages": {}
 }

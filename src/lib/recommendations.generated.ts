@@ -6,7 +6,7 @@ export interface CuratedRecommendation {
   priority: number;
 }
 
-export const recommendationBacklogTotal = 335;
+export const recommendationBacklogTotal = 385;
 export const recommendationBatchSize = 40;
 
 // Generated incrementally from the reviewed, externally researched shortlist.

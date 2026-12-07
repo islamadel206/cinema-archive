@@ -450,33 +450,35 @@
     </div>
   {/if}
 
-  {#if !loading && remainingRecommendationCount > 0}
-    <section class="recommendations-more" aria-label="إضافة دفعة الترشيحات التالية">
+  {#if !loading}
+    <section class="recommendations-more" aria-label="إضافة دفعة ترشيحات جديدة">
       <div class="recommendations-more-copy">
         <span class="eyebrow">MORE GAME NIGHT PICKS</span>
-        <b>القائمة بتتوسع على دفعات</b>
-        <p>تم نشر {allSelections.length} من {recommendationBacklogTotal} فيلمًا. الدفعة التالية تُضاف للأرشيف في الخلفية مع مطابقة الهوية والصورة والتفاصيل، من غير إعادة معالجة الأعمال السابقة.</p>
+        <b>وسّع قائمة الترشيحات كل مرة</b>
+        {#if remainingRecommendationCount > 0}
+          <p>تم إدراج {allSelections.length} من {recommendationBacklogTotal} ترشيحًا. عند الضغط، يضيف الموقع الدفعة التالية في الخلفية ويجهز صورها وتقييماتها وقصصها بنفس نظام الأرشيف.</p>
+        {:else}
+          <p>استهلكت كل الترشيحات الموجودة حاليًا. اضغط للبحث تلقائيًا عن أفلام جديدة من 1995 فما بعد، مرتبطة باثنين على الأقل من أنواع Game Night الأربعة، بتقييم IMDb جيد ومن دون تكرار.</p>
+        {/if}
         <div class="recommendations-progress" role="progressbar"
           aria-valuenow={publishedPercentage} aria-valuemin="0" aria-valuemax="100"
-          aria-label="نسبة نشر قائمة الترشيحات">
+          aria-label="نسبة إضافة قائمة الترشيحات الحالية">
           <span style={'width: ' + publishedPercentage + '%'}></span>
         </div>
       </div>
       <button class="recommendations-add-batch" type="button"
         disabled={addBatchBusy}
         aria-busy={addBatchBusy}
-        onclick={() => onAddBatch(Math.min(recommendationBatchSize, remainingRecommendationCount))}>
+        onclick={() => onAddBatch(recommendationBatchSize)}>
         {#if addBatchBusy}
           <span class="recommendations-batch-spinner" aria-hidden="true"></span>
           جارٍ تجهيز الدفعة في الخلفية…
         {:else}
-          <b>{ownerCanAdd ? 'إضافة الدفعة التالية' : 'تفعيل المالك وإضافة الدفعة'}</b>
-          <small>{Math.min(recommendationBatchSize, remainingRecommendationCount)} فيلم جديد</small>
+          <b>{ownerCanAdd ? 'إضافة 40 ترشيحًا جديدًا' : 'تفعيل المالك وإضافة دفعة'}</b>
+          <small>دفعة جديدة · 1995+ · IMDb 7.0+</small>
         {/if}
       </button>
     </section>
-  {/if}
-</section>
 
 <style>
   .recommendations-shell { padding-top: 23px; }
