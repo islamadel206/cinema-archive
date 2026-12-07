@@ -8,6 +8,7 @@ on:
       - "scripts/add-recommendations-batch.mjs"
       - "scripts/verify-recommendations-build.mjs"
       - ".github/workflows/add-recommendations.yml"
+      - "data/recommendations-research.json"
   workflow_dispatch:
     inputs:
       request_id:
@@ -58,7 +59,7 @@ jobs:
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           RECOMMENDATION_REQUEST_ID: ${{ inputs.request_id || format('cinema-recs-{0}', github.sha) }}
-          RECOMMENDATION_BATCH_SIZE: ${{ inputs.batch_size || '20' }}
+          RECOMMENDATION_BATCH_SIZE: ${{ inputs.batch_size || '40' }}
         run: node scripts/add-recommendations-batch.mjs
 
       - name: Resolve and verify posters for newly imported films

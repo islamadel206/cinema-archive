@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T10:15:00.000Z",
-  "researchMethod": "قائمة Game Night مرتبة حسب قرب القصة والنبرة، وليست قائمة عامة لكل أفلام الأكشن أو التجسس. يقتصر العرض على أعمال 1995 فما بعد، ولا يظهر إلا الفيلم الذي يقع ضمن نوع واحد على الأقل من الأنواع الثلاثة للفيلم المرجعي: Mystery, Comedy, Crime. تم استبعاد الأعمال الأقدم والفئات المنفصلة غير المرتبطة بالفيلم. الأعمال التي لا تزال سجلاتها ناقصة في كتالوج الأرشيف نُقلت إلى نهاية القائمة لتضاف على دفعة مخصصة مع التحقق من الهوية والصورة والتفاصيل والقصة.",
-  "selectionNote": "109 أفلام من سنة 1995 فما بعد. الفئات الظاهرة مقتصرة على الأنواع الثلاثة المرتبطة بالفيلم المرجعي Game Night: الغموض والكوميديا والجريمة. السجلات الموجودة فعليًا في الكتالوج نُشرت أولًا، وتم ترحيل 14 سجلًا ناقصًا إلى نهاية الدفعة لإضافتها والتحقق من صورها وبياناتها وقصصها.",
+  "generatedAt": "2026-12-07T10:44:09.726Z",
+  "researchMethod": "تم الإبقاء على الترشيحات الأصلية القريبة قصصيًا من Game Night، ثم توسيع القوائم من صفحات بحث IMDb وقوائم IMDb للفيلم الروائي ضمن Action, Comedy, Crime, Mystery. شرط العرض يبدأ من 1995 حصريًا داخل هذا القسم. بيانات الأنواع النهائية تُراجع من مصادر IMDb/TMDB لكل عنوان؛ لا تُنشأ فئات مستقلة مثل Adventure أو Thriller أو Horror.",
+  "selectionNote": "335 فيلمًا من 1995 فما بعد. الأنواع الأربعة المعتمدة حصريًا هي الأكشن والكوميديا والجريمة والغموض؛ يمكن للفيلم أن يظهر في أكثر من فئة فقط حسب تصنيفه الفعلي. أولوية الاختيار تبدأ بالأقرب إلى أجواء Game Night، ثم التوسعة من قوائم IMDb للفئات الأربع مرتبة بعدد الأصوات/الشعبية.",
   "categories": {
-    "game-night": "أفلام قريبة من Game Night: ألغاز وجريمة وكوميديا ومواقف فوضوية ومجموعات أصدقاء"
+    "game-night": "ترشيحات أفلام مرتبطة بالأنواع الأربعة لفيلم Game Night: الأكشن والكوميديا والجريمة والغموض"
   },
-  "targetPerCategory": 109,
-  "total": 109,
+  "targetPerCategory": 100,
+  "total": 335,
   "films": [
     {
       "title": "Date Night",
@@ -1068,6 +1068,2175 @@
         "أكشن",
         "جريمة"
       ]
+    },
+    {
+      "title": "Enemy of the State",
+      "year": 1998,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 110
+    },
+    {
+      "title": "Face/Off",
+      "year": 1997,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 111
+    },
+    {
+      "title": "Once Upon a Time in Hollywood",
+      "year": 2019,
+      "category": "game-night",
+      "genres": [
+        "كوميديا"
+      ],
+      "priority": 112
+    },
+    {
+      "title": "The Bourne Identity",
+      "year": 2002,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 113
+    },
+    {
+      "title": "Con Air",
+      "year": 1997,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 114
+    },
+    {
+      "title": "The Life of David Gale",
+      "year": 2003,
+      "category": "game-night",
+      "genres": [
+        "جريمة"
+      ],
+      "priority": 115
+    },
+    {
+      "title": "Minority Report",
+      "year": 2002,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 116
+    },
+    {
+      "title": "Ronin",
+      "year": 1998,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 117
+    },
+    {
+      "title": "The Cabin in the Woods",
+      "year": 2011,
+      "category": "game-night",
+      "genres": [
+        "كوميديا"
+      ],
+      "priority": 118
+    },
+    {
+      "title": "The Bourne Supremacy",
+      "year": 2004,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 119
+    },
+    {
+      "title": "Blade",
+      "year": 1998,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 120
+    },
+    {
+      "title": "Spotlight",
+      "year": 2015,
+      "category": "game-night",
+      "genres": [
+        "جريمة"
+      ],
+      "priority": 121
+    },
+    {
+      "title": "The Bourne Ultimatum",
+      "year": 2007,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 122
+    },
+    {
+      "title": "The Matrix",
+      "year": 1999,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 123
+    },
+    {
+      "title": "Parasite",
+      "year": 2019,
+      "category": "game-night",
+      "genres": [
+        "كوميديا"
+      ],
+      "priority": 124
+    },
+    {
+      "title": "Sherlock Holmes",
+      "year": 2009,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "غموض"
+      ],
+      "priority": 125
+    },
+    {
+      "title": "The Mummy",
+      "year": 1999,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 126
+    },
+    {
+      "title": "The Outfit",
+      "year": 2022,
+      "category": "game-night",
+      "genres": [
+        "جريمة"
+      ],
+      "priority": 127
+    },
+    {
+      "title": "Sherlock Holmes: A Game of Shadows",
+      "year": 2011,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "غموض"
+      ],
+      "priority": 128
+    },
+    {
+      "title": "The Boondock Saints",
+      "year": 1999,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 129
+    },
+    {
+      "title": "The Conference",
+      "year": 2023,
+      "category": "game-night",
+      "genres": [
+        "كوميديا"
+      ],
+      "priority": 130
+    },
+    {
+      "title": "The Sixth Sense",
+      "year": 1999,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 131
+    },
+    {
+      "title": "Three Kings",
+      "year": 1999,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "كوميديا"
+      ],
+      "priority": 132
+    },
+    {
+      "title": "A Time to Kill",
+      "year": 1996,
+      "category": "game-night",
+      "genres": [
+        "جريمة"
+      ],
+      "priority": 133
+    },
+    {
+      "title": "Arlington Road",
+      "year": 1999,
+      "category": "game-night",
+      "genres": [
+        "غموض",
+        "جريمة"
+      ],
+      "priority": 134
+    },
+    {
+      "title": "Crouching Tiger, Hidden Dragon",
+      "year": 2000,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 135
+    },
+    {
+      "title": "The Negotiator",
+      "year": 1998,
+      "category": "game-night",
+      "genres": [
+        "جريمة"
+      ],
+      "priority": 136
+    },
+    {
+      "title": "The Thirteenth Floor",
+      "year": 1999,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 137
+    },
+    {
+      "title": "The Patriot",
+      "year": 2000,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 138
+    },
+    {
+      "title": "Sleepers",
+      "year": 1996,
+      "category": "game-night",
+      "genres": [
+        "جريمة"
+      ],
+      "priority": 139
+    },
+    {
+      "title": "The Others",
+      "year": 2001,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 140
+    },
+    {
+      "title": "Hero",
+      "year": 2002,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 141
+    },
+    {
+      "title": "The Guilty",
+      "year": 2018,
+      "category": "game-night",
+      "genres": [
+        "جريمة"
+      ],
+      "priority": 142
+    },
+    {
+      "title": "Vanilla Sky",
+      "year": 2001,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 143
+    },
+    {
+      "title": "The Transporter",
+      "year": 2002,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 144
+    },
+    {
+      "title": "From Hell",
+      "year": 2001,
+      "category": "game-night",
+      "genres": [
+        "غموض",
+        "جريمة"
+      ],
+      "priority": 145
+    },
+    {
+      "title": "Kill Bill: Vol. 1",
+      "year": 2003,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 146
+    },
+    {
+      "title": "The Pledge",
+      "year": 2001,
+      "category": "game-night",
+      "genres": [
+        "غموض",
+        "جريمة"
+      ],
+      "priority": 147
+    },
+    {
+      "title": "Man on Fire",
+      "year": 2004,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 148
+    },
+    {
+      "title": "Insomnia",
+      "year": 2002,
+      "category": "game-night",
+      "genres": [
+        "غموض",
+        "جريمة"
+      ],
+      "priority": 149
+    },
+    {
+      "title": "Collateral",
+      "year": 2004,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 150
+    },
+    {
+      "title": "The Ring",
+      "year": 2002,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 151
+    },
+    {
+      "title": "The Incredibles",
+      "year": 2004,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 152
+    },
+    {
+      "title": "Phone Booth",
+      "year": 2002,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 153
+    },
+    {
+      "title": "V for Vendetta",
+      "year": 2005,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 154
+    },
+    {
+      "title": "Oldboy",
+      "year": 2003,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 155
+    },
+    {
+      "title": "Sin City",
+      "year": 2005,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 156
+    },
+    {
+      "title": "Memories of Murder",
+      "year": 2003,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 157
+    },
+    {
+      "title": "Casino Royale",
+      "year": 2006,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 158
+    },
+    {
+      "title": "Mystic River",
+      "year": 2003,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 159
+    },
+    {
+      "title": "300",
+      "year": 2006,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 160
+    },
+    {
+      "title": "The Butterfly Effect",
+      "year": 2004,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 161
+    },
+    {
+      "title": "Crank",
+      "year": 2006,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 162
+    },
+    {
+      "title": "The Machinist",
+      "year": 2004,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 163
+    },
+    {
+      "title": "Live Free or Die Hard",
+      "year": 2007,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 164
+    },
+    {
+      "title": "Saw",
+      "year": 2004,
+      "category": "game-night",
+      "genres": [
+        "غموض",
+        "جريمة"
+      ],
+      "priority": 165
+    },
+    {
+      "title": "Taken",
+      "year": 2008,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 166
+    },
+    {
+      "title": "The Village",
+      "year": 2004,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 167
+    },
+    {
+      "title": "Wanted",
+      "year": 2008,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 168
+    },
+    {
+      "title": "The Jacket",
+      "year": 2005,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 169
+    },
+    {
+      "title": "Quantum of Solace",
+      "year": 2008,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 170
+    },
+    {
+      "title": "Brick",
+      "year": 2005,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 171
+    },
+    {
+      "title": "Ninja Assassin",
+      "year": 2009,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 172
+    },
+    {
+      "title": "The Constant Gardener",
+      "year": 2005,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 173
+    },
+    {
+      "title": "Kick-Ass",
+      "year": 2010,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "كوميديا"
+      ],
+      "priority": 174
+    },
+    {
+      "title": "The Prestige",
+      "year": 2006,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 175
+    },
+    {
+      "title": "The Expendables",
+      "year": 2010,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 176
+    },
+    {
+      "title": "The Da Vinci Code",
+      "year": 2006,
+      "category": "game-night",
+      "genres": [
+        "غموض",
+        "جريمة"
+      ],
+      "priority": 177
+    },
+    {
+      "title": "The Town",
+      "year": 2010,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 178
+    },
+    {
+      "title": "The Illusionist",
+      "year": 2006,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 179
+    },
+    {
+      "title": "Fast Five",
+      "year": 2011,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 180
+    },
+    {
+      "title": "Lucky Number Slevin",
+      "year": 2006,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض",
+        "كوميديا"
+      ],
+      "priority": 181
+    },
+    {
+      "title": "The Raid",
+      "year": 2011,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 182
+    },
+    {
+      "title": "The Lives of Others",
+      "year": 2006,
+      "category": "game-night",
+      "genres": [
+        "غموض",
+        "جريمة"
+      ],
+      "priority": 183
+    },
+    {
+      "title": "Mission: Impossible - Ghost Protocol",
+      "year": 2011,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 184
+    },
+    {
+      "title": "The Orphanage",
+      "year": 2007,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 185
+    },
+    {
+      "title": "Skyfall",
+      "year": 2012,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 186
+    },
+    {
+      "title": "Gone Baby Gone",
+      "year": 2007,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 187
+    },
+    {
+      "title": "Django Unchained",
+      "year": 2012,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 188
+    },
+    {
+      "title": "Zodiac",
+      "year": 2007,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 189
+    },
+    {
+      "title": "Dredd",
+      "year": 2012,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 190
+    },
+    {
+      "title": "The Chaser",
+      "year": 2008,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 191
+    },
+    {
+      "title": "The Equalizer",
+      "year": 2014,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 192
+    },
+    {
+      "title": "The Girl with the Dragon Tattoo",
+      "year": 2009,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 193
+    },
+    {
+      "title": "John Wick",
+      "year": 2014,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 194
+    },
+    {
+      "title": "The Secret in Their Eyes",
+      "year": 2009,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 195
+    },
+    {
+      "title": "Edge of Tomorrow",
+      "year": 2014,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 196
+    },
+    {
+      "title": "Shutter Island",
+      "year": 2010,
+      "category": "game-night",
+      "genres": [
+        "غموض",
+        "جريمة"
+      ],
+      "priority": 197
+    },
+    {
+      "title": "Kingsman: The Secret Service",
+      "year": 2014,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "كوميديا"
+      ],
+      "priority": 198
+    },
+    {
+      "title": "The Ghost Writer",
+      "year": 2010,
+      "category": "game-night",
+      "genres": [
+        "غموض",
+        "جريمة"
+      ],
+      "priority": 199
+    },
+    {
+      "title": "Fury",
+      "year": 2014,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 200
+    },
+    {
+      "title": "Source Code",
+      "year": 2011,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "غموض"
+      ],
+      "priority": 201
+    },
+    {
+      "title": "Sicario",
+      "year": 2015,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 202
+    },
+    {
+      "title": "Tinker Tailor Soldier Spy",
+      "year": 2011,
+      "category": "game-night",
+      "genres": [
+        "غموض",
+        "جريمة"
+      ],
+      "priority": 203
+    },
+    {
+      "title": "Mad Max: Fury Road",
+      "year": 2015,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 204
+    },
+    {
+      "title": "The Girl with the Dragon Tattoo",
+      "year": 2011,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 205
+    },
+    {
+      "title": "Mission: Impossible - Rogue Nation",
+      "year": 2015,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 206
+    },
+    {
+      "title": "Prisoners",
+      "year": 2013,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 207
+    },
+    {
+      "title": "The Revenant",
+      "year": 2015,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 208
+    },
+    {
+      "title": "Enemy",
+      "year": 2013,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 209
+    },
+    {
+      "title": "Jason Bourne",
+      "year": 2016,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 210
+    },
+    {
+      "title": "Coherence",
+      "year": 2013,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 211
+    },
+    {
+      "title": "Captain America: Civil War",
+      "year": 2016,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 212
+    },
+    {
+      "title": "The Double",
+      "year": 2013,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 213
+    },
+    {
+      "title": "Deadpool",
+      "year": 2016,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "كوميديا"
+      ],
+      "priority": 214
+    },
+    {
+      "title": "Side Effects",
+      "year": 2013,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 215
+    },
+    {
+      "title": "John Wick: Chapter 2",
+      "year": 2017,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 216
+    },
+    {
+      "title": "Gone Girl",
+      "year": 2014,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 217
+    },
+    {
+      "title": "Baby Driver",
+      "year": 2017,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 218
+    },
+    {
+      "title": "The Gift",
+      "year": 2015,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 219
+    },
+    {
+      "title": "Thor: Ragnarok",
+      "year": 2017,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "كوميديا"
+      ],
+      "priority": 220
+    },
+    {
+      "title": "The Visit",
+      "year": 2015,
+      "category": "game-night",
+      "genres": [
+        "كوميديا",
+        "غموض"
+      ],
+      "priority": 221
+    },
+    {
+      "title": "Kingsman: The Golden Circle",
+      "year": 2017,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "كوميديا"
+      ],
+      "priority": 222
+    },
+    {
+      "title": "The Hateful Eight",
+      "year": 2015,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 223
+    },
+    {
+      "title": "Atomic Blonde",
+      "year": 2017,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 224
+    },
+    {
+      "title": "The Handmaiden",
+      "year": 2016,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 225
+    },
+    {
+      "title": "Mission: Impossible - Fallout",
+      "year": 2018,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 226
+    },
+    {
+      "title": "The Invisible Guest",
+      "year": 2016,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 227
+    },
+    {
+      "title": "Den of Thieves",
+      "year": 2018,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 228
+    },
+    {
+      "title": "Arrival",
+      "year": 2016,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 229
+    },
+    {
+      "title": "Avengers: Infinity War",
+      "year": 2018,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 230
+    },
+    {
+      "title": "The Wailing",
+      "year": 2016,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 231
+    },
+    {
+      "title": "Deadpool 2",
+      "year": 2018,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "كوميديا"
+      ],
+      "priority": 232
+    },
+    {
+      "title": "Get Out",
+      "year": 2017,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 233
+    },
+    {
+      "title": "John Wick: Chapter 3 - Parabellum",
+      "year": 2019,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 234
+    },
+    {
+      "title": "Wind River",
+      "year": 2017,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 235
+    },
+    {
+      "title": "6 Underground",
+      "year": 2019,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 236
+    },
+    {
+      "title": "Murder on the Orient Express",
+      "year": 2017,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 237
+    },
+    {
+      "title": "Extraction",
+      "year": 2020,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 238
+    },
+    {
+      "title": "The Killing of a Sacred Deer",
+      "year": 2017,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 239
+    },
+    {
+      "title": "Nobody",
+      "year": 2021,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة",
+        "كوميديا"
+      ],
+      "priority": 240
+    },
+    {
+      "title": "The Secret of Marrowbone",
+      "year": 2017,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 241
+    },
+    {
+      "title": "No Time to Die",
+      "year": 2021,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 242
+    },
+    {
+      "title": "Searching",
+      "year": 2018,
+      "category": "game-night",
+      "genres": [
+        "غموض",
+        "جريمة"
+      ],
+      "priority": 243
+    },
+    {
+      "title": "Shang-Chi and the Legend of the Ten Rings",
+      "year": 2021,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "كوميديا"
+      ],
+      "priority": 244
+    },
+    {
+      "title": "Burning",
+      "year": 2018,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 245
+    },
+    {
+      "title": "Top Gun: Maverick",
+      "year": 2022,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 246
+    },
+    {
+      "title": "The Clovehitch Killer",
+      "year": 2018,
+      "category": "game-night",
+      "genres": [
+        "غموض",
+        "جريمة"
+      ],
+      "priority": 247
+    },
+    {
+      "title": "John Wick: Chapter 4",
+      "year": 2023,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 248
+    },
+    {
+      "title": "The Invisible Man",
+      "year": 2020,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 249
+    },
+    {
+      "title": "Mission: Impossible - Dead Reckoning Part One",
+      "year": 2023,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 250
+    },
+    {
+      "title": "The Dry",
+      "year": 2020,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 251
+    },
+    {
+      "title": "The Killer",
+      "year": 2023,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 252
+    },
+    {
+      "title": "The Night House",
+      "year": 2020,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 253
+    },
+    {
+      "title": "Monkey Man",
+      "year": 2024,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 254
+    },
+    {
+      "title": "Last Night in Soho",
+      "year": 2021,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 255
+    },
+    {
+      "title": "Road House",
+      "year": 2024,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 256
+    },
+    {
+      "title": "The Pale Blue Eye",
+      "year": 2022,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 257
+    },
+    {
+      "title": "The Beekeeper",
+      "year": 2024,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 258
+    },
+    {
+      "title": "Decision to Leave",
+      "year": 2022,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 259
+    },
+    {
+      "title": "Bad Boys: Ride or Die",
+      "year": 2024,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "جريمة"
+      ],
+      "priority": 260
+    },
+    {
+      "title": "Missing",
+      "year": 2023,
+      "category": "game-night",
+      "genres": [
+        "غموض",
+        "جريمة"
+      ],
+      "priority": 261
+    },
+    {
+      "title": "Gladiator II",
+      "year": 2024,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 262
+    },
+    {
+      "title": "Anatomy of a Fall",
+      "year": 2023,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 263
+    },
+    {
+      "title": "The Fast and the Furious",
+      "year": 2001,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 264
+    },
+    {
+      "title": "Blink Twice",
+      "year": 2024,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 265
+    },
+    {
+      "title": "2 Fast 2 Furious",
+      "year": 2003,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 266
+    },
+    {
+      "title": "Longlegs",
+      "year": 2024,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 267
+    },
+    {
+      "title": "The Fast and the Furious: Tokyo Drift",
+      "year": 2006,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 268
+    },
+    {
+      "title": "Juror #2",
+      "year": 2024,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 269
+    },
+    {
+      "title": "Fast & Furious",
+      "year": 2009,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 270
+    },
+    {
+      "title": "The Weekend Away",
+      "year": 2022,
+      "category": "game-night",
+      "genres": [
+        "غموض",
+        "جريمة"
+      ],
+      "priority": 271
+    },
+    {
+      "title": "Fast & Furious 6",
+      "year": 2013,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 272
+    },
+    {
+      "title": "Drishyam",
+      "year": 2015,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 273
+    },
+    {
+      "title": "Furious 7",
+      "year": 2015,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 274
+    },
+    {
+      "title": "Talvar",
+      "year": 2015,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 275
+    },
+    {
+      "title": "The Fate of the Furious",
+      "year": 2017,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 276
+    },
+    {
+      "title": "Non-Stop",
+      "year": 2014,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "غموض"
+      ],
+      "priority": 277
+    },
+    {
+      "title": "F9: The Fast Saga",
+      "year": 2021,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 278
+    },
+    {
+      "title": "A Walk Among the Tombstones",
+      "year": 2014,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 279
+    },
+    {
+      "title": "Fast X",
+      "year": 2023,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 280
+    },
+    {
+      "title": "Before I Go to Sleep",
+      "year": 2014,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 281
+    },
+    {
+      "title": "Mission: Impossible",
+      "year": 1996,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 282
+    },
+    {
+      "title": "The Body",
+      "year": 2012,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 283
+    },
+    {
+      "title": "Mission: Impossible II",
+      "year": 2000,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 284
+    },
+    {
+      "title": "The Raven",
+      "year": 2012,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 285
+    },
+    {
+      "title": "Mission: Impossible III",
+      "year": 2006,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 286
+    },
+    {
+      "title": "Triangle",
+      "year": 2009,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 287
+    },
+    {
+      "title": "Taken 2",
+      "year": 2012,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 288
+    },
+    {
+      "title": "Orphan",
+      "year": 2009,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 289
+    },
+    {
+      "title": "Taken 3",
+      "year": 2014,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 290
+    },
+    {
+      "title": "Exam",
+      "year": 2009,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 291
+    },
+    {
+      "title": "The Equalizer 2",
+      "year": 2018,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 292
+    },
+    {
+      "title": "The Uninvited",
+      "year": 2009,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 293
+    },
+    {
+      "title": "The Equalizer 3",
+      "year": 2023,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "جريمة"
+      ],
+      "priority": 294
+    },
+    {
+      "title": "The Number 23",
+      "year": 2007,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 295
+    },
+    {
+      "title": "Inception",
+      "year": 2010,
+      "category": "game-night",
+      "genres": [
+        "أكشن"
+      ],
+      "priority": 296
+    },
+    {
+      "title": "Fracture",
+      "year": 2007,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 297
+    },
+    {
+      "title": "Unknown",
+      "year": 2006,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 298
+    },
+    {
+      "title": "Primal Fear",
+      "year": 1996,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 299
+    },
+    {
+      "title": "8MM",
+      "year": 1999,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 300
+    },
+    {
+      "title": "Fallen",
+      "year": 1998,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 301
+    },
+    {
+      "title": "The Spanish Prisoner",
+      "year": 1997,
+      "category": "game-night",
+      "genres": [
+        "غموض",
+        "جريمة"
+      ],
+      "priority": 302
+    },
+    {
+      "title": "The Devil's Advocate",
+      "year": 1997,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 303
+    },
+    {
+      "title": "The Skeleton Key",
+      "year": 2005,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 304
+    },
+    {
+      "title": "The Mothman Prophecies",
+      "year": 2002,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 305
+    },
+    {
+      "title": "The Fourth Kind",
+      "year": 2009,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 306
+    },
+    {
+      "title": "The Eye",
+      "year": 2002,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 307
+    },
+    {
+      "title": "A Tale of Two Sisters",
+      "year": 2003,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 308
+    },
+    {
+      "title": "The Captive",
+      "year": 2014,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 309
+    },
+    {
+      "title": "The Invitation",
+      "year": 2015,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 310
+    },
+    {
+      "title": "The Autopsy of Jane Doe",
+      "year": 2016,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 311
+    },
+    {
+      "title": "The Call",
+      "year": 2020,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 312
+    },
+    {
+      "title": "The Woman in the Window",
+      "year": 2021,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 313
+    },
+    {
+      "title": "Forgotten",
+      "year": 2017,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 314
+    },
+    {
+      "title": "Mirage",
+      "year": 2018,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 315
+    },
+    {
+      "title": "Cold in July",
+      "year": 2014,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 316
+    },
+    {
+      "title": "The Treatment",
+      "year": 2014,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 317
+    },
+    {
+      "title": "Fractured",
+      "year": 2019,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 318
+    },
+    {
+      "title": "The Ninth Gate",
+      "year": 1999,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 319
+    },
+    {
+      "title": "The Bone Collector",
+      "year": 1999,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 320
+    },
+    {
+      "title": "The Tall Man",
+      "year": 2012,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 321
+    },
+    {
+      "title": "Unknown",
+      "year": 2011,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "غموض"
+      ],
+      "priority": 322
+    },
+    {
+      "title": "The Tourist",
+      "year": 2010,
+      "category": "game-night",
+      "genres": [
+        "أكشن",
+        "كوميديا",
+        "غموض"
+      ],
+      "priority": 323
+    },
+    {
+      "title": "A Perfect Getaway",
+      "year": 2009,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 324
+    },
+    {
+      "title": "The Lazarus Project",
+      "year": 2008,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 325
+    },
+    {
+      "title": "Confessions",
+      "year": 2010,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 326
+    },
+    {
+      "title": "The Return",
+      "year": 2003,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 327
+    },
+    {
+      "title": "The Forgotten",
+      "year": 2004,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 328
+    },
+    {
+      "title": "The Gift",
+      "year": 2000,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 329
+    },
+    {
+      "title": "The Loft",
+      "year": 2014,
+      "category": "game-night",
+      "genres": [
+        "غموض",
+        "جريمة"
+      ],
+      "priority": 330
+    },
+    {
+      "title": "A Cure for Wellness",
+      "year": 2016,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 331
+    },
+    {
+      "title": "The Perfection",
+      "year": 2018,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 332
+    },
+    {
+      "title": "The Call",
+      "year": 2013,
+      "category": "game-night",
+      "genres": [
+        "جريمة",
+        "غموض"
+      ],
+      "priority": 333
+    },
+    {
+      "title": "The House at the End of Time",
+      "year": 2013,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 334
+    },
+    {
+      "title": "The Secret of Sinchanee",
+      "year": 2021,
+      "category": "game-night",
+      "genres": [
+        "غموض"
+      ],
+      "priority": 335
     }
   ],
   "sources": [
@@ -1090,6 +3259,42 @@
     {
       "name": "MoviesPack — Game Night matching films",
       "url": "https://moviespack.com/similar/game-night"
+    },
+    {
+      "name": "IMDb Action feature films — most votes",
+      "url": "https://www.imdb.com/search/title/?genres=action&sort=num_votes%2Cdesc&title_type=feature"
+    },
+    {
+      "name": "IMDb Comedy feature films — most votes",
+      "url": "https://www.imdb.com/search/title/?genres=comedy&sort=num_votes%2Cdesc&title_type=feature"
+    },
+    {
+      "name": "IMDb Crime feature films — most votes",
+      "url": "https://www.imdb.com/search/title/?genres=crime&sort=num_votes%2Cdesc&title_type=feature"
+    },
+    {
+      "name": "IMDb Mystery feature films — most votes",
+      "url": "https://www.imdb.com/search/title/?genres=mystery&sort=num_votes%2Cdesc&title_type=feature"
+    },
+    {
+      "name": "IMDb Top 200 Mystery Movies (2000–2017)",
+      "url": "https://www.imdb.com/list/ls099449606/"
+    },
+    {
+      "name": "IMDb Top Action Movies (2000–2026)",
+      "url": "https://www.imdb.com/list/ls027328830/"
+    },
+    {
+      "name": "IMDb Top 100 Mystery Movies (1990s)",
+      "url": "https://www.imdb.com/list/ls567315574/"
+    },
+    {
+      "name": "IMDb Top 100 Action Movies (1990s)",
+      "url": "https://www.imdb.com/list/ls023364152/"
+    },
+    {
+      "name": "IMDb Best Mystery Movies",
+      "url": "https://www.imdb.com/list/ls029419887/"
     }
   ],
   "identityResolutionNote": "All 54 titles not already present in the archive now have IMDb IDs pinned to exact title/year pages, with verified direct title-page source URLs and genre tags. This avoids repeated network-dependent title searches; the site still uses its normal poster, rating, synopsis and awards pipelines.",
