@@ -445,5 +445,40 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2004-starsky-hutch",
     "category": "game-night",
     "priority": 87
+  },
+  {
+    "uid": "ca-archive-movie-2020-palm-springs",
+    "category": "game-night",
+    "priority": 88
+  },
+  {
+    "uid": "ca-archive-movie-2015-the-man-from-u-n-c-l-e",
+    "category": "game-night",
+    "priority": 89
+  },
+  {
+    "uid": "ca-archive-movie-2007-ocean-s-thirteen",
+    "category": "game-night",
+    "priority": 90
+  },
+  {
+    "uid": "ca-archive-movie-2010-the-a-team",
+    "category": "game-night",
+    "priority": 91
+  },
+  {
+    "uid": "ca-archive-movie-2015-focus",
+    "category": "game-night",
+    "priority": 92
+  },
+  {
+    "uid": "ca-archive-movie-2004-ocean-s-twelve",
+    "category": "game-night",
+    "priority": 93
+  },
+  {
+    "uid": "ca-archive-movie-2011-the-change-up",
+    "category": "game-night",
+    "priority": 94
   }
 ];

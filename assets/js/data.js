@@ -1038,7 +1038,9 @@ const MOVIES = [
   {"year":2015,"rank":41,"title":"The Wedding Ringer","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt0884732"},
   {"year":2016,"rank":50,"title":"Nerve","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"غموض، مغامرة، جريمة","imdb_id":"tt3531824"},
   {"year":2024,"rank":36,"title":"Ricky Stanicky","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt1660648"},
-  {"year":2004,"rank":12,"title":"Starsky & Hutch","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0335438"}
+  {"year":2004,"rank":12,"title":"Starsky & Hutch","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0335438"},
+  {"year":2015,"rank":42,"title":"Focus","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رومانسية، كوميديا، جريمة","imdb_id":"tt2381941"},
+  {"year":2011,"rank":14,"title":"The Change-Up","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt1488555"}
 ];
 
 /* ================= Netflix =================

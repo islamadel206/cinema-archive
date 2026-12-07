@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T13:37:34.244Z",
+ "generatedAt": "2026-12-07T13:40:37.663Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -2211,6 +2211,16 @@
    "id": "tt1660648",
    "rating": 6.2,
    "votes": 64500
+  },
+  "ca-archive-movie-2011-the-change-up": {
+   "id": "tt1488555",
+   "rating": 6.3,
+   "votes": 208414
+  },
+  "ca-archive-movie-2015-focus": {
+   "id": "tt2381941",
+   "rating": 6.6,
+   "votes": 298972
   }
  }
 }
