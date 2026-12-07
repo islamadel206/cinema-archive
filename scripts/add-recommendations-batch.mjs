@@ -137,7 +137,7 @@ function findExisting(records, item) {
   return exact[0] || null;
 }
 
-async function fetchJson(url, timeoutMs = 12000) {
+async function fetchJson(url, timeoutMs = 12000, extraHeaders = {}) {
   let lastError = null;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
@@ -145,7 +145,8 @@ async function fetchJson(url, timeoutMs = 12000) {
         redirect: 'follow',
         headers: {
           Accept: 'application/json',
-          'User-Agent': 'CINEMA-ARCHIVE-Recommendations/1.0 (+https://github.com/islamadel206/cinema-archive)'
+          'User-Agent': 'CINEMA-ARCHIVE-Recommendations/1.0 (+https://github.com/islamadel206/cinema-archive)',
+          ...extraHeaders
         },
         signal: AbortSignal.timeout(timeoutMs)
       });
@@ -166,6 +167,30 @@ async function fetchJson(url, timeoutMs = 12000) {
     if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 400));
   }
   throw new Error('بعد 3 محاولات: ' + String(lastError?.message || lastError || 'تعذر الاتصال'));
+}
+
+function tmdbCredentials() {
+  const apiKey = String(process.env.TMDB_API_KEY || '').trim();
+  const configuredToken = String(process.env.TMDB_READ_ACCESS_TOKEN || '').trim();
+  // Some installations stored TMDB's v4 JWT under the older TMDB_API_KEY name.
+  const inferredToken = !configuredToken &&
+    /^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(apiKey)
+    ? apiKey : '';
+  return { apiKey, accessToken: configuredToken || inferredToken };
+}
+
+async function fetchTmdbV3(apiPath, params = {}) {
+  const { apiKey, accessToken } = tmdbCredentials();
+  if (!apiKey && !accessToken) throw new Error('TMDB credentials are not configured.');
+  const url = new URL('/3' + apiPath, 'https://api.themoviedb.org');
+  for (const [key, value] of Object.entries(params)) {
+    url.searchParams.set(key, String(value));
+  }
+  if (accessToken) {
+    return fetchJson(url.toString(), 15000, { Authorization: 'Bearer ' + accessToken });
+  }
+  url.searchParams.set('api_key', apiKey);
+  return fetchJson(url.toString(), 15000);
 }
 
 function textValue(value) {
@@ -220,18 +245,16 @@ async function resolveImdbId(item) {
   }
 
   const reasons = [];
-  const apiKey = String(process.env.TMDB_API_KEY || '').trim();
+  const { apiKey, accessToken } = tmdbCredentials();
 
   // Use TMDB's exact title/year lookup first. Its external_ids endpoint returns
   // the canonical IMDb ID, then add-work independently verifies the same
   // title/year/IMDb triple before it modifies the authoritative catalog.
-  if (apiKey) {
+  if (apiKey || accessToken) {
     try {
-      const searchUrl = new URL('https://api.themoviedb.org/3/search/movie');
-      searchUrl.searchParams.set('api_key', apiKey);
-      searchUrl.searchParams.set('query', item.title);
-      searchUrl.searchParams.set('year', String(item.year));
-      const payload = await fetchJson(searchUrl.toString(), 10000);
+      const payload = await fetchTmdbV3('/search/movie', {
+        query: item.title, year: item.year
+      });
       const results = Array.isArray(payload?.results) ? payload.results : [];
       const match = results.find(result =>
         Number(String(result.release_date || '').slice(0, 4)) === Number(item.year) &&
@@ -239,9 +262,7 @@ async function resolveImdbId(item) {
       );
       if (match?.id) {
         item.genres = mapTmdbGenres(match.genre_ids);
-        const detailsUrl = new URL('https://api.themoviedb.org/3/movie/' + match.id + '/external_ids');
-        detailsUrl.searchParams.set('api_key', apiKey);
-        const external = await fetchJson(detailsUrl.toString(), 10000);
+        const external = await fetchTmdbV3('/movie/' + match.id + '/external_ids');
         const id = String(external?.imdb_id || '').trim();
         if (/^tt\d{5,12}$/.test(id)) return id;
         reasons.push('TMDB returned no IMDb ID for the exact title/year match');
@@ -334,22 +355,20 @@ function gameNightOverviewScore(overview) {
 }
 
 async function discoverNextRecommendations(seed, records, posterManifest, targetCount = 40) {
-  // Use TMDB's recommendation list for Game Night itself directly from this
-  // trusted GitHub Actions environment. This avoids relying on a Worker update
-  // or a broad genre-search fallback.
-  const apiKey = String(process.env.TMDB_API_KEY || '').trim();
-  if (!apiKey) throw new Error('TMDB_API_KEY is not configured for strict Game Night recommendations.');
+  // Read TMDB's recommendations for Game Night itself directly from this
+  // trusted GitHub Actions environment. No genre-search fallback is allowed.
+  const { apiKey, accessToken } = tmdbCredentials();
+  if (!apiKey && !accessToken) {
+    throw new Error('أضف TMDB_READ_ACCESS_TOKEN أو مفتاح TMDB API صالحًا إلى GitHub Actions Secrets.');
+  }
 
   const candidatesByTmdbId = new Map();
   let page = Math.max(1, Number(seed.discoveryPage) || 1);
   let totalPages = 1;
   for (let turn = 0; turn < 2; turn++) {
-    const url = new URL('https://api.themoviedb.org/3/movie/' +
-      GAME_NIGHT_FILM_TMDB_ID + '/recommendations');
-    url.searchParams.set('api_key', apiKey);
-    url.searchParams.set('language', 'en-US');
-    url.searchParams.set('page', String(page));
-    const payload = await fetchJson(url.toString(), 15000);
+    const payload = await fetchTmdbV3('/movie/' + GAME_NIGHT_FILM_TMDB_ID + '/recommendations', {
+      language: 'en-US', page
+    });
     const rows = Array.isArray(payload?.results) ? payload.results : [];
     const candidates = rows.flatMap(item => {
       const tmdbId = Number(item?.id);
@@ -373,15 +392,12 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
 
   const candidates = [...candidatesByTmdbId.values()];
   const imdbIds = await mapLimit(candidates, 8, async item => {
-    const url = new URL('https://api.themoviedb.org/3/movie/' + item.tmdbId + '/external_ids');
-    url.searchParams.set('api_key', apiKey);
     try {
-      const external = await fetchJson(url.toString(), 12000);
+      const external = await fetchTmdbV3('/movie/' + item.tmdbId + '/external_ids');
       const id = String(external?.imdb_id || '').trim();
       return /^tt\d{5,12}$/.test(id) ? id : null;
     } catch (error) {
-      const message = String(error?.message || error);
-      if (/HTTP 404\b/.test(message)) return null;
+      if (/HTTP 404\\b/.test(String(error?.message || error))) return null;
       throw error;
     }
   });
