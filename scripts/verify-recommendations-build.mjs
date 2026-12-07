@@ -12,6 +12,8 @@ const categories = ['game-night'];
 const normalizeTitle = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const rejectedOutliers = new Set(['saw', 'se7en', 'zodiac']);
 const invalidRecommendations = seed.films.filter(item => rejectedOutliers.has(normalizeTitle(item.title)) || Number(item.year) < 1995 || Number(item.year) > new Date().getFullYear());
+const invalidImdbThresholds = seed.films.filter(item => item.imdb_rating != null && (Number(item.imdb_rating) < 6.0 || Number(item.imdb_votes) < 50000));
+if (invalidImdbThresholds.length) throw new Error('IMDb eligibility requires rating >= 6.0 and votes >= 50000: ' + invalidImdbThresholds.map(item => item.title).join(', '));
 if (invalidRecommendations.length) {
   throw new Error('These recommendations violate the 1995+ year cutoff or the Game Night exclusion list: ' +
     invalidRecommendations.map(item => item.title).join(', '));
