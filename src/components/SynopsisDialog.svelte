@@ -692,7 +692,7 @@
       {/if}
       {#if recommendationContext}
         <aside class="recommendation-context" aria-label="سبب ترشيح هذا العمل">
-          <div class="recommendation-context-heading">صلة الترشيح</div>
+          <div class="recommendation-context-heading">تفاصيل التشابه</div>
           <div class="recommendation-reference">
             <span>مرجع التشابه</span>
             <strong>{recommendationContext.title} ({recommendationContext.year})</strong>
