@@ -328,47 +328,63 @@ const GAME_NIGHT_TMDB_PAIRS = [
 ];
 
 async function discoverNextRecommendations(seed, records, posterManifest, targetCount = 40) {
-  const apiKey = String(process.env.TMDB_API_KEY || '').trim();
-  if (!apiKey) throw new Error('اكتشاف الترشيحات الجديدة يحتاج TMDB_API_KEY في إعدادات GitHub Actions.');
+  const config = JSON.parse(await readFile(path.join(ROOT, 'assets/data/worker-config.json'), 'utf8'));
+  const workerBase = String(config?.baseUrl || '').trim();
+  if (!/^https:\/\/[^/]+$/i.test(workerBase)) {
+    throw new Error('Cloudflare discovery endpoint is not configured in assets/data/worker-config.json.');
+  }
   const pages = { ...(seed.discoveryPages || {}) };
   const candidatesByTmdbId = new Map();
+  const pairs = [[28, 35], [28, 80], [28, 9648], [35, 80], [35, 9648], [80, 9648]];
 
-  for (const pair of GAME_NIGHT_TMDB_PAIRS) {
+  for (const pair of pairs) {
     const key = pair.join('+');
     let page = Math.max(1, Number(pages[key]) || 1);
     for (let turn = 0; turn < 2; turn++) {
-      const url = new URL('https://api.themoviedb.org/3/discover/movie');
-      url.searchParams.set('api_key', apiKey);
-      url.searchParams.set('language', 'en-US');
-      url.searchParams.set('include_adult', 'false');
-      url.searchParams.set('include_video', 'false');
-      url.searchParams.set('sort_by', 'vote_average.desc');
-      url.searchParams.set('vote_average.gte', '6.7');
-      url.searchParams.set('vote_count.gte', '5000');
-      url.searchParams.set('primary_release_date.gte', '1995-01-01');
-      url.searchParams.set('primary_release_date.lte', new Date().toISOString().slice(0, 10));
-      url.searchParams.set('with_genres', key);
+      const url = new URL('/tmdb/recommendations', workerBase);
+      url.searchParams.set('genres', pair.join(','));
       url.searchParams.set('page', String(page));
-
-      const payload = await fetchJson(url.toString(), 12000);
+      let response;
+      try {
+        response = await fetch(url.toString(), {
+          method: 'GET',
+          headers: {
+            Accept: 'application/json',
+            Origin: 'https://islamadel206.github.io'
+          },
+          redirect: 'manual',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(25000)
+        });
+      } catch (error) {
+        throw new Error('Cloudflare discovery endpoint is unreachable: ' + String(error?.message || error));
+      }
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error('تعذر البحث التلقائي عن أفلام جديدة: ' +
+          String(payload?.error || ('HTTP ' + response.status)) +
+          '. تأكد من نشر Cloudflare Worker وضبط TMDB_READ_ACCESS_TOKEN.');
+      }
       const rows = Array.isArray(payload?.results) ? payload.results : [];
       for (const row of rows) {
-        const id = Number(row?.id);
-        const year = Number(String(row?.release_date || '').slice(0, 4));
+        const tmdbId = Number(row?.tmdb_id);
+        const year = Number(row?.year);
+        const imdbId = String(row?.imdb_id || '').trim();
         const genreIds = [...new Set((Array.isArray(row?.genre_ids) ? row.genre_ids : []).map(Number))];
-        const coreGenreCount = genreIds.filter(value => GAME_NIGHT_TMDB_GENRE_IDS.has(value)).length;
-        if (!Number.isInteger(id) || year < 1995 || year > new Date().getFullYear() ||
-            coreGenreCount < 2 || Number(row?.vote_average) < 6.7 ||
-            Number(row?.vote_count) < 5000) continue;
-        candidatesByTmdbId.set(id, {
-          tmdbId: id,
-          title: String(row.title || row.original_title || '').trim(),
-          originalTitle: String(row.original_title || row.title || '').trim(),
+        const coreCount = genreIds.filter(id => [28, 35, 80, 9648].includes(id)).length;
+        if (!Number.isSafeInteger(tmdbId) || year < 1995 ||
+            year > new Date().getFullYear() || !/^tt\d{5,12}$/.test(imdbId) ||
+            Number(row?.rating) < 7.0 || Number(row?.votes) < 5000 || coreCount < 2) continue;
+        candidatesByTmdbId.set(tmdbId, {
+          tmdbId,
+          imdbId,
+          title: String(row.title || '').trim(),
           year,
-          genreIds
+          genreIds,
+          rating: Number(row.rating),
+          votes: Number(row.votes)
         });
       }
-
       const totalPages = Math.max(1, Number(payload?.total_pages) || 1);
       page = page >= totalPages ? 1 : page + 1;
       if (!rows.length || totalPages === 1) break;
@@ -390,63 +406,18 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
     if (/^tt\d{5,12}$/.test(id)) catalogImdbIds.add(id);
   }
 
-  const fresh = [...candidatesByTmdbId.values()].filter(item =>
-    item.title &&
-    !seedTitles.has(normalize(item.title) + '|' + item.year) &&
-    !seedTitles.has(normalize(item.originalTitle) + '|' + item.year) &&
-    !catalogTitles.has(normalize(item.title) + '|' + item.year) &&
-    !catalogTitles.has(normalize(item.originalTitle) + '|' + item.year)
-  );
-
-  const resolved = await mapLimit(fresh, 10, async item => {
-    try {
-      const payload = await fetchJson(
-        'https://api.themoviedb.org/3/movie/' + item.tmdbId + '/external_ids?api_key=' +
-          encodeURIComponent(apiKey),
-        10000
-      );
-      const imdbId = String(payload?.imdb_id || '').trim();
-      if (!/^tt\d{5,12}$/.test(imdbId) ||
-          seedImdbIds.has(imdbId) || catalogImdbIds.has(imdbId)) return null;
-      return { ...item, imdbId };
-    } catch (error) {
-      console.warn('Skipping a TMDB candidate without a verifiable IMDb identity: ' +
-        item.title + ' (' + item.year + ') · ' + String(error?.message || error).slice(0, 120));
-      return null;
-    }
-  });
-  const imdbCandidates = resolved.filter(Boolean);
-  const imdbIds = [...new Set(imdbCandidates.map(item => item.imdbId))];
-  const ratingById = new Map();
-
-  for (let index = 0; index < imdbIds.length; index += 80) {
-    const batch = imdbIds.slice(index, index + 80);
-    const url = new URL('https://api.agregarr.org/api/ratings');
-    for (const id of batch) url.searchParams.append('id', id);
-    const payload = await fetchJson(url.toString(), 18000);
-    const rows = Array.isArray(payload) ? payload : payload?.ratings;
-    if (!Array.isArray(rows)) throw new Error('IMDb rating provider returned an unsupported response.');
-    for (const row of rows) {
-      const id = String(row?.imdbId || row?.imdb_id || '').trim();
-      const rating = Number(row?.rating);
-      const votes = Number(row?.votes);
-      if (/^tt\d{5,12}$/.test(id) && rating >= 7.0 &&
-          Number.isInteger(votes) && votes >= 5000) {
-        ratingById.set(id, { rating, votes });
-      }
-    }
-  }
-
-  const accepted = imdbCandidates
-    .filter(item => ratingById.has(item.imdbId))
-    .sort((a, b) => {
-      const ra = ratingById.get(a.imdbId);
-      const rb = ratingById.get(b.imdbId);
-      return rb.rating - ra.rating || rb.votes - ra.votes || b.year - a.year;
-    })
+  const accepted = [...candidatesByTmdbId.values()]
+    .filter(item =>
+      item.title &&
+      !seedTitles.has(normalize(item.title) + '|' + item.year) &&
+      !catalogTitles.has(normalize(item.title) + '|' + item.year) &&
+      !seedImdbIds.has(item.imdbId) &&
+      !catalogImdbIds.has(item.imdbId)
+    )
+    .sort((a, b) => b.rating - a.rating || b.votes - a.votes || b.year - a.year)
     .slice(0, Math.max(40, targetCount));
 
-  const appended = accepted.map((item, index) => ({
+  const films = accepted.map((item, index) => ({
     title: item.title,
     year: item.year,
     category: 'game-night',
@@ -455,14 +426,15 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
     imdb_id_verified: true,
     imdb_id_source_url: 'https://www.imdb.com/title/' + item.imdbId + '/',
     genres: mapTmdbGenres(item.genreIds),
-    imdb_rating: ratingById.get(item.imdbId).rating
+    imdb_rating: item.rating,
+    imdb_votes: item.votes
   }));
 
   return {
-    films: appended,
+    films,
     pages,
-    candidatesChecked: fresh.length,
-    imdbVerified: imdbCandidates.length
+    candidatesChecked: candidatesByTmdbId.size,
+    accepted: films.length
   };
 }
 
