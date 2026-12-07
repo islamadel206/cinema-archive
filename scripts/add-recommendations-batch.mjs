@@ -320,6 +320,152 @@ async function resolveImdbId(item) {
 }
 
 
+
+const GAME_NIGHT_TMDB_GENRE_IDS = new Set([28, 35, 80, 9648]);
+const GAME_NIGHT_TMDB_PAIRS = [
+  [28, 35], [28, 80], [28, 9648],
+  [35, 80], [35, 9648], [80, 9648]
+];
+
+async function discoverNextRecommendations(seed, records, posterManifest, targetCount = 40) {
+  const apiKey = String(process.env.TMDB_API_KEY || '').trim();
+  if (!apiKey) throw new Error('اكتشاف الترشيحات الجديدة يحتاج TMDB_API_KEY في إعدادات GitHub Actions.');
+  const pages = { ...(seed.discoveryPages || {}) };
+  const candidatesByTmdbId = new Map();
+
+  for (const pair of GAME_NIGHT_TMDB_PAIRS) {
+    const key = pair.join('+');
+    let page = Math.max(1, Number(pages[key]) || 1);
+    for (let turn = 0; turn < 2; turn++) {
+      const url = new URL('https://api.themoviedb.org/3/discover/movie');
+      url.searchParams.set('api_key', apiKey);
+      url.searchParams.set('language', 'en-US');
+      url.searchParams.set('include_adult', 'false');
+      url.searchParams.set('include_video', 'false');
+      url.searchParams.set('sort_by', 'vote_average.desc');
+      url.searchParams.set('vote_average.gte', '6.7');
+      url.searchParams.set('vote_count.gte', '5000');
+      url.searchParams.set('primary_release_date.gte', '1995-01-01');
+      url.searchParams.set('primary_release_date.lte', new Date().toISOString().slice(0, 10));
+      url.searchParams.set('with_genres', key);
+      url.searchParams.set('page', String(page));
+
+      const payload = await fetchJson(url.toString(), 12000);
+      const rows = Array.isArray(payload?.results) ? payload.results : [];
+      for (const row of rows) {
+        const id = Number(row?.id);
+        const year = Number(String(row?.release_date || '').slice(0, 4));
+        const genreIds = [...new Set((Array.isArray(row?.genre_ids) ? row.genre_ids : []).map(Number))];
+        const coreGenreCount = genreIds.filter(value => GAME_NIGHT_TMDB_GENRE_IDS.has(value)).length;
+        if (!Number.isInteger(id) || year < 1995 || year > new Date().getFullYear() ||
+            coreGenreCount < 2 || Number(row?.vote_average) < 6.7 ||
+            Number(row?.vote_count) < 5000) continue;
+        candidatesByTmdbId.set(id, {
+          tmdbId: id,
+          title: String(row.title || row.original_title || '').trim(),
+          originalTitle: String(row.original_title || row.title || '').trim(),
+          year,
+          genreIds
+        });
+      }
+
+      const totalPages = Math.max(1, Number(payload?.total_pages) || 1);
+      page = page >= totalPages ? 1 : page + 1;
+      if (!rows.length || totalPages === 1) break;
+    }
+    pages[key] = page;
+  }
+
+  const seedTitles = new Set(seed.films.map(item =>
+    normalize(item.title) + '|' + Number(item.year)
+  ));
+  const seedImdbIds = new Set(seed.films.map(item =>
+    String(item.imdb_id || '').trim()
+  ).filter(Boolean));
+  const catalogImdbIds = new Set();
+  const catalogTitles = new Set();
+  for (const record of records) {
+    catalogTitles.add(normalize(record.title) + '|' + Number(record.year));
+    const id = String(record.imdb_id || posterManifest.posters?.[uidFor(record)]?.id || '').trim();
+    if (/^tt\d{5,12}$/.test(id)) catalogImdbIds.add(id);
+  }
+
+  const fresh = [...candidatesByTmdbId.values()].filter(item =>
+    item.title &&
+    !seedTitles.has(normalize(item.title) + '|' + item.year) &&
+    !seedTitles.has(normalize(item.originalTitle) + '|' + item.year) &&
+    !catalogTitles.has(normalize(item.title) + '|' + item.year) &&
+    !catalogTitles.has(normalize(item.originalTitle) + '|' + item.year)
+  );
+
+  const resolved = await mapLimit(fresh, 10, async item => {
+    try {
+      const payload = await fetchJson(
+        'https://api.themoviedb.org/3/movie/' + item.tmdbId + '/external_ids?api_key=' +
+          encodeURIComponent(apiKey),
+        10000
+      );
+      const imdbId = String(payload?.imdb_id || '').trim();
+      if (!/^tt\d{5,12}$/.test(imdbId) ||
+          seedImdbIds.has(imdbId) || catalogImdbIds.has(imdbId)) return null;
+      return { ...item, imdbId };
+    } catch (error) {
+      console.warn('Skipping a TMDB candidate without a verifiable IMDb identity: ' +
+        item.title + ' (' + item.year + ') · ' + String(error?.message || error).slice(0, 120));
+      return null;
+    }
+  });
+  const imdbCandidates = resolved.filter(Boolean);
+  const imdbIds = [...new Set(imdbCandidates.map(item => item.imdbId))];
+  const ratingById = new Map();
+
+  for (let index = 0; index < imdbIds.length; index += 80) {
+    const batch = imdbIds.slice(index, index + 80);
+    const url = new URL('https://api.agregarr.org/api/ratings');
+    for (const id of batch) url.searchParams.append('id', id);
+    const payload = await fetchJson(url.toString(), 18000);
+    const rows = Array.isArray(payload) ? payload : payload?.ratings;
+    if (!Array.isArray(rows)) throw new Error('IMDb rating provider returned an unsupported response.');
+    for (const row of rows) {
+      const id = String(row?.imdbId || row?.imdb_id || '').trim();
+      const rating = Number(row?.rating);
+      const votes = Number(row?.votes);
+      if (/^tt\d{5,12}$/.test(id) && rating >= 7.0 &&
+          Number.isInteger(votes) && votes >= 5000) {
+        ratingById.set(id, { rating, votes });
+      }
+    }
+  }
+
+  const accepted = imdbCandidates
+    .filter(item => ratingById.has(item.imdbId))
+    .sort((a, b) => {
+      const ra = ratingById.get(a.imdbId);
+      const rb = ratingById.get(b.imdbId);
+      return rb.rating - ra.rating || rb.votes - ra.votes || b.year - a.year;
+    })
+    .slice(0, Math.max(40, targetCount));
+
+  const appended = accepted.map((item, index) => ({
+    title: item.title,
+    year: item.year,
+    category: 'game-night',
+    priority: seed.films.length + index + 1,
+    imdb_id: item.imdbId,
+    imdb_id_verified: true,
+    imdb_id_source_url: 'https://www.imdb.com/title/' + item.imdbId + '/',
+    genres: mapTmdbGenres(item.genreIds),
+    imdb_rating: ratingById.get(item.imdbId).rating
+  }));
+
+  return {
+    films: appended,
+    pages,
+    candidatesChecked: fresh.length,
+    imdbVerified: imdbCandidates.length
+  };
+}
+
 async function main() {
   const seed = JSON.parse(await readFile(SEED_PATH, 'utf8'));
   if (seed.schemaVersion !== 1 || !Array.isArray(seed.films) ||
@@ -433,18 +579,50 @@ async function main() {
     throw new Error('معرّف طلب الدفعة غير صالح.');
   }
   const startIndex = existingRecommendations.length;
-  const batchFilms = seed.films.slice(startIndex, startIndex + batchSize);
+  let discoveryCursorChanged = false;
+  let batchFilms = seed.films.slice(startIndex, startIndex + batchSize);
+  if (batchFilms.length < batchSize) {
+    console.log('Static recommendation queue is nearly exhausted; searching fresh titles across the four Game Night genres.');
+    const discovered = await discoverNextRecommendations(seed, records, posterManifest, batchSize);
+    const nextPages = discovered.pages || {};
+    if (discovered.films.length) {
+      for (const item of discovered.films) {
+        item.priority = seed.films.length + 1;
+        seed.films.push(item);
+      }
+      seed.discoveryPages = nextPages;
+      seed.total = seed.films.length;
+      seed.targetPerCategory = seed.films.length;
+      seed.generatedAt = new Date().toISOString();
+      seed.selectionNote = 'الأعمال الجديدة تُكتشف على دفعات: سنة 1995 فما بعد، نوعان على الأقل من الأكشن والكوميديا والجريمة والغموض، تقييم IMDb 7.0+ و5000 صوت على الأقل، مع استبعاد العناوين ومعرّفات IMDb الموجودة.';
+      await writeFile(SEED_PATH, JSON.stringify(seed, null, 2) + '\n', 'utf8');
+      discoveryCursorChanged = true;
+      console.log('Queued ' + discovered.films.length + ' IMDb-verified recommendations from ' +
+        discovered.candidatesChecked + ' fresh TMDB candidates.');
+    } else {
+      const cursorChanged = JSON.stringify(nextPages) !== JSON.stringify(seed.discoveryPages || {});
+      if (cursorChanged) {
+        seed.discoveryPages = nextPages;
+        seed.generatedAt = new Date().toISOString();
+        await writeFile(SEED_PATH, JSON.stringify(seed, null, 2) + '\n', 'utf8');
+        discoveryCursorChanged = true;
+      }
+      console.log('No new qualifying IMDb titles in this discovery pass. The cursor advanced; press again to search the next pages.');
+    }
+    batchFilms = seed.films.slice(startIndex, startIndex + batchSize);
+  }
   if (!batchFilms.length) {
     const outputs = [
       'selected_count=0', 'added_count=0', 'added_uids=',
       'recommendation_count=' + existingRecommendations.length,
       'backlog_total=' + seed.films.length,
-      'remaining_count=' + Math.max(0, seed.films.length - existingRecommendations.length)
+      'remaining_count=' + Math.max(0, seed.films.length - existingRecommendations.length),
+      'discovery_cursor_changed=' + String(discoveryCursorChanged)
     ];
     if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, outputs.join('\n') + '\n');
     if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY,
-      '## لا توجد دفعة ترشيحات جديدة\n\nكل الأعمال المتاحة في القائمة الحالية أضيفت بالفعل.\n');
-    console.log('No pending recommendations. No catalogue write or rebuild requested.');
+      '## البحث عن دفعة جديدة\n\nلم تظهر أفلام جديدة تستوفي شروط IMDb والأنواع الأربعة في صفحات البحث الحالية. تم حفظ نقطة متابعة البحث إن تغيّرت، ويمكن إعادة المحاولة من الزر.\n');
+    console.log('No new recommendations met the current IMDb, year and genre thresholds.');
     return;
   }
 
@@ -626,7 +804,8 @@ async function main() {
       'selected_count=' + batchOutput.length + '\n' +
       'recommendation_count=' + output.length + '\n' +
       'backlog_total=' + seed.films.length + '\n' +
-      'remaining_count=' + remainingCount + '\n');
+      'remaining_count=' + remainingCount + '\n' +
+      'discovery_cursor_changed=' + String(discoveryCursorChanged) + '\n');
   }
   console.log(JSON.stringify({
     total: output.length, batch: batchOutput.length, remaining: remainingCount,
