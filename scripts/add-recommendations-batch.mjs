@@ -400,7 +400,7 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
       }
     }
 
-    totalPages = Math.max(1, Math.min(500, ...payloads.map(({ payload }) =>
+    totalPages = Math.min(500, Math.max(1, ...payloads.map(({ payload }) =>
       Number(payload?.total_pages) || 1
     )));
     page = page >= totalPages ? 1 : page + 1;
