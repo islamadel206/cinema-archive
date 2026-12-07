@@ -10,7 +10,7 @@
   type Order = 'priority' | 'votes' | 'rating' | 'date';
   type DisplayMode = 'grid' | 'shelves';
   type Selection = { uid: string; category: 'game-night'; priority: number };
-  const MIN_RECOMMENDATION_YEAR = 1930;
+  const MIN_RECOMMENDATION_YEAR = 1995;
   const GAME_NIGHT_GENRES = ['أكشن', 'كوميديا', 'جريمة', 'غموض'] as const;
 
   interface Props {
@@ -453,7 +453,7 @@
         {#if remainingRecommendationCount > 0}
           <p>تم إدراج {allSelections.length} من {recommendationBacklogTotal} ترشيحًا. عند الضغط، يضيف الموقع الدفعة التالية في الخلفية ويجهز صورها وتقييماتها وقصصها بنفس نظام الأرشيف.</p>
         {:else}
-          <p>استهلكت كل الترشيحات الموجودة حاليًا. الدفعات الجديدة ستُختار من الأعمال التي توصي بها صفحة Game Night نفسها، مع مراجعة ملخص القصة للتأكد من قرب الفكرة والأجواء؛ مجرد الاشتراك في تصنيف واحد أو أكثر مش كفاية. ونحافظ على شرط IMDb 7.0+ وعدم التكرار.</p>
+          <p>استهلكت كل الترشيحات الموجودة حاليًا. عند الضغط، يبحث الموقع في صفحات توصيات فيلم Game Night نفسها ويفحص قرب الحبكة والأجواء، ولا يقبل إلا فيلمًا من 1995 فما بعد بتقييم IMDb لا يقل عن 6.0 و50,000 صوت على الأقل، مع منع التكرار.</p>
         {/if}
         <div class="recommendations-progress" role="progressbar"
           aria-valuenow={publishedPercentage} aria-valuemin="0" aria-valuemax="100"
@@ -470,7 +470,7 @@
           جارٍ تجهيز الدفعة في الخلفية…
         {:else}
           <b>{ownerCanAdd ? 'إضافة 40 ترشيحًا جديدًا' : 'تفعيل المالك وإضافة دفعة'}</b>
-          <small>دفعة جديدة · 1930+ · IMDb 7.0+</small>
+          <small>دفعة جديدة · 1995+ · IMDb 6.0+ · 50 ألف صوت+</small>
         {/if}
       </button>
     </section>
