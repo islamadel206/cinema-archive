@@ -9,7 +9,7 @@ export interface CuratedRecommendation {
 export const recommendationBacklogTotal = 121;
 export const recommendationBatchSize = 40;
 
-// Hand-reviewed shortlist for the actual premise and tone of Game Night.
+// Generated incrementally from the reviewed, externally researched shortlist.
 export const curatedRecommendations: CuratedRecommendation[] = [
   {
     "uid": "ca-archive-movie-2010-date-night",
@@ -510,5 +510,110 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2019-stuber",
     "category": "game-night",
     "priority": 100
+  },
+  {
+    "uid": "ca-archive-movie-2009-sherlock-holmes",
+    "category": "game-night",
+    "priority": 101
+  },
+  {
+    "uid": "ca-archive-movie-2011-sherlock-holmes-a-game-of-shadows",
+    "category": "game-night",
+    "priority": 102
+  },
+  {
+    "uid": "ca-archive-movie-2006-lucky-number-slevin",
+    "category": "game-night",
+    "priority": 103
+  },
+  {
+    "uid": "ca-archive-movie-1997-grosse-pointe-blank",
+    "category": "game-night",
+    "priority": 104
+  },
+  {
+    "uid": "ca-archive-movie-1998-out-of-sight",
+    "category": "game-night",
+    "priority": 105
+  },
+  {
+    "uid": "ca-archive-movie-2014-the-grand-budapest-hotel",
+    "category": "game-night",
+    "priority": 106
+  },
+  {
+    "uid": "ca-archive-movie-2018-andhadhun",
+    "category": "game-night",
+    "priority": 107
+  },
+  {
+    "uid": "ca-archive-movie-2019-agent-sai-srinivasa-athreya",
+    "category": "game-night",
+    "priority": 108
+  },
+  {
+    "uid": "ca-archive-movie-2022-monica-o-my-darling",
+    "category": "game-night",
+    "priority": 109
+  },
+  {
+    "uid": "ca-archive-movie-2000-hera-pheri",
+    "category": "game-night",
+    "priority": 110
+  },
+  {
+    "uid": "ca-archive-movie-2011-delhi-belly",
+    "category": "game-night",
+    "priority": 111
+  },
+  {
+    "uid": "ca-archive-movie-2019-mathu-vadalara",
+    "category": "game-night",
+    "priority": 112
+  },
+  {
+    "uid": "ca-archive-movie-2019-brochevarevarura",
+    "category": "game-night",
+    "priority": 113
+  },
+  {
+    "uid": "ca-archive-movie-2017-midnight-runners",
+    "category": "game-night",
+    "priority": 114
+  },
+  {
+    "uid": "ca-archive-movie-2019-extreme-job",
+    "category": "game-night",
+    "priority": 115
+  },
+  {
+    "uid": "ca-archive-movie-2015-veteran",
+    "category": "game-night",
+    "priority": 116
+  },
+  {
+    "uid": "ca-archive-movie-2004-ferpect-crime",
+    "category": "game-night",
+    "priority": 117
+  },
+  {
+    "uid": "ca-archive-movie-2008-tropic-thunder",
+    "category": "game-night",
+    "priority": 118
+  },
+  {
+    "uid": "ca-archive-movie-2014-kingsman-the-secret-service",
+    "category": "game-night",
+    "priority": 119
+  },
+  {
+    "uid": "ca-archive-movie-2024-bad-boys-ride-or-die",
+    "category": "game-night",
+    "priority": 120
+  },
+  {
+    "uid": "ca-archive-movie-2021-nobody",
+    "category": "game-night",
+    "priority": 121
   }
 ];
