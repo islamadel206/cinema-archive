@@ -1052,6 +1052,7 @@
   .recommendation-context {
     display: grid;
     gap: 9px;
+    text-align: start;
     margin-top: 14px;
     padding: 12px 14px;
     border: 1px solid rgba(200, 166, 109, .3);
