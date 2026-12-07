@@ -900,13 +900,23 @@
       "title": "Wild Tales",
       "year": 2014,
       "category": "game-night",
-      "priority": 97
+      "priority": 97,
+      "genres": [
+        "كوميديا",
+        "دراما",
+        "إثارة"
+      ]
     },
     {
       "title": "Nine Queens",
       "year": 2000,
       "category": "game-night",
-      "priority": 98
+      "priority": 98,
+      "genres": [
+        "جريمة",
+        "دراما",
+        "إثارة"
+      ]
     },
     {
       "title": "The Thursday Murder Club",
