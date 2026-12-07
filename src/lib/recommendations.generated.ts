@@ -6,7 +6,7 @@ export interface CuratedRecommendation {
   priority: number;
 }
 
-export const recommendationBacklogTotal = 109;
+export const recommendationBacklogTotal = 335;
 export const recommendationBatchSize = 40;
 
 // Generated incrementally from the reviewed, externally researched shortlist.
@@ -555,5 +555,205 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2019-stuber",
     "category": "game-night",
     "priority": 109
+  },
+  {
+    "uid": "ca-archive-movie-1998-enemy-of-the-state",
+    "category": "game-night",
+    "priority": 110
+  },
+  {
+    "uid": "ca-archive-movie-1997-face-off",
+    "category": "game-night",
+    "priority": 111
+  },
+  {
+    "uid": "ca-archive-movie-2019-once-upon-a-time-in-hollywood",
+    "category": "game-night",
+    "priority": 112
+  },
+  {
+    "uid": "ca-archive-movie-2002-the-bourne-identity",
+    "category": "game-night",
+    "priority": 113
+  },
+  {
+    "uid": "ca-archive-movie-1997-con-air",
+    "category": "game-night",
+    "priority": 114
+  },
+  {
+    "uid": "ca-archive-movie-2003-the-life-of-david-gale",
+    "category": "game-night",
+    "priority": 115
+  },
+  {
+    "uid": "ca-archive-movie-2002-minority-report",
+    "category": "game-night",
+    "priority": 116
+  },
+  {
+    "uid": "ca-archive-movie-1998-ronin",
+    "category": "game-night",
+    "priority": 117
+  },
+  {
+    "uid": "ca-archive-movie-2011-the-cabin-in-the-woods",
+    "category": "game-night",
+    "priority": 118
+  },
+  {
+    "uid": "ca-archive-movie-2004-the-bourne-supremacy",
+    "category": "game-night",
+    "priority": 119
+  },
+  {
+    "uid": "ca-archive-movie-1998-blade",
+    "category": "game-night",
+    "priority": 120
+  },
+  {
+    "uid": "ca-archive-movie-2015-spotlight",
+    "category": "game-night",
+    "priority": 121
+  },
+  {
+    "uid": "ca-archive-movie-2007-the-bourne-ultimatum",
+    "category": "game-night",
+    "priority": 122
+  },
+  {
+    "uid": "ca-archive-movie-1999-the-matrix",
+    "category": "game-night",
+    "priority": 123
+  },
+  {
+    "uid": "ca-archive-movie-2019-parasite",
+    "category": "game-night",
+    "priority": 124
+  },
+  {
+    "uid": "ca-archive-movie-2009-sherlock-holmes",
+    "category": "game-night",
+    "priority": 125
+  },
+  {
+    "uid": "ca-archive-movie-1999-the-mummy",
+    "category": "game-night",
+    "priority": 126
+  },
+  {
+    "uid": "ca-archive-movie-2022-the-outfit",
+    "category": "game-night",
+    "priority": 127
+  },
+  {
+    "uid": "ca-archive-movie-2011-sherlock-holmes-a-game-of-shadows",
+    "category": "game-night",
+    "priority": 128
+  },
+  {
+    "uid": "ca-archive-movie-1999-the-boondock-saints",
+    "category": "game-night",
+    "priority": 129
+  },
+  {
+    "uid": "ca-archive-movie-2023-the-conference",
+    "category": "game-night",
+    "priority": 130
+  },
+  {
+    "uid": "ca-archive-movie-1999-the-sixth-sense",
+    "category": "game-night",
+    "priority": 131
+  },
+  {
+    "uid": "ca-archive-movie-1999-three-kings",
+    "category": "game-night",
+    "priority": 132
+  },
+  {
+    "uid": "ca-archive-movie-1996-a-time-to-kill",
+    "category": "game-night",
+    "priority": 133
+  },
+  {
+    "uid": "ca-archive-movie-1999-arlington-road",
+    "category": "game-night",
+    "priority": 134
+  },
+  {
+    "uid": "ca-popularity-movie-2000-crouching-tiger-hidden-dragon-community",
+    "category": "game-night",
+    "priority": 135
+  },
+  {
+    "uid": "ca-archive-movie-1998-the-negotiator",
+    "category": "game-night",
+    "priority": 136
+  },
+  {
+    "uid": "ca-archive-movie-1999-the-thirteenth-floor",
+    "category": "game-night",
+    "priority": 137
+  },
+  {
+    "uid": "ca-archive-movie-2000-the-patriot",
+    "category": "game-night",
+    "priority": 138
+  },
+  {
+    "uid": "ca-archive-movie-1996-sleepers",
+    "category": "game-night",
+    "priority": 139
+  },
+  {
+    "uid": "ca-archive-movie-2001-the-others",
+    "category": "game-night",
+    "priority": 140
+  },
+  {
+    "uid": "ca-archive-movie-2002-hero",
+    "category": "game-night",
+    "priority": 141
+  },
+  {
+    "uid": "ca-popularity-movie-2018-the-guilty-community",
+    "category": "game-night",
+    "priority": 142
+  },
+  {
+    "uid": "ca-archive-movie-2001-vanilla-sky",
+    "category": "game-night",
+    "priority": 143
+  },
+  {
+    "uid": "ca-archive-movie-2002-the-transporter",
+    "category": "game-night",
+    "priority": 144
+  },
+  {
+    "uid": "ca-archive-movie-2001-from-hell",
+    "category": "game-night",
+    "priority": 145
+  },
+  {
+    "uid": "ca-netflix-movie-2003-kill-bill-vol-1",
+    "category": "game-night",
+    "priority": 146
+  },
+  {
+    "uid": "ca-archive-movie-2001-the-pledge",
+    "category": "game-night",
+    "priority": 147
+  },
+  {
+    "uid": "ca-archive-movie-2004-man-on-fire",
+    "category": "game-night",
+    "priority": 148
+  },
+  {
+    "uid": "ca-archive-movie-2002-insomnia",
+    "category": "game-night",
+    "priority": 149
   }
 ];

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T10:30:19.951Z",
+ "generatedAt": "2026-12-07T10:45:04.868Z",
  "ratings": {
   "ca-archive-movie-1984-beverly-hills-cop": {
    "id": "tt0086960",
@@ -1686,6 +1686,166 @@
    "id": "tt23649128",
    "rating": 8,
    "votes": 72460
+  },
+  "ca-archive-movie-1996-a-time-to-kill": {
+   "id": "tt0117913",
+   "rating": 7.5,
+   "votes": 215496
+  },
+  "ca-archive-movie-1996-sleepers": {
+   "id": "tt0117665",
+   "rating": 7.5,
+   "votes": 261155
+  },
+  "ca-archive-movie-1997-con-air": {
+   "id": "tt0118880",
+   "rating": 6.9,
+   "votes": 344868
+  },
+  "ca-archive-movie-1997-face-off": {
+   "id": "tt0119094",
+   "rating": 7.3,
+   "votes": 433718
+  },
+  "ca-archive-movie-1998-blade": {
+   "id": "tt0120611",
+   "rating": 7.1,
+   "votes": 339271
+  },
+  "ca-archive-movie-1998-enemy-of-the-state": {
+   "id": "tt0120660",
+   "rating": 7.3,
+   "votes": 278464
+  },
+  "ca-archive-movie-1998-ronin": {
+   "id": "tt0122690",
+   "rating": 7.2,
+   "votes": 211381
+  },
+  "ca-archive-movie-1998-the-negotiator": {
+   "id": "tt0120768",
+   "rating": 7.3,
+   "votes": 171794
+  },
+  "ca-archive-movie-1999-arlington-road": {
+   "id": "tt0137363",
+   "rating": 7.2,
+   "votes": 101481
+  },
+  "ca-archive-movie-1999-the-boondock-saints": {
+   "id": "tt0144117",
+   "rating": 7.6,
+   "votes": 265470
+  },
+  "ca-archive-movie-1999-the-matrix": {
+   "id": "tt0133093",
+   "rating": 8.7,
+   "votes": 2298179
+  },
+  "ca-archive-movie-1999-the-mummy": {
+   "id": "tt0120616",
+   "rating": 7.1,
+   "votes": 513356
+  },
+  "ca-archive-movie-1999-the-thirteenth-floor": {
+   "id": "tt0139809",
+   "rating": 7,
+   "votes": 84668
+  },
+  "ca-archive-movie-1999-three-kings": {
+   "id": "tt0120188",
+   "rating": 7.1,
+   "votes": 188053
+  },
+  "ca-archive-movie-2000-the-patriot": {
+   "id": "tt0187393",
+   "rating": 7.2,
+   "votes": 318316
+  },
+  "ca-archive-movie-2001-from-hell": {
+   "id": "tt0120681",
+   "rating": 6.7,
+   "votes": 174227
+  },
+  "ca-archive-movie-2001-the-pledge": {
+   "id": "tt0237572",
+   "rating": 6.7,
+   "votes": 78714
+  },
+  "ca-archive-movie-2001-vanilla-sky": {
+   "id": "tt0259711",
+   "rating": 6.9,
+   "votes": 314314
+  },
+  "ca-archive-movie-2002-hero": {
+   "id": "tt0299977",
+   "rating": 7.9,
+   "votes": 196117
+  },
+  "ca-archive-movie-2002-insomnia": {
+   "id": "tt0278504",
+   "rating": 7.2,
+   "votes": 355022
+  },
+  "ca-archive-movie-2002-minority-report": {
+   "id": "tt0181689",
+   "rating": 7.6,
+   "votes": 631210
+  },
+  "ca-archive-movie-2002-the-bourne-identity": {
+   "id": "tt0258463",
+   "rating": 7.8,
+   "votes": 625572
+  },
+  "ca-archive-movie-2002-the-transporter": {
+   "id": "tt0293662",
+   "rating": 6.8,
+   "votes": 342684
+  },
+  "ca-archive-movie-2003-the-life-of-david-gale": {
+   "id": "tt0289992",
+   "rating": 7.5,
+   "votes": 134179
+  },
+  "ca-archive-movie-2004-man-on-fire": {
+   "id": "tt0328107",
+   "rating": 7.7,
+   "votes": 429125
+  },
+  "ca-archive-movie-2004-the-bourne-supremacy": {
+   "id": "tt0372183",
+   "rating": 7.7,
+   "votes": 521581
+  },
+  "ca-archive-movie-2007-the-bourne-ultimatum": {
+   "id": "tt0440963",
+   "rating": 8,
+   "votes": 691960
+  },
+  "ca-archive-movie-2009-sherlock-holmes": {
+   "id": "tt0988045",
+   "rating": 7.5,
+   "votes": 714574
+  },
+  "ca-archive-movie-2011-sherlock-holmes-a-game-of-shadows": {
+   "id": "tt1515091",
+   "rating": 7.4,
+   "votes": 507558
+  },
+  "ca-archive-movie-2011-the-cabin-in-the-woods": {
+   "id": "tt1259521",
+   "rating": 7,
+   "votes": 500460
+  },
+  "ca-archive-movie-2022-the-outfit": {
+   "id": "tt14114802",
+   "rating": 7.2,
+   "votes": 89331
+  },
+  "ca-archive-movie-2023-the-conference": {
+   "id": "tt26547864",
+   "rating": 5.7,
+   "votes": 17165
   }
  }
 }
