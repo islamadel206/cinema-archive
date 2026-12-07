@@ -40,16 +40,15 @@
 - `src/components/RecommendationsSection.svelte` و`src/App.svelte`: اسم القسم وعرضه.
 - `.github/workflows/add-recommendations.yml`: مستورد الإضافات؛ لا تفعّله في وضع التصحيح فقط.
 
-## قائمة القصص التي كانت تحتاج تعبئة أو مراجعة وقت حفظ هذا الدليل
-أُرسلت هذه الـ48 هوية إلى مسار تحديث قصص موجّه فقط، دون إضافة أعمال جديدة:
-`ca-archive-movie-1999-go, ca-archive-movie-2022-see-how-they-run, ca-archive-movie-2001-ocean-s-eleven, ca-archive-movie-2008-the-brothers-bloom, ca-archive-movie-2004-the-ladykillers, ca-archive-movie-2008-in-bruges, ca-archive-movie-2009-the-informant, ca-archive-movie-2026-the-wrecking-crew, ca-archive-movie-2012-stand-up-guys, ca-archive-movie-2018-ocean-s-eight, ca-archive-movie-2015-the-wedding-ringer, ca-archive-movie-2025-bugonia, ca-archive-movie-2008-the-bank-job, ca-archive-movie-2022-the-outfit, ca-archive-movie-1999-analyze-this, ca-archive-movie-2000-the-replacements, ca-archive-movie-2013-last-vegas, ca-archive-movie-2014-the-interview, ca-archive-movie-2010-from-paris-with-love, ca-archive-movie-2003-johnny-english, ca-archive-movie-2023-operation-fortune-ruse-de-guerre, ca-archive-movie-2005-thank-you-for-smoking, ca-archive-movie-2010-tucker-and-dale-vs-evil, ca-archive-movie-2008-role-models, ca-archive-movie-1995-four-rooms, ca-archive-movie-2014-inherent-vice, ca-archive-movie-2000-miss-congeniality, ca-archive-movie-2015-vacation, ca-archive-movie-2012-the-five-year-engagement, ca-archive-movie-2008-what-happens-in-vegas, ca-archive-movie-2006-the-prestige, ca-archive-movie-1995-the-usual-suspects, ca-archive-movie-2016-perfect-strangers, ca-archive-movie-2001-the-others, ca-archive-movie-2006-the-illusionist, ca-archive-movie-1998-a-simple-plan, ca-archive-movie-2011-the-lincoln-lawyer, ca-archive-movie-1998-the-negotiator, ca-archive-movie-1996-the-birdcage, ca-archive-movie-2016-the-founder, ca-archive-movie-2005-brick, ca-archive-movie-2011-the-cabin-in-the-woods, ca-archive-movie-2000-boiler-room, ca-archive-movie-1999-the-bone-collector, ca-archive-movie-2004-the-village, ca-archive-movie-1999-bowfinger, ca-archive-movie-2004-meet-the-fockers, ca-archive-movie-2009-the-uninvited`
+## نتيجة التصحيح القصصي (7 ديسمبر 2026)
+- تم تمرير **48** معرّفًا إلى التحديث القصصي الأول دون تغيير قائمة الأعمال.
+- فحص ما بعد التحديث وجد **31** سجلًا ما زال يحتاج نص قصة صالحًا أو مراجعة مصدر (29 قصة مفقودة وسجلين flagged).
+- تمت إضافة 31 تصحيحًا تحريريًا موثقًا إلى `assets/data/synopsis-curated-overrides.json` اعتمادًا على صفحات الاستوديو/المنصة أو مصادر أرشيف سينمائي موثوقة. شغّل Workflow القصص بوضع `story-only` لهذه الـ31 UID فقط.
+- بعد التشغيل، أعد فحص `plot.text` و`plot.source` و`plot.sourceUrl` و`storyAudit.status`. لا تعتبر العملية مكتملة حتى يصبح عدد القصص المفقودة أو التي تتطلب مراجعة صفرًا.
+- يجب أن يبقى العدد **357**، ويجب أن يظل المرجع الوحيد في كل السجلات **Game Night (2018)**. لا تُعد تشغيل مستورد الترشيحات.
 
-بعد انتهاء Workflow القصص:
-- أعد تشغيل `node scripts/audit-synopsis-quality.mjs`.
-- أعد تدقيق `assets/data/synopsis-catalog.json`، خصوصًا النصوص الفارغة أو القصيرة ومصادر القصص وعلامات المراجعة.
-- افحص أن عدد الترشيحات ما زال 357، وأن جميع `referenceFilm` ما زالت Game Night.
-- شغّل `node scripts/build-ratings.mjs --check` و`node scripts/build-poster-manifest.mjs --check`، ثم `npm run check` و`npx vite build` و`node scripts/verify-recommendations-build.mjs`.
-- انشر إصلاحات البيانات فقط بعد نجاح التدقيق والبناء.
+### UIDs التي تم إعداد تصحيح قصصي لها
+`ca-archive-movie-1999-go, ca-archive-movie-2022-see-how-they-run, ca-archive-movie-2001-ocean-s-eleven, ca-archive-movie-2008-the-brothers-bloom, ca-archive-movie-2004-the-ladykillers, ca-archive-movie-2008-in-bruges, ca-archive-movie-2009-the-informant, ca-archive-movie-2026-the-wrecking-crew, ca-archive-movie-2012-stand-up-guys, ca-archive-movie-2018-ocean-s-eight, ca-archive-movie-2015-the-wedding-ringer, ca-archive-movie-2025-bugonia, ca-archive-movie-2022-the-outfit, ca-archive-movie-2000-the-replacements, ca-archive-movie-2013-last-vegas, ca-archive-movie-2014-the-interview, ca-archive-movie-2010-from-paris-with-love, ca-archive-movie-2003-johnny-english, ca-archive-movie-2023-operation-fortune-ruse-de-guerre, ca-archive-movie-1995-four-rooms, ca-archive-movie-2015-vacation, ca-archive-movie-2012-the-five-year-engagement, ca-archive-movie-2008-what-happens-in-vegas, ca-archive-movie-2016-perfect-strangers, ca-archive-movie-1996-the-birdcage, ca-archive-movie-2016-the-founder, ca-archive-movie-2011-the-cabin-in-the-woods, ca-archive-movie-2000-boiler-room, ca-archive-movie-1999-bowfinger, ca-archive-movie-2004-meet-the-fockers, ca-archive-movie-2009-the-uninvited`
 
 ## تنبيه الاستكمال
 عند عودة المستخدم وطلب "كمل"، ابدأ بقراءة هذا الدليل ومراجعة أحدث GitHub Actions وملفات البيانات. لا تبدأ بحثًا عن ترشيحات جديدة، ولا ترفع الهدف فوق 357، ولا تغيّر فيلم الأساس. المطلوب متابعة تصحيح القصص والمصادر والهوية فقط إلى أن تختفي الفجوات.
