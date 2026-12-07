@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T17:28:09.527Z",
+ "generatedAt": "2026-12-07T17:31:44.999Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -3186,6 +3186,56 @@
    "id": "tt8368512",
    "rating": 7.2,
    "votes": 83430
+  },
+  "ca-archive-movie-2013-the-wolf-of-wall-street": {
+   "id": "tt0993846",
+   "rating": 8.2,
+   "votes": 1842669
+  },
+  "ca-archive-movie-2016-the-invisible-guest": {
+   "id": "tt4857264",
+   "rating": 8,
+   "votes": 220023
+  },
+  "ca-archive-movie-2015-the-hateful-eight": {
+   "id": "tt3460252",
+   "rating": 7.8,
+   "votes": 736670
+  },
+  "ca-archive-movie-2015-the-big-short": {
+   "id": "tt1596363",
+   "rating": 7.8,
+   "votes": 552696
+  },
+  "ca-archive-movie-2018-searching": {
+   "id": "tt7668870",
+   "rating": 7.6,
+   "votes": 196462
+  },
+  "ca-netflix-movie-2021-the-mitchells-vs-the-machines": {
+   "id": "tt7979580",
+   "rating": 7.6,
+   "votes": 146418
+  },
+  "ca-archive-movie-2017-the-lego-batman-movie": {
+   "id": "tt4116284",
+   "rating": 7.3,
+   "votes": 199744
+  },
+  "ca-archive-movie-2017-the-disaster-artist": {
+   "id": "tt3521126",
+   "rating": 7.3,
+   "votes": 174100
+  },
+  "ca-archive-movie-2021-the-suicide-squad": {
+   "id": "tt6334354",
+   "rating": 7.2,
+   "votes": 470408
+  },
+  "ca-netflix-movie-2019-dolemite-is-my-name": {
+   "id": "tt8526872",
+   "rating": 7.2,
+   "votes": 68904
   }
  }
 }
