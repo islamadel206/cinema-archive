@@ -305,5 +305,40 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2022-the-unbearable-weight-of-massive-talent",
     "category": "game-night",
     "priority": 59
+  },
+  {
+    "uid": "ca-archive-movie-2019-knives-out",
+    "category": "game-night",
+    "priority": 60
+  },
+  {
+    "uid": "ca-archive-movie-2016-the-nice-guys",
+    "category": "game-night",
+    "priority": 61
+  },
+  {
+    "uid": "ca-archive-movie-2013-now-you-see-me",
+    "category": "game-night",
+    "priority": 62
+  },
+  {
+    "uid": "ca-archive-movie-2022-glass-onion-a-knives-out-mystery",
+    "category": "game-night",
+    "priority": 63
+  },
+  {
+    "uid": "ca-archive-movie-2019-ready-or-not",
+    "category": "game-night",
+    "priority": 64
+  },
+  {
+    "uid": "ca-archive-movie-2018-a-simple-favor",
+    "category": "game-night",
+    "priority": 65
+  },
+  {
+    "uid": "ca-archive-movie-2018-tag",
+    "category": "game-night",
+    "priority": 66
   }
 ];
