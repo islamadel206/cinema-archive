@@ -284,7 +284,7 @@ let checked = 0;
 for (const [uid, row] of Object.entries(manifest.ratings)) {
   const rating = Number(row?.rating);
   const votes = Number(row?.votes);
-  if (!/^tt\\d{5,12}$/.test(String(row?.id || '')) || !Number.isFinite(rating) || rating <= 0 || rating > 10 || !Number.isSafeInteger(votes) || votes <= 0) {
+  if (!/^tt\d{5,12}$/.test(String(row?.id || '')) || !Number.isFinite(rating) || rating <= 0 || rating > 10 || !Number.isSafeInteger(votes) || votes <= 0) {
     throw new Error('Invalid verified rating row: ' + uid);
   }
   checked++;
