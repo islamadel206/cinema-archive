@@ -407,7 +407,8 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
         return null;
       }
       return {
-        tmdbId: Number(match.id), title: item.title, year: item.year,
+        tmdbId: Number(match.id), imdbId: item.imdbId,
+        title: item.title, year: item.year,
         genreIds: [...new Set((Array.isArray(match.genre_ids) ? match.genre_ids : [])
           .map(Number).filter(Number.isInteger))],
         overview, discoverySource: 'editorial-game-night-similarity',
@@ -418,7 +419,9 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
       throw error;
     }
   });
-  for (const item of manuallyResolved.filter(Boolean)) {
+  const resolvedEditorialPicks = manuallyResolved.filter(Boolean);
+  console.log('Editorial Game Night similarity picks resolved: ' + resolvedEditorialPicks.length + '/' + handReviewed.length + '.');
+  for (const item of resolvedEditorialPicks) {
     candidatesByTmdbId.set(item.tmdbId, item);
   }
   const crimeDiscoverParams = {
@@ -487,6 +490,7 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
   const candidates = [...candidatesByTmdbId.values()];
   const imdbIds = await mapLimit(candidates, 8, async item => {
     try {
+      if (/^tt\d{5,12}$/.test(String(item.imdbId || ''))) return String(item.imdbId);
       const external = await fetchTmdbV3('/movie/' + item.tmdbId + '/external_ids');
       const id = String(external?.imdb_id || '').trim();
       return /^tt\d{5,12}$/.test(id) ? id : null;
@@ -516,6 +520,10 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
       }
     }
   }
+  console.log('IMDb ratings returned: ' + ratings.size + '/' + uniqueImdbIds.length + '.');
+  console.log('Editorial IMDb matches: ' + resolvedEditorialPicks
+    .map(item => item.title + '=' + (ratings.has(item.imdbId) ? 'rated' : 'no-rating'))
+    .join('; '));
 
   const scored = candidates.flatMap((item, index) => {
     const imdbId = imdbIds[index];
