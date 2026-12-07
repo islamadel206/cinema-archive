@@ -494,7 +494,7 @@ async function main() {
     )) {
       throw new Error('معرّف IMDb المثبت يفتقد صفحة مصدر مباشرة: ' + item.title);
     }
-    if (!/^tt\\d{5,12}$/.test(String(item.imdb_id || '')) ||
+    if (!/^tt\d{5,12}$/.test(String(item.imdb_id || '')) ||
         item.imdb_id_verified !== true ||
         String(item.imdb_id_source_url || '') !== 'https://www.imdb.com/title/' + item.imdb_id + '/' ||
         !Number.isFinite(Number(item.imdb_rating)) || Number(item.imdb_rating) < 6.0 ||
