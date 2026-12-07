@@ -1,3 +1,4 @@
+/* 2026-12-07: targeted story-only refresh requested; prioritize official rights-holder sources for Game Night recommendations. */
 /* Poster manifest is generated and re-verified from these records by GitHub Actions; keep catalog values authoritative. */
 /* CINÉMA — بيانات الأرشيف.
    التقييمات والأصوات لقطة ثابتة وليست تحديثًا لحظيًا؛ راجعها من IMDb قبل التعديل.
