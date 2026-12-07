@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T13:40:37.663Z",
+ "generatedAt": "2026-12-07T15:27:24.031Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -2221,6 +2221,116 @@
    "id": "tt2381941",
    "rating": 6.6,
    "votes": 298972
+  },
+  "ca-archive-movie-1995-get-shorty": {
+   "id": "tt0113161",
+   "rating": 6.9,
+   "votes": 97729
+  },
+  "ca-archive-movie-1995-jumanji": {
+   "id": "tt0113497",
+   "rating": 7.1,
+   "votes": 423267
+  },
+  "ca-archive-movie-1997-men-in-black": {
+   "id": "tt0119654",
+   "rating": 7.3,
+   "votes": 676927
+  },
+  "ca-archive-movie-1997-wag-the-dog": {
+   "id": "tt0120885",
+   "rating": 7.1,
+   "votes": 94914
+  },
+  "ca-archive-movie-1999-election": {
+   "id": "tt0126886",
+   "rating": 7.2,
+   "votes": 112811
+  },
+  "ca-archive-movie-1999-galaxy-quest": {
+   "id": "tt0177789",
+   "rating": 7.4,
+   "votes": 194527
+  },
+  "ca-archive-movie-1999-the-thomas-crown-affair": {
+   "id": "tt0155267",
+   "rating": 6.9,
+   "votes": 111955
+  },
+  "ca-archive-movie-2001-gosford-park": {
+   "id": "tt0280707",
+   "rating": 7.2,
+   "votes": 104184
+  },
+  "ca-archive-movie-2003-bad-santa": {
+   "id": "tt0307987",
+   "rating": 7,
+   "votes": 169798
+  },
+  "ca-archive-movie-2004-national-treasure": {
+   "id": "tt0368891",
+   "rating": 6.9,
+   "votes": 383589
+  },
+  "ca-archive-movie-2004-shaun-of-the-dead": {
+   "id": "tt0365748",
+   "rating": 7.8,
+   "votes": 649222
+  },
+  "ca-archive-movie-2007-the-lookout": {
+   "id": "tt0427470",
+   "rating": 6.9,
+   "votes": 62501
+  },
+  "ca-archive-movie-2010-four-lions": {
+   "id": "tt1341167",
+   "rating": 7.2,
+   "votes": 92606
+  },
+  "ca-archive-movie-2010-red": {
+   "id": "tt1245526",
+   "rating": 7,
+   "votes": 342357
+  },
+  "ca-archive-movie-2010-the-next-three-days": {
+   "id": "tt1458175",
+   "rating": 7.3,
+   "votes": 217766
+  },
+  "ca-archive-movie-2011-the-adventures-of-tintin": {
+   "id": "tt0983193",
+   "rating": 7.3,
+   "votes": 258733
+  },
+  "ca-archive-movie-2013-the-world-s-end": {
+   "id": "tt1213663",
+   "rating": 6.9,
+   "votes": 316772
+  },
+  "ca-archive-movie-2014-what-we-do-in-the-shadows": {
+   "id": "tt3416742",
+   "rating": 7.6,
+   "votes": 217397
+  },
+  "ca-archive-movie-2017-i-don-t-feel-at-home-in-this-world-anymore": {
+   "id": "tt5710514",
+   "rating": 6.9,
+   "votes": 68580
+  },
+  "ca-archive-movie-2017-the-death-of-stalin": {
+   "id": "tt4686844",
+   "rating": 7.3,
+   "votes": 129715
+  },
+  "ca-archive-movie-2018-american-animals": {
+   "id": "tt6212478",
+   "rating": 7,
+   "votes": 54244
+  },
+  "ca-archive-movie-2022-the-bad-guys": {
+   "id": "tt8115900",
+   "rating": 6.9,
+   "votes": 83865
   }
  }
 }

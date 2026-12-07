@@ -1040,7 +1040,29 @@ const MOVIES = [
   {"year":2024,"rank":36,"title":"Ricky Stanicky","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt1660648"},
   {"year":2004,"rank":12,"title":"Starsky & Hutch","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة","imdb_id":"tt0335438"},
   {"year":2015,"rank":42,"title":"Focus","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رومانسية، كوميديا، جريمة","imdb_id":"tt2381941"},
-  {"year":2011,"rank":14,"title":"The Change-Up","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt1488555"}
+  {"year":2011,"rank":14,"title":"The Change-Up","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt1488555"},
+  {"year":2004,"rank":13,"title":"Shaun of the Dead","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رعب، كوميديا","imdb_id":"tt0365748"},
+  {"year":2014,"rank":38,"title":"What We Do in the Shadows","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، رعب","imdb_id":"tt3416742"},
+  {"year":1999,"rank":9,"title":"Galaxy Quest","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، خيال علمي، مغامرة","imdb_id":"tt0177789"},
+  {"year":1997,"rank":8,"title":"Men in Black","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، مغامرة، كوميديا، خيال علمي","imdb_id":"tt0119654"},
+  {"year":2011,"rank":15,"title":"The Adventures of Tintin","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"مغامرة، رسوم متحركة، غموض","imdb_id":"tt0983193"},
+  {"year":2010,"rank":12,"title":"The Next Three Days","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رومانسية، دراما، إثارة، جريمة","imdb_id":"tt1458175"},
+  {"year":2017,"rank":53,"title":"The Death of Stalin","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، دراما، تاريخي","imdb_id":"tt4686844"},
+  {"year":1999,"rank":10,"title":"Election","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، دراما","imdb_id":"tt0126886"},
+  {"year":2001,"rank":13,"title":"Gosford Park","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"دراما، غموض، إثارة","imdb_id":"tt0280707"},
+  {"year":2010,"rank":13,"title":"Four Lions","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، دراما","imdb_id":"tt1341167"},
+  {"year":1995,"rank":6,"title":"Jumanji","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"مغامرة، فانتازيا، عائلي","imdb_id":"tt0113497"},
+  {"year":1997,"rank":9,"title":"Wag the Dog","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، دراما","imdb_id":"tt0120885"},
+  {"year":2010,"rank":14,"title":"RED","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، مغامرة، كوميديا، جريمة، إثارة","imdb_id":"tt1245526"},
+  {"year":2003,"rank":8,"title":"Bad Santa","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"دراما، كوميديا، جريمة","imdb_id":"tt0307987"},
+  {"year":2018,"rank":51,"title":"American Animals","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"دراما، جريمة، وثائقي","imdb_id":"tt6212478"},
+  {"year":2004,"rank":14,"title":"National Treasure","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"مغامرة، أكشن، غموض","imdb_id":"tt0368891"},
+  {"year":2013,"rank":49,"title":"The World's End","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، أكشن، خيال علمي","imdb_id":"tt1213663"},
+  {"year":1999,"rank":11,"title":"The Thomas Crown Affair","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"دراما، جريمة، رومانسية","imdb_id":"tt0155267"},
+  {"year":1995,"rank":7,"title":"Get Shorty","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، إثارة، جريمة","imdb_id":"tt0113161"},
+  {"year":2022,"rank":40,"title":"The Bad Guys","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، مغامرة، رسوم متحركة، كوميديا، جريمة، عائلي","imdb_id":"tt8115900"},
+  {"year":2017,"rank":54,"title":"I Don't Feel at Home in This World Anymore","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"إثارة، دراما، جريمة، كوميديا","imdb_id":"tt5710514"},
+  {"year":2007,"rank":9,"title":"The Lookout","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"جريمة، دراما، إثارة","imdb_id":"tt0427470"}
 ];
 
 /* ================= Netflix =================

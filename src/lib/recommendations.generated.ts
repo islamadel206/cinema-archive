@@ -6,7 +6,7 @@ export interface CuratedRecommendation {
   priority: number;
 }
 
-export const recommendationBacklogTotal = 100;
+export const recommendationBacklogTotal = 200;
 export const recommendationBatchSize = 40;
 
 // Generated incrementally from the reviewed, externally researched shortlist.
@@ -510,5 +510,205 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2020-i-care-a-lot",
     "category": "game-night",
     "priority": 100
+  },
+  {
+    "uid": "ca-archive-movie-2019-parasite",
+    "category": "game-night",
+    "priority": 101
+  },
+  {
+    "uid": "ca-archive-movie-2014-the-grand-budapest-hotel",
+    "category": "game-night",
+    "priority": 102
+  },
+  {
+    "uid": "ca-archive-movie-2016-zootopia",
+    "category": "game-night",
+    "priority": 103
+  },
+  {
+    "uid": "ca-popularity-movie-2000-nine-queens-community",
+    "category": "game-night",
+    "priority": 104
+  },
+  {
+    "uid": "ca-archive-movie-2004-shaun-of-the-dead",
+    "category": "game-night",
+    "priority": 105
+  },
+  {
+    "uid": "ca-archive-movie-1997-the-game",
+    "category": "game-night",
+    "priority": 106
+  },
+  {
+    "uid": "ca-archive-movie-2018-deadpool-2",
+    "category": "game-night",
+    "priority": 107
+  },
+  {
+    "uid": "ca-archive-movie-2006-inside-man",
+    "category": "game-night",
+    "priority": 108
+  },
+  {
+    "uid": "ca-archive-movie-2014-what-we-do-in-the-shadows",
+    "category": "game-night",
+    "priority": 109
+  },
+  {
+    "uid": "ca-archive-movie-2018-the-favourite",
+    "category": "game-night",
+    "priority": 110
+  },
+  {
+    "uid": "ca-archive-movie-2011-sherlock-holmes-a-game-of-shadows",
+    "category": "game-night",
+    "priority": 111
+  },
+  {
+    "uid": "ca-archive-movie-1999-galaxy-quest",
+    "category": "game-night",
+    "priority": 112
+  },
+  {
+    "uid": "ca-archive-movie-1997-men-in-black",
+    "category": "game-night",
+    "priority": 113
+  },
+  {
+    "uid": "ca-archive-movie-2003-identity",
+    "category": "game-night",
+    "priority": 114
+  },
+  {
+    "uid": "ca-archive-movie-2025-wake-up-dead-man-a-knives-out-mystery",
+    "category": "game-night",
+    "priority": 115
+  },
+  {
+    "uid": "ca-archive-movie-2011-the-adventures-of-tintin",
+    "category": "game-night",
+    "priority": 116
+  },
+  {
+    "uid": "ca-archive-movie-2010-the-next-three-days",
+    "category": "game-night",
+    "priority": 117
+  },
+  {
+    "uid": "ca-archive-movie-2017-the-death-of-stalin",
+    "category": "game-night",
+    "priority": 118
+  },
+  {
+    "uid": "ca-archive-movie-2023-dungeons-dragons-honor-among-thieves",
+    "category": "game-night",
+    "priority": 119
+  },
+  {
+    "uid": "ca-archive-movie-2017-american-made",
+    "category": "game-night",
+    "priority": 120
+  },
+  {
+    "uid": "ca-archive-movie-2008-the-bank-job",
+    "category": "game-night",
+    "priority": 121
+  },
+  {
+    "uid": "ca-archive-movie-1999-election",
+    "category": "game-night",
+    "priority": 122
+  },
+  {
+    "uid": "ca-archive-movie-2001-gosford-park",
+    "category": "game-night",
+    "priority": 123
+  },
+  {
+    "uid": "ca-archive-movie-2010-four-lions",
+    "category": "game-night",
+    "priority": 124
+  },
+  {
+    "uid": "ca-archive-movie-2022-the-outfit",
+    "category": "game-night",
+    "priority": 125
+  },
+  {
+    "uid": "ca-archive-movie-1995-jumanji",
+    "category": "game-night",
+    "priority": 126
+  },
+  {
+    "uid": "ca-archive-movie-2013-coherence",
+    "category": "game-night",
+    "priority": 127
+  },
+  {
+    "uid": "ca-archive-movie-2018-bad-times-at-the-el-royale",
+    "category": "game-night",
+    "priority": 128
+  },
+  {
+    "uid": "ca-archive-movie-1997-wag-the-dog",
+    "category": "game-night",
+    "priority": 129
+  },
+  {
+    "uid": "ca-archive-movie-2010-red",
+    "category": "game-night",
+    "priority": 130
+  },
+  {
+    "uid": "ca-archive-movie-2003-bad-santa",
+    "category": "game-night",
+    "priority": 131
+  },
+  {
+    "uid": "ca-archive-movie-2018-american-animals",
+    "category": "game-night",
+    "priority": 132
+  },
+  {
+    "uid": "ca-archive-movie-2017-jumanji-welcome-to-the-jungle",
+    "category": "game-night",
+    "priority": 133
+  },
+  {
+    "uid": "ca-archive-movie-2004-national-treasure",
+    "category": "game-night",
+    "priority": 134
+  },
+  {
+    "uid": "ca-archive-movie-2013-the-world-s-end",
+    "category": "game-night",
+    "priority": 135
+  },
+  {
+    "uid": "ca-archive-movie-1999-the-thomas-crown-affair",
+    "category": "game-night",
+    "priority": 136
+  },
+  {
+    "uid": "ca-archive-movie-1995-get-shorty",
+    "category": "game-night",
+    "priority": 137
+  },
+  {
+    "uid": "ca-archive-movie-2022-the-bad-guys",
+    "category": "game-night",
+    "priority": 138
+  },
+  {
+    "uid": "ca-archive-movie-2017-i-don-t-feel-at-home-in-this-world-anymore",
+    "category": "game-night",
+    "priority": 139
+  },
+  {
+    "uid": "ca-archive-movie-2007-the-lookout",
+    "category": "game-night",
+    "priority": 140
   }
 ];
