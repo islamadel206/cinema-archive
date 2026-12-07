@@ -13,7 +13,7 @@ const categories = ['game-night'];
 const normalizeTitle = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const parseVoteCount = value => {
   if (typeof value === 'number') return Number.isSafeInteger(value) ? value : 0;
-  const match = String(value || '').trim().replace(/,/g, '').match(/^([\\d.]+)\\s*([KMB])?$/i);
+  const match = String(value || '').trim().replace(/,/g, '').match(/^([\d.]+)\s*([KMB])?$/i);
   if (!match) return 0;
   const factor = ({ K: 1e3, M: 1e6, B: 1e9 })[String(match[2] || '').toUpperCase()] || 1;
   const count = Number(match[1]) * factor;
