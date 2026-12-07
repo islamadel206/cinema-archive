@@ -688,7 +688,6 @@
           <strong class="recommendation-context-heading">تفاصيل التشابه</strong>
           <p class="recommendation-context-text">{recommendationContext}</p>
         </aside>
-      {/if}       </aside>
       {/if}
       {#if showDeleteServicePending}
         <p class="detail-delete-pending">زر الحذف سيظهر هنا بعد تفعيل خدمة الحذف على الخادم</p>
