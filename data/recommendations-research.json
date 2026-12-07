@@ -51,7 +51,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity rationale",
-      "curationNote": "مجموعة أصدقاء تجتمع قبل زفاف؛ تبديل هويات يكشف أسرارًا ويحوّل السهرة إلى لغز جماعي."
+      "curationNote": "مجموعة أصدقاء تجتمع قبل زفاف وتدخل لعبة تبديل هويات تكشف توترات وأسرارًا قديمة؛ تغيّر الأدوار يجعل الثقة بينهم جزءًا من اللغز."
     },
     {
       "title": "Bodies Bodies Bodies",
@@ -75,7 +75,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity rationale",
-      "curationNote": "لعبة أصدقاء في حفلة تتحول إلى جريمة حقيقية؛ اتهامات متبادلة وسوء فهم وفوضى سوداء."
+      "curationNote": "حفلة أصدقاء تتحول إلى لعبة شك بعد وقوع جريمة؛ اتهامات متبادلة وتحالفات سريعة وسوء فهم يحولون التجمع إلى فوضى سوداء."
     },
     {
       "title": "Kiss Kiss Bang Bang",
@@ -94,7 +94,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity rationale",
-      "curationNote": "لص يُخلط بينه وبين ممثل ويشارك محققًا خاصًا في تحقيق قتل؛ هوية خاطئة وخدع ساخرة."
+      "curationNote": "لص صغير يُخلط بينه وبين ممثل ويجد نفسه مع محقق خاص داخل قضية قتل؛ هوية خاطئة وتحقيق ساخر وخدع تتداخل باستمرار."
     },
     {
       "title": "Go",
@@ -156,7 +156,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity rationale",
-      "curationNote": "شرطي صارم وشريك غير متوقع يكشفان جرائم بلدة تبدو هادئة؛ شراكة متنافرة ومؤامرة كوميدية."
+      "curationNote": "شرطي شديد الانضباط ينتقل إلى بلدة هادئة ويعمل مع شريك عكسه تمامًا؛ تحقيق في جرائم غريبة ومؤامرة تقلب صورة المكان."
     },
     {
       "title": "21 Jump Street",
@@ -251,7 +251,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity rationale",
-      "curationNote": "أصدقاء يستيقظون بعد ليلة صاخبة بلا ذاكرة أو عريس؛ يجمعون الأدلة ويتتبعون ما حدث."
+      "curationNote": "ثلاثة أصدقاء يستيقظون بعد ليلة احتفال بلا ذاكرة ويكتشفون أن رابعهم مفقود؛ يعيدون تتبع خطواتهم وسط سلسلة أخطاء ومفاجآت."
     },
     {
       "title": "The Hangover Part II",
@@ -1088,7 +1088,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity rationale",
-      "curationNote": "ممثلون يظنون أنهم يصورون حربًا بينما يواجهون خطرًا حقيقيًا؛ التباس وفوضى جماعية."
+      "curationNote": "ممثلون يصورون فيلم حرب فيجدون أنفسهم داخل خطر حقيقي دون أن يدركوا الموقف أولًا؛ التباس التمثيل بالواقع يصنع فوضى جماعية."
     },
     {
       "title": "Bad Boys: Ride or Die",
@@ -1485,7 +1485,7 @@
       "imdb_rating": 7.1,
       "imdb_votes": 313495,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "صديقان يدخلان صفقة سلاح أكبر من قدرتهما؛ سلسلة أخطاء ومخاطر ومواقف جريمة كوميدية تتصاعد",
+      "curationNote": "صديقان صغيران يدخلان سوق توريد السلاح بصفقة أكبر من خبرتهما؛ طموح سريع وقرارات مرتجلة ومخاطر تتصاعد مع كل اتفاق.",
       "referenceFilm": {
         "title": "Game Night",
         "year": 2018,
@@ -1531,7 +1531,7 @@
       "imdb_rating": 7.8,
       "imdb_votes": 473885,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "شبكة جريمة كوميدية متعددة الأطراف؛ خطط ومساومات وانقلابات متتابعة تتحول إلى فوضى ساخرة",
+      "curationNote": "مالك إمبراطورية مخدرات يحاول بيع نشاطه فتتحرك أطراف كثيرة حول الصفقة؛ مساومات وخيانات وخطط متقاطعة بنبرة جريمة ساخرة.",
       "referenceFilm": {
         "title": "Game Night",
         "year": 2018,
@@ -1552,7 +1552,7 @@
       "imdb_rating": 7,
       "imdb_votes": 534321,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجموعة تتظاهر بأنها عائلة لتنفيذ عملية تهريب؛ سلسلة أخطاء وسوء تفاهم ومواقف إجرامية عبثية",
+      "curationNote": "مهرّب يجمع غرباء ليتظاهروا بأنهم عائلة خلال عملية تهريب؛ أدوار مزيفة ومواقف عائلية محرجة وسوء تفاهم يفسد الخطة.",
       "referenceFilm": {
         "title": "Game Night",
         "year": 2018,
@@ -1573,7 +1573,7 @@
       "imdb_rating": 6.3,
       "imdb_votes": 363350,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "محقق وفريق لصوص يدخلون لعبة قط وفأر وخداع متبادل وخطط تتغير باستمرار وسط كوميديا جريمة",
+      "curationNote": "محقق من FBI يتعقب لص أعمال فنية ثم تتغير التحالفات مع دخول طرف ثالث؛ لعبة قط وفأر وخداع متبادل وخطط تتبدل باستمرار.",
       "referenceFilm": {
         "title": "Game Night",
         "year": 2018,
@@ -1594,7 +1594,7 @@
       "imdb_rating": 6.3,
       "imdb_votes": 266919,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "فريق من النساء يخطط لعملية سرقة وسط مناسبة مزدحمة وخدع وأدوار مزدوجة وتوقيت فوضوي",
+      "curationNote": "لصة محترفة تجمع فريقًا من النساء لتنفيذ سرقة خلال مناسبة مزدحمة؛ لكل واحدة مهمة محددة وتعتمد الخطة على التنكر والتوقيت.",
       "referenceFilm": {
         "title": "Game Night",
         "year": 2018,
@@ -1615,7 +1615,7 @@
       "imdb_rating": 6.2,
       "imdb_votes": 108411,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "محقق سابق وشريك غير متوقع يتورطان في تحقيق جريمة وفساد ومطاردات ومواقف كوميدية متصاعدة",
+      "curationNote": "محقق سابق يعود إلى التحقيق في قضية فساد وقتل بمساعدة شريك غير متوقع؛ صدام الطباع ومطاردات وتحالفات مؤقتة تصنع كوميديا جريمة.",
       "referenceFilm": {
         "title": "Game Night",
         "year": 2018,
@@ -1636,7 +1636,7 @@
       "imdb_rating": 6.1,
       "imdb_votes": 194979,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "زوجان عاديان في رحلة تتحول إلى اتهام بجريمة وتحقيق ومفاجآت ومواقف كوميدية متصاعدة",
+      "curationNote": "زوجان في رحلة سياحية يجدان نفسيهما ضمن دائرة مشتبهين بعد جريمة على متن يخت؛ يحاولان كشف الحقيقة وسط روايات وخدع ومواقف ساخرة.",
       "referenceFilm": {
         "title": "Game Night",
         "year": 2018,
@@ -1903,7 +1903,7 @@
       "imdb_rating": 6.1,
       "imdb_votes": 163611,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "شرطيان مختلفان يحققان في شبكة إجرامية؛ تنكر ومخبرون وخطط مرتجلة وكوميديا ثنائية فوضوية",
+      "curationNote": "شرطيان متباينا الطباع يعملان معًا متخفيين لكشف شبكة مخدرات؛ شراكة مضطربة ومخبرون وخطط مرتجلة ومواقف كوميدية.",
       "referenceFilm": {
         "title": "Game Night",
         "year": 2018,
@@ -2563,7 +2563,7 @@
       "imdb_rating": 7.3,
       "imdb_votes": 217766,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "رجل عادي يضع خطة معقدة لإنقاذ زوجته من السجن؛ ارتجال تحت ضغط وتوتر يتصاعد مع كل خطوة.",
+      "curationNote": "رجل عادي يخطط لإنقاذ زوجته من السجن رغم افتقاره للخبرة؛ التحضير الدقيق والقرارات تحت الضغط يحولان المهمة إلى سباق متوتر.",
       "referenceFilm": {
         "title": "Game Night",
         "year": 2018,
@@ -2889,7 +2889,7 @@
       "imdb_rating": 7,
       "imdb_votes": 169798,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "مجرم يتخفى في زي سانتا لتنفيذ سرقة داخل متجر؛ هوية مزيفة وخطة تتعثر وكوميديا جريمة سوداء.",
+      "curationNote": "لص يتخفى في زي سانتا لتنفيذ سرقة متجر خلال موسم الأعياد؛ هوية مزيفة وخطة تعتمد على الخداع وشخصية فوضوية تقلب الحسابات.",
       "referenceFilm": {
         "title": "Game Night",
         "year": 2018,
@@ -3323,7 +3323,7 @@
       "imdb_rating": 6.7,
       "imdb_votes": 257672,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "فتاة ذكية تبحث عن والدتها وتدخل عالم التحقيقات؛ ألغاز وتنكر وشخصيات لا تكشف كل أوراقها.",
+      "curationNote": "فتاة ذكية تتبع أدلة اختفاء والدتها وتدخل عالم التحقيقات؛ تنكر وشفرات وشخصيات تخفي نواياها تجعل كل خطوة لغزًا جديدًا.",
       "referenceFilm": {
         "title": "Game Night",
         "year": 2018,
@@ -3865,7 +3865,7 @@
       "imdb_rating": 6.5,
       "imdb_votes": 105120,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "محقق من الإنتربول يتتبع بنكًا متورطًا في شبكة دولية؛ تحقيق متعدد الأطراف وخداع ومطاردات.",
+      "curationNote": "محقق من الإنتربول ومدعية عامة يتتبعان بنكًا متورطًا في شبكة دولية؛ تحقيق متعدد الأطراف وأدلة متفرقة ومطاردات لكشف المؤامرة.",
       "referenceFilm": {
         "title": "Game Night",
         "year": 2018,
@@ -4031,7 +4031,7 @@
       "imdb_rating": 6.4,
       "imdb_votes": 126687,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "صبي يكتشف سرًا خطيرًا يحيط بمربيته وأصدقائها؛ ليلة منزلية تنقلب إلى مطاردة ورعب كوميدي.",
+      "curationNote": "صبي يكتشف سرًا خطيرًا يحيط بمربيته وأصدقائها خلال ليلة واحدة؛ المنزل يتحول إلى مساحة مطاردة ورعب كوميدي مع قواعد غير متوقعة.",
       "referenceFilm": {
         "title": "Game Night",
         "year": 2018,
@@ -4077,7 +4077,7 @@
       "imdb_rating": 6.4,
       "imdb_votes": 89202,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "محقق يعود إلى بيفرلي هيلز لمتابعة قضية تمس عائلته؛ شراكات جديدة ومطاردات وتعليقات ساخرة.",
+      "curationNote": "محقق ديترويت يعود إلى بيفرلي هيلز بعد تورط ابنته في قضية خطيرة؛ شراكات جديدة وتحقيق ومطاردات بروح ساخرة.",
       "referenceFilm": {
         "title": "Game Night",
         "year": 2018,
@@ -4191,7 +4191,7 @@
       "imdb_rating": 6.3,
       "imdb_votes": 151453,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "جاسوس يعود لمواجهة مؤامرة تستهدف شخصية سياسية؛ مهمة سرية وتنكر وأخطاء كوميدية متتابعة.",
+      "curationNote": "جاسوس بريطاني يعود للعمل لإحباط مؤامرة تستهدف شخصية سياسية؛ تنكر وأجهزة سرية وأخطاء غير محسوبة تربك المهمة.",
       "referenceFilm": {
         "title": "Game Night",
         "year": 2018,
@@ -4315,7 +4315,7 @@
       "imdb_rating": 6.3,
       "imdb_votes": 114985,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "فريق استخبارات ينفذ عملية سرية لإيقاف صفقة خطيرة؛ تنكر وخدع وتبديل أدوار ومواقف ساخرة.",
+      "curationNote": "فريق استخبارات يجمع عميلًا وممثلًا مشهورًا لتنفيذ عملية سرية ضد وسيط أسلحة؛ تنكر وخداع وتبديل أدوار ضمن خطة غير تقليدية.",
       "referenceFilm": {
         "title": "Game Night",
         "year": 2018,
@@ -4636,7 +4636,7 @@
       "imdb_rating": 6.2,
       "imdb_votes": 92595,
       "curationSource": "Editorial Game Night similarity review",
-      "curationNote": "جاسوس يعود بعد اختراق رقمي يكشف هويات العملاء؛ مهمة تنكرية وأخطاء متتابعة وكوميديا تجسس.",
+      "curationNote": "اختراق رقمي يكشف هويات عملاء بريطانيين فيُستدعى جاسوس غير تقليدي للتحقيق؛ مهمة سرية وتنكر وأخطاء كوميدية متتابعة.",
       "referenceFilm": {
         "title": "Game Night",
         "year": 2018,
@@ -4863,7 +4863,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "صديقان يحاولان إنجاح ليلة واحدة قبل التخرج؛ سلسلة قرارات خاطئة ومواقف محرجة ومطاردات."
+      "curationNote": "صديقان يحاولان تدبير ليلة أخيرة لا تُنسى قبل التخرج؛ سلسلة قرارات متسرعة ولقاءات محرجة تجعل المهمة البسيطة مغامرة فوضوية."
     },
     {
       "title": "Thank You for Smoking",
@@ -4994,7 +4994,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "شخصية داخل لعبة فيديو تكتشف أن العالم ليس كما يبدو؛ لعبة وهوية سرية ومفاجآت متلاحقة."
+      "curationNote": "شخصية عادية داخل لعبة فيديو تكتشف أن عالمها تحكمه قواعد صنعها آخرون؛ وعي جديد باللعبة يقود إلى مفاجآت ومغامرة كوميدية."
     },
     {
       "title": "Booksmart",
@@ -5129,7 +5129,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "علاقة عابرة تتحول إلى مسؤولية مشتركة، ويدخل الأصدقاء والعائلة في سلسلة قرارات مرتبكة."
+      "curationNote": "علاقة عابرة تتحول إلى مسؤولية غير متوقعة وتدخل مجموعة الأصدقاء والعائلة في التفاصيل؛ محاولات تنظيم الحياة تخلق مواقف مرتبكة."
     },
     {
       "title": "The Proposal",
@@ -5153,7 +5153,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "مديرة تتظاهر بالخطوبة من مساعدها لتجنب الترحيل؛ كذبة تجلبهما إلى تجمع عائلي ومفاجآت."
+      "curationNote": "مديرة تتظاهر بالخطوبة من مساعدها لتجنب الترحيل وتذهب معه للقاء عائلته؛ كذبة اجتماعية تتطلب تمثيلًا مستمرًا وتسبب مفارقات."
     },
     {
       "title": "Bridesmaids",
@@ -5198,7 +5198,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "رجلان يُجبران على الإرشاد بعد مشكلة قانونية، فتدخل صداقتهما في مواقف جماعية غير متوقعة."
+      "curationNote": "رجلان يُجبران على الإرشاد المجتمعي بعد مشكلة قانونية؛ ارتباطهما بأطفال مختلفين يقلب يومهما إلى سلسلة تحديات ومواقف محرجة."
     },
     {
       "title": "Long Shot",
@@ -5245,7 +5245,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "جاسوس يلاحق خصمه بعد سرقة جزء من هويته؛ خدع وتجسس وخطة عالمية تتحول إلى فوضى كوميدية."
+      "curationNote": "جاسوس يطارد خصمه بعد سرقة جزء من قدراته وهويته؛ تنكر وتجسس وخطة عالمية تتعقد في سلسلة مفارقات كوميدية."
     },
     {
       "title": "Exam",
@@ -5268,7 +5268,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "مجموعة متقدمين لوظيفة تدخل اختبارًا مغلقًا بقواعد غامضة؛ لغز جماعي وشكوك ومفاجآت متصاعدة."
+      "curationNote": "مجموعة متقدمين لوظيفة تدخل غرفة اختبار بقواعد غامضة وسؤال غير واضح؛ التعاون والشك وتبدل التحالفات يحولون الامتحان إلى لعبة نفسية."
     },
     {
       "title": "Four Rooms",
@@ -5290,7 +5290,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "موظف فندق يمر بأربع حكايات غريبة خلال ليلة رأس السنة؛ ضيوف وأسرار ومواقف فوضوية."
+      "curationNote": "موظف استقبال يعمل ليلة رأس السنة في فندق وتواجهه أربع حكايات مع ضيوف غريبي الأطوار؛ أسرار ومواقف متلاحقة وفوضى كوميدية."
     },
     {
       "title": "Hot Rod",
@@ -5335,7 +5335,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "ثلاثة أصدقاء يدخلون مغامرة واحدة لاستعادة غرض مفقود؛ أخطاء متتالية ومواقف فوضوية."
+      "curationNote": "ثلاثة أصدقاء صغار يخوضون مغامرة لاستعادة غرض مفقود قبل مناسبة مهمة؛ قرارات بريئة تتطور إلى أخطاء ومطاردات ومواقف عبثية."
     },
     {
       "title": "Nothing to Lose",
@@ -5407,7 +5407,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "مجموعة قتلة ومجرمين تتجمع حول هدف واحد في ليلة فوضوية؛ خطط متقاطعة وخدع وعنف ساخر."
+      "curationNote": "مجموعة قتلة ومجرمين تتجه إلى هدف واحد في ليلة مضطربة؛ مصالح متنافسة وخطط متداخلة ومواجهات تجعل الأحداث متسارعة وفوضوية."
     },
     {
       "title": "Inherent Vice",
@@ -5476,7 +5476,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "عارض أزياء يُستغل دون علمه في مؤامرة اغتيال؛ هوية مخدوعة وخطة سرية ومواقف عبثية."
+      "curationNote": "عارض أزياء شهير يُستغل دون علمه داخل مؤامرة أكبر من عالم الموضة؛ تلاعب بالهوية وخطة سرية ومواقف عبثية ناتجة عن سوء الفهم."
     },
     {
       "title": "Triple Frontier",
@@ -5496,7 +5496,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "مجموعة جنود سابقين تخطط لسرقة زعيم مخدرات؛ خطة جماعية تنهار تحت ضغط الأسرار والطمع."
+      "curationNote": "مجموعة جنود سابقين تخطط لسرقة زعيم مخدرات في عملية عالية المخاطر؛ الخطة الجماعية تتعرض لاختبار الطمع والضغط والثقة."
     },
     {
       "title": "Just Go with It",
@@ -5587,7 +5587,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "لص يتنكر كشرطي لاستعادة ألماسة مخفية؛ هوية زائفة وتحقيقات ومواقف مطاردة كوميدية."
+      "curationNote": "لص يتنكر كشرطي ليستعيد ألماسة أخفاها داخل مبنى شرطة؛ هوية زائفة وتحقيقات يومية ومطاردات كوميدية تجعل الخطة صعبة."
     },
     {
       "title": "Heads of State",
@@ -5770,7 +5770,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "ثلاثة أصدقاء يتورطون في جريمة قتل ويكشفون مؤامرة؛ تحقيق جماعي وخدع سياسية ومفاجآت."
+      "curationNote": "ثلاثة أصدقاء يجدون أنفسهم متورطين في جريمة ثم يكتشفون خيوط مؤامرة سياسية؛ تحقيق وعلاقات قديمة وأطراف متعددة تخفي أهدافها."
     },
     {
       "title": "The Five-Year Engagement",
@@ -5794,7 +5794,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "خطيبان تؤجل خطط زواجهما مرارًا، فتتراكم القرارات والمواقف العائلية غير المتوقعة."
+      "curationNote": "خطيبان يؤجلان زواجهما مرارًا بسبب الانتقالات والعمل وتغير الظروف؛ خطط عائلية وعاطفية متعثرة تصنع مواقف متراكمة."
     },
     {
       "title": "Blockers",
@@ -5864,7 +5864,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "غريبان يتزوجان بعد ليلة فوضوية ثم يتنافسان على جائزة مالية؛ خداع ومواقف زوجية متصاعدة."
+      "curationNote": "غريبان يتزوجان بعد ليلة فوضوية في لاس فيغاس ثم يتنافسان على جائزة مالية؛ خداع ومساومات ومواقف زوجية غير متوقعة."
     },
     {
       "title": "The Campaign",
@@ -5933,7 +5933,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "عميلان سابقان يتحولان إلى شريكين في الاحتيال والتجسس على شركتين؛ خطط مزدوجة وخدع متبادلة."
+      "curationNote": "عميلان سابقان يتحولان إلى شريكين في الاحتيال على شركتين متنافستين؛ خطط مزدوجة وخدع متبادلة تجعل الثقة نفسها جزءًا من اللعبة."
     },
     {
       "title": "Shaft",
@@ -5958,7 +5958,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "محقق خاص يلاحق شبكة جريمة ويواجه مشتبهين وخططًا متقاطعة؛ تحقيق ومطاردات بنبرة ساخرة."
+      "curationNote": "محقق خاص يتعاون مع والده الشرطي وابنه لكشف جريمة تحيط بوفاة صديق؛ ثلاثة أجيال وأساليب متباينة وتحقيق مليء بالمواجهات الساخرة."
     },
     {
       "title": "Circle",
@@ -6007,7 +6007,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "شرطيان مختلفان يتخفيان للتحقيق في شبكة فساد وسرقة؛ مطاردات وشراكة متنافرة ومواقف كوميدية."
+      "curationNote": "شرطيان مختلفان يتخفيان للتحقيق في شبكة سرقة وفساد داخل دوريات الطرق؛ مطاردات وشراكة متنافرة وخطط ميدانية مرتجلة."
     },
     {
       "title": "The Prestige",
@@ -6027,7 +6027,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "منافسان في عالم الخدع يدخلان لعبة أسرار وتضليل؛ كل حركة تكشف حيلة أكبر وانقلابًا جديدًا."
+      "curationNote": "منافسان في عالم الخدع السحرية يدخلان سباقًا لإبهار الجمهور والتفوق على الآخر؛ أسرار وتضليل وحيل متبادلة تتصاعد مع المنافسة."
     },
     {
       "title": "The Usual Suspects",
@@ -6067,7 +6067,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "مجموعة وسطاء تبني شبكة احتيال مالي تتضخم خارج السيطرة؛ خطط ومبالغات وفوضى جريمة كوميدية."
+      "curationNote": "وسيط أسهم يبني مع فريقه شركة تعتمد على المبيعات والاحتيال المالي؛ طموح جامح وخدع جماعية وقرارات تخرج عن السيطرة."
     },
     {
       "title": "The Truman Show",
@@ -6090,7 +6090,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "رجل يكتشف أن حياته قد تكون لعبة مصممة من آخرين؛ أسرار وتلاعب ومفاجآت تغير فهمه للواقع."
+      "curationNote": "رجل يلاحظ تناقضات في حياته اليومية ويبدأ الشك في العالم المحيط به؛ واقع مصمم وتلاعب خفي وأسئلة تغير قواعد اللعبة."
     },
     {
       "title": "Wild Tales",
@@ -6170,7 +6170,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "مجموعة مستثمرين يكتشفون خدعة مالية كبرى؛ خطط مضادة وأسرار وتفاصيل تقلب التوقعات بسخرية."
+      "curationNote": "مجموعة مستثمرين تكتشف خللًا كبيرًا في سوق العقارات وتراهن عكس الاتجاه السائد؛ قراءة خفية للنظام ومناورات مالية ساخرة."
     },
     {
       "title": "The Girl with the Dragon Tattoo",
@@ -6260,7 +6260,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "امرأة تعيش مع أطفالها في منزل معزول وتكتشف أن قواعد المكان ليست كما تبدو؛ أسرار ومفاجآت."
+      "curationNote": "أم تعيش مع طفليها في منزل معزول تحكمه قواعد صارمة بسبب ظروفهما؛ ظهور أمور غريبة يفتح باب الشك في المكان ومن حولهم."
     },
     {
       "title": "Searching",
@@ -6300,7 +6300,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "عائلة غير متوافقة تجد نفسها وسط كارثة تكنولوجية؛ تعاون اضطراري وخطة مرتجلة وفوضى جماعية."
+      "curationNote": "عائلة غير متوافقة تجد نفسها وسط كارثة تكنولوجية خلال رحلة برية؛ تعاون اضطراري وخطة مرتجلة وفوضى جماعية بروح كوميدية."
     },
     {
       "title": "Zombieland",
@@ -6387,7 +6387,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "مجموعة طلاب تُجبر على لعبة بقاء قاتلة؛ قواعد قاسية وتحالفات وخيانات داخل مجموعة واحدة."
+      "curationNote": "مجموعة طلاب تُجبر على المشاركة في لعبة بقاء بقواعد قاتلة؛ تحالفات مؤقتة وخيانات واختيارات جماعية تحت ضغط مستمر."
     },
     {
       "title": "A Simple Plan",
@@ -6505,7 +6505,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "حاكم متغطرس يتحول إلى لاما ويضطر للتعاون مع فلاح؛ خطط فاشلة وهوية متبدلة ومفارقات."
+      "curationNote": "حاكم متغطرس يتحول إلى لاما ويضطر للتعاون مع فلاح لإصلاح وضعه؛ خطط فاشلة وهوية متبدلة ومفارقات كوميدية."
     },
     {
       "title": "Molly's Game",
@@ -6528,7 +6528,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "امرأة تدير لعبة بوكر سرية تجمع شخصيات نافذة؛ رهانات وأسرار وعمليات خداع وتحقيق قانوني."
+      "curationNote": "امرأة تدير لعبة بوكر سرية تجمع شخصيات ثرية ونافذة؛ رهانات وأسرار ومصالح متشابكة ثم تحقيق قانوني يكشف ما وراءها."
     },
     {
       "title": "The Lincoln Lawyer",
@@ -6548,7 +6548,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "محامٍ يتولى قضية تبدو سهلة ثم يكتشف أن موكله يلعب لعبة أكبر؛ تحقيق وخداع قانوني."
+      "curationNote": "محامٍ يتولى الدفاع عن عميل ثري في قضية تبدو واضحة ثم تتعقد؛ تحقيق قانوني وثغرات ومعلومات لا يمكن الوثوق بها."
     },
     {
       "title": "The Lego Batman Movie",
@@ -6611,7 +6611,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "مجموعة أصدقاء تحاول صنع فيلم رغم الفوضى والخلافات؛ خطط جماعية ومواقف عبثية متصاعدة."
+      "curationNote": "مجموعة أصدقاء تحاول صناعة فيلم رغم نقص الخبرة والخلافات؛ خطة إنتاج مرتجلة ومواقف عبثية تكشف كيف تتضخم الفوضى خلف الكواليس."
     },
     {
       "title": "The Negotiator",
@@ -6697,7 +6697,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "فريق من المجرمين يُرسل في مهمة سرية؛ شخصيات متضادة وخطط مرتجلة ومفاجآت وفوضى سوداء."
+      "curationNote": "فريق من المجرمين يُرسل في مهمة سرية وخطيرة إلى جزيرة معادية؛ شخصيات متضادة وخطط مرتجلة وفوضى سوداء خلال عملية واحدة."
     },
     {
       "title": "Fracture",
@@ -6809,7 +6809,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "فنان يجمع فريقًا لصناعة فيلم رغم العراقيل؛ خطة جماعية ومواقف عبثية وأخطاء متتابعة."
+      "curationNote": "فنان يجمع أصدقاء ومواهب غير تقليدية لصناعة فيلمه الخاص؛ تمويل مرتجل وعراقيل إنتاج ومواقف جماعية تتحول إلى مغامرة."
     },
     {
       "title": "The Mummy",
@@ -6829,7 +6829,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "تنقيب أثري يوقظ خطرًا غير متوقع ويجمع فريقًا في مغامرة؛ ألغاز ومطاردات وفوضى مرحة."
+      "curationNote": "تنقيب أثري يوقظ خطرًا غير متوقع ويجمع مغامرين وباحثين في مهمة واحدة؛ ألغاز ومطاردات وتعاون وسط فوضى مرحة."
     },
     {
       "title": "There's Something About Mary",
@@ -6876,7 +6876,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "محقق يستخدم تقنية غير مألوفة لفك جريمة ومنع كارثة؛ تحقيق وسباق مع الزمن وانقلابات."
+      "curationNote": "محقق اتحادي يستخدم تقنية مراقبة غير مألوفة لفك جريمة ومنع كارثة؛ تحقيق وسباق مع الزمن وتفاصيل تعيد تشكيل فهمه للقضية."
     },
     {
       "title": "Carnage",
@@ -6943,7 +6943,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "اختفاء أم يدفع ابنتها إلى تحقيق رقمي يكشف أسرارًا متضاربة؛ كل معلومة تقلب فهمها لما حدث."
+      "curationNote": "اختفاء أم يدفع ابنتها إلى تحقيق رقمي باستخدام الأجهزة والحسابات؛ كل معلومة تكشف رواية مختلفة وتعيد ترتيب الشكوك."
     },
     {
       "title": "The Cabin in the Woods",
@@ -6986,7 +6986,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "زيارة عائلية تتحول إلى سلسلة اختبارات ومواقف مضللة؛ كل طرف يحاول إخفاء حقيقة عن الآخر."
+      "curationNote": "رجل يزور عائلة خطيبته للمرة الأولى ويحاول ترك انطباع جيد؛ اختبارات اجتماعية وأسرار صغيرة وأكاذيب تزيد المواقف إحراجًا."
     },
     {
       "title": "The Platform",
@@ -7166,7 +7166,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "ركاب طائرة يدخلون لعبة تهديدات ورسائل غامضة مع محقق؛ مشتبهون وتوقيت وضغط متصاعد."
+      "curationNote": "ضابط أمن جوي يتلقى رسائل تهديد غامضة على متن رحلة؛ ركاب كثيرون ومشتبهون محتملون وسباق لكشف هوية المرسل."
     },
     {
       "title": "The Maze Runner",
@@ -7186,7 +7186,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "مجموعة شباب محاصرة داخل متاهة تحاول اكتشاف القواعد والجهة التي تتحكم بهم؛ ألغاز وأسرار."
+      "curationNote": "شاب يستيقظ فاقد الذاكرة وسط مجموعة محاصرة داخل متاهة متغيرة؛ عليهم فهم قواعد المكان والتعاون لاكتشاف الجهة التي تتحكم بهم."
     },
     {
       "title": "21",
@@ -7209,7 +7209,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "فريق طلاب يتعلم لعبة عدّ الأوراق لتنفيذ عمليات كازينو؛ فريق وخداع وتوقيت ومخاطر متصاعدة."
+      "curationNote": "فريق من طلاب الرياضيات يتعلم عدّ الأوراق لاستغلال احتمالات ألعاب الكازينو؛ أدوار محددة وخداع وتوقيت دقيق ومخاطر متزايدة."
     },
     {
       "title": "Unknown",
@@ -7257,7 +7257,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "فريق من الباحثات يحقق في ظواهر غامضة ويواجه مؤامرة خارقة؛ تعاون جماعي وخطط مرتجلة."
+      "curationNote": "فريق من الباحثين يكوّن شركة لمواجهة ظواهر خارقة في المدينة؛ تعاون جماعي وتجارب غير مألوفة وخطط مرتجلة بروح كوميدية."
     },
     {
       "title": "The Ministry of Ungentlemanly Warfare",
@@ -7277,7 +7277,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "فريق غير تقليدي ينفذ مهمة سرية ضد شبكة معادية؛ خطة جماعية وأدوار مزيفة ومفاجآت كوميدية."
+      "curationNote": "فريق غير تقليدي يُكلّف بمهمة سرية ضد شبكة نازية خلال الحرب؛ أدوار مزيفة وخطة جريئة ومفاجآت بطابع كوميدي."
     },
     {
       "title": "DodgeBall: A True Underdog Story",
@@ -7438,7 +7438,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "خبير علاقات يدخل لعبة خداع اجتماعي عندما تقع خطته في أزمة؛ هويات ومواقف محرجة متصاعدة."
+      "curationNote": "خبير علاقات يساعد الآخرين على الظهور بثقة لكنه يواجه صعوبة عندما يدخل علاقة تخصه؛ تمثيل اجتماعي وخطط ومواقف محرجة."
     },
     {
       "title": "The Village",
@@ -7458,7 +7458,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "قرية مغلقة تحكمها قواعد وخوف من عالم مجهول؛ أسرار جماعية وانكشافات تغير فهم الأحداث."
+      "curationNote": "قرية معزولة تحكمها قواعد صارمة وتحذيرات من العالم الخارجي؛ أسرار جماعية وخوف متبادل يزرع الشك في كل ما يبدو مألوفًا."
     },
     {
       "title": "Zombieland: Double Tap",
@@ -7478,7 +7478,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "فريق أصدقاء يعود في رحلة بقاء تتخللها تحالفات جديدة ومواقف عبثية وأخطاء متراكمة."
+      "curationNote": "مجموعة أصدقاء تواصل النجاة في عالم الزومبي مع ظهور جماعات وشخصيات جديدة؛ قواعد بقاء وتحالفات ومواقف عبثية متكررة."
     },
     {
       "title": "Borat Subsequent Moviefilm",
@@ -7498,7 +7498,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "مراسل يدخل مواقف اجتماعية مضللة مع أشخاص مختلفين؛ خداع وهوية مستترة ومفاجآت ارتجالية."
+      "curationNote": "مراسل يتنقل بهوية مستترة بين مواقف اجتماعية حقيقية ويختبر ردود الناس؛ خداع وارتجال ومفاجآت محرجة بروح ساخرة."
     },
     {
       "title": "Vantage Point",
@@ -7546,7 +7546,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "مجموعة طلاب تكتشف أن شخصيات المدرسة تخفي سرًا جماعيًا؛ شكوك ومواجهات وفوضى شبابية."
+      "curationNote": "مجموعة طلاب تلاحظ تغيرًا مريبًا في سلوك العاملين بالمدرسة؛ شكوك وتحقيق جماعي ومحاولات كشف سر يهدد الجميع."
     },
     {
       "title": "The Manchurian Candidate",
@@ -7636,7 +7636,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "امرأة تتابع حياة غرباء وتصبح جزءًا من تحقيق اختفاء؛ روايات متضاربة وأسرار تتكشف."
+      "curationNote": "امرأة تتابع حياة غرباء من القطار ثم تجد نفسها مرتبطة بتحقيق اختفاء؛ ذاكرة غير موثوقة وروايات متضاربة وأسرار تتكشف."
     },
     {
       "title": "The Lego Movie 2: The Second Part",
@@ -7662,7 +7662,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "مجموعة أصدقاء تحاول إنقاذ عالمها من تهديد غريب؛ قواعد جديدة وتحالفات ومفاجآت كوميدية."
+      "curationNote": "مجموعة أصدقاء تواجه تهديدًا جديدًا يغيّر قواعد عالمهم؛ تحالفات غريبة ومهام جماعية ومفاجآت كوميدية أثناء محاولة إنقاذه."
     },
     {
       "title": "Bowfinger",
@@ -7684,7 +7684,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "منتج سينمائي محتال ينفذ خطة لخداع نجم شهير؛ هويات ملتبسة وخطة جماعية وأخطاء متتابعة."
+      "curationNote": "منتج سينمائي محتال يضع خطة لتصوير فيلم بنجم لا يعرف أنه يشارك فيه؛ تنكر وخداع وتنسيق جماعي وأخطاء متتابعة."
     },
     {
       "title": "The Mummy Returns",
@@ -7755,7 +7755,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "مجموعة سجناء تنظم فريقًا لمواجهة الحراس؛ لعبة جماعية وخطط مرتجلة ومواقف كوميدية."
+      "curationNote": "سجين سابق يجمع فريقًا من السجناء لمواجهة فريق الحراس في مباراة؛ تدريب مرتجل وتنافس جماعي وخطط تكتيكية ومواقف ساخرة."
     },
     {
       "title": "Hot Tub Time Machine",
@@ -7799,7 +7799,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "زوجان يواجهان مجموعة طلاب تنتقل للبيت المجاور؛ صراع جماعي وخطط انتقام ومواقف فوضوية."
+      "curationNote": "زوجان يواجهان انتقال أخوية طلابية صاخبة إلى المنزل المجاور؛ كل طرف يخطط لإزعاج الآخر فتتحول المنافسة إلى فوضى جماعية."
     },
     {
       "title": "Maze Runner: The Scorch Trials",
@@ -7841,7 +7841,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "فريق من متدربين غير متجانسين يتنافس في تحدٍ جماعي؛ مهام وقواعد وتعاون وسط مواقف كوميدية."
+      "curationNote": "زميلان أكبر سنًا يدخلان تدريبًا تنافسيًا داخل شركة تقنية ويُقسّمان إلى فرق؛ تحديات وقواعد وتعاون وسط مواقف كوميدية."
     },
     {
       "title": "Death on the Nile",
@@ -7865,7 +7865,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "جريمة تقع خلال رحلة بحرية بين مجموعة من المشتبهين؛ أسرار ودوافع متعارضة وتحقيق جماعي."
+      "curationNote": "جريمة تقع خلال رحلة بحرية بين مجموعة من الركاب ذوي العلاقات المتشابكة؛ دائرة مشتبهين ودوافع متعارضة وتحقيق دقيق."
     },
     {
       "title": "Anchorman 2: The Legend Continues",
@@ -7887,7 +7887,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "فريق أخبار يعود في منافسة تلفزيونية تكشف خدعًا وتحالفات جديدة؛ فوضى جماعية ساخرة."
+      "curationNote": "فريق أخبار ينتقل إلى عالم القنوات الإخبارية المتواصلة ويواجه منافسة جديدة؛ تحالفات ومناورات مهنية وفوضى جماعية ساخرة."
     },
     {
       "title": "Maze Runner: The Death Cure",
@@ -7978,7 +7978,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "شقيقتان تعودان إلى منزل العائلة وتشكّان في رواية من حولهما؛ أسرار وهوية ملتبسة وتحقيق."
+      "curationNote": "شقيقتان تعودان إلى منزل العائلة بعد فترة علاج وتبدآن الشك في رواية من حولهما؛ ذكريات وأسرار وهوية ملتبسة."
     },
     {
       "title": "The Laundromat",
@@ -8001,7 +8001,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "امرأة تكشف شبكة شركات وهمية بعد عملية احتيال؛ شخصيات متعددة وخطط مالية تتكشف بسخرية."
+      "curationNote": "امرأة تتتبع شبكة شركات وهمية بعد خسارة مالية وتكتشف آليات الاحتيال؛ شخصيات متعددة وصفقات معقدة وسخرية من عالم المال."
     },
     {
       "title": "The Cable Guy",
@@ -8025,7 +8025,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "صداقة غير متوازنة تتحول إلى لعبة سيطرة وتلاعب؛ مفاجآت اجتماعية ومواقف كوميدية داكنة."
+      "curationNote": "رجل وحيد يتقرب من شخص جديد ثم تتحول الصداقة إلى محاولة سيطرة؛ تلاعب اجتماعي ومفاجآت ومواقف كوميدية داكنة."
     },
     {
       "title": "Why Him?",
@@ -8047,7 +8047,7 @@
         "tmdbId": 445571
       },
       "curationSource": "Reviewed Game Night similarity premise",
-      "curationNote": "عائلة تدخل مواجهة اجتماعية بعد ظهور خطيب غير متوقع؛ أسرار وخدع ومواقف جماعية محرجة."
+      "curationNote": "أب يلتقي خطيب ابنته غير المتوقع ويحاول اختبار نواياه؛ منافسة اجتماعية وأسرار ومواقف جماعية محرجة تتصاعد."
     },
     {
       "title": "The Big Year",
