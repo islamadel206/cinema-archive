@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T11:17:49.848Z",
+ "generatedAt": "2026-12-07T12:20:18.466Z",
  "ratings": {
   "ca-archive-movie-1984-beverly-hills-cop": {
    "id": "tt0086960",
@@ -2146,6 +2146,31 @@
    "id": "tt15838850",
    "rating": 7,
    "votes": 16332
+  },
+  "ca-archive-movie-1934-the-thin-man": {
+   "id": "tt0025878",
+   "rating": 7.9,
+   "votes": 35857
+  },
+  "ca-archive-movie-1936-after-the-thin-man": {
+   "id": "tt0027260",
+   "rating": 7.6,
+   "votes": 13416
+  },
+  "ca-archive-movie-1976-murder-by-death": {
+   "id": "tt0074937",
+   "rating": 7.2,
+   "votes": 46578
+  },
+  "ca-archive-movie-1985-clue": {
+   "id": "tt0088930",
+   "rating": 7.3,
+   "votes": 129800
+  },
+  "ca-archive-movie-1993-manhattan-murder-mystery": {
+   "id": "tt0107507",
+   "rating": 7.3,
+   "votes": 50418
   }
  }
 }

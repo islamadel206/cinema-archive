@@ -1025,7 +1025,12 @@ const MOVIES = [
   {"year":2018,"rank":50,"title":"Stree","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، غموض","imdb_id":"tt8108202"},
   {"year":2004,"rank":11,"title":"Kung Fu Hustle","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا","imdb_id":"tt0373074"},
   {"year":2010,"rank":11,"title":"Scott Pilgrim vs. the World","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا","imdb_id":"tt0446029"},
-  {"year":2006,"rank":11,"title":"The Departed","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، جريمة","imdb_id":"tt0407887"}
+  {"year":2006,"rank":11,"title":"The Departed","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، جريمة","imdb_id":"tt0407887"},
+  {"year":1985,"rank":1,"title":"Clue","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt0088930"},
+  {"year":1976,"rank":1,"title":"Murder by Death","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt0074937"},
+  {"year":1993,"rank":1,"title":"Manhattan Murder Mystery","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، غموض","imdb_id":"tt0107507"},
+  {"year":1934,"rank":1,"title":"The Thin Man","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt0025878"},
+  {"year":1936,"rank":1,"title":"After the Thin Man","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt0027260"}
 ];
 
 /* ================= Netflix =================

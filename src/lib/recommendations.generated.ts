@@ -6,7 +6,7 @@ export interface CuratedRecommendation {
   priority: number;
 }
 
-export const recommendationBacklogTotal = 121;
+export const recommendationBacklogTotal = 127;
 export const recommendationBatchSize = 40;
 
 // Generated incrementally from the reviewed, externally researched shortlist.
@@ -615,5 +615,35 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2021-nobody",
     "category": "game-night",
     "priority": 121
+  },
+  {
+    "uid": "ca-archive-movie-1985-clue",
+    "category": "game-night",
+    "priority": 122
+  },
+  {
+    "uid": "ca-archive-movie-1976-murder-by-death",
+    "category": "game-night",
+    "priority": 123
+  },
+  {
+    "uid": "ca-archive-movie-1993-manhattan-murder-mystery",
+    "category": "game-night",
+    "priority": 124
+  },
+  {
+    "uid": "ca-archive-movie-1934-the-thin-man",
+    "category": "game-night",
+    "priority": 125
+  },
+  {
+    "uid": "ca-archive-movie-1936-after-the-thin-man",
+    "category": "game-night",
+    "priority": 126
+  },
+  {
+    "uid": "ca-archive-movie-1988-a-fish-called-wanda",
+    "category": "game-night",
+    "priority": 127
   }
 ];
