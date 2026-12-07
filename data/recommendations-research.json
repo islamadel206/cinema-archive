@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T13:00:21.307Z",
+  "generatedAt": "2026-12-07T13:01:09.396Z",
   "researchMethod": "اختيار تحريري مرتبط بتجربة Game Night: كوميديا جريمة/غموض وألغاز ومواقف فوضوية تتصاعد. تُجمع المرشحات من قائمتي توصيات TMDB والأفلام المشابهة لفيلم Game Night نفسه، ثم تُراجع صلة ملخص القصة وتُطبق عتبات IMDb والتحقق من الهوية والبوستر، دون قبول تشابه التصنيفات وحده.",
   "selectionNote": "تُكتشف الأعمال الجديدة من توصيات TMDB لفيلم Game Night نفسه (445571)، مع اشتراط الكوميديا والجريمة/الغموض وفحص صلة ملخص القصة، ثم IMDb 6.0+ و50000 صوت على الأقل.",
   "categories": {
@@ -811,5 +811,5 @@
   "posterResolutionNote": "The Naked Gun (1988) poster URL is pinned to the exact title poster asset so the manifest verifier does not depend on a failed external lookup.",
   "importPolicyNote": "يُقبل العمل عندما يشترك مع Game Night في رابط قصصي واضح: سهرة/لعبة/تجمع يتحول إلى لغز أو جريمة، زوجان أو أصدقاء يتورطون بالخطأ في تحقيق خلال ليلة فوضوية، أو كوميديا جريمة تعتمد على الخداع والانقلابات والفوضى. تُرفض أفلام الرعب أو الجريمة الجادة التي لا تشارك سوى تصنيف عام. هوية الفيلم والسنة يجب أن تطابقا صفحة IMDb المباشرة.",
   "discoveryPage": 15,
-  "lastDiscoveryRequest": "continue-game-night-after-page-13"
+  "lastDiscoveryRequest": "continue-game-night-after-page-15"
 }
