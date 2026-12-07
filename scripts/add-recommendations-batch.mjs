@@ -355,8 +355,8 @@ function gameNightOverviewScore(overview) {
 }
 
 async function discoverNextRecommendations(seed, records, posterManifest, targetCount = 40) {
-  // Read TMDB's recommendations for Game Night itself directly from this
-  // trusted GitHub Actions environment. No genre-search fallback is allowed.
+  // Use both TMDB lists anchored to Game Night itself: direct recommendations
+  // and similar movies. No broad genre-only fallback is allowed.
   const { apiKey, accessToken } = tmdbCredentials();
   console.log('Game Night discovery TMDB auth mode: ' +
     (accessToken ? 'v4 bearer token' : apiKey ? 'v3 API key' : 'missing'));
@@ -365,31 +365,46 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
   }
 
   const candidatesByTmdbId = new Map();
+  const endpoints = ['recommendations', 'similar'];
   let page = Math.max(1, Number(seed.discoveryPage) || 1);
   let totalPages = 1;
   for (let turn = 0; turn < 2; turn++) {
-    const payload = await fetchTmdbV3('/movie/' + GAME_NIGHT_FILM_TMDB_ID + '/recommendations', {
-      language: 'en-US', page
-    });
-    const rows = Array.isArray(payload?.results) ? payload.results : [];
-    const candidates = rows.flatMap(item => {
-      const tmdbId = Number(item?.id);
-      const title = String(item?.title || item?.original_title || '').trim();
-      const year = Number(String(item?.release_date || '').slice(0, 4));
-      const genreIds = [...new Set((Array.isArray(item?.genre_ids) ? item.genre_ids : [])
-        .map(Number).filter(Number.isInteger))];
-      const overview = String(item?.overview || '').trim();
-      if (!Number.isSafeInteger(tmdbId) || tmdbId < 1 || !title || item?.adult === true ||
-          year < 1995 || year > new Date().getFullYear() ||
-          !genreIds.includes(35) || !(genreIds.includes(80) || genreIds.includes(9648)) ||
-          overview.length < 45) return [];
-      return [{ tmdbId, title, year, genreIds, overview }];
-    }).slice(0, 20);
-    for (const item of candidates) candidatesByTmdbId.set(item.tmdbId, item);
+    const payloads = await Promise.all(endpoints.map(async endpoint => ({
+      endpoint,
+      payload: await fetchTmdbV3('/movie/' + GAME_NIGHT_FILM_TMDB_ID + '/' + endpoint, {
+        language: 'en-US', page
+      })
+    })));
+    let hasRows = false;
+    for (const { endpoint, payload } of payloads) {
+      const rows = Array.isArray(payload?.results) ? payload.results : [];
+      hasRows = hasRows || rows.length > 0;
+      const candidates = rows.flatMap(item => {
+        const tmdbId = Number(item?.id);
+        const title = String(item?.title || item?.original_title || '').trim();
+        const year = Number(String(item?.release_date || '').slice(0, 4));
+        const genreIds = [...new Set((Array.isArray(item?.genre_ids) ? item.genre_ids : [])
+          .map(Number).filter(Number.isInteger))];
+        const overview = String(item?.overview || '').trim();
+        if (!Number.isSafeInteger(tmdbId) || tmdbId < 1 || !title || item?.adult === true ||
+            year < 1995 || year > new Date().getFullYear() ||
+            !genreIds.includes(35) || !(genreIds.includes(80) || genreIds.includes(9648)) ||
+            overview.length < 45) return [];
+        return [{ tmdbId, title, year, genreIds, overview, discoverySource: endpoint }];
+      }).slice(0, 20);
+      for (const item of candidates) {
+        const previous = candidatesByTmdbId.get(item.tmdbId);
+        if (!previous || gameNightOverviewScore(item.overview) > gameNightOverviewScore(previous.overview)) {
+          candidatesByTmdbId.set(item.tmdbId, item);
+        }
+      }
+    }
 
-    totalPages = Math.max(1, Math.min(500, Number(payload?.total_pages) || 1));
+    totalPages = Math.max(1, Math.min(500, ...payloads.map(({ payload }) =>
+      Number(payload?.total_pages) || 1
+    )));
     page = page >= totalPages ? 1 : page + 1;
-    if (!rows.length || totalPages === 1) break;
+    if (!hasRows || totalPages === 1) break;
   }
 
   const candidates = [...candidatesByTmdbId.values()];
