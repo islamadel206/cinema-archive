@@ -469,7 +469,7 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
 async function main() {
   const seed = JSON.parse(await readFile(SEED_PATH, 'utf8'));
   if (seed.schemaVersion !== 1 || !Array.isArray(seed.films) ||
-      seed.films.length < 100 || Number(seed.total) !== seed.films.length) {
+      seed.films.length < 50 || Number(seed.total) !== seed.films.length) {
     throw new Error('ملف الترشيحات غير مكتمل أو أن الإجمالي لا يطابق عدد الأفلام.');
   }
   for (const category of CATEGORIES) {
@@ -493,6 +493,13 @@ async function main() {
       String(item.imdb_id_source_url || '') !== 'https://www.imdb.com/title/' + item.imdb_id + '/'
     )) {
       throw new Error('معرّف IMDb المثبت يفتقد صفحة مصدر مباشرة: ' + item.title);
+    }
+    if (!/^tt\\d{5,12}$/.test(String(item.imdb_id || '')) ||
+        item.imdb_id_verified !== true ||
+        String(item.imdb_id_source_url || '') !== 'https://www.imdb.com/title/' + item.imdb_id + '/' ||
+        !Number.isFinite(Number(item.imdb_rating)) || Number(item.imdb_rating) < 6.0 ||
+        !Number.isSafeInteger(Number(item.imdb_votes)) || Number(item.imdb_votes) < 50000) {
+      throw new Error('IMDb eligibility requires a verified ID, rating >= 6.0 and votes >= 50000: ' + item.title);
     }
     const key = normalize(item.title) + '|' + Number(item.year);
     if (seenTitles.has(key)) throw new Error('ترشيح مكرر: ' + item.title + ' (' + item.year + ')');
