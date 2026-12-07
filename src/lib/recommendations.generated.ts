@@ -355,5 +355,35 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2014-22-jump-street",
     "category": "game-night",
     "priority": 69
+  },
+  {
+    "uid": "ca-archive-movie-2019-the-gentlemen",
+    "category": "game-night",
+    "priority": 70
+  },
+  {
+    "uid": "ca-archive-movie-2013-we-re-the-millers",
+    "category": "game-night",
+    "priority": 71
+  },
+  {
+    "uid": "ca-archive-movie-2021-red-notice",
+    "category": "game-night",
+    "priority": 72
+  },
+  {
+    "uid": "ca-archive-movie-2018-ocean-s-eight",
+    "category": "game-night",
+    "priority": 73
+  },
+  {
+    "uid": "ca-netflix-movie-2020-spenser-confidential",
+    "category": "game-night",
+    "priority": 74
+  },
+  {
+    "uid": "ca-netflix-movie-2019-murder-mystery",
+    "category": "game-night",
+    "priority": 75
   }
 ];
