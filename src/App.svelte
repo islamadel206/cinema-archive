@@ -1881,7 +1881,7 @@
         const requestedWorkUid = new URLSearchParams(location.search).get('work');
         if (requestedWorkUid) {
           const requestedRecord = recordMap[requestedWorkUid];
-          activeRecord = requestedRecord ? withRecommendationContext(requestedRecord) : null;
+          activeRecord = requestedRecord ? withRecommendationContext(requestedRecord, loaded) : null;
         }
         const identityGroups = new Map<string, string[]>();
         const identityById: Record<string, string> = {};
@@ -2087,7 +2087,7 @@
       const workUid = new URLSearchParams(location.search).get('work');
       workRoutePushed = false;
       const requestedRecord = workUid ? recordMap[workUid] : null;
-      activeRecord = requestedRecord ? withRecommendationContext(requestedRecord) : null;
+      activeRecord = requestedRecord ? withRecommendationContext(requestedRecord, records) : null;
     };
     const onStorage = (event: StorageEvent) => {
       if (event.key === null || event.key === FAVORITES_KEY) favorites = expandWorkMarks(restoreArray(FAVORITES_KEY));
@@ -2769,7 +2769,7 @@
   function openStory(record: CatalogRecord) {
     // Resolve recommendation metadata centrally so it survives navigation
     // from related posters and can be reconstructed from a shared/reloaded URL.
-    const selectedRecord = withRecommendationContext(record);
+    const selectedRecord = withRecommendationContext(record, records);
     // Keep the story dialog in the main app bundle so the first click always
     // opens synchronously; the small dialog is more reliable than a late chunk.
     try {
