@@ -68,10 +68,6 @@
     return tags(record).some(tag => tag === genre || tag.startsWith(genre + ' '));
   }
 
-  function belongsToGameNightGenres(record: CatalogRecord): boolean {
-    return GAME_NIGHT_GENRES.some(genre => hasRelatedGenre(record, genre));
-  }
-
   function voteValue(value: unknown): number {
     const raw = String(value ?? '').trim().replace(/,/g, '');
     const compact = raw.match(/([0-9]+(?:\.[0-9]+)?)\s*([KMB])/i);
@@ -101,8 +97,7 @@
   // Every recommendation is resolved against the archive's own catalog record.
   const availableItems = $derived.by(() => allSelections.flatMap(selection => {
     const record = recordById.get(selection.uid);
-    return record && record.kind === 'movie' && record.year >= MIN_RECOMMENDATION_YEAR &&
-      belongsToGameNightGenres(record)
+    return record && record.kind === 'movie' && record.year >= MIN_RECOMMENDATION_YEAR
       ? [{ record, identity: identity(record), priority: selection.priority }]
       : [];
   }));
@@ -294,7 +289,7 @@
 
   <section class="filter-panel recommendations-filter-panel" aria-label="تصنيف وترتيب وتقييم الترشيحات">
     <div class="filter-topline">
-      <div class="filter-label"><span class="filter-mark">✦</span><b>فئات Game Night المرتبطة بالفيلم</b></div>
+      <div class="filter-label"><span class="filter-mark">✦</span><b>أفلام مختارة لتشابه فكرة وأجواء Game Night</b></div>
       {#if hasFilters}
         <button class="clear-filters" type="button" onclick={clearFilters}>مسح الفلاتر ×</button>
       {/if}

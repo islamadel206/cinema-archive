@@ -321,11 +321,17 @@ async function resolveImdbId(item) {
 
 
 
-const GAME_NIGHT_TMDB_GENRE_IDS = new Set([28, 35, 80, 9648]);
-const GAME_NIGHT_TMDB_PAIRS = [
-  [28, 35], [28, 80], [28, 9648],
-  [35, 80], [35, 9648], [80, 9648]
-];
+const GAME_NIGHT_FILM_TMDB_ID = 445571;
+
+function gameNightOverviewScore(overview) {
+  const text = normalize(String(overview || ''));
+  const signals = [
+    /\b(?:couples?|husbands?|wives?|married|friends?|groups?|teams?|families|family|partners?|duos?|pairs?|roommates?|neighbors?|neighbours?|colleagues?|coworkers?|classmates?|siblings?|brothers?|sisters?)\b/,
+    /\b(?:murder|mystery|detective|investigat\w*|kidnap\w*|robbery|heist|crime|criminal|thieves|thief|stolen|suspects?|missing|disappear\w*|conspiracy|hostage|blackmail|undercover|cops?|police|case|scam|fraud|hitmen|hitman|assassin|smuggl\w*|gangsters?|gang|mob|ransom|extortion|burglary|burglars?|killers?|killer|murderers?|body|corpse|con artist)\b/,
+    /\b(?:accident\w*|mistaken|mistake|wrong|unexpected|chaos|plans?|schemes?|secrets?|game|night|caught|involv\w*|entangled|unravel\w*|twists?|trouble|pretend|fake|misadventure\w*|hijinks|hilarious|funny|wacky|go awry|goes wrong|spiral\w*|out of control|party|wedding|reunion|celebration|vacation|weekend|one night)\b/
+  ];
+  return signals.reduce((score, expression) => score + Number(expression.test(text)), 0);
+}
 
 async function discoverNextRecommendations(seed, records, posterManifest, targetCount = 40) {
   const config = JSON.parse(await readFile(path.join(ROOT, 'assets/data/worker-config.json'), 'utf8'));
@@ -333,109 +339,73 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
   if (!/^https:\/\/[^/]+$/i.test(workerBase)) {
     throw new Error('Cloudflare discovery endpoint is not configured in assets/data/worker-config.json.');
   }
-  const pages = { ...(seed.discoveryPages || {}) };
   const candidatesByTmdbId = new Map();
-  const pairs = [[28, 35], [28, 80], [28, 9648], [35, 80], [35, 9648], [80, 9648]];
-
-  for (const pair of pairs) {
-    const key = pair.join('+');
-    let page = Math.max(1, Number(pages[key]) || 1);
-    for (let turn = 0; turn < 2; turn++) {
-      const url = new URL('/tmdb/recommendations', workerBase);
-      url.searchParams.set('genres', pair.join(','));
-      url.searchParams.set('page', String(page));
-      let response;
-      try {
-        response = await fetch(url.toString(), {
-          method: 'GET',
-          headers: {
-            Accept: 'application/json',
-            Origin: 'https://islamadel206.github.io'
-          },
-          redirect: 'manual',
-          cache: 'no-store',
-          signal: AbortSignal.timeout(25000)
-        });
-      } catch (error) {
-        throw new Error('Cloudflare discovery endpoint is unreachable: ' + String(error?.message || error));
-      }
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error('تعذر البحث التلقائي عن أفلام جديدة: ' +
-          String(payload?.error || ('HTTP ' + response.status)) +
-          '. تأكد من نشر Cloudflare Worker وضبط TMDB_READ_ACCESS_TOKEN.');
-      }
-      const rows = Array.isArray(payload?.results) ? payload.results : [];
-      for (const row of rows) {
-        const tmdbId = Number(row?.tmdb_id);
-        const year = Number(row?.year);
-        const imdbId = String(row?.imdb_id || '').trim();
-        const genreIds = [...new Set((Array.isArray(row?.genre_ids) ? row.genre_ids : []).map(Number))];
-        const coreCount = genreIds.filter(id => [28, 35, 80, 9648].includes(id)).length;
-        if (!Number.isSafeInteger(tmdbId) || year < 1995 ||
-            year > new Date().getFullYear() || !/^tt\d{5,12}$/.test(imdbId) ||
-            Number(row?.rating) < 7.0 || Number(row?.votes) < 5000 || coreCount < 2) continue;
-        candidatesByTmdbId.set(tmdbId, {
-          tmdbId,
-          imdbId,
-          title: String(row.title || '').trim(),
-          year,
-          genreIds,
-          rating: Number(row.rating),
-          votes: Number(row.votes)
-        });
-      }
-      const totalPages = Math.max(1, Number(payload?.total_pages) || 1);
-      page = page >= totalPages ? 1 : page + 1;
-      if (!rows.length || totalPages === 1) break;
+  let page = Math.max(1, Number(seed.discoveryPage) || 1);
+  let totalPages = 1;
+  for (let turn = 0; turn < 2; turn++) {
+    const url = new URL('/tmdb/recommendations', workerBase);
+    url.searchParams.set('page', String(page));
+    let response;
+    try {
+      response = await fetch(url.toString(), {
+        method: 'GET',
+        headers: { Accept: 'application/json', Origin: 'https://islamadel206.github.io' },
+        redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(25000)
+      });
+    } catch (error) {
+      throw new Error('Game Night recommendation endpoint is unreachable: ' + String(error?.message || error));
     }
-    pages[key] = page;
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error('تعذر جلب توصيات Game Night: ' +
+        String(payload?.error || ('HTTP ' + response.status)) +
+        '. تأكد من نشر Cloudflare Worker وضبط TMDB_READ_ACCESS_TOKEN.');
+    }
+    if (Number(payload?.base_movie) !== GAME_NIGHT_FILM_TMDB_ID) {
+      throw new Error('The recommendation endpoint did not confirm Game Night as its source film.');
+    }
+    const rows = Array.isArray(payload?.results) ? payload.results : [];
+    for (const row of rows) {
+      const tmdbId = Number(row?.tmdb_id), year = Number(row?.year);
+      const imdbId = String(row?.imdb_id || '').trim();
+      const genreIds = [...new Set((Array.isArray(row?.genre_ids) ? row.genre_ids : []).map(Number))];
+      const overview = String(row?.overview || '').trim();
+      const fitScore = gameNightOverviewScore(overview);
+      if (!Number.isSafeInteger(tmdbId) || year < 1995 || year > new Date().getFullYear() ||
+          !/^tt\d{5,12}$/.test(imdbId) || !genreIds.includes(35) ||
+          !(genreIds.includes(80) || genreIds.includes(9648)) || fitScore < 2 ||
+          Number(row?.rating) < 7.0 || Number(row?.votes) < 5000) continue;
+      candidatesByTmdbId.set(tmdbId, {
+        tmdbId, imdbId, title: String(row.title || '').trim(), year, genreIds,
+        rating: Number(row.rating), votes: Number(row.votes), fitScore
+      });
+    }
+    totalPages = Math.max(1, Number(payload?.total_pages) || 1);
+    page = page >= totalPages ? 1 : page + 1;
+    if (!rows.length || totalPages === 1) break;
   }
-
-  const seedTitles = new Set(seed.films.map(item =>
-    normalize(item.title) + '|' + Number(item.year)
-  ));
-  const seedImdbIds = new Set(seed.films.map(item =>
-    String(item.imdb_id || '').trim()
-  ).filter(Boolean));
-  const catalogImdbIds = new Set();
-  const catalogTitles = new Set();
+  const seedTitles = new Set(seed.films.map(item => normalize(item.title) + '|' + Number(item.year)));
+  const seedImdbIds = new Set(seed.films.map(item => String(item.imdb_id || '').trim()).filter(Boolean));
+  const catalogImdbIds = new Set(), catalogTitles = new Set();
   for (const record of records) {
     catalogTitles.add(normalize(record.title) + '|' + Number(record.year));
     const id = String(record.imdb_id || posterManifest.posters?.[uidFor(record)]?.id || '').trim();
     if (/^tt\d{5,12}$/.test(id)) catalogImdbIds.add(id);
   }
-
   const accepted = [...candidatesByTmdbId.values()]
-    .filter(item =>
-      item.title &&
+    .filter(item => item.title &&
       !seedTitles.has(normalize(item.title) + '|' + item.year) &&
       !catalogTitles.has(normalize(item.title) + '|' + item.year) &&
-      !seedImdbIds.has(item.imdbId) &&
-      !catalogImdbIds.has(item.imdbId)
-    )
-    .sort((a, b) => b.rating - a.rating || b.votes - a.votes || b.year - a.year)
-    .slice(0, Math.max(40, targetCount));
-
-  const films = accepted.map((item, index) => ({
-    title: item.title,
-    year: item.year,
-    category: 'game-night',
-    priority: seed.films.length + index + 1,
-    imdb_id: item.imdbId,
-    imdb_id_verified: true,
-    imdb_id_source_url: 'https://www.imdb.com/title/' + item.imdbId + '/',
-    genres: mapTmdbGenres(item.genreIds),
-    imdb_rating: item.rating,
-    imdb_votes: item.votes
+      !seedImdbIds.has(item.imdbId) && !catalogImdbIds.has(item.imdbId))
+    .sort((a,b) => b.fitScore-a.fitScore || b.rating-a.rating || b.votes-a.votes || b.year-a.year)
+    .slice(0,Math.max(40,targetCount));
+  const films = accepted.map((item,index)=>({
+    title:item.title,year:item.year,category:'game-night',priority:seed.films.length+index+1,
+    imdb_id:item.imdbId,imdb_id_verified:true,
+    imdb_id_source_url:'https://www.imdb.com/title/'+item.imdbId+'/',
+    genres:mapTmdbGenres(item.genreIds),imdb_rating:item.rating,imdb_votes:item.votes
   }));
-
-  return {
-    films,
-    pages,
-    candidatesChecked: candidatesByTmdbId.size,
-    accepted: films.length
-  };
+  return {films,page,candidatesChecked:candidatesByTmdbId.size,accepted:films.length};
 }
 
 async function main() {
@@ -554,32 +524,32 @@ async function main() {
   let discoveryCursorChanged = false;
   let batchFilms = seed.films.slice(startIndex, startIndex + batchSize);
   if (batchFilms.length < batchSize) {
-    console.log('Static recommendation queue is nearly exhausted; searching fresh titles across the four Game Night genres.');
+    console.log('The curated queue is nearly exhausted; requesting the next TMDB recommendations for Game Night itself.');
     const discovered = await discoverNextRecommendations(seed, records, posterManifest, batchSize);
-    const nextPages = discovered.pages || {};
+    const nextPage = Math.max(1, Number(discovered.page) || Number(seed.discoveryPage) || 1);
     if (discovered.films.length) {
       for (const item of discovered.films) {
         item.priority = seed.films.length + 1;
         seed.films.push(item);
       }
-      seed.discoveryPages = nextPages;
+      seed.discoveryPage = nextPage;
       seed.total = seed.films.length;
       seed.targetPerCategory = seed.films.length;
       seed.generatedAt = new Date().toISOString();
-      seed.selectionNote = 'الأعمال الجديدة تُكتشف على دفعات: سنة 1995 فما بعد، نوعان على الأقل من الأكشن والكوميديا والجريمة والغموض، تقييم IMDb 7.0+ و5000 صوت على الأقل، مع استبعاد العناوين ومعرّفات IMDb الموجودة.';
+      seed.selectionNote = 'تُكتشف الأعمال الجديدة من توصيات TMDB لفيلم Game Night نفسه (445571)، مع اشتراط الكوميديا والجريمة/الغموض وفحص صلة ملخص القصة، ثم IMDb 7.0+ و5000 صوت على الأقل.';
       await writeFile(SEED_PATH, JSON.stringify(seed, null, 2) + '\n', 'utf8');
       discoveryCursorChanged = true;
-      console.log('Queued ' + discovered.films.length + ' IMDb-verified recommendations from ' +
-        discovered.candidatesChecked + ' fresh TMDB candidates.');
+      console.log('Queued ' + discovered.films.length + ' premise-matched IMDb recommendations from ' +
+        discovered.candidatesChecked + ' Game Night recommendation candidates.');
     } else {
-      const cursorChanged = JSON.stringify(nextPages) !== JSON.stringify(seed.discoveryPages || {});
+      const cursorChanged = nextPage !== (Number(seed.discoveryPage) || 1);
       if (cursorChanged) {
-        seed.discoveryPages = nextPages;
+        seed.discoveryPage = nextPage;
         seed.generatedAt = new Date().toISOString();
         await writeFile(SEED_PATH, JSON.stringify(seed, null, 2) + '\n', 'utf8');
         discoveryCursorChanged = true;
       }
-      console.log('No new qualifying IMDb titles in this discovery pass. The cursor advanced; press again to search the next pages.');
+      console.log('No new premise-matched recommendations on these TMDB pages. The page cursor advanced for the next click.');
     }
     batchFilms = seed.films.slice(startIndex, startIndex + batchSize);
   }

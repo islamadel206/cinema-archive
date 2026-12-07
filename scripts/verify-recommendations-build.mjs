@@ -9,6 +9,13 @@ const catalog = JSON.parse(await readFile('dist/data/catalog.json', 'utf8'));
 const posterManifest = JSON.parse(await readFile('assets/data/posters.json', 'utf8'));
 const synopsis = JSON.parse(await readFile('assets/data/synopsis-catalog.json', 'utf8'));
 const categories = ['game-night'];
+const normalizeTitle = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const rejectedOutliers = new Set(['saw', 'se7en', 'zodiac']);
+const invalidRecommendations = seed.films.filter(item => rejectedOutliers.has(normalizeTitle(item.title)));
+if (invalidRecommendations.length) {
+  throw new Error('These crime/mystery-only titles are not valid Game Night recommendations: ' +
+    invalidRecommendations.map(item => item.title).join(', '));
+}
 
 if (!Array.isArray(seed.films) || Number(seed.total) !== seed.films.length ||
     recommendations.length < 100 || recommendations.length > seed.films.length) {

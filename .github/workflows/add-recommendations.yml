@@ -128,7 +128,7 @@ jobs:
           git diff --check
 
       - name: Commit the batch and start one production deployment
-        if: steps.batch.outputs.selected_count != '0'
+        if: steps.batch.outputs.selected_count != '0' || steps.batch.outputs.discovery_cursor_changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
