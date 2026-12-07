@@ -81,6 +81,7 @@ jobs:
         if: ${{ startsWith(inputs.request_id, 'cinema-recs-') }}
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TMDB_READ_ACCESS_TOKEN: ${{ secrets.TMDB_READ_ACCESS_TOKEN }}
           RECOMMENDATION_REQUEST_ID: ${{ inputs.request_id }}
           RECOMMENDATION_BATCH_SIZE: ${{ contains(inputs.title, '_40__') && '40' || '20' }}
         run: node scripts/add-recommendations-batch.mjs
