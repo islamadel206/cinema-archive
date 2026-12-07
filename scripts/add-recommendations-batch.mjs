@@ -590,7 +590,6 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
     { title: "Bad Santa", year: 2003, note: "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء." },
     { title: "The Ice Harvest", year: 2005, note: "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء." },
     { title: "The Whole Ten Yards", year: 2004, note: "خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة ومفاجآت، مع كوميديا سوداء." },
-  ];
     { title: "Wolfs", year: 2024, note: "منفذان محترفان يصلان إلى المهمة نفسها ويضطران للتعاون؛ أسرار وجريمة وخطة تزداد تعقيدًا مع سوء تفاهم ومواقف كوميدية." },
     { title: "Money Talks", year: 1997, note: "محتال صغير ومراسل تلفزيوني يعلقان في مطاردة بسبب جريمة وأموال مسروقة؛ ثنائي غير متوافق وسوء تفاهم متصاعد." },
     { title: "Shaft", year: 2000, note: "محقق خاص يلاحق شبكة جريمة ويواجه مشتبهين وخططًا متقاطعة؛ تحقيق ومطاردات بنبرة ساخرة." },
@@ -668,6 +667,7 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
     { title: "Mystery Team", year: 2009, note: "فريق أصدقاء يحاول حل جريمة محلية، لكن تحقيقهم يقود إلى مواقف عبثية؛ لغز جماعي كوميدي." },
     { title: "The Kid Detective", year: 2020, note: "محقق سابق يتولى قضية اختفاء وجريمة جديدة؛ لغز مع بطل ساخر وتحقيق غير تقليدي." },
   
+  ];
   const seededRecommendationKeys = new Set(seed.films.map(item =>
     normalize(item.title) + '|' + Number(item.year)
   ));
