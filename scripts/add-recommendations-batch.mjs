@@ -462,32 +462,50 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
   const manuallyResolved = await mapLimit(handReviewed, 5, async item => {
     try {
       const existingRecord = records.find(record =>
-        record.kind === 'movie' &&
-        Number(record.year) === Number(item.year) &&
+        record.kind === 'movie' && Number(record.year) === Number(item.year) &&
         normalize(record.title) === normalize(item.title)
       );
       const existingId = existingRecord
         ? String(existingRecord.imdb_id || posterManifest.posters?.[uidFor(existingRecord)]?.id || '').trim()
         : '';
-      if (existingRecord && existingId === item.imdbId) {
+      const suppliedImdbId = String(item.imdbId || '').trim();
+      if (existingRecord && /^tt\\d{5,12}$/.test(existingId) &&
+          (!suppliedImdbId || existingId === suppliedImdbId)) {
         return {
-          tmdbId: -Number(item.imdbId.slice(2)), imdbId: item.imdbId,
-          title: item.title, year: item.year,
-          genreIds: [], overview: item.note,
-          discoverySource: 'editorial-game-night-similarity',
+          tmdbId: -Number(existingId.slice(2)), imdbId: existingId,
+          title: item.title, year: item.year, genreIds: [],
+          overview: item.note, discoverySource: 'editorial-game-night-similarity',
           manuallyReviewed: true, curationNote: item.note
         };
       }
-      const found = await fetchTmdbV3('/find/' + item.imdbId, {
-        external_source: 'imdb_id', language: 'en-US'
-      });
-      const match = (Array.isArray(found?.movie_results) ? found.movie_results : []).find(row =>
-        Number(String(row?.release_date || '').slice(0, 4)) === item.year &&
-        normalize(row?.title || row?.original_title) === normalize(item.title) &&
-        row?.adult !== true
-      );
-      if (!match) {
-        console.warn('Editorial similarity pick could not be resolved exactly; skipping: ' + item.title);
+      let match = null;
+      let imdbId = suppliedImdbId;
+      if (/^tt\\d{5,12}$/.test(imdbId)) {
+        const found = await fetchTmdbV3('/find/' + imdbId, {
+          external_source: 'imdb_id', language: 'en-US'
+        });
+        match = (Array.isArray(found?.movie_results) ? found.movie_results : []).find(row =>
+          Number(String(row?.release_date || '').slice(0, 4)) === Number(item.year) &&
+          normalize(row?.title || row?.original_title) === normalize(item.title) &&
+          row?.adult !== true
+        );
+      } else {
+        const found = await fetchTmdbV3('/search/movie', {
+          query: item.title, year: item.year, primary_release_year: item.year,
+          include_adult: false, language: 'en-US', page: 1
+        });
+        match = (Array.isArray(found?.results) ? found.results : []).find(row =>
+          Number(String(row?.release_date || '').slice(0, 4)) === Number(item.year) &&
+          normalize(row?.title || row?.original_title) === normalize(item.title) &&
+          row?.adult !== true
+        );
+        if (match) {
+          const external = await fetchTmdbV3('/movie/' + Number(match.id) + '/external_ids');
+          imdbId = String(external?.imdb_id || '').trim();
+        }
+      }
+      if (!match || !/^tt\\d{5,12}$/.test(imdbId)) {
+        console.warn('Editorial similarity pick could not be resolved to an exact IMDb title/year; skipping: ' + item.title);
         return null;
       }
       const overview = String(match.overview || '').trim();
@@ -496,15 +514,14 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
         return null;
       }
       return {
-        tmdbId: Number(match.id), imdbId: item.imdbId,
-        title: item.title, year: item.year,
+        tmdbId: Number(match.id), imdbId, title: item.title, year: item.year,
         genreIds: [...new Set((Array.isArray(match.genre_ids) ? match.genre_ids : [])
           .map(Number).filter(Number.isInteger))],
         overview, discoverySource: 'editorial-game-night-similarity',
         manuallyReviewed: true, curationNote: item.note
       };
     } catch (error) {
-      if (/HTTP 404\b/.test(String(error?.message || error))) return null;
+      if (/HTTP 404\\b/.test(String(error?.message || error))) return null;
       throw error;
     }
   });
