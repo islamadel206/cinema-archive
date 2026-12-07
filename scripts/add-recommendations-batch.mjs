@@ -545,15 +545,30 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
   }
 
   const accepted = scored
-    .filter(item => item.fitScore >= 3 && item.title &&
-      !seedTitles.has(normalize(item.title) + '|' + item.year) &&
-      !catalogTitles.has(normalize(item.title) + '|' + item.year) &&
-      !seedImdbIds.has(item.imdbId) && !catalogImdbIds.has(item.imdbId))
+    .filter(item => {
+      const titleKey = normalize(item.title) + '|' + Number(item.year);
+      // Existing archive records may still be recommended. Reuse their stable
+      // UID only when title, year and IMDb ID match exactly.
+      const exactExistingRecord = records.some(record => {
+        if (record.kind !== 'movie' || Number(record.year) !== Number(item.year)) return false;
+        const sameTitle = [record.title, ...(Array.isArray(record.titleAliases) ? record.titleAliases : [])]
+          .some(value => normalize(value) === normalize(item.title));
+        if (!sameTitle) return false;
+        const existingId = String(record.imdb_id || posterManifest.posters?.[uidFor(record)]?.id || '').trim();
+        return existingId === item.imdbId;
+      });
+      return item.fitScore >= 3 && item.title &&
+        !seedTitles.has(titleKey) &&
+        (exactExistingRecord || (!catalogTitles.has(titleKey) && !catalogImdbIds.has(item.imdbId))) &&
+        !seedImdbIds.has(item.imdbId);
+    })
     .sort((a, b) =>
       b.fitScore - a.fitScore || b.rating - a.rating ||
       b.votes - a.votes || b.year - a.year || a.title.localeCompare(b.title)
     )
     .slice(0, Math.max(40, targetCount));
+  console.log('Game Night candidates accepted after exact-existing-record reuse: ' +
+    accepted.length + ' / ' + scored.length + '.');
 
   const films = accepted.map((item, index) => ({
     title: item.title, year: item.year, category: 'game-night',
