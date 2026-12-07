@@ -3224,7 +3224,7 @@
         onclick={() => addWorkDialog?.close()}>×</button>
     </header>
 
-    {#if !ownerCanAddRecommendations}
+    {#if !ownerSessionActive}
       <section class="add-work-owner-activation" aria-label="تفعيل جلسة المالك">
         <div>
           <b>تفعيل الجهاز لإدارة الأرشيف</b>
