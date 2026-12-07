@@ -11,6 +11,7 @@
   type DisplayMode = 'grid' | 'shelves';
   type Selection = { uid: string; category: 'game-night'; priority: number };
   const MIN_RECOMMENDATION_YEAR = 1995;
+  const GAME_NIGHT_GENRES = ['غموض', 'كوميديا', 'جريمة'] as const;
 
   interface Props {
     loading: boolean;
@@ -64,6 +65,14 @@
     return [...new Set(raw.map(value => String(value).trim()).filter(Boolean))];
   }
 
+  function hasRelatedGenre(record: CatalogRecord, genre: string): boolean {
+    return tags(record).some(tag => tag === genre || tag.startsWith(genre + ' '));
+  }
+
+  function belongsToGameNightGenres(record: CatalogRecord): boolean {
+    return GAME_NIGHT_GENRES.some(genre => hasRelatedGenre(record, genre));
+  }
+
   function voteValue(value: unknown): number {
     const raw = String(value ?? '').trim().replace(/,/g, '');
     const compact = raw.match(/([0-9]+(?:\.[0-9]+)?)\s*([KMB])/i);
@@ -93,20 +102,18 @@
   // Every recommendation is resolved against the archive's own catalog record.
   const availableItems = $derived.by(() => allSelections.flatMap(selection => {
     const record = recordById.get(selection.uid);
-    return record && record.kind === 'movie' && record.year >= MIN_RECOMMENDATION_YEAR
+    return record && record.kind === 'movie' && record.year >= MIN_RECOMMENDATION_YEAR &&
+      belongsToGameNightGenres(record)
       ? [{ record, identity: identity(record), priority: selection.priority }]
       : [];
   }));
 
-  const genreOptions = $derived.by(() => {
-    const counts = new Map<string, number>();
-    for (const item of availableItems) {
-      for (const tag of tags(item.record)) counts.set(tag, (counts.get(tag) || 0) + 1);
-    }
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ar'))
-      .map(([name]) => name);
-  });
+  const genreOptions = GAME_NIGHT_GENRES;
+  const genreCounts = $derived.by(() => new Map(
+    GAME_NIGHT_GENRES.map(genre => [genre,
+      availableItems.filter(item => hasRelatedGenre(item.record, genre)).length
+    ])
+  ));
 
   const filteredWithoutYear = $derived.by(() => {
     const term = search.trim().toLocaleLowerCase();
@@ -118,8 +125,7 @@
       ].join(' ').toLocaleLowerCase().includes(term)) return false;
       const recordTags = tags(record);
       if (selectedGenres.length && !selectedGenres.every(genre =>
-        recordTags.includes(genre) ||
-        (genre !== 'خيال' && recordTags.some(tag => tag.startsWith(genre + ' ')))
+        hasRelatedGenre(record, genre)
       )) return false;
       if (minimumRating > 0 &&
           (record.imdb_rating == null || Number(record.imdb_rating) < minimumRating)) return false;
@@ -232,7 +238,7 @@
       ? Math.min(100, Math.round(allSelections.length / recommendationBacklogTotal * 100))
       : 100
   );
-  const visibleGenres = $derived(showAllGenres ? genreOptions : genreOptions.slice(0, 14));
+  const visibleGenres = genreOptions;
   const shelfGroups = $derived.by(() => {
     const groups = new Map<number, CatalogRecord[]>();
     for (const item of visibleItems) {
@@ -257,7 +263,7 @@
     <div>
       <span class="eyebrow">CINÉMA ARCHIVE · GAME NIGHT PICKS</span>
       <h1>ترشيحات خاصة</h1>
-      <p>قائمة واحدة مرتبة حسب القرب من أجواء Game Night، وتضم الأفلام الصادرة من 1995 فما بعد فقط.</p>
+      <p>ترشيحات مرتبطة بأنواع الفيلم الأصلية: غموض وكوميديا وجريمة فقط، ومن سنة 1995 فما بعد.</p>
     </div>
     <div class="result-count">
       <b>{totalCount}</b>
@@ -294,23 +300,21 @@
 
   <section class="filter-panel recommendations-filter-panel" aria-label="تصنيف وترتيب وتقييم الترشيحات">
     <div class="filter-topline">
-      <div class="filter-label"><span class="filter-mark">✦</span><b>تصفية واكتشاف</b></div>
+      <div class="filter-label"><span class="filter-mark">✦</span><b>فئات Game Night المرتبطة بالفيلم</b></div>
       {#if hasFilters}
         <button class="clear-filters" type="button" onclick={clearFilters}>مسح الفلاتر ×</button>
       {/if}
     </div>
 
     <div class="genre-controls">
-      <span class="filter-caption">التصنيفات</span>
+      <span class="filter-caption">الأنواع المرتبطة</span>
       <div class="genre-chips">
         {#each visibleGenres as genre (genre)}
           <button class:active={selectedGenres.includes(genre)} class="genre-chip" type="button"
-            aria-pressed={selectedGenres.includes(genre)} onclick={() => toggleGenre(genre)}>{genre}</button>
+            aria-pressed={selectedGenres.includes(genre)} onclick={() => toggleGenre(genre)}>
+            {genre} <small class="recommendations-genre-count">{genreCounts.get(genre) || 0}</small>
+          </button>
         {/each}
-        {#if genreOptions.length > 14}
-          <button class="more-genres" type="button" aria-expanded={showAllGenres}
-            onclick={() => showAllGenres = !showAllGenres}>{showAllGenres ? 'أقل −' : 'المزيد +'}</button>
-        {/if}
       </div>
     </div>
 
