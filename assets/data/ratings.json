@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T13:01:44.398Z",
+ "generatedAt": "2026-12-07T13:33:25.991Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -2186,6 +2186,21 @@
    "id": "tt23649128",
    "rating": 8,
    "votes": 72460
+  },
+  "ca-archive-movie-2008-pineapple-express": {
+   "id": "tt0910936",
+   "rating": 6.9,
+   "votes": 376910
+  },
+  "ca-archive-movie-2015-the-wedding-ringer": {
+   "id": "tt0884732",
+   "rating": 6.6,
+   "votes": 86409
+  },
+  "ca-archive-movie-2016-nerve": {
+   "id": "tt3531824",
+   "rating": 6.5,
+   "votes": 149474
   }
  }
 }

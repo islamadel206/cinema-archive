@@ -385,5 +385,30 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-netflix-movie-2019-murder-mystery",
     "category": "game-night",
     "priority": 75
+  },
+  {
+    "uid": "ca-archive-movie-2022-the-menu",
+    "category": "game-night",
+    "priority": 76
+  },
+  {
+    "uid": "ca-archive-movie-2008-pineapple-express",
+    "category": "game-night",
+    "priority": 77
+  },
+  {
+    "uid": "ca-archive-movie-2015-the-wedding-ringer",
+    "category": "game-night",
+    "priority": 78
+  },
+  {
+    "uid": "ca-archive-movie-2016-nerve",
+    "category": "game-night",
+    "priority": 79
+  },
+  {
+    "uid": "ca-archive-movie-2016-the-brothers-grimsby",
+    "category": "game-night",
+    "priority": 80
   }
 ];

@@ -1033,7 +1033,10 @@ const MOVIES = [
   {"year":1936,"rank":1,"title":"After the Thin Man","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt0027260"},
   {"year":2026,"rank":30,"title":"The Wrecking Crew","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا، جريمة، غموض","imdb_id":"tt33046197"},
   {"year":2012,"rank":6,"title":"Stand Up Guys","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"إثارة، كوميديا، أكشن، جريمة","imdb_id":"tt1389096"},
-  {"year":2021,"rank":33,"title":"Army of Thieves","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، جريمة، كوميديا","imdb_id":"tt13024674"}
+  {"year":2021,"rank":33,"title":"Army of Thieves","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، جريمة، كوميديا","imdb_id":"tt13024674"},
+  {"year":2008,"rank":12,"title":"Pineapple Express","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا، جريمة","imdb_id":"tt0910936"},
+  {"year":2015,"rank":41,"title":"The Wedding Ringer","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt0884732"},
+  {"year":2016,"rank":50,"title":"Nerve","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"غموض، مغامرة، جريمة","imdb_id":"tt3531824"}
 ];
 
 /* ================= Netflix =================
