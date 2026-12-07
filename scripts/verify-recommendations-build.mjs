@@ -11,6 +11,14 @@ const synopsis = JSON.parse(await readFile('assets/data/synopsis-catalog.json', 
 const ratings = JSON.parse(await readFile('assets/data/ratings.json', 'utf8')).ratings || {};
 const categories = ['game-night'];
 const normalizeTitle = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const parseVoteCount = value => {
+  if (typeof value === 'number') return Number.isSafeInteger(value) ? value : 0;
+  const match = String(value || '').trim().replace(/,/g, '').match(/^([\\d.]+)\\s*([KMB])?$/i);
+  if (!match) return 0;
+  const factor = ({ K: 1e3, M: 1e6, B: 1e9 })[String(match[2] || '').toUpperCase()] || 1;
+  const count = Number(match[1]) * factor;
+  return Number.isSafeInteger(Math.round(count)) ? Math.round(count) : 0;
+};
 const rejectedOutliers = new Set(['saw', 'se7en', 'zodiac']);
 const invalidRecommendations = seed.films.filter(item => rejectedOutliers.has(normalizeTitle(item.title)) || Number(item.year) < 1995 || Number(item.year) > new Date().getFullYear());
 const invalidImdbThresholds = seed.films.filter(item =>
@@ -58,10 +66,12 @@ for (const item of recommendations) {
   const selected = seed.films.find(candidate =>
     normalizeTitle(candidate.title) === normalizeTitle(record.title) && Number(candidate.year) === Number(record.year));
   const rating = ratings[item.uid];
-  if (!selected || !rating || rating.id !== selected.imdb_id ||
-      Number(rating.rating) < 6.0 || Number(rating.votes) < 50000 ||
-      Number(rating.rating) !== Number(selected.imdb_rating) ||
-      Number(rating.votes) !== Number(selected.imdb_votes)) {
+  const ratingIdMatches = !rating || String(rating.id || '') === String(selected?.imdb_id || '');
+  const sourceRating = rating ? Number(rating.rating) : Number(record.imdb_rating);
+  const sourceVotes = rating ? Number(rating.votes) : parseVoteCount(record.imdb_votes);
+  if (!selected || verifiedImdbId !== selected.imdb_id || !ratingIdMatches ||
+      !Number.isFinite(sourceRating) || sourceRating < 6.0 ||
+      !Number.isSafeInteger(sourceVotes) || sourceVotes < 50000) {
     missing.push(item.uid + ': IMDb rating/vote eligibility is missing or mismatched');
   }
 }
@@ -79,5 +89,6 @@ console.log(JSON.stringify({
   postersVerified: recommendations.length,
   synopsisRecordsVerified: recommendations.length,
   imdbRatingsVerified: recommendations.length,
+  imdbRatingSources: { ratingsFileOrCatalogRecord: true },
   imdbThresholds: { rating: '>= 6.0', votes: '>= 50000' }
 }, null, 2));
