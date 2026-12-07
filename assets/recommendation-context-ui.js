@@ -2,51 +2,32 @@
   if (window.__cinemaRecommendationContextBridge) return;
   window.__cinemaRecommendationContextBridge = true;
 
-  function removePreviousContext() {
-    document.querySelectorAll(".recommendation-context-bridge").forEach(node => node.remove());
-  }
-
-  function makeContextBox(reference, reason) {
+  function makeContextBox(reason) {
     const box = document.createElement("aside");
     box.className = "recommendation-context-bridge";
-    box.setAttribute("aria-label", "تفاصيل تشابه الترشيح");
+    box.setAttribute("aria-label", "تفاصيل التشابه");
 
-    const heading = document.createElement("div");
+    const heading = document.createElement("strong");
     heading.className = "recommendation-context-bridge-heading";
     heading.textContent = "تفاصيل التشابه";
-    box.append(heading);
 
-    const referenceRow = document.createElement("div");
-    referenceRow.className = "recommendation-context-bridge-row";
-    const referenceLabel = document.createElement("span");
-    referenceLabel.textContent = "مرجع التشابه";
-    const referenceValue = document.createElement("strong");
-    referenceValue.textContent = reference;
-    referenceRow.append(referenceLabel, referenceValue);
-    box.append(referenceRow);
+    const text = document.createElement("p");
+    text.className = "recommendation-context-bridge-text";
+    text.textContent = reason;
 
-    if (reason) {
-      const reasonRow = document.createElement("div");
-      reasonRow.className = "recommendation-context-bridge-row";
-      const reasonLabel = document.createElement("span");
-      reasonLabel.textContent = "سبب التشابه";
-      const reasonValue = document.createElement("p");
-      reasonValue.textContent = reason;
-      reasonRow.append(reasonLabel, reasonValue);
-      box.append(reasonRow);
-    }
+    box.append(heading, text);
     return box;
   }
 
-  function placeContext(reference, reason, attempt) {
+  function placeContext(reason, attempt) {
     const dialog = document.querySelector("dialog.synopsis-dialog");
     const story = dialog && dialog.querySelector(".synopsis-story");
     if (!story) {
-      if (attempt < 40) setTimeout(() => placeContext(reference, reason, attempt + 1), 50);
+      if (attempt < 40) setTimeout(() => placeContext(reason, attempt + 1), 50);
       return;
     }
     story.querySelectorAll(".recommendation-context-bridge").forEach(node => node.remove());
-    story.append(makeContextBox(reference, reason));
+    story.append(makeContextBox(reason));
   }
 
   document.addEventListener("click", event => {
@@ -55,14 +36,11 @@
     if (!button) return;
 
     const card = button.closest(".poster-card");
-    const referenceText = card?.querySelector(".poster-reference")?.textContent || "";
     const reason = card?.querySelector(".poster-similarity p")?.textContent?.trim() || "";
-    removePreviousContext();
-
-    const reference = referenceText.replace(/^.*?مرجع التشابه\s*:\s*/u, "").trim();
-    if (!reference) return;
+    document.querySelectorAll(".recommendation-context-bridge").forEach(node => node.remove());
+    if (!reason) return;
 
     // Svelte opens and mounts the story dialog as the click bubbles.
-    setTimeout(() => placeContext(reference, reason, 0), 0);
+    setTimeout(() => placeContext(reason, 0), 0);
   }, true);
 })();
