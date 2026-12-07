@@ -143,9 +143,21 @@ jobs:
             exit 1
           fi
           git commit -m "chore: import next Game Night recommendation batch"
-          git fetch --quiet --no-tags origin main
-          git rebase origin/main
-          git push origin HEAD:main
+          PUSHED="false"
+          for attempt in $(seq 1 8); do
+            git fetch --quiet --no-tags origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              PUSHED="true"
+              break
+            fi
+            echo "Main moved during the push; rebasing onto the newest catalog commit (attempt $attempt/8)."
+            sleep 2
+          done
+          if [[ "$PUSHED" != "true" ]]; then
+            echo "::error::The recommendation batch could not be pushed after 8 safe rebase attempts."
+            exit 1
+          fi
           if [[ "${{ steps.batch.outputs.selected_count }}" == "0" ]]; then
             echo "Discovery cursor saved. No catalogue changes; production deployment is not needed."
             exit 0
