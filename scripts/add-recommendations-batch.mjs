@@ -358,6 +358,8 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
   // Read TMDB's recommendations for Game Night itself directly from this
   // trusted GitHub Actions environment. No genre-search fallback is allowed.
   const { apiKey, accessToken } = tmdbCredentials();
+  console.log('Game Night discovery TMDB auth mode: ' +
+    (accessToken ? 'v4 bearer token' : apiKey ? 'v3 API key' : 'missing'));
   if (!apiKey && !accessToken) {
     throw new Error('أضف TMDB_READ_ACCESS_TOKEN أو مفتاح TMDB API صالحًا إلى GitHub Actions Secrets.');
   }
