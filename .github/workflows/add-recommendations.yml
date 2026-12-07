@@ -2,6 +2,10 @@ name: Import researched recommendation films
 run-name: "CINEMA RECS ${{ inputs.request_id || github.run_number }}"
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "data/recommendations-research.json"
   workflow_dispatch:
     inputs:
       request_id:
@@ -24,6 +28,7 @@ concurrency:
 
 jobs:
   import-recommendations:
+    if: ${{ github.event_name != 'push' || contains(github.event.head_commit.message, '[queue-batch]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
