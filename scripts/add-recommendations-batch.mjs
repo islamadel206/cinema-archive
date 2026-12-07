@@ -355,8 +355,9 @@ function gameNightOverviewScore(overview) {
 }
 
 async function discoverNextRecommendations(seed, records, posterManifest, targetCount = 40) {
-  // Use both TMDB lists anchored to Game Night itself: direct recommendations
-  // and similar movies. No broad genre-only fallback is allowed.
+  // Discovery combines the two lists anchored to Game Night itself with
+  // narrowly constrained comedy+crime / comedy+mystery searches. Every result
+  // still has to pass the three-part premise score below before IMDb lookup.
   const { apiKey, accessToken } = tmdbCredentials();
   console.log('Game Night discovery TMDB auth mode: ' +
     (accessToken ? 'v4 bearer token' : apiKey ? 'v3 API key' : 'missing'));
@@ -365,15 +366,37 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
   }
 
   const candidatesByTmdbId = new Map();
-  const endpoints = ['recommendations', 'similar'];
+  const crimeDiscoverParams = {
+    language: 'en-US', sort_by: 'vote_count.desc', page,
+    'primary_release_date.gte': '1995-01-01', 'vote_count.gte': 5000,
+    with_genres: '35,80'
+  };
+  const mysteryDiscoverParams = {
+    language: 'en-US', sort_by: 'vote_count.desc', page,
+    'primary_release_date.gte': '1995-01-01', 'vote_count.gte': 5000,
+    with_genres: '35,9648'
+  };
+  const sources = [
+    { endpoint: 'recommendations', path: '/movie/' + GAME_NIGHT_FILM_TMDB_ID + '/recommendations',
+      params: { language: 'en-US', page } },
+    { endpoint: 'similar', path: '/movie/' + GAME_NIGHT_FILM_TMDB_ID + '/similar',
+      params: { language: 'en-US', page } },
+    { endpoint: 'discover-comedy-crime', path: '/discover/movie', params: crimeDiscoverParams },
+    { endpoint: 'discover-comedy-mystery', path: '/discover/movie', params: mysteryDiscoverParams }
+  ];
   let page = Math.max(1, Number(seed.discoveryPage) || 1);
+  crimeDiscoverParams.page = page;
+  mysteryDiscoverParams.page = page;
+  sources[0].params.page = page;
+  sources[1].params.page = page;
   let totalPages = 1;
   for (let turn = 0; turn < 2; turn++) {
-    const payloads = await Promise.all(endpoints.map(async endpoint => ({
-      endpoint,
-      payload: await fetchTmdbV3('/movie/' + GAME_NIGHT_FILM_TMDB_ID + '/' + endpoint, {
-        language: 'en-US', page
-      })
+    const sourcesForPage = sources.map(source => ({
+      ...source, params: { ...source.params, page }
+    }));
+    const payloads = await Promise.all(sourcesForPage.map(async source => ({
+      endpoint: source.endpoint,
+      payload: await fetchTmdbV3(source.path, source.params)
     })));
     let hasRows = false;
     for (const { endpoint, payload } of payloads) {
@@ -629,7 +652,7 @@ async function main() {
         await writeFile(SEED_PATH, JSON.stringify(seed, null, 2) + '\n', 'utf8');
         discoveryCursorChanged = true;
       }
-      console.log('No new premise-matched recommendations on these TMDB pages. The page cursor advanced for the next click.');
+      console.log('No new recommendations passed the Game Night premise score and IMDb thresholds on these TMDB sources. The page cursor advanced for the next click.');
     }
     batchFilms = seed.films.slice(startIndex, startIndex + batchSize);
   }
