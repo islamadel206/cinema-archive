@@ -1160,7 +1160,27 @@ const MOVIES = [
   {"year":2009,"rank":14,"title":"Duplicity","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رومانسية، كوميديا، جريمة","imdb_id":"tt1135487"},
   {"year":2000,"rank":11,"title":"Shaft","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، مغامرة، جريمة، إثارة","imdb_id":"tt0162650"},
   {"year":2015,"rank":48,"title":"Circle","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رعب، خيال علمي، غموض، إثارة","imdb_id":"tt3118452"},
-  {"year":2017,"rank":56,"title":"CHiPs","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا، جريمة","imdb_id":"tt0493405"}
+  {"year":2017,"rank":56,"title":"CHiPs","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا، جريمة","imdb_id":"tt0493405"},
+  {"year":1998,"rank":13,"title":"The Truman Show","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، دراما","imdb_id":"tt0120382"},
+  {"year":2011,"rank":18,"title":"The Girl with the Dragon Tattoo","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"إثارة، جريمة، غموض","imdb_id":"tt1568346"},
+  {"year":1996,"rank":5,"title":"Primal Fear","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"جريمة، دراما، إثارة","imdb_id":"tt0117381"},
+  {"year":2016,"rank":53,"title":"Perfect Strangers","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"دراما","imdb_id":"tt4901306"},
+  {"year":2009,"rank":15,"title":"Zombieland","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، رعب","imdb_id":"tt1156398"},
+  {"year":2011,"rank":19,"title":"Source Code","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"إثارة، خيال علمي، غموض","imdb_id":"tt0945513"},
+  {"year":1998,"rank":14,"title":"A Simple Plan","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"جريمة، دراما، إثارة","imdb_id":"tt0120324"},
+  {"year":2011,"rank":20,"title":"Crazy, Stupid, Love.","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، دراما، رومانسية","imdb_id":"tt1570728"},
+  {"year":1999,"rank":17,"title":"The Talented Mr. Ripley","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"إثارة، جريمة، دراما","imdb_id":"tt0134119"},
+  {"year":2000,"rank":12,"title":"The Emperor's New Groove","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"مغامرة، رسوم متحركة، كوميديا، عائلي، فانتازيا","imdb_id":"tt0120917"},
+  {"year":2017,"rank":57,"title":"Molly's Game","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"دراما، جريمة","imdb_id":"tt4209788"},
+  {"year":1998,"rank":15,"title":"Rounders","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"دراما، جريمة","imdb_id":"tt0128442"},
+  {"year":2007,"rank":14,"title":"Death at a Funeral","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، دراما","imdb_id":"tt0795368"},
+  {"year":1996,"rank":6,"title":"The Birdcage","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، رومانسية","imdb_id":"tt0115685"},
+  {"year":2007,"rank":15,"title":"Fracture","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"إثارة","imdb_id":"tt0488120"},
+  {"year":2016,"rank":54,"title":"The Founder","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"دراما، تاريخي","imdb_id":"tt4276820"},
+  {"year":2010,"rank":22,"title":"The Ghost Writer","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"إثارة، غموض","imdb_id":"tt1139328"},
+  {"year":2020,"rank":35,"title":"The Courier","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"إثارة، تاريخي، دراما","imdb_id":"tt8368512"},
+  {"year":1998,"rank":16,"title":"There's Something About Mary","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رومانسية، كوميديا","imdb_id":"tt0129387"},
+  {"year":2006,"rank":15,"title":"Deja Vu","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، إثارة، خيال علمي","imdb_id":"tt0453467"}
 ];
 
 /* ================= Netflix =================

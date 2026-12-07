@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T17:25:15.307Z",
+ "generatedAt": "2026-12-07T17:28:09.527Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -3086,6 +3086,106 @@
    "id": "tt17663992",
    "rating": 6.4,
    "votes": 158143
+  },
+  "ca-archive-movie-1996-primal-fear": {
+   "id": "tt0117381",
+   "rating": 7.7,
+   "votes": 302689
+  },
+  "ca-archive-movie-1996-the-birdcage": {
+   "id": "tt0115685",
+   "rating": 7.3,
+   "votes": 119583
+  },
+  "ca-archive-movie-1998-a-simple-plan": {
+   "id": "tt0120324",
+   "rating": 7.5,
+   "votes": 85859
+  },
+  "ca-archive-movie-1998-rounders": {
+   "id": "tt0128442",
+   "rating": 7.3,
+   "votes": 174788
+  },
+  "ca-archive-movie-1998-the-truman-show": {
+   "id": "tt0120382",
+   "rating": 8.2,
+   "votes": 1422783
+  },
+  "ca-archive-movie-1998-there-s-something-about-mary": {
+   "id": "tt0129387",
+   "rating": 7.1,
+   "votes": 353021
+  },
+  "ca-archive-movie-1999-the-talented-mr-ripley": {
+   "id": "tt0134119",
+   "rating": 7.4,
+   "votes": 278077
+  },
+  "ca-archive-movie-2000-the-emperor-s-new-groove": {
+   "id": "tt0120917",
+   "rating": 7.4,
+   "votes": 255147
+  },
+  "ca-archive-movie-2006-deja-vu": {
+   "id": "tt0453467",
+   "rating": 7.1,
+   "votes": 350028
+  },
+  "ca-archive-movie-2007-death-at-a-funeral": {
+   "id": "tt0795368",
+   "rating": 7.3,
+   "votes": 129844
+  },
+  "ca-archive-movie-2007-fracture": {
+   "id": "tt0488120",
+   "rating": 7.2,
+   "votes": 240303
+  },
+  "ca-archive-movie-2009-zombieland": {
+   "id": "tt1156398",
+   "rating": 7.5,
+   "votes": 678291
+  },
+  "ca-archive-movie-2010-the-ghost-writer": {
+   "id": "tt1139328",
+   "rating": 7.2,
+   "votes": 178265
+  },
+  "ca-archive-movie-2011-crazy-stupid-love": {
+   "id": "tt1570728",
+   "rating": 7.4,
+   "votes": 634938
+  },
+  "ca-archive-movie-2011-source-code": {
+   "id": "tt0945513",
+   "rating": 7.5,
+   "votes": 591667
+  },
+  "ca-archive-movie-2011-the-girl-with-the-dragon-tattoo": {
+   "id": "tt1568346",
+   "rating": 7.8,
+   "votes": 537645
+  },
+  "ca-archive-movie-2016-perfect-strangers": {
+   "id": "tt4901306",
+   "rating": 7.7,
+   "votes": 78894
+  },
+  "ca-archive-movie-2016-the-founder": {
+   "id": "tt4276820",
+   "rating": 7.2,
+   "votes": 211748
+  },
+  "ca-archive-movie-2017-molly-s-game": {
+   "id": "tt4209788",
+   "rating": 7.4,
+   "votes": 207677
+  },
+  "ca-archive-movie-2020-the-courier": {
+   "id": "tt8368512",
+   "rating": 7.2,
+   "votes": 83430
   }
  }
 }

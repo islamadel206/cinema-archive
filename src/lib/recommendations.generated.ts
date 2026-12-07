@@ -3175,5 +3175,485 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "tmdbId": 445571
     },
     "similarityNote": "شرطيان مختلفان يتخفيان للتحقيق في شبكة فساد وسرقة؛ مطاردات وشراكة متنافرة ومواقف كوميدية."
+  },
+  {
+    "uid": "ca-archive-movie-2006-the-prestige",
+    "category": "game-night",
+    "priority": 264,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "منافسان في عالم الخدع يدخلان لعبة أسرار وتضليل؛ كل حركة تكشف حيلة أكبر وانقلابًا جديدًا."
+  },
+  {
+    "uid": "ca-archive-movie-1995-the-usual-suspects",
+    "category": "game-night",
+    "priority": 265,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مجموعة مجرمين تُستدعى للتحقيق في جريمة واحدة، لكن رواياتهم المتضاربة تخفي لعبة خداع وانقلابًا في الحقيقة."
+  },
+  {
+    "uid": "ca-archive-movie-2013-the-wolf-of-wall-street",
+    "category": "game-night",
+    "priority": 266,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مجموعة وسطاء تبني شبكة احتيال مالي تتضخم خارج السيطرة؛ خطط ومبالغات وفوضى جريمة كوميدية."
+  },
+  {
+    "uid": "ca-archive-movie-1998-the-truman-show",
+    "category": "game-night",
+    "priority": 267,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "رجل يكتشف أن حياته قد تكون لعبة مصممة من آخرين؛ أسرار وتلاعب ومفاجآت تغير فهمه للواقع."
+  },
+  {
+    "uid": "ca-popularity-movie-2014-wild-tales-community",
+    "category": "game-night",
+    "priority": 268,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "شخصيات عادية تدخل مواقف انتقام وخداع تفلت من السيطرة؛ قصص مترابطة مليئة بالانقلابات والفوضى السوداء."
+  },
+  {
+    "uid": "ca-archive-movie-2016-the-invisible-guest",
+    "category": "game-night",
+    "priority": 269,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "رجل متهم بجريمة يحاول إعادة بناء ليلة مليئة بالتفاصيل المتضاربة؛ ألغاز وخدع وانقلاب في الحقيقة."
+  },
+  {
+    "uid": "ca-archive-movie-2015-the-hateful-eight",
+    "category": "game-night",
+    "priority": 270,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مجموعة غرباء تُحاصر في مكان واحد وتخفي أسرارًا متضاربة؛ شك متبادل وتحالفات وانقلابات في لغز مغلق."
+  },
+  {
+    "uid": "ca-archive-movie-2015-the-big-short",
+    "category": "game-night",
+    "priority": 271,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مجموعة مستثمرين يكتشفون خدعة مالية كبرى؛ خطط مضادة وأسرار وتفاصيل تقلب التوقعات بسخرية."
+  },
+  {
+    "uid": "ca-archive-movie-2011-the-girl-with-the-dragon-tattoo",
+    "category": "game-night",
+    "priority": 272,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "صحفي ومحققة يتعاونان لحل اختفاء قديم؛ ملفات وأسرار عائلية وخداع متراكم."
+  },
+  {
+    "uid": "ca-archive-movie-1996-primal-fear",
+    "category": "game-night",
+    "priority": 273,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "محامٍ يتولى قضية قتل ويكتشف أن الشهود والهوية الظاهرة لا يروون القصة كاملة؛ لعبة عقول وتحقيق."
+  },
+  {
+    "uid": "ca-archive-movie-2016-perfect-strangers",
+    "category": "game-night",
+    "priority": 274,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مجموعة أصدقاء تجتمع على العشاء وتتفق على كشف رسائل هواتفها؛ لعبة اجتماعية تفضح الأسرار وتقلب العلاقات."
+  },
+  {
+    "uid": "ca-archive-movie-2001-the-others",
+    "category": "game-night",
+    "priority": 275,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "امرأة تعيش مع أطفالها في منزل معزول وتكتشف أن قواعد المكان ليست كما تبدو؛ أسرار ومفاجآت."
+  },
+  {
+    "uid": "ca-archive-movie-2018-searching",
+    "category": "game-night",
+    "priority": 276,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "أب يستخدم آثارًا رقمية لكشف اختفاء ابنته؛ تحقيق قائم على clues وتفاصيل صغيرة وانقلابات متتالية."
+  },
+  {
+    "uid": "ca-netflix-movie-2021-the-mitchells-vs-the-machines",
+    "category": "game-night",
+    "priority": 277,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "عائلة غير متوافقة تجد نفسها وسط كارثة تكنولوجية؛ تعاون اضطراري وخطة مرتجلة وفوضى جماعية."
+  },
+  {
+    "uid": "ca-archive-movie-2009-zombieland",
+    "category": "game-night",
+    "priority": 278,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مجموعة غرباء تتحد للبقاء في رحلة مليئة بالقواعد والمفاجآت؛ شراكة غير متوقعة وفوضى كوميدية."
+  },
+  {
+    "uid": "ca-archive-movie-2011-source-code",
+    "category": "game-night",
+    "priority": 279,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "جندي يعيد عيش الدقائق نفسها لحل تفجير وكشف الجاني؛ لغز زمني ومحاولات متتابعة لتصحيح الأحداث."
+  },
+  {
+    "uid": "ca-archive-movie-2006-the-illusionist",
+    "category": "game-night",
+    "priority": 280,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "خدع مسرحية وتحقيق في وفاة غامضة يضعان الجمهور داخل لعبة تضليل؛ كشف الحقيقة يعتمد على قراءة التفاصيل."
+  },
+  {
+    "uid": "ca-popularity-movie-2000-battle-royale-community",
+    "category": "game-night",
+    "priority": 281,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مجموعة طلاب تُجبر على لعبة بقاء قاتلة؛ قواعد قاسية وتحالفات وخيانات داخل مجموعة واحدة."
+  },
+  {
+    "uid": "ca-archive-movie-1998-a-simple-plan",
+    "category": "game-night",
+    "priority": 282,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "ثلاثة أصدقاء يعثرون على مال مسروق فتتحول الخطة إلى سلسلة شكوك وقرارات خاطئة."
+  },
+  {
+    "uid": "ca-popularity-movie-2012-the-body-community",
+    "category": "game-night",
+    "priority": 283,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "اختفاء جثة من مشرحة يفتح تحقيقًا بين مشتبهين وأسرار؛ لغز متدرج ومفاجآت."
+  },
+  {
+    "uid": "ca-archive-movie-2011-crazy-stupid-love",
+    "category": "game-night",
+    "priority": 284,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "شبكة علاقات وأكاذيب تتقاطع بين عدة أشخاص؛ أسرار وخدع اجتماعية ومفاجآت."
+  },
+  {
+    "uid": "ca-archive-movie-1999-the-talented-mr-ripley",
+    "category": "game-night",
+    "priority": 285,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "محتال يتقمص هوية شخص آخر ويدخل دائرة اجتماعية مغلقة؛ خداع متبادل وأسرار تتصاعد."
+  },
+  {
+    "uid": "ca-archive-movie-2000-the-emperor-s-new-groove",
+    "category": "game-night",
+    "priority": 286,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "حاكم متغطرس يتحول إلى لاما ويضطر للتعاون مع فلاح؛ خطط فاشلة وهوية متبدلة ومفارقات."
+  },
+  {
+    "uid": "ca-archive-movie-2017-molly-s-game",
+    "category": "game-night",
+    "priority": 287,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "امرأة تدير لعبة بوكر سرية تجمع شخصيات نافذة؛ رهانات وأسرار وعمليات خداع وتحقيق قانوني."
+  },
+  {
+    "uid": "ca-archive-movie-2011-the-lincoln-lawyer",
+    "category": "game-night",
+    "priority": 288,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "محامٍ يتولى قضية تبدو سهلة ثم يكتشف أن موكله يلعب لعبة أكبر؛ تحقيق وخداع قانوني."
+  },
+  {
+    "uid": "ca-archive-movie-2017-the-lego-batman-movie",
+    "category": "game-night",
+    "priority": 289,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "بطل يواجه خطة شريرة ويضطر لتكوين فريق؛ أسرار وهوية وشراكات كوميدية ومطاردات."
+  },
+  {
+    "uid": "ca-archive-movie-1998-rounders",
+    "category": "game-night",
+    "priority": 290,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "لاعب بوكر يعود إلى عالم الرهانات لسداد دين؛ خطط ومخاطر وقراءة نوايا الخصوم."
+  },
+  {
+    "uid": "ca-archive-movie-2017-the-disaster-artist",
+    "category": "game-night",
+    "priority": 291,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مجموعة أصدقاء تحاول صنع فيلم رغم الفوضى والخلافات؛ خطط جماعية ومواقف عبثية متصاعدة."
+  },
+  {
+    "uid": "ca-archive-movie-1998-the-negotiator",
+    "category": "game-night",
+    "priority": 292,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مفاوض يجد نفسه متهمًا باحتجاز رهائن فيدخل لعبة إثبات البراءة؛ خداع ومواجهة بين أطراف متشككة."
+  },
+  {
+    "uid": "ca-archive-movie-2007-death-at-a-funeral",
+    "category": "game-night",
+    "priority": 293,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "اجتماع عائلي في مناسبة واحدة ينفجر بعد انكشاف أسرار ومفاجآت؛ مجموعة شخصيات وسوء تفاهم وفوضى كوميدية متصاعدة."
+  },
+  {
+    "uid": "ca-archive-movie-1996-the-birdcage",
+    "category": "game-night",
+    "priority": 294,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "عائلة تحاول إخفاء حقيقتها خلال زيارة رسمية؛ أدوار مزيفة وتوتر اجتماعي ومواقف كوميدية متصاعدة."
+  },
+  {
+    "uid": "ca-archive-movie-2021-the-suicide-squad",
+    "category": "game-night",
+    "priority": 295,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "فريق من المجرمين يُرسل في مهمة سرية؛ شخصيات متضادة وخطط مرتجلة ومفاجآت وفوضى سوداء."
+  },
+  {
+    "uid": "ca-archive-movie-2007-fracture",
+    "category": "game-night",
+    "priority": 296,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "محقق يواجه متهمًا يستغل ثغرات القانون في لعبة عقول؛ تضليل وانقلابات في التحقيق."
+  },
+  {
+    "uid": "ca-archive-movie-2016-the-founder",
+    "category": "game-night",
+    "priority": 297,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "رجل أعمال يدخل شراكة تتحول إلى لعبة نفوذ وحقوق وخطط متعارضة؛ خداع ومنافسة."
+  },
+  {
+    "uid": "ca-archive-movie-2010-the-ghost-writer",
+    "category": "game-night",
+    "priority": 298,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "كاتب يتولى مهمة سرية حول مذكرات سياسي ويكتشف مؤامرة؛ أدلة متضاربة وهوية مخفية."
+  },
+  {
+    "uid": "ca-archive-movie-2020-the-courier",
+    "category": "game-night",
+    "priority": 299,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "رجل عادي يُسحب إلى عملية سرية بين أطراف متنافسة؛ هوية خفية وخطة خطرة ومفاجآت."
+  },
+  {
+    "uid": "ca-netflix-movie-2019-dolemite-is-my-name",
+    "category": "game-night",
+    "priority": 300,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "فنان يجمع فريقًا لصناعة فيلم رغم العراقيل؛ خطة جماعية ومواقف عبثية وأخطاء متتابعة."
+  },
+  {
+    "uid": "ca-archive-movie-1999-the-mummy",
+    "category": "game-night",
+    "priority": 301,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "تنقيب أثري يوقظ خطرًا غير متوقع ويجمع فريقًا في مغامرة؛ ألغاز ومطاردات وفوضى مرحة."
+  },
+  {
+    "uid": "ca-archive-movie-1998-there-s-something-about-mary",
+    "category": "game-night",
+    "priority": 302,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "لقاء قديم يتحول إلى منافسة بين عدة رجال حول سر عاطفي؛ خدع ومواقف محرجة تتصاعد."
+  },
+  {
+    "uid": "ca-archive-movie-2006-deja-vu",
+    "category": "game-night",
+    "priority": 303,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "محقق يستخدم تقنية غير مألوفة لفك جريمة ومنع كارثة؛ تحقيق وسباق مع الزمن وانقلابات."
   }
 ];
