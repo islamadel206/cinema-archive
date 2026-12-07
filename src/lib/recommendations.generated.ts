@@ -410,5 +410,40 @@ export const curatedRecommendations: CuratedRecommendation[] = [
     "uid": "ca-archive-movie-2016-the-brothers-grimsby",
     "category": "game-night",
     "priority": 80
+  },
+  {
+    "uid": "ca-archive-movie-2013-american-hustle",
+    "category": "game-night",
+    "priority": 81
+  },
+  {
+    "uid": "ca-archive-movie-2017-the-hitman-s-bodyguard",
+    "category": "game-night",
+    "priority": 82
+  },
+  {
+    "uid": "ca-archive-movie-2017-happy-death-day",
+    "category": "game-night",
+    "priority": 83
+  },
+  {
+    "uid": "ca-archive-movie-2008-get-smart",
+    "category": "game-night",
+    "priority": 84
+  },
+  {
+    "uid": "ca-archive-movie-2016-central-intelligence",
+    "category": "game-night",
+    "priority": 85
+  },
+  {
+    "uid": "ca-archive-movie-2024-ricky-stanicky",
+    "category": "game-night",
+    "priority": 86
+  },
+  {
+    "uid": "ca-archive-movie-2004-starsky-hutch",
+    "category": "game-night",
+    "priority": 87
   }
 ];

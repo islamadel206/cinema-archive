@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T13:33:25.991Z",
+ "generatedAt": "2026-12-07T13:37:34.244Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -2201,6 +2201,16 @@
    "id": "tt3531824",
    "rating": 6.5,
    "votes": 149474
+  },
+  "ca-archive-movie-2004-starsky-hutch": {
+   "id": "tt0335438",
+   "rating": 6.1,
+   "votes": 163611
+  },
+  "ca-archive-movie-2024-ricky-stanicky": {
+   "id": "tt1660648",
+   "rating": 6.2,
+   "votes": 64500
   }
  }
 }
