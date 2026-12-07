@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T15:22:46.472Z",
+  "generatedAt": "2026-12-07T15:23:47.609Z",
   "researchMethod": "قائمة تحريرية مبنية على حبكة وتجربة مشاهدة قريبة من Game Night: كابير وسرقات جماعية، كوميديا بوليسية، ألعاب وألغاز اجتماعية، هويات خاطئة، وخطط وأخطاء متصاعدة. تُطابق العناوين والسنوات بدقة عبر TMDB، وتُستخرج هوية IMDb عند غيابها، ثم يطبق نظام الأرشيف الأصلي لجلب التقييم والأصوات والبوستر والقصة ومنع التكرار.",
   "selectionNote": "الهدف الحالي 200 عمل (100 إضافية فوق القائمة الحالية). كل مرشح يمر عبر مطابقة دقيقة للعنوان والسنة ومعرّف IMDb، ثم IMDb 6.0+ و50,000 صوت على الأقل وسنة 1995 فما بعد. تُختار الأعمال بسبب تشابه التجربة: مجموعة أو ثنائي يدخل سرقة/جريمة/لغز/خداع أو لعبة/خطة تنقلب إلى فوضى ومفاجآت، لا لمجرد النوع.",
   "categories": {
@@ -1499,5 +1499,5 @@
   "posterResolutionNote": "The Naked Gun (1988) poster URL is pinned to the exact title poster asset so the manifest verifier does not depend on a failed external lookup.",
   "importPolicyNote": "يُقبل العمل عندما يشترك مع Game Night في رابط قصصي واضح: سهرة/لعبة/تجمع يتحول إلى لغز أو جريمة، زوجان أو أصدقاء يتورطون بالخطأ في تحقيق خلال ليلة فوضوية، أو كوميديا جريمة تعتمد على الخداع والانقلابات والفوضى. تُرفض أفلام الرعب أو الجريمة الجادة التي لا تشارك سوى تصنيف عام. هوية الفيلم والسنة يجب أن تطابقا صفحة IMDb المباشرة.",
   "discoveryPage": 41,
-  "lastDiscoveryRequest": "retry-expanded-game-night-batch-after-script-syntax-fix"
+  "lastDiscoveryRequest": "retry-100-new-game-night-candidates-in-small-imdb-rating-batches"
 }

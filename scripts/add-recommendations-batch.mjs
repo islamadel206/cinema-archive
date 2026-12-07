@@ -740,13 +740,18 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
 
   const uniqueImdbIds = [...new Set(imdbIds.filter(Boolean))];
   const ratings = new Map();
-  if (uniqueImdbIds.length) {
+  // The ratings endpoint rejects oversized query strings. Request small IMDb
+  // batches and merge only validated rows so one large shortlist cannot fail
+  // before the rating/vote gates have a chance to run.
+  const ratingBatchSize = 20;
+  for (let offset = 0; offset < uniqueImdbIds.length; offset += ratingBatchSize) {
+    const batch = uniqueImdbIds.slice(offset, offset + ratingBatchSize);
     const url = new URL('https://api.agregarr.org/api/ratings');
-    for (const id of uniqueImdbIds) url.searchParams.append('id', id);
+    for (const id of batch) url.searchParams.append('id', id);
     const payload = await fetchJson(url.toString(), 15000);
     const rows = Array.isArray(payload) ? payload : payload?.ratings;
     if (!Array.isArray(rows)) throw new Error('IMDb ratings provider returned an invalid response.');
-    const requested = new Set(uniqueImdbIds);
+    const requested = new Set(batch);
     for (const row of rows) {
       const id = String(row?.imdbId || row?.id || '').trim();
       const rating = Number(row?.rating);
@@ -757,6 +762,8 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
         ratings.set(id, { rating, votes });
       }
     }
+    console.log('IMDb ratings batch ' + (Math.floor(offset / ratingBatchSize) + 1) +
+      ': ' + ratings.size + '/' + uniqueImdbIds.length + ' validated so far.');
   }
   console.log('IMDb ratings returned: ' + ratings.size + '/' + uniqueImdbIds.length + '.');
   console.log('Editorial IMDb matches: ' + resolvedEditorialPicks
