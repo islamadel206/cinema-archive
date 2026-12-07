@@ -694,7 +694,7 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
           tmdbId: -Number(existingId.slice(2)), imdbId: existingId,
           title: item.title, year: item.year, genreIds: [],
           overview: item.note, discoverySource: 'editorial-game-night-similarity',
-          manuallyReviewed: true, curationNote: item.note
+          manuallyReviewed: true, fitScore: Number(item.fitScore) || 3, curationNote: item.note
         };
       }
       let match = null;
@@ -737,7 +737,7 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
         genreIds: [...new Set((Array.isArray(match.genre_ids) ? match.genre_ids : [])
           .map(Number).filter(Number.isInteger))],
         overview, discoverySource: 'editorial-game-night-similarity',
-        manuallyReviewed: true, curationNote: item.note
+        manuallyReviewed: true, fitScore: Number(item.fitScore) || 3, curationNote: item.note
       };
     } catch (error) {
       if (/HTTP 404\b/.test(String(error?.message || error))) return null;
@@ -863,7 +863,7 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
     if (!imdbId || !score || score.rating < 6.0 || score.votes < 50000) return [];
     return [{
       ...item, imdbId, rating: score.rating, votes: score.votes,
-      fitScore: item.manuallyReviewed ? 3 : gameNightOverviewScore(item.overview)
+      fitScore: item.manuallyReviewed ? Number(item.fitScore) || 3 : gameNightOverviewScore(item.overview)
     }];
   });
 
@@ -909,10 +909,9 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
     imdb_id_source_url: 'https://www.imdb.com/title/' + item.imdbId + '/',
     genres: mapTmdbGenres(item.genreIds),
     imdb_rating: item.rating, imdb_votes: item.votes,
-    ...(item.manuallyReviewed ? {
-      curationSource: 'Editorial Game Night similarity review',
-      curationNote: item.curationNote
-    } : {})
+    referenceFilm: { ...GAME_NIGHT_REFERENCE },
+    curationSource: item.manuallyReviewed ? 'Reviewed Game Night similarity premise' : 'TMDB Game Night-linked crime/mystery discovery',
+    curationNote: String(item.curationNote || item.overview || '').trim()
   }));
   return { films, page, candidatesChecked: candidates.length, accepted: films.length };
 }
@@ -951,7 +950,7 @@ async function main() {
         !Number.isFinite(Number(item.imdb_rating)) || Number(item.imdb_rating) < 6.0 ||
         !Number.isSafeInteger(Number(item.imdb_votes)) || Number(item.imdb_votes) < 50000 ||
         item.referenceFilm?.title !== GAME_NIGHT_REFERENCE.title || Number(item.referenceFilm?.year) !== GAME_NIGHT_REFERENCE.year ||
-        String(item.referenceFilm?.imdbId || '') !== GAME_NIGHT_REFERENCE.imdbId || Number(item.referenceFilm?.tmdbId) !== GAME_NIGHT_REFERENCE.tmdbId) {
+        String(item.referenceFilm?.imdbId || '') !== GAME_NIGHT_REFERENCE.imdbId || Number(item.referenceFilm?.tmdbId) !== GAME_NIGHT_REFERENCE.tmdbId || !String(item.curationNote || '').trim()) {
       throw new Error('IMDb eligibility requires a verified ID, rating >= 6.0 and votes >= 50000: ' + item.title);
     }
     const key = normalize(item.title) + '|' + Number(item.year);
@@ -1105,7 +1104,7 @@ async function main() {
     }
     const key = normalize(item.title) + '|' + Number(item.year);
     if (existing) {
-      outputByWork.set(key, { uid: uidFor(existing), category: item.category, priority: item.priority, referenceFilm: { ...GAME_NIGHT_REFERENCE }, ...(item.curationNote ? { similarityNote: item.curationNote } : {}) });
+      outputByWork.set(key, { uid: uidFor(existing), category: item.category, priority: item.priority, referenceFilm: { ...GAME_NIGHT_REFERENCE }, similarityNote: String(item.curationNote || item.overview || '').trim() });
       console.log('[' + (seedIndex + 1) + '/' + seed.films.length + '] Reused exact existing identity: ' + item.title + ' (' + item.year + ')');
     } else {
       newCandidates.push({ item, index: seedIndex, key });
@@ -1148,7 +1147,7 @@ async function main() {
         throw new Error('IMDb ID collision: ' + item.title + ' (' + item.year + ') shares ' +
           imdbId + ' with ' + conflicting.title + ' (' + conflicting.year + ').');
       }
-      outputByWork.set(key, { uid: uidFor(conflicting), category: item.category, priority: item.priority, referenceFilm: { ...GAME_NIGHT_REFERENCE }, ...(item.curationNote ? { similarityNote: item.curationNote } : {}) });
+      outputByWork.set(key, { uid: uidFor(conflicting), category: item.category, priority: item.priority, referenceFilm: { ...GAME_NIGHT_REFERENCE }, similarityNote: String(item.curationNote || item.overview || '').trim() });
       continue;
     }
 
@@ -1178,7 +1177,7 @@ async function main() {
     }
     newRecords.push(record);
     knownImdbIds.set(imdbId, record);
-    outputByWork.set(key, { uid, category: item.category, priority: item.priority, referenceFilm: { ...GAME_NIGHT_REFERENCE }, ...(item.curationNote ? { similarityNote: item.curationNote } : {}) });
+    outputByWork.set(key, { uid, category: item.category, priority: item.priority, referenceFilm: { ...GAME_NIGHT_REFERENCE }, similarityNote: String(item.curationNote || item.overview || '').trim() });
     newlyAddedUids.push(uid);
     console.log('[' + (index + 1) + '/' + seed.films.length + '] Prepared verified archive record: ' +
       item.title + ' (' + year + ') · ' + uid);
@@ -1226,10 +1225,19 @@ async function main() {
   const generated = [
     "export type RecommendationCategory = 'game-night';",
     '',
+    'export interface RecommendationReferenceFilm {',
+    '  title: string;',
+    '  year: number;',
+    '  imdbId: string;',
+    '  tmdbId: number;',
+    '}',
+    '',
     'export interface CuratedRecommendation {',
     '  uid: string;',
     '  category: RecommendationCategory;',
     '  priority: number;',
+    '  referenceFilm: RecommendationReferenceFilm;',
+    '  similarityNote: string;',
     '}',
     '',
     'export const recommendationBacklogTotal = ' + backlogTarget + ';',

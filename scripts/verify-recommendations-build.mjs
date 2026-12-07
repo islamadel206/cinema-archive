@@ -30,7 +30,8 @@ const invalidImdbThresholds = seed.films.filter(item =>
   !Number.isFinite(Number(item.imdb_rating)) || Number(item.imdb_rating) < 6.0 ||
   !Number.isSafeInteger(Number(item.imdb_votes)) || Number(item.imdb_votes) < 50000 ||
   item.referenceFilm?.title !== GAME_NIGHT_REFERENCE.title || Number(item.referenceFilm?.year) !== GAME_NIGHT_REFERENCE.year ||
-  String(item.referenceFilm?.imdbId || '') !== GAME_NIGHT_REFERENCE.imdbId || Number(item.referenceFilm?.tmdbId) !== GAME_NIGHT_REFERENCE.tmdbId);
+  String(item.referenceFilm?.imdbId || '') !== GAME_NIGHT_REFERENCE.imdbId || Number(item.referenceFilm?.tmdbId) !== GAME_NIGHT_REFERENCE.tmdbId ||
+  !String(item.curationNote || '').trim());
 if (invalidImdbThresholds.length) throw new Error('IMDb eligibility requires rating >= 6.0 and votes >= 50000: ' + invalidImdbThresholds.map(item => item.title).join(', '));
 if (invalidRecommendations.length) {
   throw new Error('These recommendations violate the 1995+ year cutoff or the Game Night exclusion list: ' +
@@ -55,7 +56,8 @@ for (const item of recommendations) {
   const record = recordsByUid.get(item.uid);
   const seedItem = seed.films[Number(item.priority) - 1];
   if (!seedItem || JSON.stringify(item.referenceFilm) !== JSON.stringify(GAME_NIGHT_REFERENCE) ||
-      JSON.stringify(seedItem.referenceFilm) !== JSON.stringify(GAME_NIGHT_REFERENCE)) {
+      JSON.stringify(seedItem.referenceFilm) !== JSON.stringify(GAME_NIGHT_REFERENCE) ||
+      !String(item.similarityNote || '').trim() || !String(seedItem.curationNote || '').trim()) {
     missing.push(item.uid + ': reference film must remain Game Night (2018)');
   }
   if (!record || record.kind !== 'movie') {
@@ -98,6 +100,8 @@ console.log(JSON.stringify({
   postersVerified: recommendations.length,
   synopsisRecordsVerified: recommendations.length,
   imdbRatingsVerified: recommendations.length,
+  referenceFilmsVerified: recommendations.length,
+  similarityNotesVerified: recommendations.length,
   imdbRatingSources: { ratingsFileOrCatalogRecord: true },
   imdbThresholds: { rating: '>= 6.0', votes: '>= 50000' }
 }, null, 2));
