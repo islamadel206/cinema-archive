@@ -14,6 +14,7 @@
   import GridResults from './components/GridResults.svelte';
   import SynopsisDialog from './components/SynopsisDialog.svelte';
   import RecommendationsSection from './components/RecommendationsSection.svelte';
+  import { withRecommendationContext } from './lib/recommendation-context';
 
   type AddWorkCandidate = {
     id: string;
@@ -1878,7 +1879,10 @@
         records = loaded;
         recordMap = Object.fromEntries(loaded.map(record => [record.uid, record]));
         const requestedWorkUid = new URLSearchParams(location.search).get('work');
-        if (requestedWorkUid) activeRecord = recordMap[requestedWorkUid] || null;
+        if (requestedWorkUid) {
+          const requestedRecord = recordMap[requestedWorkUid];
+          activeRecord = requestedRecord ? withRecommendationContext(requestedRecord) : null;
+        }
         const identityGroups = new Map<string, string[]>();
         const identityById: Record<string, string> = {};
         for (const record of loaded) {
@@ -2082,7 +2086,8 @@
     const onPopState = () => {
       const workUid = new URLSearchParams(location.search).get('work');
       workRoutePushed = false;
-      activeRecord = workUid ? recordMap[workUid] || null : null;
+      const requestedRecord = workUid ? recordMap[workUid] : null;
+      activeRecord = requestedRecord ? withRecommendationContext(requestedRecord) : null;
     };
     const onStorage = (event: StorageEvent) => {
       if (event.key === null || event.key === FAVORITES_KEY) favorites = expandWorkMarks(restoreArray(FAVORITES_KEY));
@@ -2762,6 +2767,9 @@
   }
 
   function openStory(record: CatalogRecord) {
+    // Resolve recommendation metadata centrally so it survives navigation
+    // from related posters and can be reconstructed from a shared/reloaded URL.
+    const selectedRecord = withRecommendationContext(record);
     // Keep the story dialog in the main app bundle so the first click always
     // opens synchronously; the small dialog is more reliable than a late chunk.
     try {
@@ -2771,14 +2779,14 @@
       performance.mark('cinema-detail-dialog-click');
     } catch {}
     const url = new URL(location.href);
-    url.searchParams.set('work', record.uid);
+    url.searchParams.set('work', selectedRecord.uid);
     if (activeRecord) {
       history.replaceState(history.state, '', url);
     } else {
       history.pushState({ ...(history.state || {}), cinemaArchiveWork: true }, '', url);
       workRoutePushed = true;
     }
-    activeRecord = record;
+    activeRecord = selectedRecord;
   }
 
   function closeSynopsis(record: CatalogRecord) {
