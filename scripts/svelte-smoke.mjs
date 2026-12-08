@@ -3630,13 +3630,12 @@ try {
 
   // The same-mode tab click must clear the independent Game Night route flag.
   await page.getByRole('button', { name: 'المسلسلات', exact: true }).click();
-  await page.waitForFunction(() =>
-    !new URL(location.href).hash.includes('gn=1') &&
-    !document.querySelector('.recommendations-shell') &&
-    !!document.querySelector('.archive-current-results:not([hidden])[data-archive-mode="series"]'),
-    null,
-    { timeout: 10000 }
-  );
+  await page.waitForFunction(() => {
+    const recommendations = document.querySelector('.recommendations-shell');
+    return !new URL(location.href).hash.includes('gn=1') &&
+      !!recommendations?.isConnected && recommendations.hidden === true &&
+      !!document.querySelector('.archive-current-results:not([hidden])[data-archive-mode="series"]');
+  }, null, { timeout: 10000 });
   console.log('Switching from Game Night back to the same underlying archive section clears its route flag.');
 
   await page.waitForTimeout(800);
