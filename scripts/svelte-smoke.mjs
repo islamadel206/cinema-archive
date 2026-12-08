@@ -1191,7 +1191,10 @@ try {
     const card = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card[data-poster-renderer="full"]')]
       .find(item => item.getAttribute('data-record-id') === recordId);
     const image = card?.querySelector('img');
-    return !!image && image.loading === 'eager';
+    // An image can finish from the background poster warmer before this
+    // component is promoted. A decoded image is already ahead of the viewport
+    // and no longer needs a loading="eager" attribute transition.
+    return !!image && (image.loading === 'eager' || (image.complete && image.naturalWidth > 0));
   }, scrollAheadTarget.recordId, { timeout: 5000 });
   const scrollAheadPromoted = await page.evaluate(recordId => {
     const card = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card[data-poster-renderer="full"]')]
