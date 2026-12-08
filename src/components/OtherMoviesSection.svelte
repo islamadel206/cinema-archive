@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { CatalogRecord } from '../lib/types';
   import PosterCard from './PosterCard.svelte';
-  import { scoreNarrativeSimilarity } from '../lib/narrative-similarity';
+
+  type Order = 'year' | 'rating' | 'votes';
 
   interface Props {
     loading: boolean;
@@ -21,7 +22,13 @@
   }: Props = $props();
 
   let search = $state('');
-  let selectedRecord = $state<CatalogRecord | null>(null);
+  let selectedYear = $state<number | 'all'>('all');
+  let order = $state<Order>('year');
+  let direction = $state<'asc' | 'desc'>('desc');
+
+  const movies = $derived.by(() => records.filter(record =>
+    record.kind === 'movie' && record.catalogSection === 'other-movies'
+  ));
 
   function identity(record: CatalogRecord): string {
     return workIdentityById[record.uid] || record.workIdentity ||
@@ -38,34 +45,8 @@
     return Math.round(Number(match[1]) * scale);
   }
 
-  const movies = $derived.by(() => {
-    const unique = new Map<string, CatalogRecord>();
-    for (const record of records) {
-      if (record.kind !== 'movie') continue;
-      const key = identity(record);
-      if (!unique.has(key)) unique.set(key, record);
-    }
-    return [...unique.values()];
-  });
-
-  const searchResults = $derived.by(() => {
-    const term = search.trim().toLocaleLowerCase();
-    if (!term || loading) return [];
-    return movies
-      .filter(record => [
-        record.title, record.year, record.original_title || '',
-        ...(Array.isArray(record.titleAliases) ? record.titleAliases : [])
-      ].join(' ').toLocaleLowerCase().includes(term))
-      .sort((a, b) =>
-        parseVotes(b.imdb_votes) - parseVotes(a.imdb_votes) ||
-        (Number(b.imdb_rating) || 0) - (Number(a.imdb_rating) || 0)
-      )
-      .slice(0, 10);
-  });
-
-  function chooseReference(record: CatalogRecord): void {
-    selectedRecord = record;
-    search = '';
+  function rankValue(record: CatalogRecord): number {
+    return Number.isFinite(Number(record.rank)) ? Number(record.rank) : Number.MAX_SAFE_INTEGER;
   }
 
   const favoriteIdentities = $derived(new Set(
@@ -75,224 +56,212 @@
     watched.map(id => workIdentityById[id] || id)
   ));
 
-  const recommendations = $derived.by(() => {
-    const reference = selectedRecord;
-    if (!reference) return [];
-    const referenceId = /^tt\d{5,12}$/.test(reference.imdb_id || '')
-      ? reference.imdb_id! : reference.poster?.id || '';
-    return movies
-      .filter(record => identity(record) !== identity(reference) &&
-        record.year >= 1995 &&
-        Number(record.imdb_rating) >= 6 &&
-        parseVotes(record.imdb_votes) >= 50_000)
-      .map(record => ({
-        record,
-        match: scoreNarrativeSimilarity(reference, record)
-      }))
-      .filter((item): item is { record: CatalogRecord; match: NonNullable<ReturnType<typeof scoreNarrativeSimilarity>> } =>
-        item.match !== null
-      )
-      .sort((a, b) =>
-        b.match.score - a.match.score ||
-        (Number(b.record.imdb_rating) || 0) - (Number(a.record.imdb_rating) || 0) ||
-        parseVotes(b.record.imdb_votes) - parseVotes(a.record.imdb_votes)
-      )
-      .slice(0, 36)
-      .map(({ record, match }) => ({
-        record: {
-          ...record,
-          recommendationReference: {
-            title: reference.title,
-            year: reference.year,
-            imdbId: referenceId
-          },
-          recommendationSimilarityNote: match.note
-        },
-        identity: identity(record),
-        note: match.note
-      }));
+  const searchedMovies = $derived.by(() => {
+    const term = search.trim().toLocaleLowerCase();
+    if (!term) return movies;
+    return movies.filter(record => [
+      record.title,
+      record.year,
+      record.original_title || '',
+      record.imdb_id || '',
+      record.genres || '',
+      ...(Array.isArray(record.titleAliases) ? record.titleAliases : [])
+    ].join(' ').toLocaleLowerCase().includes(term));
   });
 
-  const hasThemes = $derived(
-    !!selectedRecord && Array.isArray(selectedRecord.storyThemes) &&
-    selectedRecord.storyThemes.length >= 2
-  );
+  const yearOptions = $derived.by(() => {
+    const counts = new Map<number, number>();
+    for (const record of searchedMovies) {
+      counts.set(record.year, (counts.get(record.year) || 0) + 1);
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[0] - a[0])
+      .map(([year, count]) => ({ year, count }));
+  });
+
+  const visibleMovies = $derived.by(() => {
+    const list = searchedMovies.filter(record =>
+      selectedYear === 'all' || record.year === selectedYear
+    );
+    const dir = direction === 'desc' ? -1 : 1;
+    list.sort((a, b) => {
+      if (order === 'year') {
+        const yearDiff = (a.year - b.year) * dir;
+        return yearDiff || rankValue(a) - rankValue(b) ||
+          a.title.localeCompare(b.title, 'en', { sensitivity: 'base' });
+      }
+
+      const av = order === 'rating'
+        ? (a.imdb_rating == null ? null : Number(a.imdb_rating))
+        : parseVotes(a.imdb_votes);
+      const bv = order === 'rating'
+        ? (b.imdb_rating == null ? null : Number(b.imdb_rating))
+        : parseVotes(b.imdb_votes);
+
+      if (av == null && bv != null) return 1;
+      if (bv == null && av != null) return -1;
+      if (av != null && bv != null && av !== bv) return (av - bv) * dir;
+      return (b.year - a.year) || rankValue(a) - rankValue(b) ||
+        a.title.localeCompare(b.title, 'en', { sensitivity: 'base' });
+    });
+    return list;
+  });
 </script>
 
-<section class="archive-shell recommendations-shell other-movies-shell" dir="rtl" aria-labelledby="other-movies-heading">
+<section class="archive-shell other-movies-shell" dir="rtl" aria-labelledby="other-movies-heading">
   <div class="results-heading">
     <div>
-      <span class="eyebrow">CINÉMA ARCHIVE · STORY MATCH</span>
+      <span class="eyebrow">CINÉMA ARCHIVE · OTHER MOVIES</span>
       <h1 id="other-movies-heading">أفلام أخرى</h1>
-      <p>اختَر فيلمًا من الأرشيف لاكتشاف أفلام تتقاطع معه في مواقف القصة وعناصر الحبكة. لا يكفي اشتراك في النوع أو وجود كلمة «جريمة» وحدها لظهور ترشيح.</p>
+      <p>أفلام إضافية خارج قائمة الأرشيف الأساسي. هذه قائمة مستقلة؛ الأفلام هنا لا تُضاف مرة أخرى إلى قسم «الأفلام».</p>
     </div>
-    <div class="other-movies-actions">
+    <div class="other-movies-heading-actions">
+      <div class="result-count"><b>{movies.length}</b><span>فيلم في القسم</span></div>
       <button type="button" class="other-movies-back" onclick={onBack}>العودة للأرشيف</button>
     </div>
   </div>
 
-  <section class="filter-panel other-movies-picker" aria-label="اختيار الفيلم المرجعي">
-    <div class="filter-topline">
-      <div class="filter-label"><span class="filter-mark">✦</span><b>الفيلم الأساسي</b></div>
-      {#if selectedRecord}
-        <button class="clear-filters" type="button" onclick={() => selectedRecord = null}>اختيار فيلم آخر ×</button>
+  <section class="filter-panel other-movies-filter" aria-label="البحث وترتيب أفلام أخرى">
+    <label class="other-movies-search">
+      <span aria-hidden="true">⌕</span>
+      <input type="search" bind:value={search}
+        placeholder="ابحث باسم الفيلم أو السنة أو التصنيف…"
+        aria-label="البحث في أفلام أخرى" autocomplete="off" />
+      {#if search}
+        <button class="clear-search" type="button" aria-label="مسح البحث" onclick={() => search = ''}>×</button>
       {/if}
-    </div>
+    </label>
 
-    {#if !selectedRecord}
-      <label class="other-movies-search">
-        <span aria-hidden="true">⌕</span>
-        <input type="search" bind:value={search}
-          placeholder="اكتب اسم الفيلم وسنبحث في أفلام الأرشيف…"
-          aria-label="البحث عن الفيلم الأساسي" autocomplete="off" />
+    <div class="other-movies-toolbar">
+      <label class="other-movies-order">
+        <span>ترتيب حسب</span>
+        <select bind:value={order} aria-label="ترتيب الأفلام">
+          <option value="year">سنة الإصدار</option>
+          <option value="rating">تقييم IMDb</option>
+          <option value="votes">عدد الأصوات</option>
+        </select>
       </label>
-      {#if search.trim() && !loading}
-        {#if searchResults.length}
-          <div class="other-movies-search-results" role="listbox" aria-label="نتائج البحث عن الفيلم الأساسي">
-            {#each searchResults as result (result.uid)}
-              <button type="button" role="option" aria-selected="false"
-                class="other-movies-search-result" onclick={() => chooseReference(result)}>
-                <span>
-                  <b>{result.title}</b>
-                  <small>{result.year} · {result.genres || 'التصنيف غير متاح'}</small>
-                </span>
-                <span class="other-movies-search-rating">
-                  {result.imdb_rating != null ? '★ ' + Number(result.imdb_rating).toFixed(1) : '—'}
-                </span>
-              </button>
-            {/each}
-          </div>
-        {:else}
-          <p class="other-movies-hint">لم أجد هذا العنوان في أفلام الأرشيف. جرّب الاسم الإنجليزي أو جزءًا منه.</p>
-        {/if}
-      {:else}
-        <p class="other-movies-hint">ابدأ بكتابة اسم فيلم شاهدته أو تريد العثور على أعمال قريبة من قصته.</p>
-      {/if}
-    {:else}
-      <div class="other-movies-reference">
-        <div>
-          <b>{selectedRecord.title}</b>
-          <span>{selectedRecord.year} · ★ {selectedRecord.imdb_rating != null ? Number(selectedRecord.imdb_rating).toFixed(1) : '—'} · {selectedRecord.genres || 'التصنيف غير متاح'}</span>
-        </div>
-        <button type="button" onclick={() => { selectedRecord = null; search = ''; }}>تغيير الفيلم</button>
-      </div>
-      {#if !hasThemes}
-        <p class="other-movies-hint warning">قصة هذا الفيلم غير مكتملة أو غير معتمدة بعد؛ لن نخترع تشابهات له. لن تظهر ترشيحات مبنية على النوع وحده.</p>
-      {/if}
-    {/if}
+      <button type="button" class="other-movies-direction"
+        onclick={() => direction = direction === 'desc' ? 'asc' : 'desc'}>
+        {direction === 'desc' ? 'تنازلي ↓' : 'تصاعدي ↑'}
+      </button>
+      <span class="other-movies-filter-count">{visibleMovies.length} من {movies.length} فيلم</span>
+    </div>
   </section>
 
+  {#if !loading && movies.length}
+    <div class="other-movies-year-rail" role="group" aria-label="تصفية أفلام أخرى حسب السنة">
+      <button class:active={selectedYear === 'all'} type="button"
+        onclick={() => selectedYear = 'all'}>
+        كل السنوات <small>{searchedMovies.length}</small>
+      </button>
+      {#each yearOptions as item (item.year)}
+        <button class:active={selectedYear === item.year} type="button"
+          aria-pressed={selectedYear === item.year}
+          onclick={() => selectedYear = item.year}>
+          {item.year} <small>{item.count}</small>
+        </button>
+      {/each}
+    </div>
+  {/if}
+
   {#if loading}
-    <div class="other-movies-status" role="status">جارٍ تجهيز بيانات الأرشيف…</div>
-  {:else if selectedRecord && hasThemes}
+    <div class="other-movies-empty" role="status">جارٍ تحميل أفلام القسم…</div>
+  {:else if visibleMovies.length}
     <div class="results-heading other-movies-results-heading">
       <div>
-        <span class="eyebrow">NARRATIVE CONNECTIONS</span>
-        <h2>أفلام مرتبطة بـ {selectedRecord.title}</h2>
-        <p>يشترط تطابق عنصرين سرديين على الأقل، منها رابط واضح في الفكرة أو الموقف. التقييم والتصنيف عوامل ترتيب فقط.</p>
+        <span class="eyebrow">INDEPENDENT COLLECTION</span>
+        <h2>{selectedYear === 'all' ? 'كل أفلام أخرى' : 'أفلام ' + selectedYear}</h2>
       </div>
-      <div class="result-count"><b>{recommendations.length}</b><span>فيلم</span></div>
+      <div class="result-count"><b>{visibleMovies.length}</b><span>فيلم ظاهر</span></div>
     </div>
-
-    {#if recommendations.length}
-      <div class="other-movies-grid">
-        {#each recommendations as item, index (item.record.uid)}
-          <div class="other-movie-card">
-            <PosterCard
-              record={item.record}
-              index={index}
-              position={index + 1}
-              favorite={favoriteIdentities.has(item.identity)}
-              watched={watchedIdentities.has(item.identity)}
-              sectionActive={true}
-              onFavorite={() => onFavorite(item.record)}
-              onWatched={() => onWatched(item.record)}
-              onStory={() => onStory(item.record)}
-            />
-            <p class="other-movie-note">{item.note}</p>
-          </div>
-        {/each}
-      </div>
-    {:else}
-      <div class="other-movies-empty">
-        <b>لم نجد ترشيحات قوية لهذا الفيلم داخل الأرشيف.</b>
-        <p>لن نعرض أفلامًا لمجرد أنها من نفس النوع. جرّب فيلمًا آخر أو ارجع بعد اكتمال قصص الأعمال الناقصة.</p>
-      </div>
-    {/if}
-  {:else if selectedRecord && !hasThemes}
-    <div class="other-movies-empty">
-      <b>لا يمكن بناء ترشيحات موثوقة لهذا الفيلم حاليًا.</b>
-      <p>يجب أن تكون قصة الفيلم موثقة وخالية من الحرق أولًا. لن أملأ القسم بأعمال بعيدة لمجرد زيادة العدد.</p>
+    <div class="other-movies-grid">
+      {#each visibleMovies as record, index (record.uid)}
+        <PosterCard
+          {record}
+          {index}
+          position={index + 1}
+          favorite={favoriteIdentities.has(identity(record))}
+          watched={watchedIdentities.has(identity(record))}
+          sectionActive={true}
+          onFavorite={() => onFavorite(record)}
+          onWatched={() => onWatched(record)}
+          onStory={() => onStory(record)}
+        />
+      {/each}
     </div>
-  {:else if !search.trim()}
+  {:else if movies.length}
     <div class="other-movies-empty">
-      <b>القسم جاهز لاكتشاف أفلام من نفس الفكرة.</b>
-      <p>اختَر فيلمًا أساسيًا من الأرشيف، وستظهر قائمة مستقلة لا تعتمد على النوع وحده.</p>
+      <b>لا توجد نتائج مطابقة.</b>
+      <p>جرّب اسمًا آخر أو غيّر السنة المختارة.</p>
+      <button type="button" onclick={() => { search = ''; selectedYear = 'all'; }}>عرض كل الأفلام</button>
+    </div>
+  {:else}
+    <div class="other-movies-empty">
+      <b>لم يتم تحميل أفلام هذا القسم.</b>
+      <p>الكتالوج لا يحتوي حاليًا على سجلات مصنفة ضمن «أفلام أخرى».</p>
     </div>
   {/if}
 </section>
 
 <style>
-  .other-movies-shell { padding-bottom: 56px; }
-  .other-movies-actions { display:flex; align-items:center; justify-content:flex-end; }
-  .other-movies-back, .other-movies-reference button {
+  .other-movies-shell { padding-bottom:56px; }
+  .other-movies-heading-actions {
+    display:flex; align-items:center; justify-content:flex-end; gap:12px; flex-wrap:wrap;
+  }
+  .other-movies-back, .other-movies-direction, .other-movies-empty button {
     border:1px solid var(--line,rgba(255,255,255,.14)); border-radius:10px;
     background:rgba(255,255,255,.045); color:inherit; padding:10px 14px;
     font:inherit; cursor:pointer;
   }
-  .other-movies-picker { margin-block:18px 24px; }
+  .other-movies-filter { margin-block:18px 14px; }
   .other-movies-search {
-    display:flex; align-items:center; gap:10px; max-width:720px; min-height:48px;
+    display:flex; align-items:center; gap:10px; min-height:48px;
     border:1px solid var(--line,rgba(255,255,255,.14)); border-radius:12px;
     background:rgba(0,0,0,.18); padding:0 14px;
   }
-  .other-movies-search span { color:var(--muted,#aaa); font-size:22px; }
+  .other-movies-search > span { color:var(--muted,#aaa); font-size:22px; }
   .other-movies-search input {
     width:100%; min-width:0; border:0; outline:0; background:transparent;
     color:inherit; font:inherit; padding:12px 0;
   }
-  .other-movies-search-results {
-    display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));
-    gap:8px; margin-top:14px;
+  .clear-search { border:0; background:transparent; color:var(--muted,#aaa); font:inherit; font-size:22px; cursor:pointer; }
+  .other-movies-toolbar {
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:14px;
   }
-  .other-movies-search-result {
-    display:flex; align-items:center; justify-content:space-between; gap:12px;
-    min-width:0; text-align:right; color:inherit; font:inherit; cursor:pointer;
-    border:1px solid var(--line,rgba(255,255,255,.12)); border-radius:10px;
-    background:rgba(255,255,255,.035); padding:12px;
+  .other-movies-order { display:flex; align-items:center; gap:9px; color:var(--muted,#aaa); font-size:13px; }
+  .other-movies-order select {
+    border:1px solid var(--line,rgba(255,255,255,.14)); border-radius:9px;
+    background:#17181d; color:inherit; padding:9px 12px; font:inherit;
   }
-  .other-movies-search-result:hover { background:rgba(255,255,255,.08); border-color:rgba(211,170,91,.45); }
-  .other-movies-search-result span:first-child { display:grid; gap:4px; min-width:0; }
-  .other-movies-search-result b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .other-movies-search-result small, .other-movies-search-rating, .other-movies-hint {
-    color:var(--muted,#aaa); font-size:12px;
+  .other-movies-filter-count { margin-inline-start:auto; color:var(--muted,#aaa); font-size:12px; }
+  .other-movies-year-rail {
+    display:flex; gap:7px; overflow-x:auto; padding:7px 2px 12px;
+    scrollbar-width:thin; overscroll-behavior-inline:contain;
   }
-  .other-movies-search-rating { white-space:nowrap; }
-  .other-movies-reference {
-    display:flex; align-items:center; justify-content:space-between; gap:16px;
-    flex-wrap:wrap; padding:10px 0 2px;
+  .other-movies-year-rail button {
+    display:flex; align-items:center; gap:7px; flex:0 0 auto;
+    border:1px solid var(--line,rgba(255,255,255,.12)); border-radius:9px;
+    background:rgba(255,255,255,.035); color:inherit; padding:8px 11px;
+    font:inherit; font-size:12px; cursor:pointer;
   }
-  .other-movies-reference > div { display:grid; gap:5px; min-width:0; }
-  .other-movies-reference b { font-size:18px; }
-  .other-movies-reference span { color:var(--muted,#aaa); font-size:13px; }
-  .other-movies-hint { margin:12px 0 2px; line-height:1.7; }
-  .other-movies-hint.warning { color:#d9ad66; }
-  .other-movies-results-heading { margin-top:22px; }
+  .other-movies-year-rail button.active {
+    border-color:rgba(211,170,91,.65); background:rgba(211,170,91,.12); color:#e6c17e;
+  }
+  .other-movies-year-rail small { color:var(--muted,#aaa); font-size:10px; }
+  .other-movies-results-heading { margin-top:18px; }
   .other-movies-grid {
     display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr));
     gap:20px 14px; align-items:start;
   }
-  .other-movie-card { min-width:0; }
-  .other-movie-note {
-    margin:9px 3px 0; color:var(--muted,#aaa); font-size:12px; line-height:1.7;
-  }
-  .other-movies-empty, .other-movies-status {
+  .other-movies-empty {
     border:1px solid var(--line,rgba(255,255,255,.12)); border-radius:14px;
     background:rgba(255,255,255,.025); padding:24px; text-align:center; margin-block:18px;
   }
   .other-movies-empty b { display:block; margin-bottom:8px; }
-  .other-movies-empty p { color:var(--muted,#aaa); margin:0; line-height:1.8; }
+  .other-movies-empty p { color:var(--muted,#aaa); margin:0 0 14px; line-height:1.8; }
   @media (max-width:560px) {
     .other-movies-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 10px; }
+    .other-movies-heading-actions { justify-content:flex-start; }
   }
 </style>
