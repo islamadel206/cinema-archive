@@ -312,11 +312,11 @@ assert.ok(
 const archiveFilterSource = await readFile(resolve('src/App.svelte'), 'utf8');
 assert.ok(
   archiveFilterSource.includes('initialBoot?.modes || {}') &&
-  archiveFilterSource.includes('initialBoot ? [...ARCHIVE_GRID_MODES] : []') &&
-  archiveFilterSource.includes('initialBoot?.modes[mode]') &&
+  archiveFilterSource.includes('initialBoot ? [initialRoute.mode] : []') &&
+  archiveFilterSource.includes('initialBootBase = initialBoot?.modes[initialRoute.mode]') &&
   archiveFilterSource.includes('const loaded = initialBoot?.records ?? await loadCatalog()') &&
   archiveFilterSource.includes('sectionMode === mode && filterBusy'),
-  'Every archive section must start from the complete embedded snapshot without waiting for catalog.json.'
+  'Every archive section must remain available from the embedded snapshot while only the requested section mounts at startup.'
 );
 const yearPreparationSourceForTests = await readFile(resolve('src/App.svelte'), 'utf8');
 assert.ok(
