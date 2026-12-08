@@ -1817,9 +1817,11 @@
   });
   const visibleGenres = $derived(showAllGenres ? GENRES : GENRES.slice(0, 14));
   const hasFilters = $derived(genres.length > 0 || ratingFloor > 0 || hideWatched || onlyWatched || favoritesOnly || netflixOnly || (isPopularity && popularityCategory !== 'all'));
-  const currentSectionWatched = $derived(new Set(watched
-    .filter(id => recordMap[id]?.catalogSection === mode)
-    .map(id => workIdentityById[id] || id)).size);
+  const currentSectionIdentities = $derived(new Set(records
+    .filter(record => record.catalogSection === mode)
+    .map(record => workIdentityById[record.uid] || record.workIdentity || record.uid)));
+  const currentSectionWatched = $derived([...currentSectionIdentities]
+    .filter(identity => watchedStatusByIdentity[identity] === true).length);
   const favoriteCount = $derived(new Set(favorites.map(id => workIdentityById[id] || id)).size);
   const exportRecords = $derived(records.filter(record =>
     record.catalogSection !== 'other-movies' && !record.catalogSection?.startsWith('popularity-')
@@ -2918,10 +2920,13 @@
     window.clearTimeout(clearWatchedTimer);
     clearWatchedTimer = 0;
     clearWatchedArmed = false;
-    const clearedWorks = new Set(watched
-      .filter(id => recordMap[id]?.catalogSection === mode)
-      .map(id => workIdentityById[id] || id));
-    watched = watched.filter(id => !clearedWorks.has(workIdentityById[id] || id));
+    // Resolve the whole section by shared work identity, not only the
+    // specific catalog IDs stored in localStorage. A watched Netflix/archive
+    // twin must still be counted and removable from either matching section.
+    const clearedWorks = currentSectionIdentities;
+    watched = watched.filter(id =>
+      !clearedWorks.has(workIdentityById[id] || recordMap[id]?.workIdentity || id)
+    );
     watchedStatusByIdentity = buildWorkMarkIndex(watched, workIdentityById);
     persistUserArray(WATCHED_KEY, watched);
     runFilter();
