@@ -355,6 +355,44 @@ function gameNightOverviewScore(overview) {
   return signals.reduce((score, expression) => score + Number(expression.test(text)), 0);
 }
 
+async function translateOverviewToArabic(overview) {
+  const text = String(overview || '').trim().slice(0, 1400);
+  if (text.length < 45) throw new Error('TMDB overview is too short to support a similarity note.');
+  const params = new URLSearchParams({
+    client: 'gtx', sl: 'en', tl: 'ar', dt: 't', q: text
+  });
+  const payload = await fetchJson(
+    'https://translate.googleapis.com/translate_a/single?' + params.toString(), 15000
+  );
+  if (!Array.isArray(payload?.[0])) throw new Error('Arabic translation returned an unexpected payload.');
+  const translated = payload[0]
+    .map(part => Array.isArray(part) ? String(part[0] || '') : '')
+    .join('').replace(/\s+/g, ' ').trim();
+  if (!translated || !/[\u0600-\u06FF]/.test(translated)) {
+    throw new Error('Arabic translation returned no Arabic plot text.');
+  }
+  return translated;
+}
+
+function buildGameNightSimilarityNote(item, translatedOverview) {
+  const premise = normalize(item.overview);
+  const reasons = [];
+  if (/\b(?:friends?|groups?|teams?|families|family|couples?|partners?|duos?|pairs?|siblings?|brothers?|sisters?|colleagues?|coworkers?|classmates?)\b/.test(premise)) {
+    reasons.push('يجمع شخصيات مرتبطة أو فريقًا غير متجانس');
+  }
+  if (/\b(?:murder|mystery|detective|investigat\w*|kidnap\w*|robbery|heist|crime|criminal|thieves|stolen|suspects?|missing|disappear\w*|conspiracy|hostage|blackmail|undercover|police|case|scam|fraud|hitman|assassin|gang|ransom|burglary|killer|con artist)\b/.test(premise)) {
+    reasons.push('ويورطهم في جريمة أو لغز أو تحقيق');
+  }
+  if (/\b(?:mistaken|mistake|wrong|pretend|fake|identity|disguise|secret|scheme|plan|heist|game|party|wedding|reunion|dinner|vacation|weekend|one night|go awry|goes wrong|out of control|chaos|trouble|unexpected|twists?)\b/.test(premise)) {
+    reasons.push('ثم تتعقد الخطة بسبب الخداع وسوء التقدير والمفاجآت');
+  }
+  if (reasons.length < 2) {
+    throw new Error('The discovery premise lacks enough explicit Game Night similarity signals.');
+  }
+  return 'وجه التشابه هنا هو ' + reasons.join('، ') +
+    '. ملخص القصة الذي يوضح الرابط: ' + String(translatedOverview || '').trim();
+}
+
 async function discoverNextRecommendations(seed, records, posterManifest, targetCount = 40) {
   // Discovery combines the two lists anchored to Game Night itself with
   // narrowly constrained comedy+crime / comedy+mystery searches. Every result
@@ -373,6 +411,59 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
   // Game Night. Resolve each IMDb ID through TMDB's external-ID endpoint,
   // then send it through the same IMDb rating, vote, dedupe and asset pipeline.
   const handReviewed = [
+    { title: "Wolfs", year: 2024, note: "خبيران لإخفاء آثار الجرائم يُستدعيان إلى الواقعة نفسها؛ ليلة عمل واحدة تتحول إلى سلسلة من الأخطاء والخدع، ويضطر المتنافسان للتعاون رغم اختلاف أساليبهما." },
+    { title: "The Trip", year: 2021, note: "زوجان يذهبان إلى كوخ منعزل وكل منهما يخفي نية خطيرة تجاه الآخر؛ تتدخل أحداث غير محسوبة فتنهار الخطة في كوميديا سوداء مليئة بالمفاجآت." },
+    { title: "The Instigators", year: 2024, note: "لصان غير متجانسين يشاركان في سرقة سياسية ثم تفشل العملية؛ الهرب وتضارب المصالح وسوء التخطيط يحولون المهمة إلى فوضى ومطاردات." },
+    { title: "Money Talks", year: 1997, note: "محتال صغير يلتقي مراسلًا تلفزيونيًا فيتورطان في جريمة وأموال مسروقة؛ سوء الفهم والإعلام والشرطة يلاحقون الثنائي ويقلبون كل خطة." },
+    { title: "Gringo", year: 2018, note: "موظف عادي يجد نفسه وسط اختطاف ومؤامرة شركات ومجرمين؛ تتقاطع خطط عدة أطراف وتنكشف الأكاذيب فتخرج الأمور عن السيطرة." },
+    { title: "Free Fire", year: 2016, note: "لقاء صفقة سلاح بين مجموعات متنافسة يتحول إلى مواجهة مغلقة؛ كل طرف يخفي مصلحته وتفسد الأخطاء خطة الجميع في فوضى جريمة سوداء." },
+    { title: "Girls Trip", year: 2017, note: "أربع صديقات يجتمعن في رحلة واحتفال يعيدان علاقتهن؛ الأسرار والمنافسة والمواقف المحرجة تجعل العطلة سلسلة من الفوضى التي لا يمكن توقعها." },
+    { title: "The Lovebirds", year: 2020, note: "زوجان على وشك الانفصال يشهدان جريمة بالصدفة ويُتهمان بها؛ يحاولان كشف الحقيقة خلال ليلة مليئة بالمطاردات وسوء الفهم والعمل القسري كفريق." },
+    { title: "Mr. Right", year: 2015, note: "امرأة تبدأ علاقة مع رجل غامض ثم تكتشف أنه قاتل محترف؛ ماضيه يجر الاثنين إلى مطاردات وخدع ومواقف كوميدية لا يمكن السيطرة عليها." },
+    { title: "The Hitman's Wife's Bodyguard", year: 2021, note: "حارس محترف يُجبر على حماية قاتل وزوجته وسط مؤامرة دولية؛ شراكة متنافرة ومطاردات وأخطاء كوميدية تغيّر مسار المهمة باستمرار." },
+    { title: "Small Time Crooks", year: 2000, note: "مجموعة أصدقاء تضع خطة بسيطة لسرقة بنك ثم تتورط في نجاح لم تتوقعه؛ المال والطمع والخدع تقلب هدف العملية إلى سلسلة مواقف عبثية." },
+    { title: "One Night at McCool's", year: 2001, note: "ليلة واحدة تربط عدة أشخاص بجريمة وامرأة غامضة؛ تتضارب رواياتهم ومصالحهم، وتكشف القصة كيف تتشابك الأكاذيب مع كوميديا سوداء." },
+    { title: "The Perfect Getaway", year: 2009, note: "زوجان يقضيان عطلة في جزيرة مع مسافرين آخرين، ثم تظهر أخبار جرائم تجعل كل رفيق محتملًا؛ الشك وتبدل الهوية يقلبان الرحلة إلى لعبة ثقة." },
+    { title: "The Invitation", year: 2015, note: "رجل يحضر عشاءً مع أصدقاء قدامى في منزل مضيفين يبدوان طبيعيين؛ تفاصيل مقلقة وأسرار قديمة تجعل اللقاء الاجتماعي يتحول إلى لغز متوتر." },
+    { title: "The Producers", year: 2005, note: "منتجان يخططان لتمويل مسرحية فاشلة بقصد الاحتيال على المستثمرين؛ لكن الخطة تنقلب عندما ينجح العرض، فتبدأ سلسلة من محاولات إخفاء الحقيقة." },
+    { title: "Due Date", year: 2010, note: "رجل مضطر للسفر مع غريب لا يشبهه في شيء للوصول إلى موعد مهم؛ كل قرار مرتجل يفسد الرحلة ويورطهما في مواقف ومطاردات متصاعدة." },
+    { title: "Old School", year: 2003, note: "ثلاثة أصدقاء يحاولون استعادة أيام الجامعة بتأسيس أخوية قرب الحرم؛ المنافسة والحفلات والقرارات الطائشة تحول مشروعهم إلى فوضى اجتماعية." },
+    { title: "Road Trip", year: 2000, note: "أربعة أصدقاء ينطلقون في رحلة طويلة لاستعادة شريط أُرسل بالخطأ؛ محاولات إصلاح الخطأ تتوالى معها المغامرات وسوء التقدير والمواقف المحرجة." },
+    { title: "Sex Drive", year: 2008, note: "شاب ينطلق مع صديقيه في رحلة لمقابلة فتاة تعرف إليها عبر الإنترنت؛ كذبة صغيرة وقرارات مرتجلة تحوّل الطريق إلى سلسلة مغامرات فوضوية." },
+    { title: "Accepted", year: 2006, note: "بعد رفضه من الجامعات، ينشئ شاب مؤسسة تعليمية مزيفة ويجمع حولها أصدقاء وطلابًا؛ تتضخم الكذبة ويتحول المشروع المرتجل إلى ورطة جماعية." },
+    { title: "Van Wilder", year: 2002, note: "طالب جامعي يحوّل الحفلات والمقالب إلى مشروع اجتماعي دائم؛ عندما تدخل الصحافة والعلاقات الشخصية في الصورة تتعقد خططه وتنكشف الأكاذيب." },
+    { title: "Sisters", year: 2015, note: "أختان تقرران إقامة حفلة أخيرة في منزل طفولتهما قبل بيعه؛ يعود الأصدقاء وتختلط الخلافات القديمة بالمفاجآت فتخرج السهرة عن السيطرة." },
+    { title: "The Inbetweeners Movie", year: 2011, note: "أربعة أصدقاء يسافرون إلى اليونان بعد التخرج بحثًا عن عطلة مثالية؛ اختلاف الطباع والقرارات السيئة يحول الرحلة إلى مواقف جماعية متلاحقة." },
+    { title: "EuroTrip", year: 2004, note: "مجموعة أصدقاء تنطلق عبر أوروبا بعد سوء فهم في علاقة عبر الإنترنت؛ اللغة والهوية والقرارات المرتجلة تصنع سلسلة من المواقف غير المتوقعة." },
+    { title: "Bad Moms", year: 2016, note: "ثلاث أمهات يقررن التمرد على التوقعات الاجتماعية وتنظيم حياتهن بطريقتهن؛ التحالفات والحفلات والمواقف المحرجة تحوّل الخطة إلى فوضى مرحة." },
+    { title: "Just Go with It", year: 2011, note: "رجل يطلب من مساعدته تمثيل دور زوجته لتغطية كذبة قديمة، ثم تمتد الحيلة إلى رحلة عائلية؛ الأدوار المزيفة تزيد الارتباك والمواقف الكوميدية." },
+    { title: "Man Up", year: 2015, note: "امرأة تُخطأ بهويتها في موعد أعمى فتقرر مواصلة التمثيل؛ خلال ليلة واحدة تتراكم الأكاذيب وسوء الفهم والمواقف التي يصعب الخروج منها." },
+    { title: "Bring It On", year: 2000, note: "قائدة فريق تشجيع تكتشف أن روتين فريقها سُرق من مدرسة منافسة؛ تبدأ منافسة تعتمد على كشف الخدعة وإعداد خطة جديدة قبل البطولة." },
+    { title: "School of Rock", year: 2003, note: "موسيقي ينتحل صفة مدرس ويجمع طلابًا لتكوين فرقة سرية؛ الحفاظ على الخدعة والاستعداد للمسابقة يورطان الجميع في خطة جماعية مضحكة." },
+    { title: "Pitch Perfect", year: 2012, note: "طالبة تنضم إلى مجموعة غناء جامعية متنافرة تستعد لمسابقة؛ المنافسة والخلافات ومحاولات تغيير القواعد تصنع مواقف جماعية وخططًا مرتجلة." },
+    { title: "Pitch Perfect 2", year: 2015, note: "بعد أزمة علنية، تحاول مجموعة الغناء استعادة مكانتها عبر مسابقة دولية؛ ضغط الوقت وتضارب الشخصيات يضعان الفريق في مواقف متتابعة." },
+    { title: "The Full Monty", year: 1997, note: "مجموعة رجال عاطلين يبتكرون عرضًا غير مألوف لجمع المال؛ توزيع الأدوار والتدريب وإخفاء الخطة عن المحيطين يصنع فوضى كوميدية جماعية." },
+    { title: "The Family Stone", year: 2005, note: "زيارة خطيب إلى عائلة خطيبته خلال عطلة تجمع الجميع تحت سقف واحد؛ أسرار ومواقف محرجة واختلافات قديمة تجعل اللقاء العائلي متوترًا." },
+    { title: "Big Daddy", year: 1999, note: "رجل يتبنى طفلًا على نحو مرتجل ليبدو مسؤولًا أمام حبيبته؛ كذبة بسيطة تستدعي تدخل الأصدقاء والعائلة وتكبر آثارها يومًا بعد يوم." },
+    { title: "The Best Man Holiday", year: 2013, note: "أصدقاء قدامى يجتمعون في عطلة بعد سنوات من الغياب؛ عودة العلاقات والأسرار والتنافس تجعل اللقاء الجماعي مليئًا بالمفاجآت والتوتر." },
+    { title: "Starsky & Hutch", year: 2004, note: "شرطيان مختلفان في الطباع يعملان متخفيين لكشف شبكة مخدرات؛ سوء التفاهم والخطط المرتجلة والشراكة الساخرة تقود إلى مطاردات ومواقف عبثية." },
+    { title: "Bad Trip", year: 2021, note: "صديقان ينطلقان في رحلة طريق تتخللها مقالب ومواقف حقيقية مع أشخاص لا يعرفون أنهما يصوران؛ تتصاعد الفوضى مع كل محاولة للهرب." },
+    { title: "Vacation Friends", year: 2021, note: "زوجان يتعرفان على زوجين أكثر اندفاعًا خلال عطلة استثنائية؛ عندما تتداخل الصداقة مع الحياة اليومية تنكشف أسرار وتعود الفوضى إلى المجموعة." },
+    { title: "The Art of Self-Defense", year: 2019, note: "رجل خجول ينضم إلى نادٍ للفنون القتالية بعد حادث اعتداء؛ قواعد المكان الغريبة وأسرار أعضائه تكشف لعبة نفوذ وسخرية من الجماعات المغلقة." },
+    { title: "The Dinner Game", year: 1998, note: "مجموعة أصدقاء تنظم عشاءً أسبوعيًا لاختيار أكثر الضيوف غرابة والسخرية منهم؛ سوء تقدير المضيف يقلب اللعبة الاجتماعية عليه طوال الأمسية." },
+    { title: "American Pie", year: 1999, note: "أصدقاء في المدرسة الثانوية يضعون اتفاقًا لإثبات نضجهم قبل التخرج؛ الحفلات والأكاذيب والمقالب تجعل خطتهم الجماعية تتعثر في مواقف محرجة." },
+    { title: "American Pie 2", year: 2001, note: "مجموعة الأصدقاء تعود في عطلة صيفية واحدة وتستأجر منزلًا للاجتماع؛ محاولات تنظيم الحفلات والعلاقات الجديدة تنقلب إلى سلسلة من المواقف الفوضوية." },
+    { title: "American Wedding", year: 2003, note: "الزفاف يجمع الأصدقاء والعائلة في سلسلة استعدادات ومفاجآت؛ الأكاذيب الصغيرة والتدخلات غير المحسوبة تهدد بإفساد المناسبة قبل اكتمالها." },
+    { title: "American Reunion", year: 2012, note: "أصدقاء المدرسة يعودون إلى لمّة تخرج بعد سنوات؛ المقارنات والذكريات والأسرار القديمة تعيد إشعال المنافسة والمواقف المحرجة بينهم." },
+    { title: "This Is the End", year: 2013, note: "مجموعة أصدقاء ومشاهير يجتمعون في حفلة منزلية قبل وقوع كارثة مفاجئة؛ الخلافات والتحالفات ومحاولات النجاة تحوّل اللقاء إلى فوضى ساخرة." },
+    { title: "Harold & Kumar Go to White Castle", year: 2004, note: "صديقان يخرجان ليلًا في مهمة بسيطة للحصول على الطعام، لكن سلسلة مصادفات ومطاردات وسوء فهم تحوّل المشوار إلى مغامرة طويلة." },
+    { title: "Harold & Kumar Escape from Guantanamo Bay", year: 2008, note: "بعد سوء فهم في المطار، يجد الصديقان نفسيهما مطاردين عبر البلاد؛ الهوية والاتهامات الخاطئة والقرارات المرتجلة تصنع كوميديا مطاردة." },
+    { title: "Fanboys", year: 2009, note: "مجموعة أصدقاء تنطلق في رحلة لاقتحام مزرعة سينمائية والحصول على نسخة مبكرة من فيلم؛ خطة مجنونة تتعقد مع كل محطة ومواجهة." },
+    { title: "Take Me Home Tonight", year: 2011, note: "شاب يعود إلى حفل خريجين ويحاول استغلال ليلة واحدة لتغيير صورته أمام أصدقائه؛ الخطط العاطفية والحفلات تقوده إلى مواقف متشابكة." },
+    { title: "Happiest Season", year: 2020, note: "امرأة ترافق حبيبتها إلى تجمع عائلي في العطلة دون أن تكشف حقيقة علاقتهما؛ إخفاء الهوية وتوقعات الأسرة يصنعان توترًا ومفارقات اجتماعية." },
+    { title: "Daddy's Home", year: 2015, note: "رجل يحاول أن يكون الأب المثالي لطفلي زوجته، لكن عودة الأب البيولوجي تشعل منافسة؛ التحديات والخطط الصغيرة تتحول إلى صراع كوميدي." },
+    { title: "Daddy's Home 2", year: 2017, note: "يحاول أبوان تنظيم عطلة عائلية مشتركة، لكن وصول والديهما يضاعف الاختلافات؛ كل محاولة للسيطرة على المناسبة تزيد الفوضى والمواقف المحرجة." },
+    { title: "Office Space", year: 1999, note: "مجموعة موظفين ساخطين تخطط للاحتيال على شركتهم عبر خلل مالي صغير؛ تنفيذ الخطة وإخفاء آثارها يوقعهم في مفارقات كوميدية متصاعدة." },
     { imdbId: 'tt8946378', title: 'Knives Out', year: 2019,
       note: 'جريمة داخل تجمع عائلي مغلق، محقق وأسرار متضاربة وألغاز متتابعة بنبرة كوميدية' },
     { imdbId: 'tt7798634', title: 'Ready or Not', year: 2019,
@@ -793,9 +884,20 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
     normalize(item.title) + '|' + Number(item.year)
   ));
   const seenManualKeys = new Set();
+  const genericManualNotes = [
+    /تجمع أو لعبة جماعية تنقلب إلى موقف حقيقي/,
+    /مجموعة شخصيات تدور بينها جريمة أو اختفاء/,
+    /ثنائي أو فريق متضاد يتورط في تحقيق أو مطاردة/,
+    /خطة جريمة أو ابتزاز تتحول إلى سلسلة قرارات سيئة/,
+    /عملية سرقة أو احتيال جماعية تتبدل خططها/,
+    /هويات سرية ومؤامرة وشركاء غير متوافقين/,
+    /فريق غير متجانس يدخل مهمة أو لغزًا/
+  ];
   const pendingHandReviewed = handReviewed.filter(item => {
     const key = normalize(item.title) + '|' + Number(item.year);
-    if (seededRecommendationKeys.has(key) || seenManualKeys.has(key)) return false;
+    const note = String(item.note || '').trim();
+    if (seededRecommendationKeys.has(key) || seenManualKeys.has(key) ||
+        note.length < 90 || genericManualNotes.some(pattern => pattern.test(note))) return false;
     seenManualKeys.add(key);
     return true;
   });
@@ -1023,7 +1125,26 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
   console.log('Game Night candidates accepted after exact-existing-record reuse: ' +
     accepted.length + ' / ' + scored.length + '.');
 
-  const films = accepted.map((item, index) => ({
+  const generatedNotes = new Set();
+  const prepared = await mapLimit(accepted, 4, async item => {
+    try {
+      const note = item.manuallyReviewed
+        ? String(item.curationNote || '').trim()
+        : buildGameNightSimilarityNote(item, await translateOverviewToArabic(item.overview));
+      if (note.length < 90 || generatedNotes.has(note)) {
+        console.warn('Similarity note was too short or duplicated; skipping: ' + item.title);
+        return null;
+      }
+      generatedNotes.add(note);
+      return { ...item, curationNote: note };
+    } catch (error) {
+      console.warn('Could not create a verified Arabic similarity note; skipping ' +
+        item.title + ': ' + String(error?.message || error));
+      return null;
+    }
+  });
+  const publishable = prepared.filter(Boolean);
+  const films = publishable.map((item, index) => ({
     title: item.title, year: item.year, category: 'game-night',
     priority: seed.films.length + index + 1,
     imdb_id: item.imdbId, imdb_id_verified: true,
@@ -1032,8 +1153,9 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
     imdb_rating: item.rating, imdb_votes: item.votes,
     referenceFilm: { ...GAME_NIGHT_REFERENCE },
     curationSource: item.manuallyReviewed ? 'Reviewed Game Night similarity premise' : 'TMDB Game Night-linked crime/mystery discovery',
-    curationNote: String(item.curationNote || item.overview || '').trim()
+    curationNote: item.curationNote
   }));
+  console.log('Arabic similarity notes passed: ' + films.length + '/' + accepted.length + '.');
   return { films, page, candidatesChecked: candidates.length, accepted: films.length };
 }
 
@@ -1054,6 +1176,7 @@ async function main() {
     }
   }
   const seenTitles = new Set();
+  const seenSimilarityNotes = new Set();
   for (const item of seed.films) {
     if (!CATEGORIES.includes(item.category) || !item.title || !Number.isInteger(Number(item.year)) ||
         Number(item.year) < 1995 || Number(item.year) > new Date().getFullYear()) {
@@ -1074,6 +1197,11 @@ async function main() {
         String(item.referenceFilm?.imdbId || '') !== GAME_NIGHT_REFERENCE.imdbId || Number(item.referenceFilm?.tmdbId) !== GAME_NIGHT_REFERENCE.tmdbId || !String(item.curationNote || '').trim()) {
       throw new Error('IMDb eligibility requires a verified ID, rating >= 6.0 and votes >= 50000: ' + item.title);
     }
+    const note = String(item.curationNote || '').trim();
+    if (note.length < 90 || seenSimilarityNotes.has(note)) {
+      throw new Error('سبب التشابه يجب أن يكون مستقلًا وواضحًا ولا يقل عن 90 حرفًا: ' + item.title);
+    }
+    seenSimilarityNotes.add(note);
     const key = normalize(item.title) + '|' + Number(item.year);
     if (seenTitles.has(key)) throw new Error('ترشيح مكرر: ' + item.title + ' (' + item.year + ')');
     seenTitles.add(key);
