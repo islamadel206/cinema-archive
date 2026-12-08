@@ -275,8 +275,6 @@ assert.ok(
   archiveFilterSource.includes('Object.keys(yearGridBasesByMode).length > 0') &&
   archiveFilterSource.includes('sameBaseContext ? yearGridBasesByMode : {}') &&
   archiveFilterSource.includes('sectionMode === mode && filterBusy') &&
-  archiveFilterSource.includes('yearGridBaseGeneration++') &&
-  archiveFilterSource.includes("yearGridBaseFilterSignature + '|' + yearGridBaseGeneration") &&
   archiveFilterSource.includes('filteredIds = [];'),
   'The archive must lazily retain only section bases prepared for the current filter context.'
 );
@@ -2888,8 +2886,8 @@ try {
       const previous = previousMode ? window.__archiveGridSnapshots?.[previousMode] : null;
       const previousStyle = previous?.wrapper ? getComputedStyle(previous.wrapper) : null;
       const activeStyle = active ? getComputedStyle(active) : null;
-      const sameFilterContext = !!previous && !!active &&
-        previous.filterContext === (active.dataset.filterContext || '');
+      const sameFilterContext = !!previous?.wrapper?.isConnected && !!previous?.card?.isConnected &&
+        !!active && previous.filterContext === (active.dataset.filterContext || '');
       const previousConnected = !!previous?.wrapper?.isConnected && !!previous?.card?.isConnected;
       const previousHidden = !!previous?.wrapper?.hidden;
       const previousSameCard = !!previous?.wrapper &&
@@ -3024,7 +3022,9 @@ try {
     const active = document.querySelector('.archive-current-results:not([hidden])[data-archive-mode]');
     const currentContext = active?.dataset.filterContext || '';
     const snapshots = Object.values(window.__archiveGridSnapshots || {});
-    const sameContextSnapshots = snapshots.filter(snapshot => snapshot.filterContext === currentContext);
+    const sameContextSnapshots = snapshots.filter(snapshot =>
+      snapshot.filterContext === currentContext && snapshot.wrapper?.isConnected && snapshot.card?.isConnected
+    );
     return {
       capturedModes: Object.keys(window.__archiveGridSnapshots || {}).sort(),
       sameContextSnapshotCount: sameContextSnapshots.length,

@@ -319,9 +319,6 @@
   let inFlightYearGridResultsCacheKey = '';
   let yearGridBasesByMode = $state<Partial<Record<CatalogMode, YearGridBase>>>({});
   let yearGridBaseFilterSignature = $state('');
-  // Distinguish a genuinely retained grid from a rebuilt one when the same
-  // filter values are revisited after search/favorites temporarily replace it.
-  let yearGridBaseGeneration = $state(0);
   let inFlightFilterContextKey = '';
 
   let exporting = $state(false);
@@ -1986,7 +1983,6 @@
           } else if (query.trim()) {
             yearGridBasesByMode = {};
             yearGridBaseFilterSignature = '';
-            yearGridBaseGeneration++;
           }
 
           // A year carried over from another section may not exist in the
@@ -2355,7 +2351,6 @@
     if (yearGridBaseFilterSignature && yearGridBaseFilterSignature !== nextGridContext) {
       yearGridBasesByMode = {};
       yearGridBaseFilterSignature = '';
-      yearGridBaseGeneration++;
     }
     requestSequence++;
     filterBusy = true;
@@ -2460,7 +2455,6 @@
 
   function toggleFavoritesView() {
     showRecommendations = false;
-    yearGridBaseGeneration++;
     document.getElementById('archive-view')?.style.removeProperty('--year-scroll-spacer');
     if (!favoritesOnly) {
       yearBeforeFavorites = year;
@@ -3212,7 +3206,7 @@
                 year === 'all' || record.year === year
               )}
               <div class="archive-current-results" data-archive-mode={sectionMode}
-                data-filter-context={yearGridBaseFilterSignature + '|' + yearGridBaseGeneration}
+                data-filter-context={yearGridBaseFilterSignature}
                 hidden={mode !== sectionMode} aria-hidden={mode !== sectionMode}
                 inert={mode !== sectionMode}>
                 <GridResults
