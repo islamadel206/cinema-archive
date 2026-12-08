@@ -11,6 +11,7 @@ export const NARRATIVE_THEME_LABELS: Record<string, string> = {
   identity: 'هوية ملتبسة أو شخصية مزيفة',
   heist: 'سرقة أو عملية احتيال',
   investigation: 'تحقيق أو لغز بين الشخصيات',
+  crime: 'جريمة أو عصابة أو خطر حقيقي',
   plan_chaos: 'خطة تتعقد وتخرج عن السيطرة',
   family: 'علاقات عائلية',
   couple: 'ثنائي أو علاقة زوجية',
@@ -30,7 +31,7 @@ export const NARRATIVE_THEME_LABELS: Record<string, string> = {
 
 const WEIGHTS: Record<string, number> = {
   group: 0.75, friend_group: 1.35, game_night: 1.5, gathering: 1.25, game: 1.3, competition: 1.1,
-  deception: 1.4, identity: 1.4, heist: 1.25, investigation: 0.65,
+  deception: 1.4, identity: 1.4, heist: 1.25, crime: 1.2, investigation: 0.65,
   plan_chaos: 1.45, family: 0.75, couple: 0.8, team: 0.7,
   secret: 0.6, kidnapping: 1.5, missing_person: 1.35, escape: 1.15, survival: 1.15, time_loop: 1.3,
   conspiracy: 1.2, revenge: 1, journey: 0.8, school: 0.9, workplace: 0.9
@@ -46,13 +47,13 @@ const SOCIAL_MOTIFS = new Set([
 ]);
 
 const STORY_MECHANISMS = new Set([
-  'game', 'competition', 'deception', 'identity', 'heist',
+  'game', 'competition', 'deception', 'identity', 'heist', 'crime',
   'plan_chaos', 'kidnapping', 'missing_person'
 ]);
 
 const STORY_BRIDGES = new Set([
   'friend_group', 'game_night', 'gathering', 'game', 'competition',
-  'deception', 'identity', 'heist', 'plan_chaos', 'kidnapping',
+  'deception', 'identity', 'heist', 'crime', 'plan_chaos', 'kidnapping',
   'missing_person', 'escape', 'survival', 'time_loop'
 ]);
 
