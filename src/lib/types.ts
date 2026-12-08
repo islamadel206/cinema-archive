@@ -1,6 +1,9 @@
 export type CatalogMode =
   | 'series' | 'movie' | 'netflix-series' | 'netflix-movie'
   | 'popularity-series' | 'popularity-movie';
+
+// Separate discovery collection; it is not an annual archive mode.
+export type OtherMoviesSection = 'other-movies';
 export type SortMode = 'votes' | 'rating' | 'date';
 export type ViewMode = 'grid' | 'shelves';
 export type YearSelection = number | 'all';
@@ -11,7 +14,7 @@ export interface CatalogRecord {
   uid: string;
   workIdentity?: string;
   collectionKey?: string;
-  catalogSection?: CatalogMode | 'other-movies';
+  catalogSection?: CatalogMode | OtherMoviesSection;
   kind: 'movie' | 'series';
   year: number;
   rank?: number;
