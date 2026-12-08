@@ -14,7 +14,6 @@
   import GridResults from './components/GridResults.svelte';
   import SynopsisDialog from './components/SynopsisDialog.svelte';
   import RecommendationsSection from './components/RecommendationsSection.svelte';
-  import OtherMoviesSection from './components/OtherMoviesSection.svelte';
   import { withRecommendationContext } from './lib/recommendation-context';
 
   type AddWorkCandidate = {
@@ -247,7 +246,6 @@
   let viewMode = $state<ViewMode>('grid');
   let favoritesOnly = $state(false);
   let showRecommendations = $state(false);
-  let showOtherMovies = $state(false);
   let yearBeforeFavorites: YearSelection = 'all';
   let hideWatched = $state(false);
   let onlyWatched = $state(false);
@@ -1646,7 +1644,7 @@
   const yearGridRecords = $derived(yearGridBaseActive && activeYearGridBase
     ? activeYearGridBase.ids.map(id => recordMap[id]).filter((record): record is CatalogRecord => !!record)
     : filteredRecords);
-  // Keep filter results cached for all six sections, but mount card components
+  // Keep filter results cached for all seven sections, but mount card components
   // only when a section is first opened. Visited sections remain ready in memory.
   const allSectionGridsReady = $derived(
     viewMode === 'grid' && !favoritesOnly && !query.trim() &&
@@ -1666,13 +1664,13 @@
   const isSearching = $derived(query.trim().length > 0);
   const isNetflix = $derived(mode.startsWith('netflix-'));
   const isPopularity = $derived(mode.startsWith('popularity-'));
-  const modeIsMovie = $derived(mode.endsWith('movie'));
+  const modeIsMovie = $derived(mode === 'other-movies' || mode.endsWith('movie'));
   const resultTitle = $derived(
     isSearching ? 'نتائج البحث في كل المكتبة' :
     favoritesOnly ? 'قائمتك المحفوظة' :
     isPopularity ? (modeIsMovie ? 'الأفلام ذات الشعبية العالمية' : 'المسلسلات ذات الشعبية العالمية') :
     isNetflix ? (modeIsMovie ? 'أفلام Netflix' : 'مسلسلات Netflix') :
-    mode === 'movie' ? 'أرشيف الأفلام' : 'أرشيف المسلسلات'
+    mode === 'other-movies' ? 'أفلام أخرى' : mode === 'movie' ? 'أرشيف الأفلام' : 'أرشيف المسلسلات'
   );
   const yearHeading = $derived(!isSearching && !favoritesOnly && year !== 'all'
     ? `${resultTitle} · ${year}`
@@ -2151,9 +2149,9 @@
     if (legacyMode === 'popularity') {
       const popularityKind = params.get('pm') === 'series' ? 'series' : 'movie';
       mode = `popularity-${popularityKind}`;
-    } else if (legacyMode && ['movie','netflix-series','netflix-movie'].includes(legacyMode)) {
+    } else if (legacyMode && ['movie','other-movies','netflix-series','netflix-movie'].includes(legacyMode)) {
       mode = legacyMode as CatalogMode;
-    } else if (modernMode && ['series','movie','netflix-series','netflix-movie','popularity-series','popularity-movie'].includes(modernMode)) {
+    } else if (modernMode && ['series','movie','other-movies','netflix-series','netflix-movie','popularity-series','popularity-movie'].includes(modernMode)) {
       mode = modernMode as CatalogMode;
     } else if (legacyMode === 'series') {
       mode = 'series';
@@ -2373,7 +2371,6 @@
 
   function setMode(next: CatalogMode) {
     showRecommendations = false;
-    showOtherMovies = false;
     if (mode === next) return;
     yearScrollSequence++;
     yearRowWarmupSequence++;
@@ -2404,7 +2401,6 @@
 
   function toggleFavoritesView() {
     showRecommendations = false;
-    showOtherMovies = false;
     document.getElementById('archive-view')?.style.removeProperty('--year-scroll-spacer');
     if (!favoritesOnly) {
       yearBeforeFavorites = year;
@@ -2810,7 +2806,6 @@
 
   function searchPerson(personName: string) {
     showRecommendations = false;
-    showOtherMovies = false;
     const person = String(personName || '').replace(/\s+/g, ' ').trim();
     if (!person) return;
 
@@ -2885,7 +2880,7 @@
 </svelte:head>
 
 <header class="site-header">
-  <a class="brand" href={BASE} onclick={(event) => { event.preventDefault(); showRecommendations = false; showOtherMovies = false; mode = 'series'; year = 'all'; query = ''; favoritesOnly = false; genres = []; ratingFloor = 0; runFilter(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
+  <a class="brand" href={BASE} onclick={(event) => { event.preventDefault(); showRecommendations = false; mode = 'series'; year = 'all'; query = ''; favoritesOnly = false; genres = []; ratingFloor = 0; runFilter(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>
     <span class="brand-mark" aria-hidden="true">
       <svg viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="11"/><rect class="inner" x="9" y="8.5" width="30" height="31" rx="3.5"/><path class="holes" d="M12 12h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4zm20-20h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4z"/><path class="play" d="M20 16.5 32 24 20 31.5z"/></svg>
     </span>
@@ -2897,7 +2892,7 @@
     <input
       type="search"
       value={query}
-      oninput={(event) => { showRecommendations = false; showOtherMovies = false; query = event.currentTarget.value; scheduleSearch(); }}
+      oninput={(event) => { showRecommendations = false; query = event.currentTarget.value; scheduleSearch(); }}
       placeholder="ابحث عن فيلم أو مسلسل أو شخص…"
       aria-label="بحث شامل عن الأعمال والممثلين والمخرجين في كل المكتبة"
       autocomplete="off"
@@ -2944,9 +2939,9 @@
       <button class:active={mode === 'netflix-movie'} class="netflix-tab" type="button" aria-pressed={mode === 'netflix-movie'} title="إنتاجات Netflix والعناوين التي توزعها أو ترخّصها في هذا الأرشيف" onclick={() => setMode('netflix-movie')}><b>N</b> Netflix · أفلام</button>
       <button class:active={isPopularity} type="button" aria-pressed={isPopularity} onclick={() => setMode('popularity-movie')}>الشعبية العالمية</button>
       <button class:active={showRecommendations} class="recommendations-mode-button" type="button" aria-pressed={showRecommendations}
-        onclick={() => { showOtherMovies = false; showRecommendations = true; window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Game Night</button>
-      <button class:active={showOtherMovies} class="recommendations-mode-button other-movies-mode-button" type="button" aria-pressed={showOtherMovies}
-        onclick={() => { showRecommendations = false; showOtherMovies = true; window.scrollTo({ top: 0, behavior: 'smooth' }); }}>أفلام أخرى</button>
+        onclick={() => { showRecommendations = true; window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Game Night</button>
+      <button class:active={mode === 'other-movies'} class="recommendations-mode-button other-movies-mode-button" type="button" aria-pressed={mode === 'other-movies'}
+        onclick={() => setMode('other-movies')}>أفلام أخرى</button>
     </div>
 
     {#if isPopularity}
@@ -2957,7 +2952,7 @@
     {/if}
   </div>
 
-  <div class="year-row" hidden={isSearching || showRecommendations || showOtherMovies}>
+  <div class="year-row" hidden={isSearching || showRecommendations}>
     <div class="year-label"><span>◷</span><b>سنة الإصدار</b></div>
     <div class="year-rail" role="group" aria-label="تصفية حسب سنة الإصدار">
       <button class:active={year === 'all'} class="year-pill all-years" type="button" aria-pressed={year === 'all'}
@@ -2993,21 +2988,7 @@
   />
 {/if}
 
-{#if showOtherMovies}
-  <OtherMoviesSection
-    loading={status !== 'ready'}
-    {records}
-    {favorites}
-    {watched}
-    {workIdentityById}
-    onFavorite={toggleFavorite}
-    onWatched={toggleWatched}
-    onStory={openStory}
-    onBack={() => { showOtherMovies = false; showRecommendations = false; }}
-  />
-{/if}
-
-<main class="archive-shell" id="archive-view" hidden={showRecommendations || showOtherMovies} aria-busy={status === 'loading' || filterBusy}>
+<main class="archive-shell" id="archive-view" hidden={showRecommendations} aria-busy={status === 'loading' || filterBusy}>
   <section class="filter-panel" aria-label="فلاتر وتصنيف الأعمال">
     <div class="filter-topline">
       <div class="filter-label"><span class="filter-mark">✦</span><b>تصفية واكتشاف</b></div>
