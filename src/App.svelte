@@ -1966,6 +1966,7 @@
           const message = event.data;
           if (message?.type === 'READY') {
             workerReady = true;
+            performance.mark('cinema-search-worker-ready');
             if (DEBUG) console.info('[CINEMA DEBUG] Worker ready', message.count, message.popularityAvailable);
             runFilter();
             return;
