@@ -18,6 +18,7 @@
   const GAME_NIGHT_GENRES = ['أكشن', 'كوميديا', 'جريمة', 'غموض'] as const;
 
   interface Props {
+    active: boolean;
     loading: boolean;
     records: CatalogRecord[];
     favorites: string[];
@@ -29,7 +30,7 @@
   }
 
   let {
-    loading, records, favorites, watched, workIdentityById,
+    active, loading, records, favorites, watched, workIdentityById,
     onFavorite, onWatched, onStory
   }: Props = $props();
 
@@ -240,7 +241,8 @@
   });
 </script>
 
-<section class="archive-shell recommendations-shell" dir="rtl" aria-labelledby="recommendations-heading">
+<section class="archive-shell recommendations-shell" dir="rtl" aria-labelledby="recommendations-heading"
+  hidden={!active} aria-hidden={!active} inert={!active}>
   <div class="results-heading" id="recommendations-heading">
     <div>
       <span class="eyebrow">CINÉMA ARCHIVE · GAME NIGHT</span>
@@ -404,6 +406,7 @@
             onWatched={onWatched}
             onStory={onStory}
             onSelectYear={(nextYear) => selectedYear = nextYear}
+            sectionActive={active}
           />
         {/each}
       </div>
@@ -416,7 +419,7 @@
             position={index + 1}
             favorite={favoriteIdentities.has(item.identity)}
             watched={watchedIdentities.has(item.identity)}
-            sectionActive={true}
+            sectionActive={active}
             onFavorite={() => onFavorite(item.record)}
             onWatched={() => onWatched(item.record)}
             onStory={() => onStory(item.record)}
