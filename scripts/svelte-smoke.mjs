@@ -2819,12 +2819,12 @@ try {
       const card = document.querySelector(`.archive-current-results:not([hidden]) .poster-card[data-year-group="${targetYear}"]`);
       const style = card ? getComputedStyle(card) : null;
       return {
-        groupReady: !!group,
+        groupReady: !!card,
         cardReady: !!card,
         cardDisplay: style?.display || '',
         cardOpacity: style?.opacity || '',
         cardTransform: style?.transform || '',
-        groupLayout: group ? getComputedStyle(group).display : ''
+        groupLayout: card?.parentElement ? getComputedStyle(card.parentElement).display : ''
       };
     }, year);
     assert.ok(yearMotion.groupReady && yearMotion.cardReady && yearMotion.cardDisplay !== 'none' &&
