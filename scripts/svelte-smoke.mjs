@@ -263,6 +263,26 @@ assert.ok(
   personSearchWorkerSource.includes(".replace(/&amp;?/gi"),
   'The search Worker must decode the same HTML entities as its people-index audit.'
 );
+assert.ok(
+  personSearchWorkerSource.includes('const FILTER_BASE_CACHE_LIMIT = 24;') &&
+  personSearchWorkerSource.includes('function getOrBuildFilterBase(') &&
+  personSearchWorkerSource.includes("Only send the active mode's sorted base.") &&
+  personSearchWorkerSource.includes('recordSortMetricsById.set(record.uid'),
+  'Search filtering must cache one mode at a time and precompute reusable sort metrics.'
+);
+const archiveFilterSource = await readFile(resolve('src/App.svelte'), 'utf8');
+assert.ok(
+  archiveFilterSource.includes('!!yearGridBasesByMode[mode]') &&
+  archiveFilterSource.includes('sameBaseContext ? yearGridBasesByMode : {}') &&
+  archiveFilterSource.includes('filteredIds = [];'),
+  'The archive must lazily retain only section bases prepared for the current filter context.'
+);
+const recommendationFilterSource = await readFile(resolve('src/components/RecommendationsSection.svelte'), 'utf8');
+assert.ok(
+  recommendationFilterSource.includes('value.match(/^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/)') &&
+  recommendationFilterSource.includes('checked.getUTCDate() === day'),
+  'Game Night date sorting must correctly interpret and validate DD/MM/YYYY release dates.'
+);
 console.log('Lazy people search index passed: ' + Object.keys(publishedPeopleIndex.people || {}).length + ' normalized names, including international credits.');
 assert.ok(publishedPeopleIndex.people?.[normalizeSearchAudit("张莱")]?.ids?.includes("ca-popularity-series-2022-under-the-skin-community"),
   'The lazy index must retain the verified Chinese screenplay credit and link it to its work.');

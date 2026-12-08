@@ -6,6 +6,14 @@ let records: CatalogRecord[] = [];
 const recordsByMode = new Map<FilterRequest['mode'], CatalogRecord[]>();
 const normalizedSearchTextById = new Map<string, string>();
 const creditedPersonIds = new Map<string, Set<string>>();
+interface RecordSortMetrics {
+  rank: number;
+  rating: number | null;
+  votes: number | null;
+  premiere: number | null;
+}
+const recordSortMetricsById = new Map<string, RecordSortMetrics>();
+const titleCollator = new Intl.Collator('en', { sensitivity: 'base' });
 
 function normalize(value: unknown): string {
   const decoded = String(value ?? '')
@@ -34,10 +42,19 @@ function voteValue(value: unknown): number {
   return Number.isFinite(number) && number > 0 ? number * multiplier : 0;
 }
 
-function premiereTimestamp(record: CatalogRecord): number | null {
-  const match = String(record.premiere_date || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  if (!match) return null;
-  return Date.UTC(Number(match[3]), Number(match[2]) - 1, Number(match[1]));
+function premiereTimestamp(value: unknown): number | null {
+  const source = String(value || '').trim();
+  const match = source.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (match) {
+    const day = Number(match[1]), month = Number(match[2]), year = Number(match[3]);
+    const timestamp = Date.UTC(year, month - 1, day);
+    const checked = new Date(timestamp);
+    if (checked.getUTCFullYear() === year && checked.getUTCMonth() === month - 1 &&
+        checked.getUTCDate() === day) return timestamp;
+    return null;
+  }
+  const parsed = Date.parse(source);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 function recordMatchesMode(record: CatalogRecord, mode: FilterRequest['mode']): boolean {
@@ -46,13 +63,16 @@ function recordMatchesMode(record: CatalogRecord, mode: FilterRequest['mode']): 
 
 function compareRecords(a: CatalogRecord, b: CatalogRecord, request: FilterRequest): number {
   const direction = request.direction === 'desc' ? -1 : 1;
-  const tie = () => (Number(a.rank) || 0) - (Number(b.rank) || 0)
-    || a.title.localeCompare(b.title, 'en', { sensitivity: 'base' });
+  const aMetrics = recordSortMetricsById.get(a.uid);
+  const bMetrics = recordSortMetricsById.get(b.uid);
+  const tie = () => (aMetrics?.rank ?? (Number(a.rank) || 0)) -
+    (bMetrics?.rank ?? (Number(b.rank) || 0)) || titleCollator.compare(a.title, b.title);
 
   if (request.sort === 'date') {
     const yearDiff = a.year - b.year;
     if (yearDiff) return direction * yearDiff;
-    const dateA = premiereTimestamp(a), dateB = premiereTimestamp(b);
+    const dateA = aMetrics?.premiere ?? premiereTimestamp(a.premiere_date);
+    const dateB = bMetrics?.premiere ?? premiereTimestamp(b.premiere_date);
     if (dateA !== null && dateB !== null && dateA !== dateB) return direction * (dateA - dateB);
     if (dateA === null && dateB !== null) return 1;
     if (dateA !== null && dateB === null) return -1;
@@ -64,20 +84,14 @@ function compareRecords(a: CatalogRecord, b: CatalogRecord, request: FilterReque
     return diff ? direction * diff : tie();
   }
 
-  const metric = (record: CatalogRecord) => request.sort === 'rating'
-    ? (record.imdb_rating == null || !Number.isFinite(Number(record.imdb_rating)) ? null : Number(record.imdb_rating))
-    : (voteValue(record.imdb_votes) || null);
-  const av = metric(a), bv = metric(b);
+  const av = request.sort === 'rating' ? (aMetrics?.rating ?? null) : (aMetrics?.votes ?? null);
+  const bv = request.sort === 'rating' ? (bMetrics?.rating ?? null) : (bMetrics?.votes ?? null);
   if (av == null && bv != null) return 1;
   if (bv == null && av != null) return -1;
   if (av != null && bv != null && av !== bv) return direction * (av - bv);
   return tie();
 }
 
-const SECTION_MODES: FilterRequest['mode'][] = [
-  'series', 'movie', 'netflix-series', 'netflix-movie',
-  'popularity-series', 'popularity-movie', 'other-movies'
-];
 const recordYearById = new Map<string, number>();
 
 interface FilterBase {
@@ -145,18 +159,58 @@ function buildBase(
   return { ids: list.map(record => record.uid), yearCounts, totalBeforeYear };
 }
 
+const FILTER_BASE_CACHE_LIMIT = 24;
+const filterBaseCache = new Map<string, FilterBase>();
+
+function filterBaseCacheKey(request: FilterRequest): string {
+  return JSON.stringify([
+    request.mode,
+    normalize(request.query),
+    request.minRating,
+    request.sort,
+    request.direction,
+    request.favoritesOnly,
+    request.netflixOnly,
+    request.favoritesOnly ? [...request.favorites].sort() : [],
+    request.hideWatched || request.onlyWatched ? [...request.watched].sort() : [],
+    [...request.genres].sort(),
+    request.hideWatched,
+    request.onlyWatched,
+    request.popularityCategory
+  ]);
+}
+
+function getOrBuildFilterBase(request: FilterRequest): FilterBase {
+  const key = filterBaseCacheKey(request);
+  const cached = filterBaseCache.get(key);
+  if (cached) {
+    filterBaseCache.delete(key);
+    filterBaseCache.set(key, cached);
+    return cached;
+  }
+  const result = buildBase(request, request.mode, request.favoritesOnly);
+  filterBaseCache.set(key, result);
+  if (filterBaseCache.size > FILTER_BASE_CACHE_LIMIT) {
+    const oldestKey = filterBaseCache.keys().next().value;
+    if (oldestKey !== undefined) filterBaseCache.delete(oldestKey);
+  }
+  return result;
+}
+
 function filter(request: FilterRequest): FilterResponse {
-  const currentBase = buildBase(request, request.mode, request.favoritesOnly);
+  const currentBase = getOrBuildFilterBase(request);
   const queryIsActive = normalize(request.query).length > 0;
   const ids = queryIsActive || request.year === 'all'
     ? currentBase.ids
     : currentBase.ids.filter(id => recordYearById.get(id) === request.year);
-  const sectionBases = queryIsActive || request.favoritesOnly ? [] : SECTION_MODES.map(mode => ({
-    mode,
-    ...(mode === request.mode && !request.favoritesOnly
-      ? currentBase
-      : buildBase(request, mode, false))
-  }));
+  // Only send the active mode's sorted base. Other sections are prepared lazily
+  // the first time the user opens them, then retained by the UI and worker cache.
+  const sectionBases = queryIsActive || request.favoritesOnly ? [] : [{
+    mode: request.mode,
+    ids: currentBase.ids,
+    yearCounts: currentBase.yearCounts,
+    totalBeforeYear: currentBase.totalBeforeYear
+  }];
   return {
     requestId: request.requestId,
     ids,
@@ -175,10 +229,20 @@ ctx.onmessage = (event: MessageEvent) => {
     recordsByMode.clear();
     normalizedSearchTextById.clear();
     recordYearById.clear();
+    recordSortMetricsById.clear();
     creditedPersonIds.clear();
+    filterBaseCache.clear();
     for (const record of records) {
       recordYearById.set(record.uid, record.year);
       normalizedSearchTextById.set(record.uid, normalize(record.searchText || record.title));
+      const rating = record.imdb_rating == null || !Number.isFinite(Number(record.imdb_rating))
+        ? null : Number(record.imdb_rating);
+      recordSortMetricsById.set(record.uid, {
+        rank: Number(record.rank) || 0,
+        rating,
+        votes: voteValue(record.imdb_votes) || null,
+        premiere: premiereTimestamp(record.premiere_date)
+      });
       if (record.catalogSection) {
         const sectionRecords = recordsByMode.get(record.catalogSection) || [];
         sectionRecords.push(record);
@@ -191,6 +255,7 @@ ctx.onmessage = (event: MessageEvent) => {
     ctx.postMessage({ type: 'READY', count: records.length, popularityAvailable });
   } else if (message?.type === 'PEOPLE_INDEX' && message.people && typeof message.people === 'object') {
     creditedPersonIds.clear();
+    filterBaseCache.clear();
     for (const [rawName, value] of Object.entries(message.people as Record<string, { ids?: unknown }>)) {
       const name = normalize(rawName);
       if (!name || !Array.isArray(value?.ids)) continue;

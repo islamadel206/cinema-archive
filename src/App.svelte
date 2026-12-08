@@ -1672,7 +1672,7 @@
   const allSectionGridsReady = $derived(
     viewMode === 'grid' && !favoritesOnly && !query.trim() &&
     yearGridBaseFilterSignature === yearGridContextKey(false) &&
-    ARCHIVE_GRID_MODES.every(sectionMode => !!yearGridBasesByMode[sectionMode])
+    !!yearGridBasesByMode[mode]
   );
   const sectionGridRecords = $derived.by(() => {
     const result = {} as Record<CatalogMode, CatalogRecord[]>;
@@ -1974,7 +1974,11 @@
             };
           }
           if (!query.trim() && Object.keys(nextSectionBases).length) {
-            yearGridBasesByMode = nextSectionBases;
+            const sameBaseContext = yearGridBaseFilterSignature === yearGridContextKey(false);
+            yearGridBasesByMode = {
+              ...(sameBaseContext ? yearGridBasesByMode : {}),
+              ...nextSectionBases
+            };
             yearGridBaseFilterSignature = yearGridContextKey(false);
           } else if (query.trim()) {
             yearGridBasesByMode = {};
@@ -2441,6 +2445,11 @@
       void scheduleYearRowWarmup(mode);
       return;
     }
+    // Avoid showing the previous section's cards under the newly selected heading.
+    filteredIds = [];
+    yearCounts = {};
+    totalBeforeYear = 0;
+    totalResults = 0;
     runFilter();
   }
 
@@ -3191,7 +3200,7 @@
     {:else if allSectionGridsReady}
       <div class="archive-section-stage" aria-live="off">
         {#each ARCHIVE_GRID_MODES as sectionMode (sectionMode)}
-          {#if mountedArchiveModes.includes(sectionMode)}
+          {#if mountedArchiveModes.includes(sectionMode) && yearGridBasesByMode[sectionMode]}
             {@const sectionHasResults = sectionGridRecords[sectionMode].some(record =>
               year === 'all' || record.year === year
             )}

@@ -89,8 +89,17 @@
   }
 
   function premiereValue(record: CatalogRecord): number {
-    const value = String(record.premiere_date || '');
-    const parsed = value ? Date.parse(value) : NaN;
+    const value = String(record.premiere_date || '').trim();
+    const match = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (match) {
+      const day = Number(match[1]), month = Number(match[2]), year = Number(match[3]);
+      const timestamp = Date.UTC(year, month - 1, day);
+      const checked = new Date(timestamp);
+      if (checked.getUTCFullYear() === year && checked.getUTCMonth() === month - 1 &&
+          checked.getUTCDate() === day) return timestamp;
+      return record.year * 10_000;
+    }
+    const parsed = Date.parse(value);
     return Number.isFinite(parsed) ? parsed : record.year * 10_000;
   }
 
