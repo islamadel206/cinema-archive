@@ -512,7 +512,7 @@
   .recommendations-shell { padding-top: 23px; }
   .recommendations-year-row {
     position: sticky;
-    top: calc(var(--dock-height, 116px) - 36px);
+    top: 45px;
     z-index: 39;
     width: 100%;
     min-height: 58px;
@@ -561,7 +561,7 @@
   .recommendations-grid { gap: 24px 17px; }
   @media(max-width:760px) {
     .recommendations-shell { padding-top: 12px; }
-    .recommendations-year-row { top: calc(var(--dock-height, 104px) - 29px); }
+    .recommendations-year-row { top: 45px; }
     .recommendations-search { max-width: none; }
     .recommendations-filter-bottomline .segmented { flex-wrap: wrap; }
     .recommendations-year-row { min-height: 52px; gap: 8px; padding-inline: 8px; }
