@@ -52,6 +52,7 @@ for (const category of categories) {
   }
 }
 const missing = [];
+let synopsisStoriesVerified = 0;
 const similarityNoteSet = new Set();
 for (const item of recommendations) {
   const record = recordsByUid.get(item.uid);
@@ -75,11 +76,33 @@ for (const item of recommendations) {
   if (!posterManifest.posters?.[item.uid]?.u) {
     missing.push(item.uid + ': verified poster missing');
   }
-  if (!synopsis.records?.[item.uid]) {
+  const synopsisRecord = synopsis.records?.[item.uid];
+  if (!synopsisRecord) {
     missing.push(item.uid + ': synopsis/details record missing');
   }
   const selected = seed.films.find(candidate =>
     normalizeTitle(candidate.title) === normalizeTitle(record.title) && Number(candidate.year) === Number(record.year));
+  if (synopsisRecord && selected) {
+    const plot = synopsisRecord.plot || {};
+    const storyAudit = synopsisRecord.storyAudit || {};
+    const storyIsVerified =
+      typeof plot.text === 'string' && plot.text.trim().length >= 120 &&
+      plot.verified === true && plot.spoilerFree === true &&
+      plot.qualityReviewRequired !== true &&
+      (!Array.isArray(plot.qualityReviewIssues) || plot.qualityReviewIssues.length === 0) &&
+      String(plot.workId || '') === String(selected.imdb_id || '') &&
+      Number(plot.workYear) === Number(record.year) &&
+      plot.workKind === record.kind &&
+      normalizeTitle(plot.workTitle) === normalizeTitle(record.title) &&
+      typeof plot.source === 'string' && plot.source.trim().length > 0 &&
+      /^https:\\/\\//i.test(String(plot.sourceUrl || '')) &&
+      storyAudit.status === 'verified';
+    if (!storyIsVerified) {
+      missing.push(item.uid + ': verified Arabic story, matching IMDb identity, or traceable source is missing');
+    } else {
+      synopsisStoriesVerified++;
+    }
+  }
   const rating = ratings[item.uid];
   const ratingIdMatches = !rating || String(rating.id || '') === String(selected?.imdb_id || '');
   const sourceRating = rating ? Number(rating.rating) : Number(record.imdb_rating);
@@ -106,6 +129,7 @@ console.log(JSON.stringify({
   catalogRecordsVerified: recommendations.length,
   postersVerified: recommendations.length,
   synopsisRecordsVerified: recommendations.length,
+  synopsisStoriesVerified,
   imdbRatingsVerified: recommendations.length,
   referenceFilmsVerified: recommendations.length,
   similarityNotesVerified: recommendations.length,
