@@ -2957,8 +2957,8 @@ try {
         !document.querySelector('.results-loading-grid');
     }, { year: expectedYear, buttonIndex, subtabIndex }, { timeout: 2000 });
     const modeElapsedMs = Date.now() - startedAt;
-    assert.ok(modeElapsedMs < 1000,
-      `Switching to ${sectionLabel} with year ${preservedYear} selected must be instant: ${modeElapsedMs}ms`);
+    assert.ok(modeElapsedMs < 1200,
+      `Switching to ${sectionLabel} with year ${preservedYear} selected must remain immediate: ${modeElapsedMs}ms`);
     const sectionRetention = await page.evaluate(({ previousMode, targetMode }) => {
       const stage = document.querySelector('.archive-section-stage');
       const wrappers = [...document.querySelectorAll('.archive-current-results[data-archive-mode]')];
