@@ -4,7 +4,11 @@ function installBootNavigationBridge(): void {
   const shell = document.querySelector<HTMLElement>('.boot-first-paint');
   if (!shell) return;
 
+  let showAllGenres = false;
   const routeParams = () => new URLSearchParams(location.hash.slice(1));
+  const readStorageFlag = (key: string): boolean => {
+    try { return localStorage.getItem(key) === '1'; } catch { return false; }
+  };
   const paintSelection = () => {
     const params = routeParams();
     const rawMode = params.get('t') || params.get('mode') || 'series';
@@ -12,15 +16,118 @@ function installBootNavigationBridge(): void {
       ? 'popularity-' + (params.get('pm') === 'series' ? 'series' : 'movie')
       : rawMode;
     const selectedMode = params.get('gn') === '1' ? 'game-night' : mode;
+    const query = params.get('q') || '';
     shell.querySelectorAll<HTMLButtonElement>('[data-boot-mode]').forEach(button => {
-      button.classList.toggle('active', button.dataset.bootMode === selectedMode);
+      const active = button.dataset.bootMode === selectedMode ||
+        (selectedMode === 'popularity-series' && button.dataset.bootMode === 'popularity-movie');
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
     });
+
     const selectedYear = params.get('y') || params.get('year') || 'all';
     shell.querySelectorAll<HTMLButtonElement>('[data-boot-year]').forEach(button => {
       const active = button.dataset.bootYear === selectedYear;
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     });
+
+    const selectedGenres = new Set((params.get('g') || params.get('genres') || '').split(',').filter(Boolean));
+    const genreButtons = [...shell.querySelectorAll<HTMLButtonElement>('[data-boot-genre]')];
+    genreButtons.forEach((button, index) => {
+      const active = selectedGenres.has(button.dataset.bootGenre || '');
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+      button.hidden = !showAllGenres && index >= 14;
+    });
+    const moreGenres = shell.querySelector<HTMLButtonElement>('[data-boot-genre-more]');
+    if (moreGenres) {
+      moreGenres.textContent = showAllGenres ? 'أقل −' : 'المزيد +';
+      moreGenres.setAttribute('aria-expanded', String(showAllGenres));
+    }
+
+    const selectedSort = params.get('s') || params.get('sort') || 'votes';
+    shell.querySelectorAll<HTMLButtonElement>('[data-boot-sort]').forEach(button => {
+      const active = button.dataset.bootSort === selectedSort;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+      if (button.dataset.bootSort === 'votes') {
+        button.textContent = mode.startsWith('popularity-') ? 'الإشارة' : 'الأصوات';
+      }
+    });
+
+    const selectedRating = Number(params.get('r') || params.get('rating') || 0);
+    shell.querySelectorAll<HTMLButtonElement>('[data-boot-rating]').forEach(button => {
+      const active = Number(button.dataset.bootRating) === selectedRating;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+
+    const selectedView = params.get('v') || params.get('view') || 'grid';
+    shell.querySelectorAll<HTMLButtonElement>('[data-boot-view]').forEach(button => {
+      const active = button.dataset.bootView === selectedView;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+
+    const selectedDirection = (params.get('d') || params.get('dir')) === 'asc' ? 'asc' : 'desc';
+    const directionButton = shell.querySelector<HTMLButtonElement>('[data-boot-direction]');
+    if (directionButton) {
+      directionButton.textContent = selectedDirection === 'desc' ? 'الأحدث ↓' : 'الأقدم ↑';
+      directionButton.setAttribute('aria-label', selectedDirection === 'desc'
+        ? 'الأحدث — عكس ترتيب السنوات' : 'الأقدم — عكس ترتيب السنوات');
+    }
+
+    const hideWatched = readStorageFlag('cinema-archive-hide-watched-v1');
+    const onlyWatched = readStorageFlag('cinema-archive-only-watched-v1');
+    shell.querySelectorAll<HTMLButtonElement>('[data-boot-watch]').forEach(button => {
+      const active = button.dataset.bootWatch === 'hide' ? hideWatched : onlyWatched;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    const netflixButton = shell.querySelector<HTMLButtonElement>('[data-boot-netflix]');
+    if (netflixButton) {
+      const active = params.get('n') === '1' || params.get('netflixOnly') === '1';
+      netflixButton.classList.toggle('active', active);
+      netflixButton.setAttribute('aria-pressed', String(active));
+      netflixButton.hidden = mode !== 'series' && mode !== 'movie';
+    }
+
+    const selectedPopularityCategory = params.get('pc') || params.get('popularityCategory') || 'all';
+    shell.querySelectorAll<HTMLButtonElement>('[data-boot-popularity-category]').forEach(button => {
+      const active = button.dataset.bootPopularityCategory === selectedPopularityCategory;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    const popularityTabs = shell.querySelector<HTMLElement>('[data-boot-popularity-tabs]');
+    if (popularityTabs) popularityTabs.hidden = !mode.startsWith('popularity-');
+    const popularityCategories = shell.querySelector<HTMLElement>('[data-boot-popularity-categories]');
+    if (popularityCategories) popularityCategories.hidden = !mode.startsWith('popularity-');
+
+    const searchInput = shell.querySelector<HTMLInputElement>('[data-boot-query]');
+    if (searchInput && searchInput.value !== query) searchInput.value = query;
+    const yearRow = shell.querySelector<HTMLElement>('.year-row');
+    if (yearRow) yearRow.hidden = !!query.trim() || selectedMode === 'game-night';
+    const archive = shell.querySelector<HTMLElement>('[data-boot-archive]');
+    if (archive) archive.hidden = selectedMode === 'game-night';
+
+    const clearButton = shell.querySelector<HTMLButtonElement>('[data-boot-clear]');
+    if (clearButton) clearButton.hidden = !(
+      selectedGenres.size || selectedRating || selectedSort !== 'votes' ||
+      selectedView !== 'grid' || selectedDirection !== 'desc' || query.trim() ||
+      params.get('n') === '1' || selectedPopularityCategory !== 'all' ||
+      hideWatched || onlyWatched
+    );
+    const resultTitle = shell.querySelector<HTMLElement>('[data-boot-result-title]');
+    if (resultTitle) {
+      resultTitle.textContent = query.trim() ? 'نتائج البحث في كل المكتبة'
+        : selectedMode === 'game-night' ? 'Game Night'
+        : selectedMode === 'movie' ? 'أرشيف الأفلام'
+        : selectedMode === 'netflix-series' ? 'مسلسلات Netflix'
+        : selectedMode === 'netflix-movie' ? 'أفلام Netflix'
+        : selectedMode === 'other-movies' ? 'أفلام أخرى'
+        : selectedMode.startsWith('popularity-') ? 'الشعبية العالمية'
+        : 'أرشيف المسلسلات';
+    }
   };
 
   const saveRoute = (params: URLSearchParams) => {
@@ -29,15 +136,35 @@ function installBootNavigationBridge(): void {
     paintSelection();
   };
 
-  // The first-paint tab and year controls stay usable while the full Svelte
-  // bundle downloads. The selected route is then read synchronously by App.svelte.
+  // The complete first-paint controls remain interactive while the application
+  // chunk downloads. State is written to the route and consumed by App.svelte.
   shell.addEventListener('click', event => {
     const target = event.target;
     const button = target instanceof Element ? target.closest<HTMLButtonElement>('button') : null;
     if (!button || !shell.contains(button)) return;
 
+    if (button.hasAttribute('data-boot-genre-more')) {
+      showAllGenres = !showAllGenres;
+      paintSelection();
+      return;
+    }
+
+    if (button.dataset.bootWatch) {
+      const hideKey = 'cinema-archive-hide-watched-v1';
+      const onlyKey = 'cinema-archive-only-watched-v1';
+      const key = button.dataset.bootWatch === 'hide' ? hideKey : onlyKey;
+      const otherKey = key === hideKey ? onlyKey : hideKey;
+      try {
+        const next = localStorage.getItem(key) !== '1';
+        localStorage.setItem(key, next ? '1' : '0');
+        if (next) localStorage.setItem(otherKey, '0');
+      } catch {}
+      paintSelection();
+      return;
+    }
+
+    const params = routeParams();
     if (button.dataset.bootMode) {
-      const params = routeParams();
       const mode = button.dataset.bootMode;
       if (mode === 'game-night') {
         params.set('gn', '1');
@@ -61,7 +188,6 @@ function installBootNavigationBridge(): void {
     }
 
     if (button.dataset.bootYear !== undefined) {
-      const params = routeParams();
       if (button.dataset.bootYear === 'all') {
         params.delete('y');
         params.delete('year');
@@ -70,8 +196,89 @@ function installBootNavigationBridge(): void {
         params.delete('year');
       }
       saveRoute(params);
+      return;
+    }
+
+    if (button.dataset.bootGenre !== undefined) {
+      const selected = new Set((params.get('g') || '').split(',').filter(Boolean));
+      const genre = button.dataset.bootGenre;
+      if (selected.has(genre)) selected.delete(genre);
+      else selected.add(genre);
+      if (selected.size) params.set('g', [...selected].join(','));
+      else params.delete('g');
+      saveRoute(params);
+      return;
+    }
+
+    if (button.dataset.bootSort) {
+      const current = params.get('s') || params.get('sort') || 'votes';
+      if (current === button.dataset.bootSort) {
+        params.set('d', (params.get('d') || params.get('dir') || 'desc') === 'desc' ? 'asc' : 'desc');
+      } else {
+        params.set('s', button.dataset.bootSort);
+        params.delete('sort');
+        params.delete('d');
+        params.delete('dir');
+      }
+      saveRoute(params);
+      return;
+    }
+
+    if (button.dataset.bootRating !== undefined) {
+      if (Number(button.dataset.bootRating) > 0) params.set('r', button.dataset.bootRating);
+      else params.delete('r');
+      params.delete('rating');
+      saveRoute(params);
+      return;
+    }
+
+    if (button.dataset.bootView) {
+      if (button.dataset.bootView === 'grid') params.delete('v');
+      else params.set('v', button.dataset.bootView);
+      params.delete('view');
+      saveRoute(params);
+      return;
+    }
+
+    if (button.hasAttribute('data-boot-direction')) {
+      params.set('d', (params.get('d') || 'desc') === 'desc' ? 'asc' : 'desc');
+      saveRoute(params);
+      return;
+    }
+
+    if (button.hasAttribute('data-boot-netflix')) {
+      if (params.get('n') === '1') params.delete('n');
+      else params.set('n', '1');
+      saveRoute(params);
+      return;
+    }
+
+    if (button.dataset.bootPopularityCategory) {
+      if (button.dataset.bootPopularityCategory === 'all') params.delete('pc');
+      else params.set('pc', button.dataset.bootPopularityCategory);
+      saveRoute(params);
+      return;
+    }
+
+    if (button.hasAttribute('data-boot-clear')) {
+      ['g','r','s','sort','v','view','d','dir','q','n','netflixOnly','pc','popularityCategory'].forEach(key => params.delete(key));
+      try {
+        localStorage.setItem('cinema-archive-hide-watched-v1', '0');
+        localStorage.setItem('cinema-archive-only-watched-v1', '0');
+      } catch {}
+      saveRoute(params);
     }
   }, true);
+
+  shell.addEventListener('input', event => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || !target.matches('[data-boot-query]')) return;
+    const params = routeParams();
+    const query = target.value.trim();
+    if (query) params.set('q', query);
+    else params.delete('q');
+    saveRoute(params);
+  });
 
   paintSelection();
 }
