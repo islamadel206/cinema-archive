@@ -675,24 +675,24 @@ try {
   });
   const noJsStart = Date.now();
   await noJsPage.goto(origin, { waitUntil: 'domcontentloaded', timeout: 15000 });
-  await noJsPage.waitForFunction(() => [...document.querySelectorAll('.boot-poster-card img')].filter(image =>
+  await noJsPage.waitForFunction(() => [...document.querySelectorAll('[data-boot-archive] .boot-poster-card img')].filter(image =>
     image.complete && image.naturalWidth > 0
   ).length >= 8, null, { timeout: 1000 });
   const noJsFirstPaint = await noJsPage.evaluate(() => ({
-    cards: document.querySelectorAll('.boot-poster-card').length,
-    eagerImages: document.querySelectorAll('.boot-poster-card img[loading="eager"]').length,
-    lazyImages: document.querySelectorAll('.boot-poster-card img[loading="lazy"]').length,
-    loadedImages: [...document.querySelectorAll('.boot-poster-card img')].filter(image =>
+    cards: document.querySelectorAll('[data-boot-archive] .boot-poster-card').length,
+    eagerImages: document.querySelectorAll('[data-boot-archive] .boot-poster-card img[loading="eager"]').length,
+    lazyImages: document.querySelectorAll('[data-boot-archive] .boot-poster-card img[loading="lazy"]').length,
+    loadedImages: [...document.querySelectorAll('[data-boot-archive] .boot-poster-card img')].filter(image =>
       image.complete && image.naturalWidth > 0
     ).length,
-    title: document.querySelector('.results-heading h1')?.textContent?.trim(),
+    title: document.querySelector('[data-boot-archive] .results-heading h1')?.textContent?.trim(),
     hasBootJson: !!document.getElementById('cinema-boot-data'),
     modeTabs: [...document.querySelectorAll('.boot-first-paint .mode-tabs button')].map(button => button.textContent.trim()),
     netflixLogoCount: document.querySelectorAll('.boot-first-paint .mode-tabs .netflix-tab > b').length,
     hasClearWatchedControl: !!document.querySelector('.boot-first-paint [data-boot-clear-watched]'),
     clearWatchedVisible: !!document.querySelector('.boot-first-paint [data-boot-clear-watched]:not([hidden])'),
     clearWatchedDisabledBeforeState: !!document.querySelector('.boot-first-paint [data-boot-clear-watched]:disabled'),
-    hasWatchedCardAction: !!document.querySelector('.boot-first-paint .boot-poster-card[data-boot-uid] [data-boot-watched-action]'),
+    hasWatchedCardAction: !!document.querySelector('.boot-first-paint [data-boot-archive] .boot-poster-card[data-boot-uid] [data-boot-watched-action]'),
     hasGenres: document.querySelectorAll('.boot-first-paint .genre-chip').length,
     visibleGenres: [...document.querySelectorAll('.boot-first-paint .genre-chip')].filter(button => !button.hidden).length,
     hasSortControls: document.querySelectorAll('.boot-first-paint .sort-group button').length,
