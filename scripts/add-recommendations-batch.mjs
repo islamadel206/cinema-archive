@@ -1115,6 +1115,9 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
         return existingId === item.imdbId;
       });
       return item.fitScore >= 3 && item.title &&
+        !(normalize(item.title) === normalize(GAME_NIGHT_REFERENCE.title) &&
+          Number(item.year) === GAME_NIGHT_REFERENCE.year) &&
+        item.imdbId !== GAME_NIGHT_REFERENCE.imdbId &&
         !seedTitles.has(titleKey) &&
         (exactExistingRecord || (!catalogTitles.has(titleKey) && !catalogImdbIds.has(item.imdbId))) &&
         !seedImdbIds.has(item.imdbId);
@@ -1190,6 +1193,11 @@ async function main() {
       String(item.imdb_id_source_url || '') !== 'https://www.imdb.com/title/' + item.imdb_id + '/'
     )) {
       throw new Error('معرّف IMDb المثبت يفتقد صفحة مصدر مباشرة: ' + item.title);
+    }
+    if (normalize(item.title) === normalize(GAME_NIGHT_REFERENCE.title) &&
+        Number(item.year) === GAME_NIGHT_REFERENCE.year ||
+        String(item.imdb_id || '').trim() === GAME_NIGHT_REFERENCE.imdbId) {
+      throw new Error('الفيلم المرجعي Game Night نفسه لا يمكن أن يظهر ضمن الترشيحات.');
     }
     if (!/^tt\d{5,12}$/.test(String(item.imdb_id || '')) ||
         item.imdb_id_verified !== true ||
