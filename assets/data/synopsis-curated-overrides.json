@@ -2560,5 +2560,11 @@
       },
       "fields": {}
     }
+  },
+  "refreshBatchRequest": {
+    "scope": "Game Night (2018) recommendation stories only",
+    "count": 407,
+    "requestedAt": "2026-12-08",
+    "method": "refresh verified original studio/platform/network/producer sources; keep prior validated stories when no better source can be verified"
   }
 }
