@@ -193,12 +193,12 @@ assert.ok(publishedHtml.includes('data-boot-recommendations') &&
   bootstrapSource.includes('data-boot-game-night-card'),
   'The first-paint HTML must contain real curated Game Night posters and the route bridge must show them before Svelte hydrates.');
 assert.ok(bootGameNightCardCount >= 400 &&
-  (publishedHtml.match(/data-boot-gn-year=/g) || []).length >= 30 &&
-  (publishedHtml.match(/data-boot-gn-genre=/g) || []).length === 4 &&
-  (publishedHtml.match(/data-boot-gn-sort=/g) || []).length === 4 &&
-  (publishedHtml.match(/data-boot-gn-rating=/g) || []).length === 5 &&
-  (publishedHtml.match(/data-boot-gn-view=/g) || []).length === 2 &&
-  (publishedHtml.match(/data-boot-gn-watch=/g) || []).length === 3 &&
+  (publishedHtml.match(/<button[^>]*data-boot-gn-year=/g) || []).length >= 30 &&
+  (publishedHtml.match(/<button[^>]*data-boot-gn-genre=/g) || []).length === 4 &&
+  (publishedHtml.match(/<button[^>]*data-boot-gn-sort=/g) || []).length === 4 &&
+  (publishedHtml.match(/<button[^>]*data-boot-gn-rating=/g) || []).length === 5 &&
+  (publishedHtml.match(/<button[^>]*data-boot-gn-view=/g) || []).length === 2 &&
+  (publishedHtml.match(/<button[^>]*data-boot-gn-watch=/g) || []).length === 3 &&
   publishedHtml.includes('data-boot-gn-query') &&
   publishedHtml.includes('data-boot-gn-netflix'),
   'Game Night first paint must embed its complete catalog and every year, genre, rating, sorting, view, watch, Netflix and search control.');
