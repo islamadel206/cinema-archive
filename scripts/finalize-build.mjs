@@ -95,7 +95,7 @@ function renderPoster(record, index) {
   const rating = Number(record.imdb_rating) > 0
     ? "<span class=\"poster-rating\">★ " + Number(record.imdb_rating).toFixed(1) + "</span>" : "";
   const genres = escapeHtml(String(record.genres || "").replaceAll("،", " · "));
-  return "<article class=\"poster-card boot-poster-card\">" +
+  return "<article class=\"poster-card boot-poster-card\" data-boot-uid=\"" + escapeHtml(record.uid) + "\">" +
     "<a class=\"poster-link\" href=\"#\" tabindex=\"-1\" aria-hidden=\"true\"><div class=\"poster-frame\">" +
       image + rating + "<span class=\"poster-rank\">" + (index + 1) + "</span>" +
     "</div></a><div class=\"poster-caption\"><h2 dir=\"auto\">" + escapeHtml(record.title) + "</h2>" +
@@ -104,7 +104,7 @@ function renderPoster(record, index) {
       "<p class=\"poster-genres\">" + (genres || "—") + "</p></div>" +
     "<div class=\"poster-actions\"><button class=\"story-action\" type=\"button\" disabled>القصة</button>" +
       "<button class=\"icon-action favorite-action\" type=\"button\" disabled aria-label=\"المفضلة\">♡</button>" +
-      "<button class=\"icon-action watched-action\" type=\"button\" disabled aria-label=\"المشاهدة\">○</button></div></article>";
+      "<button class=\"icon-action watched-action\" type=\"button\" data-boot-watched-action disabled aria-label=\"تمييز كمشاهَد\" aria-pressed=\"false\">○</button></div></article>";
 }
 
 function renderBootView(series, seriesRecords) {
