@@ -678,7 +678,7 @@ try {
     modeTabs: [...document.querySelectorAll('.boot-first-paint .mode-tabs button')].map(button => button.textContent.trim()),
     netflixLogoCount: document.querySelectorAll('.boot-first-paint .mode-tabs .netflix-tab > b').length,
     hasClearWatchedControl: !!document.querySelector('.boot-first-paint [data-boot-clear-watched]'),
-    hasWatchedCardAction: !!document.querySelector('.boot-first-paint [data-boot-watched-action][data-boot-uid]'),
+    hasWatchedCardAction: !!document.querySelector('.boot-first-paint .boot-poster-card[data-boot-uid] [data-boot-watched-action]'),
     hasGenres: document.querySelectorAll('.boot-first-paint .genre-chip').length,
     visibleGenres: [...document.querySelectorAll('.boot-first-paint .genre-chip')].filter(button => !button.hidden).length,
     hasSortControls: document.querySelectorAll('.boot-first-paint .sort-group button').length,
