@@ -100,6 +100,79 @@ function formatVotes(count) {
   return String(count);
 }
 
+
+const STORY_THEME_PATTERNS = [
+  ['group', /مجموعة|أصدقاء|صديقين|صديقان|ثلاثة أصدقاء|رفاق|شلة|\bfriends?\b|\bgroup of\b|\bcompanions?\b|\bduo\b|\btrio\b/i],
+  ['gathering', /حفلة|سهرة|تجمع|عشاء|زفاف|حفل|اجتماع|لم شمل|\bparty\b|\bdinner\b|\bwedding\b|\breunion\b|\bcelebration\b|\bgathering\b/i],
+  ['game', /لعبة|يلعب|ألعاب|\bgame night\b|\bgame\b|playing a game/i],
+  ['competition', /مسابقة|منافسة|سباق|بطولة|تحدي|يتنافس|\brace\b|\bcontest\b|\bcompetition\b|\btournament\b/i],
+  ['deception', /خداع|خدعة|كذب|يكذب|احتيال|محتال|يتظاهر|انتحال|متنكر|مقلب|\bscam\b|\bcon\b|\bdeception\b|\bdisguise\b|impersonat|pretend|\blie\b/i],
+  ['identity', /هوية|هوية مزيفة|شخصية مزيفة|ينتحل شخصية|اسم مستعار|شخص آخر|mistaken identity|false identity|\balias\b/i],
+  ['heist', /سرقة|يسرق|سرق|لصوص|لص\b|سطو|نهب|سلب|\brobbery\b|\bheist\b|\btheft\b|\bthief\b|\bthieves\b|\bburglary\b/i],
+  ['investigation', /تحقيق|يحقق|محقق|استجواب|شرطة|ضابط|قضية|لغز|مشتبه|جريمة قتل|\bdetective\b|investigat|\bmystery\b|\bsuspect\b|murder case/i],
+  ['plan_chaos', /خطة|مخطط|تدبير|تتعقد|تنقلب الخطة|تخرج عن السيطرة|يخرج عن السيطرة|فوضى|ورطة|مأزق|سوء فهم|goes wrong|go awry|out of control|\bchaos\b|\bscheme\b|plan backfires/i],
+  ['family', /عائلة|أسرة|أبناء|والدان|إخوة|أخوة|أخ|أخت|\bfamily\b|\bparents?\b|\bsiblings?\b|\bbrothers?\b|\bsisters?\b/i],
+  ['couple', /زوجان|زوج|زوجة|حبيبان|خطيبان|خطيب|خطيبة|\bcouple\b|\bhusband\b|\bwife\b|\bfianc[eé]\b|\bboyfriend\b|\bgirlfriend\b/i],
+  ['team', /فريق|طاقم|زملاء|شركاء|زميل عمل|زملاء العمل|\bcrew\b|\bteam\b|\bcolleagues?\b|\bcoworkers?\b|\bpartners?\b/i],
+  ['secret', /سرية|سر|أسرار|يخفي|كشف الأسرار|\bsecrets?\b|hidden truth/i],
+  ['escape', /هروب|يهرب|فرار|يفر من|هرب من|\bescape\b|\bgetaway\b|\bfugitive\b|on the run/i],
+  ['survival', /نجاة|ينجو|بقاء|للبقاء على قيد الحياة|\bsurvival\b|\bsurvive\b|\bstranded\b|\btrapped\b/i],
+  ['time_loop', /حلقة زمنية|تكرار اليوم|يعيد اليوم|يعيش اليوم نفسه|الزمن يتكرر|\btime loop\b|repeats? the same day|\bgroundhog day\b/i],
+  ['conspiracy', /مؤامرة|يتآمر|مؤامرات|منظمة سرية|شبكة سرية|conspirac|secret organization/i],
+  ['revenge', /انتقام|ينتقم|ثأر|\brevenge\b|\bvengeance\b/i],
+  ['journey', /رحلة|يسافر|سفر|إجازة|عطلة|\broad trip\b|\bvacation\b|\bjourney\b|\btrip\b/i],
+  ['school', /مدرسة|جامعة|طلاب|طالب|مدرس|حرم جامعي|\bschool\b|\bcollege\b|\buniversity\b|\bstudents?\b/i],
+  ['workplace', /مكتب|شركة|موظفون|موظفين|مكان العمل|\boffice\b|\bworkplace\b|\bcompany\b|\bemployees?\b/i]
+];
+
+function extractStoryThemes(entry) {
+  const plot = entry?.plot;
+  if (plot?.verified !== true || plot?.spoilerFree !== true ||
+      plot?.qualityReviewRequired === true || typeof plot.text !== 'string' ||
+      plot.text.trim().length < 90) return [];
+  const text = plot.text.trim();
+  return STORY_THEME_PATTERNS.filter(([, pattern]) => pattern.test(text)).map(([id]) => id);
+}
+
+function normalizePremiereDate(value) {
+  const raw = String(value || '').trim();
+  if (!raw || /^\d{4}$/.test(raw) || /^\d{4}[-/.]\d{1,2}$/.test(raw) ||
+      /^(?:غير متاح|غير محدد|لا ينطبق|—|n\/a)$/i.test(raw)) return '';
+  const pad = number => String(number).padStart(2, '0');
+  const valid = (year, month, day) => {
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return Number.isInteger(year) && year >= 1880 && year <= 2200 &&
+      date.getUTCFullYear() === year && date.getUTCMonth() + 1 === month &&
+      date.getUTCDate() === day;
+  };
+  let match = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s].*)?$/.exec(raw);
+  if (match) {
+    const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+    if (valid(year, month, day)) return match[1] + '-' + pad(month) + '-' + pad(day);
+  }
+  // Synopsis detail dates are stored in day/month/year order.
+  match = /^(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})$/.exec(raw);
+  if (match) {
+    const day = Number(match[1]), month = Number(match[2]), year = Number(match[3]);
+    if (valid(year, month, day)) return year + '-' + pad(month) + '-' + pad(day);
+  }
+  const timestamp = Date.parse(raw);
+  if (Number.isFinite(timestamp)) {
+    const date = new Date(timestamp);
+    const year = date.getUTCFullYear(), month = date.getUTCMonth() + 1, day = date.getUTCDate();
+    if (valid(year, month, day)) return year + '-' + pad(month) + '-' + pad(day);
+  }
+  return '';
+}
+
+function premiereDateFromDetails(fields) {
+  const accepted = new Set(['تاريخ العرض الأول', 'تاريخ الإصدار', 'تاريخ العرض', 'تاريخ البث الأول']);
+  const field = (Array.isArray(fields) ? fields : []).find(item =>
+    accepted.has(String(item?.label || '').trim()) && String(item?.value || '').trim()
+  );
+  return normalizePremiereDate(field?.value);
+}
+
 const records = [];
 const seen = new Set();
 for (const [groupIndex, group] of sourceGroups.entries()) {
@@ -134,7 +207,11 @@ for (const [groupIndex, group] of sourceGroups.entries()) {
     const genreAliases = genreSearchTerms
       .filter(([label]) => record.genres?.includes(label) || record.genreTags.includes(label))
       .map(([, aliases]) => aliases);
-    const synopsisFields = synopsis.records?.[record.uid]?.details?.fields;
+    const synopsisEntry = synopsis.records?.[record.uid];
+    const synopsisFields = synopsisEntry?.details?.fields;
+    record.premiere_date = normalizePremiereDate(record.premiere_date) ||
+      premiereDateFromDetails(synopsisFields) || String(record.premiere_date || '').trim();
+    record.storyThemes = extractStoryThemes(synopsisEntry);
     // Index every credited role exposed as a searchable person in the detail dialog.
     // The worker uses these exact names to distinguish people searches from title searches.
     const personSearchTerms = [...new Set((Array.isArray(synopsisFields) ? synopsisFields : [])
@@ -192,7 +269,9 @@ const counts = {
   popularitySeries: records.filter(r => r.catalogSection === 'popularity-series').length,
   popularityMovies: records.filter(r => r.catalogSection === 'popularity-movie').length,
   withPoster: records.length - missingPosterRecords.length,
-  missingPosters: missingPosterRecords.length
+  missingPosters: missingPosterRecords.length,
+  missingPremiereDates: records.filter(record => !normalizePremiereDate(record.premiere_date)).length,
+  moviesWithStoryThemes: records.filter(record => record.kind === 'movie' && Array.isArray(record.storyThemes) && record.storyThemes.length >= 2).length
 };
 
 await mkdir(output(''), { recursive: true });

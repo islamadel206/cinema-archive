@@ -20,6 +20,8 @@ export interface CatalogRecord {
   titleAliases?: string[];
   slugTitle?: string;
   premiere_date?: string;
+  /** Story motifs extracted from verified, spoiler-free synopsis text. */
+  storyThemes?: string[];
   imdb_rating: number | null;
   imdb_votes: string;
   imdb_id?: string;

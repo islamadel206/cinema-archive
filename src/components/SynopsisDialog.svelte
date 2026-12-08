@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import type { AwardRecognition, AwardRecipient, CatalogRecord, SynopsisEntry } from '../lib/types';
   import { loadSynopsisForRecord, verifiedStory } from '../lib/synopsis';
+  import { scoreNarrativeSimilarity } from '../lib/narrative-similarity';
   import OscarCategoryGuide from './OscarCategoryGuide.svelte';
   import {
     cachePosterIfUncontrolled, deliveryUrl, originalSourceUrl, posterSet, resolvePoster
@@ -196,38 +197,33 @@
     : `https://www.imdb.com/find/?q=${encodeURIComponent(record.title + ' ' + record.year)}`);
   const related = $derived.by(() => {
     if (!relatedReady) return [];
-    const ownTags = new Set((record.genreTags?.length
-      ? record.genreTags
-      : String(record.genres || '').split(/[،,]/))
-      .map(tag => String(tag).trim().toLocaleLowerCase())
-      .filter(Boolean));
-    if (!ownTags.size) return [];
-
     const ranked = records
       .filter(item => item.kind === record.kind && item.uid !== record.uid &&
         !(record.workIdentity && item.workIdentity === record.workIdentity))
-      .map(item => {
-        const tags = item.genreTags?.length
-          ? item.genreTags
-          : String(item.genres || '').split(/[،,]/);
-        const shared = tags.filter(tag => ownTags.has(String(tag).trim().toLocaleLowerCase())).length;
-        const union = new Set([...ownTags, ...tags.map(tag => String(tag).trim().toLocaleLowerCase())]).size;
-        const score = (shared / Math.max(1, union)) * 10 +
-          (Math.abs(item.year - record.year) <= 1 ? 1 : 0) +
-          Math.min((Number(item.imdb_rating) || 0) / 10, 1);
-        return { item, score, shared };
-      })
-      .filter(result => result.shared > 0)
-      .sort((a, b) => b.score - a.score || (Number(b.item.imdb_rating) || 0) - (Number(a.item.imdb_rating) || 0));
+      .map(item => ({ item, match: scoreNarrativeSimilarity(record, item) }))
+      .filter((result): result is { item: CatalogRecord; match: NonNullable<ReturnType<typeof scoreNarrativeSimilarity>> } =>
+        result.match !== null
+      )
+      .filter(result => (Number(result.item.imdb_rating) || 0) >= 6)
+      .sort((a, b) =>
+        b.match.score - a.match.score ||
+        (Number(b.item.imdb_rating) || 0) - (Number(a.item.imdb_rating) || 0)
+      );
 
     const seen = new Set<string>();
     const output: CatalogRecord[] = [];
+    const imdbId = /^tt\d{5,12}$/.test(record.imdb_id || '')
+      ? record.imdb_id! : record.poster?.id || '';
     for (const candidate of ranked) {
       const identity = candidate.item.workIdentity ||
-        `${candidate.item.kind}|${candidate.item.title.toLowerCase()}|${candidate.item.year}`;
+        candidate.item.kind + '|' + candidate.item.title.toLowerCase() + '|' + candidate.item.year;
       if (seen.has(identity)) continue;
       seen.add(identity);
-      output.push(candidate.item);
+      output.push({
+        ...candidate.item,
+        recommendationReference: { title: record.title, year: record.year, imdbId },
+        recommendationSimilarityNote: candidate.match.note
+      });
       if (output.length === 6) break;
     }
     return output;
@@ -373,6 +369,13 @@
     }
   }
 
+  $effect(() => {
+    if (!relatedReady) return;
+    const relatedKey = record.uid + '|' + related.map(item => item.uid).join('|');
+    const frame = window.requestAnimationFrame(() => prepareRelatedPosters());
+    return () => window.cancelAnimationFrame(frame);
+  });
+
   let synopsisRequestId = 0;
 
   async function loadSynopsisDetails(): Promise<void> {
@@ -417,7 +420,6 @@
     };
     const warmRelated = () => {
       relatedReady = true;
-      window.requestAnimationFrame(() => prepareRelatedPosters());
     };
     if (idleWindow.requestIdleCallback) {
       relatedIdleHandle = idleWindow.requestIdleCallback(warmRelated, { timeout: 900 });
@@ -893,7 +895,7 @@
         <div class="detail-related-head">
           <div>
             <h3>قد يعجبك أيضًا</h3>
-            <small>أعمال تشترك معه في النوع</small>
+            <small>أعمال تتقاطع معه في الفكرة أو مواقف القصة</small>
           </div>
         </div>
         <div class="sim-list related-list">
