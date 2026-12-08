@@ -2142,7 +2142,10 @@
 
   function restoreRoute() {
     const raw = location.hash.slice(1);
-    if (!raw.includes('=')) return;
+    if (!raw.includes('=')) {
+      showRecommendations = false;
+      return;
+    }
     const params = new URLSearchParams(raw);
     showRecommendations = params.get('gn') === '1';
 
@@ -2373,8 +2376,12 @@
   }
 
   function setMode(next: CatalogMode) {
+    const wasShowingRecommendations = showRecommendations;
     showRecommendations = false;
-    if (mode === next) return;
+    if (mode === next) {
+      if (wasShowingRecommendations) syncRoute();
+      return;
+    }
     yearScrollSequence++;
     yearRowWarmupSequence++;
     pendingYearRowWarmupMode = next;
