@@ -192,6 +192,16 @@ assert.ok(publishedHtml.includes('data-boot-recommendations') &&
   bootstrapSource.includes("[data-boot-recommendations]") &&
   bootstrapSource.includes('data-boot-game-night-card'),
   'The first-paint HTML must contain real curated Game Night posters and the route bridge must show them before Svelte hydrates.');
+assert.ok(bootGameNightCardCount >= 400 &&
+  (publishedHtml.match(/data-boot-gn-year=/g) || []).length >= 30 &&
+  (publishedHtml.match(/data-boot-gn-genre=/g) || []).length === 4 &&
+  (publishedHtml.match(/data-boot-gn-sort=/g) || []).length === 4 &&
+  (publishedHtml.match(/data-boot-gn-rating=/g) || []).length === 5 &&
+  (publishedHtml.match(/data-boot-gn-view=/g) || []).length === 2 &&
+  (publishedHtml.match(/data-boot-gn-watch=/g) || []).length === 3 &&
+  publishedHtml.includes('data-boot-gn-query') &&
+  publishedHtml.includes('data-boot-gn-netflix'),
+  'Game Night first paint must embed its complete catalog and every year, genre, rating, sorting, view, watch, Netflix and search control.');
 const builtScripts = await Promise.all((await readdir(resolve(root, 'assets')))
   .filter(name => name.endsWith('.js'))
   .map(name => readFile(resolve(root, 'assets', name), 'utf8')));
@@ -760,20 +770,61 @@ try {
   , null, { timeout: 5000 });
   const gameNightFirstPaint = await gameNightReloadPage.evaluate(() => ({
     title: document.querySelector('.boot-first-paint [data-boot-recommendations] h1')?.textContent?.trim(),
+    totalCards: document.querySelectorAll('.boot-first-paint [data-boot-game-night-card]').length,
     visibleCards: [...document.querySelectorAll('.boot-first-paint [data-boot-game-night-card]')]
       .filter(card => !card.hidden && card.getBoundingClientRect().height > 0).length,
     archiveHidden: document.querySelector('.boot-first-paint [data-boot-archive]')?.hidden === true,
     eagerImages: [...document.querySelectorAll('.boot-first-paint [data-boot-game-night-card] img[loading="eager"]')].length,
+    yearControls: document.querySelectorAll('.boot-first-paint [data-boot-gn-year]').length,
+    genreControls: document.querySelectorAll('.boot-first-paint [data-boot-gn-genre]').length,
+    sortControls: document.querySelectorAll('.boot-first-paint [data-boot-gn-sort]').length,
+    ratingControls: document.querySelectorAll('.boot-first-paint [data-boot-gn-rating]').length,
+    viewControls: document.querySelectorAll('.boot-first-paint [data-boot-gn-view]').length,
+    watchControls: document.querySelectorAll('.boot-first-paint [data-boot-gn-watch]').length,
+    hasSearch: !!document.querySelector('.boot-first-paint [data-boot-gn-query]'),
     headingVisible: !!document.querySelector('.boot-first-paint [data-boot-recommendations]:not([hidden]) h1')
   }));
   assert.ok(gameNightFirstPaint.title === 'Game Night' &&
-    gameNightFirstPaint.visibleCards >= 24 &&
+    gameNightFirstPaint.totalCards >= 400 &&
+    gameNightFirstPaint.visibleCards >= 300 &&
     gameNightFirstPaint.eagerImages >= 8 &&
     gameNightFirstPaint.archiveHidden &&
+    gameNightFirstPaint.yearControls >= 30 &&
+    gameNightFirstPaint.genreControls === 4 &&
+    gameNightFirstPaint.sortControls === 4 &&
+    gameNightFirstPaint.ratingControls === 5 &&
+    gameNightFirstPaint.viewControls === 2 &&
+    gameNightFirstPaint.watchControls === 3 &&
+    gameNightFirstPaint.hasSearch &&
     gameNightFirstPaint.headingVisible,
-    'A direct Game Night reload must show its own recommendation cards immediately before Svelte loads: ' +
+    'A direct Game Night reload must show the complete catalog and all of its real filters immediately before Svelte loads: ' +
     JSON.stringify(gameNightFirstPaint));
-  await gameNightReloadPage.close();
+
+  // Exercise all Game Night controls while the Svelte bundle is still gated.
+  await gameNightReloadPage.locator('[data-boot-gn-genre="غموض"]').click();
+  assert.equal(await gameNightReloadPage.locator('[data-boot-gn-genre="غموض"].active').count(), 1);
+  const mysteryVisible = await gameNightReloadPage.locator('[data-boot-game-night-card]:not([hidden])').count();
+  assert.ok(mysteryVisible > 0 && mysteryVisible < gameNightFirstPaint.visibleCards,
+    'Genre filters must update the already-rendered Game Night cards before Svelte loads.');
+  await gameNightReloadPage.locator('[data-boot-gn-genre="غموض"]').click();
+  await gameNightReloadPage.locator('[data-boot-gn-sort="rating"]').click();
+  await gameNightReloadPage.locator('[data-boot-gn-rating="7"]').click();
+  await gameNightReloadPage.locator('[data-boot-gn-view="shelves"]').click();
+  await gameNightReloadPage.locator('[data-boot-gn-year="2013"]').click();
+  await gameNightReloadPage.locator('[data-boot-gn-year-direction]').click();
+  await gameNightReloadPage.locator('[data-boot-gn-query]').fill('Date Night');
+  await gameNightReloadPage.locator('[data-boot-gn-query]').fill('');
+  const earlyGameNightRoute = await gameNightReloadPage.evaluate(() =>
+    Object.fromEntries(new URLSearchParams(location.hash.slice(1)).entries())
+  );
+  assert.equal(earlyGameNightRoute.gn, '1');
+  assert.equal(earlyGameNightRoute.gs, 'rating');
+  assert.equal(earlyGameNightRoute.gr, '7');
+  assert.equal(earlyGameNightRoute.gv, 'shelves');
+  assert.equal(earlyGameNightRoute.gy, '2013');
+  assert.equal(earlyGameNightRoute.gyd, 'asc');
+  assert.equal(earlyGameNightRoute.gq, undefined);
+  console.log('Game Night years, genres, rating, sort, view, and search remain interactive before Svelte hydration.');
   assert.equal(await earlyBootPage.locator('.boot-first-paint .genre-chip:not([hidden])').count(), 14,
     'The first interactive screen must show the same complete first genre set before App hydrates.');
   assert.equal(await earlyBootPage.locator('.boot-first-paint .netflix-tab > b').count(), 2,
@@ -814,6 +865,16 @@ try {
   assert.equal(await earlyBootPage.locator('[data-boot-rating="8"].active').count(), 1);
   assert.equal(await earlyBootPage.locator('[data-boot-view="shelves"].active').count(), 1);
   if (releaseEarlyApp) releaseEarlyApp();
+  await gameNightReloadPage.locator('.recommendations-shell:not([hidden]) h1').waitFor({ state: 'visible', timeout: 20000 });
+  await gameNightReloadPage.waitForFunction(() => {
+    const root = document.querySelector('.recommendations-shell:not([hidden])');
+    return !!root &&
+      root.querySelector('.recommendations-year-row .year-pill.active:not(.all-years) b')?.textContent?.trim() === '2013' &&
+      root.querySelector('.sort-group button.active')?.textContent?.trim() === 'التقييم' &&
+      root.querySelector('.rating-filters button.active')?.textContent?.trim() === '7+' &&
+      root.querySelector('.view-group button.active')?.textContent?.trim() === 'رفوف';
+  }, null, { timeout: 10000 });
+  await gameNightReloadPage.close();
   await earlyBootPage.locator('#archive-view .results-heading h1').waitFor({ state: 'visible', timeout: 20000 });
   await earlyBootPage.waitForFunction(() => {
     const button = document.querySelector('#archive-view .watch-filters [aria-label="حذف علامات المشاهدة للقسم الحالي"]');
