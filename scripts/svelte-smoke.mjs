@@ -824,7 +824,27 @@ try {
   assert.equal(earlyGameNightRoute.gy, '2013');
   assert.equal(earlyGameNightRoute.gyd, 'asc');
   assert.equal(earlyGameNightRoute.gq, undefined);
-  console.log('Game Night years, genres, rating, sort, view, and search remain interactive before Svelte hydration.');
+
+  await gameNightReloadPage.evaluate(() => window.scrollTo(0, 1400));
+  await gameNightReloadPage.waitForFunction(() => {
+    const row = document.querySelector('.boot-recommendations-shell .recommendations-year-row');
+    const dock = document.querySelector('.boot-first-paint .sticky-dock');
+    if (!row || !dock) return false;
+    const rowRect = row.getBoundingClientRect();
+    const dockRect = dock.getBoundingClientRect();
+    return rowRect.height > 0 && Math.abs(rowRect.top - dockRect.bottom) <= 4;
+  }, null, { timeout: 5000 });
+  const firstPaintStickyYears = await gameNightReloadPage.evaluate(() => ({
+    rowTop: document.querySelector('.boot-recommendations-shell .recommendations-year-row')?.getBoundingClientRect().top,
+    dockBottom: document.querySelector('.boot-first-paint .sticky-dock')?.getBoundingClientRect().bottom,
+    visibleYears: [...document.querySelectorAll('.boot-recommendations-shell [data-boot-gn-year]')]
+      .filter(button => !button.hidden && button.getBoundingClientRect().height > 0).length
+  }));
+  assert.ok(firstPaintStickyYears.visibleYears >= 30 &&
+    Math.abs(firstPaintStickyYears.rowTop - firstPaintStickyYears.dockBottom) <= 4,
+    'Game Night years must stay pinned immediately below the archive dock while scrolling before Svelte hydration: ' +
+    JSON.stringify(firstPaintStickyYears));
+  console.log('Game Night year navigation remains sticky during HTML-first scrolling, before Svelte hydration.');
   assert.equal(await earlyBootPage.locator('.boot-first-paint [data-boot-archive] .genre-chip:not([hidden])').count(), 14,
     'The first interactive screen must show the same complete first genre set before App hydrates.');
   assert.equal(await earlyBootPage.locator('.boot-first-paint .netflix-tab > b').count(), 2,
@@ -874,6 +894,26 @@ try {
       root.querySelector('.rating-filters button.active')?.textContent?.trim() === '7+' &&
       root.querySelector('.view-group button.active')?.textContent?.trim() === 'رفوف';
   }, null, { timeout: 10000 });
+  await gameNightReloadPage.evaluate(() => window.scrollTo(0, 1400));
+  await gameNightReloadPage.waitForFunction(() => {
+    const row = document.querySelector('.recommendations-shell:not([hidden]) .recommendations-year-row');
+    const dock = document.querySelector('.boot-first-paint .sticky-dock') ||
+      document.querySelector('#sticky-dock');
+    if (!row || !dock) return false;
+    const rowRect = row.getBoundingClientRect();
+    const dockRect = dock.getBoundingClientRect();
+    return rowRect.height > 0 && Math.abs(rowRect.top - dockRect.bottom) <= 4;
+  }, null, { timeout: 5000 });
+  const liveStickyYears = await gameNightReloadPage.evaluate(() => ({
+    rowTop: document.querySelector('.recommendations-shell:not([hidden]) .recommendations-year-row')?.getBoundingClientRect().top,
+    dockBottom: (document.querySelector('.boot-first-paint .sticky-dock') ||
+      document.querySelector('#sticky-dock'))?.getBoundingClientRect().bottom,
+    selectedYear: document.querySelector('.recommendations-shell:not([hidden]) .recommendations-year-row .year-pill.active:not(.all-years) b')?.textContent?.trim()
+  }));
+  assert.ok(Math.abs(liveStickyYears.rowTop - liveStickyYears.dockBottom) <= 4 &&
+    liveStickyYears.selectedYear === '2013',
+    'Game Night year navigation must stay pinned and preserve the selected year after Svelte hydration: ' +
+    JSON.stringify(liveStickyYears));
   await gameNightReloadPage.close();
   await earlyBootPage.locator('#archive-view .results-heading h1').waitFor({ state: 'visible', timeout: 20000 });
   await earlyBootPage.waitForFunction(() => {
