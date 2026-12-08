@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-07T17:59:09.462Z",
+ "generatedAt": "2026-12-08T04:07:03.062Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -3491,6 +3491,146 @@
    "id": "tt7713068",
    "rating": 6,
    "votes": 287611
+  },
+  "ca-archive-movie-1997-the-full-monty": {
+   "id": "tt0119164",
+   "rating": 7.2,
+   "votes": 121440
+  },
+  "ca-archive-movie-1999-american-pie": {
+   "id": "tt0163651",
+   "rating": 7,
+   "votes": 475567
+  },
+  "ca-archive-movie-1999-big-daddy": {
+   "id": "tt0142342",
+   "rating": 6.5,
+   "votes": 255864
+  },
+  "ca-archive-movie-1999-office-space": {
+   "id": "tt0151804",
+   "rating": 7.6,
+   "votes": 313890
+  },
+  "ca-archive-movie-2000-bring-it-on": {
+   "id": "tt0204946",
+   "rating": 6.2,
+   "votes": 117002
+  },
+  "ca-archive-movie-2000-road-trip": {
+   "id": "tt0215129",
+   "rating": 6.5,
+   "votes": 191364
+  },
+  "ca-archive-movie-2001-american-pie-2": {
+   "id": "tt0252866",
+   "rating": 6.5,
+   "votes": 290789
+  },
+  "ca-archive-movie-2003-american-wedding": {
+   "id": "tt0328828",
+   "rating": 6.3,
+   "votes": 232184
+  },
+  "ca-archive-movie-2003-old-school": {
+   "id": "tt0302886",
+   "rating": 7,
+   "votes": 259471
+  },
+  "ca-archive-movie-2004-eurotrip": {
+   "id": "tt0356150",
+   "rating": 6.6,
+   "votes": 249666
+  },
+  "ca-archive-movie-2004-harold-kumar-go-to-white-castle": {
+   "id": "tt0366551",
+   "rating": 7,
+   "votes": 217539
+  },
+  "ca-archive-movie-2005-the-family-stone": {
+   "id": "tt0356680",
+   "rating": 6.3,
+   "votes": 92600
+  },
+  "ca-archive-movie-2006-accepted": {
+   "id": "tt0384793",
+   "rating": 6.4,
+   "votes": 149975
+  },
+  "ca-archive-movie-2008-harold-kumar-escape-from-guantanamo-bay": {
+   "id": "tt0481536",
+   "rating": 6.5,
+   "votes": 147250
+  },
+  "ca-archive-movie-2008-sex-drive": {
+   "id": "tt1135985",
+   "rating": 6.5,
+   "votes": 97086
+  },
+  "ca-archive-movie-2009-fanboys": {
+   "id": "tt0489049",
+   "rating": 6.5,
+   "votes": 63752
+  },
+  "ca-archive-movie-2011-take-me-home-tonight": {
+   "id": "tt0810922",
+   "rating": 6.3,
+   "votes": 58145
+  },
+  "ca-archive-movie-2011-the-inbetweeners-movie": {
+   "id": "tt1716772",
+   "rating": 6.7,
+   "votes": 92250
+  },
+  "ca-archive-movie-2012-american-reunion": {
+   "id": "tt1605630",
+   "rating": 6.7,
+   "votes": 236504
+  },
+  "ca-archive-movie-2012-pitch-perfect": {
+   "id": "tt1981677",
+   "rating": 7.1,
+   "votes": 355652
+  },
+  "ca-archive-movie-2015-daddy-s-home": {
+   "id": "tt1528854",
+   "rating": 6.2,
+   "votes": 141707
+  },
+  "ca-archive-movie-2015-man-up": {
+   "id": "tt3064298",
+   "rating": 6.8,
+   "votes": 60594
+  },
+  "ca-archive-movie-2015-pitch-perfect-2": {
+   "id": "tt2848292",
+   "rating": 6.4,
+   "votes": 182764
+  },
+  "ca-archive-movie-2015-sisters": {
+   "id": "tt1850457",
+   "rating": 6,
+   "votes": 74292
+  },
+  "ca-archive-movie-2016-bad-moms": {
+   "id": "tt4651520",
+   "rating": 6.2,
+   "votes": 142952
+  },
+  "ca-archive-movie-2017-daddy-s-home-2": {
+   "id": "tt5657846",
+   "rating": 6.1,
+   "votes": 94834
+  },
+  "ca-archive-movie-2020-happiest-season": {
+   "id": "tt8522006",
+   "rating": 6.6,
+   "votes": 54212
+  },
+  "ca-archive-movie-2024-wolfs": {
+   "id": "tt14257582",
+   "rating": 6.5,
+   "votes": 110617
   }
  }
 }

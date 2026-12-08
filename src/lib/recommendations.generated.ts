@@ -15,7 +15,7 @@ export interface CuratedRecommendation {
   similarityNote: string;
 }
 
-export const recommendationBacklogTotal = 357;
+export const recommendationBacklogTotal = 407;
 export const recommendationBatchSize = 40;
 
 // Generated incrementally from the reviewed, externally researched shortlist.
@@ -4303,5 +4303,353 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "tmdbId": 445571
     },
     "similarityNote": "بعد انفصالها عن حليف خطير، تتقاطع طرق عدة نساء مع فتاة مطلوبة؛ تحالف اضطراري ومطاردات وخطط تتغير بسرعة."
+  },
+  {
+    "uid": "ca-archive-movie-1999-office-space",
+    "category": "game-night",
+    "priority": 358,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مجموعة موظفين ساخطين تخطط للاحتيال على شركتهم عبر خلل مالي صغير؛ تنفيذ الخطة وإخفاء آثارها يوقعهم في مفارقات كوميدية متصاعدة."
+  },
+  {
+    "uid": "ca-archive-movie-1997-the-full-monty",
+    "category": "game-night",
+    "priority": 359,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مجموعة رجال عاطلين يبتكرون عرضًا غير مألوف لجمع المال؛ توزيع الأدوار والتدريب وإخفاء الخطة عن المحيطين يصنع فوضى كوميدية جماعية."
+  },
+  {
+    "uid": "ca-archive-movie-2012-pitch-perfect",
+    "category": "game-night",
+    "priority": 360,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "طالبة تنضم إلى مجموعة غناء جامعية متنافرة تستعد لمسابقة؛ المنافسة والخلافات ومحاولات تغيير القواعد تصنع مواقف جماعية وخططًا مرتجلة."
+  },
+  {
+    "uid": "ca-archive-movie-1999-american-pie",
+    "category": "game-night",
+    "priority": 361,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "أصدقاء في المدرسة الثانوية يضعون اتفاقًا لإثبات نضجهم قبل التخرج؛ الحفلات والأكاذيب والمقالب تجعل خطتهم الجماعية تتعثر في مواقف محرجة."
+  },
+  {
+    "uid": "ca-archive-movie-2003-old-school",
+    "category": "game-night",
+    "priority": 362,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "ثلاثة أصدقاء يحاولون استعادة أيام الجامعة بتأسيس أخوية قرب الحرم؛ المنافسة والحفلات والقرارات الطائشة تحول مشروعهم إلى فوضى اجتماعية."
+  },
+  {
+    "uid": "ca-archive-movie-2004-harold-kumar-go-to-white-castle",
+    "category": "game-night",
+    "priority": 363,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "صديقان يخرجان ليلًا في مهمة بسيطة للحصول على الطعام، لكن سلسلة مصادفات ومطاردات وسوء فهم تحوّل المشوار إلى مغامرة طويلة."
+  },
+  {
+    "uid": "ca-archive-movie-2015-man-up",
+    "category": "game-night",
+    "priority": 364,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "امرأة تُخطأ بهويتها في موعد أعمى فتقرر مواصلة التمثيل؛ خلال ليلة واحدة تتراكم الأكاذيب وسوء الفهم والمواقف التي يصعب الخروج منها."
+  },
+  {
+    "uid": "ca-archive-movie-2012-american-reunion",
+    "category": "game-night",
+    "priority": 365,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "أصدقاء المدرسة يعودون إلى لمّة تخرج بعد سنوات؛ المقارنات والذكريات والأسرار القديمة تعيد إشعال المنافسة والمواقف المحرجة بينهم."
+  },
+  {
+    "uid": "ca-archive-movie-2011-the-inbetweeners-movie",
+    "category": "game-night",
+    "priority": 366,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "أربعة أصدقاء يسافرون إلى اليونان بعد التخرج بحثًا عن عطلة مثالية؛ اختلاف الطباع والقرارات السيئة يحول الرحلة إلى مواقف جماعية متلاحقة."
+  },
+  {
+    "uid": "ca-archive-movie-2004-eurotrip",
+    "category": "game-night",
+    "priority": 367,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مجموعة أصدقاء تنطلق عبر أوروبا بعد سوء فهم في علاقة عبر الإنترنت؛ اللغة والهوية والقرارات المرتجلة تصنع سلسلة من المواقف غير المتوقعة."
+  },
+  {
+    "uid": "ca-archive-movie-2020-happiest-season",
+    "category": "game-night",
+    "priority": 368,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "امرأة ترافق حبيبتها إلى تجمع عائلي في العطلة دون أن تكشف حقيقة علاقتهما؛ إخفاء الهوية وتوقعات الأسرة يصنعان توترًا ومفارقات اجتماعية."
+  },
+  {
+    "uid": "ca-archive-movie-2010-due-date",
+    "category": "game-night",
+    "priority": 369,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "رجل مضطر للسفر مع غريب لا يشبهه في شيء للوصول إلى موعد مهم؛ كل قرار مرتجل يفسد الرحلة ويورطهما في مواقف ومطاردات متصاعدة."
+  },
+  {
+    "uid": "ca-archive-movie-2001-american-pie-2",
+    "category": "game-night",
+    "priority": 370,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مجموعة الأصدقاء تعود في عطلة صيفية واحدة وتستأجر منزلًا للاجتماع؛ محاولات تنظيم الحفلات والعلاقات الجديدة تنقلب إلى سلسلة من المواقف الفوضوية."
+  },
+  {
+    "uid": "ca-archive-movie-1999-big-daddy",
+    "category": "game-night",
+    "priority": 371,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "رجل يتبنى طفلًا على نحو مرتجل ليبدو مسؤولًا أمام حبيبته؛ كذبة بسيطة تستدعي تدخل الأصدقاء والعائلة وتكبر آثارها يومًا بعد يوم."
+  },
+  {
+    "uid": "ca-archive-movie-2000-road-trip",
+    "category": "game-night",
+    "priority": 372,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "أربعة أصدقاء ينطلقون في رحلة طويلة لاستعادة شريط أُرسل بالخطأ؛ محاولات إصلاح الخطأ تتوالى معها المغامرات وسوء التقدير والمواقف المحرجة."
+  },
+  {
+    "uid": "ca-archive-movie-2008-harold-kumar-escape-from-guantanamo-bay",
+    "category": "game-night",
+    "priority": 373,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "بعد سوء فهم في المطار، يجد الصديقان نفسيهما مطاردين عبر البلاد؛ الهوية والاتهامات الخاطئة والقرارات المرتجلة تصنع كوميديا مطاردة."
+  },
+  {
+    "uid": "ca-archive-movie-2024-wolfs",
+    "category": "game-night",
+    "priority": 374,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "خبيران لإخفاء آثار الجرائم يُستدعيان إلى الواقعة نفسها؛ ليلة عمل واحدة تتحول إلى سلسلة من الأخطاء والخدع، ويضطر المتنافسان للتعاون رغم اختلاف أساليبهما."
+  },
+  {
+    "uid": "ca-archive-movie-2008-sex-drive",
+    "category": "game-night",
+    "priority": 375,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "شاب ينطلق مع صديقيه في رحلة لمقابلة فتاة تعرف إليها عبر الإنترنت؛ كذبة صغيرة وقرارات مرتجلة تحوّل الطريق إلى سلسلة مغامرات فوضوية."
+  },
+  {
+    "uid": "ca-archive-movie-2009-fanboys",
+    "category": "game-night",
+    "priority": 376,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مجموعة أصدقاء تنطلق في رحلة لاقتحام مزرعة سينمائية والحصول على نسخة مبكرة من فيلم؛ خطة مجنونة تتعقد مع كل محطة ومواجهة."
+  },
+  {
+    "uid": "ca-archive-movie-2015-pitch-perfect-2",
+    "category": "game-night",
+    "priority": 377,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "بعد أزمة علنية، تحاول مجموعة الغناء استعادة مكانتها عبر مسابقة دولية؛ ضغط الوقت وتضارب الشخصيات يضعان الفريق في مواقف متتابعة."
+  },
+  {
+    "uid": "ca-archive-movie-2006-accepted",
+    "category": "game-night",
+    "priority": 378,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "بعد رفضه من الجامعات، ينشئ شاب مؤسسة تعليمية مزيفة ويجمع حولها أصدقاء وطلابًا؛ تتضخم الكذبة ويتحول المشروع المرتجل إلى ورطة جماعية."
+  },
+  {
+    "uid": "ca-archive-movie-2003-american-wedding",
+    "category": "game-night",
+    "priority": 379,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "الزفاف يجمع الأصدقاء والعائلة في سلسلة استعدادات ومفاجآت؛ الأكاذيب الصغيرة والتدخلات غير المحسوبة تهدد بإفساد المناسبة قبل اكتمالها."
+  },
+  {
+    "uid": "ca-archive-movie-2005-the-family-stone",
+    "category": "game-night",
+    "priority": 380,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "زيارة خطيب إلى عائلة خطيبته خلال عطلة تجمع الجميع تحت سقف واحد؛ أسرار ومواقف محرجة واختلافات قديمة تجعل اللقاء العائلي متوترًا."
+  },
+  {
+    "uid": "ca-archive-movie-2011-take-me-home-tonight",
+    "category": "game-night",
+    "priority": 381,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "شاب يعود إلى حفل خريجين ويحاول استغلال ليلة واحدة لتغيير صورته أمام أصدقائه؛ الخطط العاطفية والحفلات تقوده إلى مواقف متشابكة."
+  },
+  {
+    "uid": "ca-archive-movie-2016-bad-moms",
+    "category": "game-night",
+    "priority": 382,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "ثلاث أمهات يقررن التمرد على التوقعات الاجتماعية وتنظيم حياتهن بطريقتهن؛ التحالفات والحفلات والمواقف المحرجة تحوّل الخطة إلى فوضى مرحة."
+  },
+  {
+    "uid": "ca-archive-movie-2015-daddy-s-home",
+    "category": "game-night",
+    "priority": 383,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "رجل يحاول أن يكون الأب المثالي لطفلي زوجته، لكن عودة الأب البيولوجي تشعل منافسة؛ التحديات والخطط الصغيرة تتحول إلى صراع كوميدي."
+  },
+  {
+    "uid": "ca-archive-movie-2000-bring-it-on",
+    "category": "game-night",
+    "priority": 384,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "قائدة فريق تشجيع تكتشف أن روتين فريقها سُرق من مدرسة منافسة؛ تبدأ منافسة تعتمد على كشف الخدعة وإعداد خطة جديدة قبل البطولة."
+  },
+  {
+    "uid": "ca-archive-movie-2017-daddy-s-home-2",
+    "category": "game-night",
+    "priority": 385,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "يحاول أبوان تنظيم عطلة عائلية مشتركة، لكن وصول والديهما يضاعف الاختلافات؛ كل محاولة للسيطرة على المناسبة تزيد الفوضى والمواقف المحرجة."
+  },
+  {
+    "uid": "ca-archive-movie-2015-sisters",
+    "category": "game-night",
+    "priority": 386,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "أختان تقرران إقامة حفلة أخيرة في منزل طفولتهما قبل بيعه؛ يعود الأصدقاء وتختلط الخلافات القديمة بالمفاجآت فتخرج السهرة عن السيطرة."
   }
 ];
