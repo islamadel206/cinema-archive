@@ -775,10 +775,10 @@ try {
       .filter(card => !card.hidden && card.getBoundingClientRect().height > 0).length,
     archiveHidden: document.querySelector('.boot-first-paint [data-boot-archive]')?.hidden === true,
     eagerImages: [...document.querySelectorAll('.boot-first-paint [data-boot-game-night-card] img[loading="eager"]')].length,
-    yearControls: document.querySelectorAll('.boot-first-paint [data-boot-gn-year]').length,
+    yearControls: document.querySelectorAll('.boot-first-paint button[data-boot-gn-year]').length,
     genreControls: document.querySelectorAll('.boot-first-paint [data-boot-gn-genre]').length,
     sortControls: document.querySelectorAll('.boot-first-paint [data-boot-gn-sort]').length,
-    ratingControls: document.querySelectorAll('.boot-first-paint [data-boot-gn-rating]').length,
+    ratingControls: document.querySelectorAll('.boot-first-paint button[data-boot-gn-rating]').length,
     viewControls: document.querySelectorAll('.boot-first-paint [data-boot-gn-view]').length,
     watchControls: document.querySelectorAll('.boot-first-paint [data-boot-gn-watch]').length,
     hasSearch: !!document.querySelector('.boot-first-paint [data-boot-gn-query]'),
@@ -808,9 +808,9 @@ try {
     'Genre filters must update the already-rendered Game Night cards before Svelte loads.');
   await gameNightReloadPage.locator('[data-boot-gn-genre="غموض"]').click();
   await gameNightReloadPage.locator('[data-boot-gn-sort="rating"]').click();
-  await gameNightReloadPage.locator('[data-boot-gn-rating="7"]').click();
+  await gameNightReloadPage.locator('button[data-boot-gn-rating="7"]').click();
   await gameNightReloadPage.locator('[data-boot-gn-view="shelves"]').click();
-  await gameNightReloadPage.locator('[data-boot-gn-year="2013"]').click();
+  await gameNightReloadPage.locator('button[data-boot-gn-year="2013"]').click();
   await gameNightReloadPage.locator('[data-boot-gn-year-direction]').click();
   await gameNightReloadPage.locator('[data-boot-gn-query]').fill('Date Night');
   await gameNightReloadPage.locator('[data-boot-gn-query]').fill('');
