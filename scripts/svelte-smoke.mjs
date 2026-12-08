@@ -120,13 +120,18 @@ assert.ok(bootSeries && Array.isArray(bootSeries.ids) && bootSeries.ids.length =
   'The default series section must be fully indexed for first paint.');
 const initialHtmlCardCount = Math.min(56, bootSeries.total);
 const initialWatchedSeriesUid = bootSeries.ids[0];
-assert.equal((publishedHtml.match(/boot-poster-card/g) || []).length, initialHtmlCardCount,
-  'The initial HTML must render a substantial first batch while keeping the entire data snapshot inline.');
-assert.equal((publishedHtml.match(/loading="eager"/g) || []).length, 14,
-  'Only the first fourteen static poster images should bypass native lazy loading.');
-assert.equal((publishedHtml.match(/loading="lazy"/g) || []).length,
+const bootArchiveStart = publishedHtml.indexOf('data-boot-archive');
+const bootRecommendationsStart = publishedHtml.indexOf('data-boot-recommendations');
+assert.ok(bootArchiveStart >= 0 && bootRecommendationsStart > bootArchiveStart,
+  'The initial HTML must keep the default archive and Game Night first-paint sections separate.');
+const bootArchiveHtml = publishedHtml.slice(bootArchiveStart, bootRecommendationsStart);
+assert.equal((bootArchiveHtml.match(/class="poster-card boot-poster-card" data-boot-uid=/g) || []).length, initialHtmlCardCount,
+  'The default archive must render its initial first batch while keeping the entire data snapshot inline.');
+assert.equal((bootArchiveHtml.match(/loading="eager"/g) || []).length, 14,
+  'Only the first fourteen default archive poster images should bypass native lazy loading.');
+assert.equal((bootArchiveHtml.match(/loading="lazy"/g) || []).length,
   initialHtmlCardCount - 14,
-  'Only the remaining cards in the initial HTML batch should use native lazy loading.');
+  'Only the remaining default archive cards should use native lazy loading.');
 const startupHtmlBytes = Buffer.byteLength(publishedHtml);
 const startupHtmlGzipBytes = gzipSync(Buffer.from(publishedHtml)).byteLength;
 assert.ok(startupHtmlBytes < 2_500_000 && startupHtmlGzipBytes < 500_000,
