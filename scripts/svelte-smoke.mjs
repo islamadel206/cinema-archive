@@ -3499,6 +3499,12 @@ try {
   await page.waitForFunction(() => document.querySelector('.archive-export-message')?.textContent?.includes('اكتمل الأرشيف'), null, { timeout: 10000 });
   console.log('Poster ZIP export and all three manifest files passed.');
 
+  // Returning to the same underlying archive mode must also leave Game Night.
+  await page.getByRole('button', { name: 'المسلسلات', exact: true }).click();
+  await page.waitForFunction(() => !!document.querySelector(
+    '.archive-current-results:not([hidden])[data-archive-mode="series"]'
+  ), null, { timeout: 5000 });
+
   // Game Night is an independent archive section and must survive a full reload.
   await page.getByRole('button', { name: 'Game Night', exact: true }).click();
   await page.locator('.recommendations-shell h1').waitFor({ state: 'visible', timeout: 10000 });
@@ -3522,6 +3528,17 @@ try {
   assert.ok(restoredGameNight.hash.includes('gn=1'),
     `Game Night route must remain selected after reload: ${JSON.stringify(restoredGameNight)}`);
   console.log('Game Night section and active navigation survive a full page reload.');
+
+  // The same-mode tab click must clear the independent Game Night route flag.
+  await page.getByRole('button', { name: 'المسلسلات', exact: true }).click();
+  await page.waitForFunction(() =>
+    !new URL(location.href).hash.includes('gn=1') &&
+    !document.querySelector('.recommendations-shell') &&
+    !!document.querySelector('.archive-current-results:not([hidden])[data-archive-mode="series"]'),
+    null,
+    { timeout: 10000 }
+  );
+  console.log('Switching from Game Night back to the same underlying archive section clears its route flag.');
 
   await page.waitForTimeout(800);
   const browserMetrics = await page.evaluate(() => ({
