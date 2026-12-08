@@ -106,7 +106,6 @@
     record: CatalogRecord,
     index: number,
     position: number,
-    gridOrder: number,
     visible: boolean,
     prewarm: boolean,
     sectionIsActive: boolean,
@@ -140,7 +139,7 @@
       <div class="poster-placeholder" aria-hidden="true">
         <b>${initials(record)}</b><span>${title}</span>
       </div>`;
-    return `<article class="poster-card poster-card-lite" style="order:${Math.trunc(gridOrder)}"
+    return `<article class="poster-card poster-card-lite"
       data-record-id="${escapeMarkup(record.uid)}" data-record-year="${record.year}"
       data-poster-ready="${poster ? 'false' : 'true'}" data-poster-renderer="lite"
       ${stableLayout && visible ? 'data-year-stable="true"' : ''} ${visible ? '' : 'hidden'}>
@@ -191,14 +190,16 @@
 
   function onLiteImageLoad(event: Event): void {
     const image = event.target;
-    if (!(image instanceof HTMLImageElement)) return;
+    if (!(image instanceof HTMLImageElement) ||
+        image.closest<HTMLElement>('.poster-card')?.dataset.posterRenderer !== 'lite') return;
     markLitePosterReady(image);
     cachePosterIfUncontrolled(image.currentSrc || image.src);
   }
 
   function onLiteImageError(event: Event): void {
     const image = event.target;
-    if (!(image instanceof HTMLImageElement)) return;
+    if (!(image instanceof HTMLImageElement) ||
+        image.closest<HTMLElement>('.poster-card')?.dataset.posterRenderer !== 'lite') return;
     const original = image.dataset.originalSource || '';
     const fallback = image.dataset.fallbackSource || '';
     const picture = image.closest('picture');
@@ -368,7 +369,7 @@
               onStory={() => onStory(record)}
             />
           {:else}
-            {@html renderLiteCard(record, cardIndex, cardPosition, globalIndex, cardActive, prewarm, sectionActive,
+            {@html renderLiteCard(record, cardIndex, cardPosition, cardActive, prewarm, sectionActive,
               activeYear !== 'all' && cardActive)}
           {/if}
         {/each}
@@ -393,7 +394,7 @@
           onStory={() => onStory(record)}
         />
       {:else}
-        {@html renderLiteCard(record, index, index + 1, index, true, false, true)}
+        {@html renderLiteCard(record, index, index + 1, true, false, true)}
       {/if}
     {/each}
   {/if}
