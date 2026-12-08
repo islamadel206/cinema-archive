@@ -308,24 +308,6 @@
 
 <section class="archive-shell recommendations-shell" dir="rtl" aria-labelledby="recommendations-heading"
   hidden={!active} aria-hidden={!active} inert={!active}>
-  <div class="results-heading" id="recommendations-heading">
-    <div>
-      <span class="eyebrow">CINÉMA ARCHIVE · GAME NIGHT</span>
-      <h1>Game Night</h1>
-      <p>ترشيحات مرتبطة بفكرة وحبكة وأجواء فيلم Game Night: لعبة أو سهرة تتحول إلى لغز أو جريمة، أو زوجان وأصدقاء يتورطون في تحقيق كوميدي وفوضى متصاعدة — لا مجرد تشابه في النوع.</p>
-    </div>
-    <div class="result-count">
-      <b>{totalCount}</b>
-      <span>فيلم</span>
-    </div>
-  </div>
-
-  {#if missingSelectionCount > 0}
-    <p class="recommendations-data-warning" role="status">
-      يوجد {missingSelectionCount} ترشيحات لم تكتمل بياناتها في كتالوج الأرشيف؛ لن نعرض لها صورًا أو معلومات بديلة غير موثقة.
-    </p>
-  {/if}
-
   <div class="year-row recommendations-year-row">
     <div class="year-label"><span>◷</span><b>سنة الإصدار · 1995+</b></div>
     <div class="year-rail" role="group" aria-label="تصفية ترشيحات الأفلام حسب سنة الإصدار">
@@ -346,6 +328,24 @@
       {yearDirection === 'desc' ? 'الأحدث ↓' : 'الأقدم ↑'}
     </button>
   </div>
+
+  <div class="results-heading" id="recommendations-heading">
+    <div>
+      <span class="eyebrow">CINÉMA ARCHIVE · GAME NIGHT</span>
+      <h1>Game Night</h1>
+      <p>ترشيحات مرتبطة بفكرة وحبكة وأجواء فيلم Game Night: لعبة أو سهرة تتحول إلى لغز أو جريمة، أو زوجان وأصدقاء يتورطون في تحقيق كوميدي وفوضى متصاعدة — لا مجرد تشابه في النوع.</p>
+    </div>
+    <div class="result-count">
+      <b>{totalCount}</b>
+      <span>فيلم</span>
+    </div>
+  </div>
+
+  {#if missingSelectionCount > 0}
+    <p class="recommendations-data-warning" role="status">
+      يوجد {missingSelectionCount} ترشيحات لم تكتمل بياناتها في كتالوج الأرشيف؛ لن نعرض لها صورًا أو معلومات بديلة غير موثقة.
+    </p>
+  {/if}
 
   <section class="filter-panel recommendations-filter-panel" aria-label="تصنيف وترتيب وتقييم الترشيحات">
     <div class="filter-topline">
