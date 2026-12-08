@@ -2354,12 +2354,35 @@
    * blocks the first poster row from mounting.
    */
   function primeInitialResults(loaded: CatalogRecord[]): boolean {
-    if (query.trim() || favoritesOnly || mode.startsWith('popularity-') ||
-        genres.length > 0 || ratingFloor > 0 || netflixOnly || hideWatched || onlyWatched) {
-      return false;
-    }
+    // While the search worker is initializing, keep every filter usable by
+    // applying the selected section's small in-memory catalog synchronously.
+    // Global text search is the only operation that waits for the worker.
+    if (query.trim()) return false;
 
-    let list = loaded.filter(record => record.catalogSection === mode);
+    const favoriteIds = new Set(favorites);
+    const watchedIds = new Set(watched);
+    const seenIdentities = new Set<string>();
+    let list = loaded.filter(record => {
+      const identity = workIdentityById[record.uid] || record.workIdentity ||
+        `${record.kind}|${record.title.toLowerCase()}|${record.year}`;
+      const isWatched = watchedIds.has(record.uid) || watchedStatusByIdentity[identity] === true;
+      if (favoritesOnly) {
+        if (!favoriteIds.has(record.uid)) return false;
+        if (seenIdentities.has(identity)) return false;
+        seenIdentities.add(identity);
+      } else if (record.catalogSection !== mode) return false;
+      if (mode.startsWith('popularity-') && popularityCategory !== 'all' &&
+          record.popCategory !== popularityCategory) return false;
+      if (netflixOnly && (mode === 'series' || mode === 'movie') && !record.netflixAvailable) return false;
+      if (ratingFloor > 0 && Number(record.imdb_rating || 0) < ratingFloor) return false;
+      if (genres.length && !genres.every(genre =>
+        (record.genreTags || []).includes(genre) ||
+        (genre !== 'خيال' && (record.genreTags || []).some(tag => tag.startsWith(genre + ' ')))
+      )) return false;
+      if (hideWatched && isWatched) return false;
+      if (onlyWatched && !isWatched) return false;
+      return true;
+    });
     const fastYearCounts: Record<string, number> = {};
     for (const record of list) {
       const key = String(record.year);
@@ -2385,10 +2408,10 @@
 
       const av = sortMode === 'rating'
         ? (a.imdb_rating == null || !Number.isFinite(Number(a.imdb_rating)) ? null : Number(a.imdb_rating))
-        : (quickVoteValue(a.imdb_votes) || null);
+        : (mode.startsWith('popularity-') ? (Number(a.popCommunityScore) || null) : (quickVoteValue(a.imdb_votes) || null));
       const bv = sortMode === 'rating'
         ? (b.imdb_rating == null || !Number.isFinite(Number(b.imdb_rating)) ? null : Number(b.imdb_rating))
-        : (quickVoteValue(b.imdb_votes) || null);
+        : (mode.startsWith('popularity-') ? (Number(b.popCommunityScore) || null) : (quickVoteValue(b.imdb_votes) || null));
       if (av == null && bv != null) return 1;
       if (bv == null && av != null) return -1;
       if (av != null && bv != null && av !== bv) return direction * (av - bv);
@@ -2397,19 +2420,27 @@
 
     const baseIds = list.map(record => record.uid);
     filteredIds = year === 'all' ? baseIds : baseIds.filter(id => recordMap[id]?.year === year);
-    yearGridBasesByMode = {
+    yearGridBasesByMode = favoritesOnly ? {} : {
       [mode]: { ids: baseIds, yearCounts: fastYearCounts, totalBeforeYear: fastTotalBeforeYear }
     };
-    yearGridBaseFilterSignature = yearGridContextKey(false);
+    yearGridBaseFilterSignature = favoritesOnly ? '' : yearGridContextKey(false);
     yearCounts = fastYearCounts;
     totalBeforeYear = fastTotalBeforeYear;
     totalResults = filteredIds.length;
     initialFilterReady = true;
-    return list.length > 0;
+    return true;
   }
 
   function runFilter() {
-    if (!workerReady || !worker || status !== 'ready') return;
+    if (status !== 'ready') return;
+    if (!workerReady || !worker) {
+      if (initialBoot) {
+        primeInitialResults(records);
+        filterBusy = false;
+        syncRoute();
+      }
+      return;
+    }
     if (query.trim()) ensurePeopleSearchIndex();
     const nextResultCacheContext = yearGridContextKey();
     if (yearGridResultsCacheContext !== nextResultCacheContext) {
@@ -2522,11 +2553,13 @@
         typeof year === 'number' && !(Number(bootFallback.yearCounts[String(year)] || 0) > 0)
         ? 'all' : year;
       year = fallbackYear;
-      filteredIds = idsForYear(bootFallback, fallbackYear);
-      yearCounts = bootFallback.yearCounts;
-      totalBeforeYear = bootFallback.totalBeforeYear;
-      totalResults = filteredIds.length;
-      initialFilterReady = true;
+      if (!primeInitialResults(records)) {
+        filteredIds = idsForYear(bootFallback, fallbackYear);
+        yearCounts = bootFallback.yearCounts;
+        totalBeforeYear = bootFallback.totalBeforeYear;
+        totalResults = filteredIds.length;
+        initialFilterReady = true;
+      }
       filterBusy = false;
       syncRoute();
       return;
