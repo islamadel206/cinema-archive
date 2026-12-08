@@ -5151,3 +5151,7 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
 
 /* Live Lighthouse audit trigger: verify current desktop and mobile bundles. */
 
+
+
+/* Keep early controls hidden when their boot-state conditions are false. */
+.boot-first-paint [hidden] { display: none !important; }
