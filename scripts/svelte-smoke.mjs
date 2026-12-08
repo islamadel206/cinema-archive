@@ -750,20 +750,37 @@ try {
   let releaseCatalogRequest = () => {};
   const catalogRequestGate = new Promise(resolveGate => { releaseCatalogRequest = resolveGate; });
 
-  // Force one catalog row to lack a manifest URL so the legacy localStorage
-  // poster entry must still be adopted by the new catalog loader.
+  // Make one poster missing from the embedded snapshot in this test only.
+  // The old localStorage entry must be adopted without a catalog.json request.
+  const pagePath = new URL(origin).pathname;
+  await page.route(url => new URL(url).pathname === pagePath, async route => {
+    const response = await route.fetch();
+    let html = await response.text();
+    const marker = '<script id="cinema-boot-data" type="application/json">';
+    const start = html.indexOf(marker);
+    const end = html.indexOf('</script>', start);
+    assert.ok(start >= 0 && end > start, 'The embedded startup archive must exist in the browser fixture.');
+    const payload = JSON.parse(html.slice(start + marker.length, end));
+    const legacyRecord = payload.records.find(record =>
+      record.uid === 'ca-archive-series-2013-peaky-blinders'
+    );
+    assert.ok(legacyRecord, 'The legacy poster compatibility fixture must exist in the embedded catalog.');
+    legacyRecord.poster = null;
+    const encoded = JSON.stringify(payload)
+      .replace(/</g, '\\u003c')
+      .replace(/>/g, '\\u003e')
+      .replace(/&/g, '\\u0026')
+      .replace(/\\u2028/g, '\\u2028')
+      .replace(/\\u2029/g, '\\u2029');
+    html = html.slice(0, start + marker.length) + encoded + html.slice(end);
+    await route.fulfill({ response, body: html });
+  });
+
   await page.route(url => new URL(url).pathname.endsWith('/data/catalog.json'), async route => {
     catalogRequestHits++;
     await catalogRequestGate;
     catalogRequestReleased = true;
-    const response = await route.fetch();
-    const payload = await response.json();
-    const legacyRecord = payload.records.find(record =>
-      record.uid === 'ca-archive-series-2013-peaky-blinders'
-    );
-    assert.ok(legacyRecord, 'The legacy poster compatibility fixture must exist in the catalog.');
-    legacyRecord.poster = null;
-    await route.fulfill({ response, body: JSON.stringify(payload) });
+    await route.continue();
   });
 
   // The archive must remain fully testable even when all third-party services are unavailable.
@@ -3181,18 +3198,19 @@ try {
   await page.waitForFunction(id => {
     const image = document.querySelector(`.archive-current-results:not([hidden]) .poster-card[data-record-id="${id}"] .poster-link img`);
     return !!image && image.complete && image.naturalWidth > 0 &&
+      decodeURIComponent(image.src).includes('legacy-cache.jpg') &&
       new URL(image.currentSrc).hostname === 'images.metahub.space';
   }, 'ca-archive-series-2013-peaky-blinders', { timeout: 8000 });
   const legacyPosterSrc = decodeURIComponent(await legacyPoster.getAttribute('src') || '');
   const legacyPosterCurrentSrc = decodeURIComponent(await legacyPoster.evaluate(image => image.currentSrc));
   assert.ok(legacyPosterSrc.includes('legacy-cache.jpg'),
-    'The new catalog must reuse the old cat-s1-p22 poster URL instead of resolving it again.');
+    'The inline snapshot must reuse the old cat-s1-p22 poster URL without fetching catalog.json.');
   assert.ok(legacyPosterCurrentSrc.includes('images.metahub.space') &&
     !legacyPosterCurrentSrc.includes('.workers.dev/image'),
     'A failed Worker poster URL must recover using the original CDN source, not retry the proxy srcset.');
   assert.ok((await legacyPoster.locator('xpath=ancestor::a[contains(@class,"poster-link")]').getAttribute('href') || '').startsWith('https://egydead.fyi/'),
     'Clicking a poster must open the EgyDead title search again.');
-  console.log('Legacy cached poster URL restored, proxy failure recovered to original CDN image.');
+  console.log('Legacy cached poster URL restored directly from the embedded archive without a catalog request.');
   assert.equal(await page.locator('#sticky-dock .year-row').evaluate(element => getComputedStyle(element).display), 'none');
   await search.fill('');
   await page.locator('#sticky-dock .year-pill.all-years').click();

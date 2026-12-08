@@ -47,8 +47,31 @@ export function readInitialBootSnapshot(): CatalogBootSnapshot | null {
       if (!record || typeof record.uid !== 'string' || !record.uid ||
           recordByUid.has(record.uid) || !record.title ||
           !Number.isInteger(Number(record.year)) ||
-          !requiredModes.includes(record.catalogSection as CatalogMode) ||
-          (!safeImageUrl(record.poster?.u) && !safeImageUrl(record.poster_url))) return null;
+          !requiredModes.includes(record.catalogSection as CatalogMode)) return null;
+
+      // Keep the old poster cache migration working without downloading catalog.json.
+      if (!safeImageUrl(record.poster?.u) && !safeImageUrl(record.poster_url)) {
+        try {
+          const raw = window.localStorage.getItem('cat-s1-p22:' + record.uid);
+          if (!raw) return null;
+          const saved = JSON.parse(raw) as {
+            u?: unknown; f?: unknown; src?: unknown; id?: unknown; t?: unknown
+          } | null;
+          const savedAt = Number(saved?.t || 0);
+          if (!safeImageUrl(saved?.u) || !Number.isFinite(savedAt) ||
+              savedAt <= 0 || Date.now() < savedAt) return null;
+          record.poster = {
+            ...(record.poster || {}),
+            u: saved.u,
+            ...(safeImageUrl(saved.f) ? { f: saved.f } : {}),
+            ...(typeof saved.src === 'string' ? { src: saved.src } : {}),
+            ...(typeof saved.id === 'string' ? { id: saved.id } : {})
+          };
+        } catch {
+          return null;
+        }
+      }
+      if (!safeImageUrl(record.poster?.u) && !safeImageUrl(record.poster_url)) return null;
       recordByUid.set(record.uid, record);
     }
     for (const mode of requiredModes) {
