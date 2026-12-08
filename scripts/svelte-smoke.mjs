@@ -147,8 +147,20 @@ assert.ok(publishedHtml.includes('class="boot-first-paint" aria-busy="true"') &&
   !publishedHtml.includes('const paintSelection =') &&
   bootstrapSource.includes('installBootNavigationBridge') &&
   bootstrapSource.includes('history.replaceState') &&
-  bootstrapSource.includes('data-boot-mode'),
-  'The visible first-paint shell must expose accessible navigation through the CSP-approved external bootstrap.');
+  bootstrapSource.includes('data-boot-mode') &&
+  bootstrapSource.includes('data-boot-genre') &&
+  bootstrapSource.includes('data-boot-sort') &&
+  bootstrapSource.includes('data-boot-rating') &&
+  bootstrapSource.includes('data-boot-view') &&
+  bootstrapSource.includes('data-boot-query'),
+  'The visible first-paint shell must expose fully interactive section, genre, sort, rating, view, and search controls through the CSP-approved external bootstrap.');
+assert.equal((publishedHtml.match(/class="genre-chip" type="button" data-boot-genre=/g) || []).length, 40,
+  'The first-paint shell must include every archive genre, not a shortened placeholder subset.');
+assert.ok(publishedHtml.includes('data-boot-sort="rating"') &&
+  publishedHtml.includes('data-boot-rating="9"') &&
+  publishedHtml.includes('data-boot-view="shelves"') &&
+  publishedHtml.includes('data-boot-query'),
+  'The first-paint shell must expose sorting, rating, view, and live search controls before App hydration.');
 const mainEntrySource = await readFile(resolve('src/main.ts'), 'utf8');
 assert.ok(!mainEntrySource.includes('replaceChildren()') &&
   mainEntrySource.includes('const bootView = target.querySelector') &&
@@ -654,7 +666,11 @@ try {
     hasBootJson: !!document.getElementById('cinema-boot-data'),
     modeTabs: [...document.querySelectorAll('.boot-first-paint .mode-tabs button')].map(button => button.textContent.trim()),
     hasGenres: document.querySelectorAll('.boot-first-paint .genre-chip').length,
+    visibleGenres: [...document.querySelectorAll('.boot-first-paint .genre-chip')].filter(button => !button.hidden).length,
     hasSortControls: document.querySelectorAll('.boot-first-paint .sort-group button').length,
+    hasRatingControls: document.querySelectorAll('.boot-first-paint [data-boot-rating]').length,
+    hasViewControls: document.querySelectorAll('.boot-first-paint [data-boot-view]').length,
+    hasSearch: !!document.querySelector('.boot-first-paint [data-boot-query]'),
     hasYearOptions: document.querySelectorAll('.boot-first-paint .year-pill').length
   }));
   const noJsElapsedMs = Date.now() - noJsStart;
@@ -664,8 +680,12 @@ try {
     noJsFirstPaint.loadedImages >= 8 &&
     noJsFirstPaint.title === 'أرشيف المسلسلات' &&
     noJsFirstPaint.modeTabs.length === 7 &&
-    noJsFirstPaint.hasGenres >= 6 &&
-    noJsFirstPaint.hasSortControls >= 3 &&
+    noJsFirstPaint.hasGenres === 40 &&
+    noJsFirstPaint.visibleGenres === 14 &&
+    noJsFirstPaint.hasSortControls === 3 &&
+    noJsFirstPaint.hasRatingControls === 5 &&
+    noJsFirstPaint.hasViewControls === 2 &&
+    noJsFirstPaint.hasSearch &&
     noJsFirstPaint.hasYearOptions >= 10 &&
     noJsElapsedMs < 1000,
     'The first result batch must arrive in HTML under one second while every catalog record remains in the inline data snapshot: ' +
@@ -673,6 +693,54 @@ try {
   console.log('Complete HTML-only archive shell (seven tabs, genres, sort and years) under one second passed: ' +
     JSON.stringify({ ...noJsFirstPaint, elapsedMs: noJsElapsedMs }));
   await noJsContext.close();
+
+  // Hold the lazy Svelte application chunk while allowing the tiny bootstrap
+  // bridge to run. Every visible first-paint filter must remain usable before
+  // the main application bundle has downloaded.
+  const earlyContext = await browser.newContext({ viewport: { width: 1440, height: 980 } });
+  const earlyBootPage = await earlyContext.newPage();
+  let releaseEarlyApp: (() => void) | null = null;
+  const earlyAppGate = new Promise<void>(resolve => { releaseEarlyApp = resolve; });
+  await earlyBootPage.route(url =>
+    url.pathname.endsWith('.js') && !url.pathname.endsWith('/' + mainScriptPath),
+    async route => { await earlyAppGate; await route.continue(); }
+  );
+  await earlyBootPage.goto(origin, { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await earlyBootPage.waitForFunction(() =>
+    performance.getEntriesByName('cinema-bootstrap-started').length > 0 &&
+    !!document.querySelector('.boot-first-paint [data-boot-genre]')
+  , null, { timeout: 5000 });
+  assert.equal(await earlyBootPage.locator('.boot-first-paint .genre-chip:not([hidden])').count(), 14,
+    'The first interactive screen must show the same complete first genre set before App hydrates.');
+  await earlyBootPage.locator('[data-boot-mode="movie"]').click();
+  await earlyBootPage.locator('[data-boot-genre="دراما"]').click();
+  await earlyBootPage.locator('[data-boot-sort="rating"]').click();
+  await earlyBootPage.locator('[data-boot-rating="8"]').click();
+  await earlyBootPage.locator('[data-boot-view="shelves"]').click();
+  await earlyBootPage.locator('[data-boot-year="2013"]').click();
+  const earlyRoute = await earlyBootPage.evaluate(() =>
+    Object.fromEntries(new URLSearchParams(location.hash.slice(1)).entries())
+  );
+  assert.deepEqual(earlyRoute, {
+    t: 'movie', y: '2013', g: 'دراما', s: 'rating', r: '8', v: 'shelves'
+  }, 'The boot screen must apply and preserve section, genre, sort, rating, view, and year choices before Svelte loads.');
+  assert.equal(await earlyBootPage.locator('[data-boot-genre="دراما"].active').count(), 1);
+  assert.equal(await earlyBootPage.locator('[data-boot-sort="rating"].active').count(), 1);
+  assert.equal(await earlyBootPage.locator('[data-boot-rating="8"].active').count(), 1);
+  assert.equal(await earlyBootPage.locator('[data-boot-view="shelves"].active').count(), 1);
+  if (releaseEarlyApp) releaseEarlyApp();
+  await earlyBootPage.locator('#archive-view .results-heading h1').waitFor({ state: 'visible', timeout: 20000 });
+  await earlyBootPage.waitForFunction(() =>
+    document.querySelector('.mode-tabs button[aria-pressed="true"]')?.textContent?.trim() === 'الأفلام' &&
+    document.querySelector('.genre-chip[aria-pressed="true"]')?.textContent?.trim() === 'دراما' &&
+    document.querySelector('.sort-group button.active')?.textContent?.trim() === 'التقييم' &&
+    document.querySelector('.rating-filters button[aria-pressed="true"]')?.textContent?.trim() === '8+' &&
+    document.querySelector('.view-group button.active')?.textContent?.trim() === 'رفوف' &&
+    document.querySelector('#sticky-dock .year-pill.active:not(.all-years) b')?.textContent?.trim() === '2013',
+    null, { timeout: 10000 }
+  );
+  console.log('First-paint controls remained interactive before main bundle download and App hydration.');
+  await earlyContext.close();
 
   const context = await browser.newContext({
     viewport: { width: 1440, height: 980 },
