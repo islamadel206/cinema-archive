@@ -238,14 +238,16 @@
   let totalBeforeYear = $state(initialBoot?.total || 0);
   let totalResults = $state(initialBoot?.total || 0);
   let initialFilterReady = $state(!!initialBoot);
-  let favorites = $state<string[]>(restoreArray(FAVORITES_KEY));
-  let watched = $state<string[]>(restoreArray(WATCHED_KEY));
+  const initialFavorites = restoreArray(FAVORITES_KEY);
+  const initialWatched = restoreArray(WATCHED_KEY);
+  let favorites = $state<string[]>(initialFavorites);
+  let watched = $state<string[]>(initialWatched);
   // Deep reactive identity maps update only the card whose mark changed.
   let favoriteStatusByIdentity = $state<Record<string, boolean>>(
-    buildWorkMarkIndex(favorites, bootIdentityById)
+    buildWorkMarkIndex(initialFavorites, bootIdentityById)
   );
   let watchedStatusByIdentity = $state<Record<string, boolean>>(
-    buildWorkMarkIndex(watched, bootIdentityById)
+    buildWorkMarkIndex(initialWatched, bootIdentityById)
   );
   let mode = $state<CatalogMode>('series');
   // Mount sections on first use, then retain them for instant subsequent switches.
