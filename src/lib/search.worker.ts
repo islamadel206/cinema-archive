@@ -3,6 +3,8 @@ import type { CatalogRecord, FilterRequest, FilterResponse } from './types';
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 let records: CatalogRecord[] = [];
+const recordsByMode = new Map<FilterRequest['mode'], CatalogRecord[]>();
+const normalizedSearchTextById = new Map<string, string>();
 const creditedPersonIds = new Map<string, Set<string>>();
 
 function normalize(value: unknown): string {
@@ -96,14 +98,18 @@ function buildBase(
   const favorites = new Set(request.favorites);
   const watched = new Set(request.watched);
 
-  let list = records.filter(record => {
+  const candidates = globalSearch || request.favoritesOnly
+    ? records
+    : (recordsByMode.get(mode) || []);
+  let list = candidates.filter(record => {
     if (globalSearch) {
       // If the whole query is a known credited person's full name, match that
       // exact credit only. This avoids common name tokens accidentally pulling
       // in hundreds of unrelated records.
       const creditedIds = creditedPersonIds.get(query);
       if (creditedIds) return creditedIds.has(record.uid);
-      const haystack = normalize(record.searchText || record.title);
+      const haystack = normalizedSearchTextById.get(record.uid) ||
+        normalize(record.searchText || record.title);
       return tokens.every(token => haystack.includes(token));
     }
     if (request.favoritesOnly) {
@@ -145,7 +151,7 @@ function filter(request: FilterRequest): FilterResponse {
   const ids = queryIsActive || request.year === 'all'
     ? currentBase.ids
     : currentBase.ids.filter(id => recordYearById.get(id) === request.year);
-  const sectionBases = queryIsActive ? [] : SECTION_MODES.map(mode => ({
+  const sectionBases = queryIsActive || request.favoritesOnly ? [] : SECTION_MODES.map(mode => ({
     mode,
     ...(mode === request.mode && !request.favoritesOnly
       ? currentBase
@@ -166,9 +172,19 @@ ctx.onmessage = (event: MessageEvent) => {
   const message = event.data;
   if (message?.type === 'INIT' && Array.isArray(message.records)) {
     records = message.records as CatalogRecord[];
+    recordsByMode.clear();
+    normalizedSearchTextById.clear();
     recordYearById.clear();
     creditedPersonIds.clear();
-    for (const record of records) recordYearById.set(record.uid, record.year);
+    for (const record of records) {
+      recordYearById.set(record.uid, record.year);
+      normalizedSearchTextById.set(record.uid, normalize(record.searchText || record.title));
+      if (record.catalogSection) {
+        const sectionRecords = recordsByMode.get(record.catalogSection) || [];
+        sectionRecords.push(record);
+        recordsByMode.set(record.catalogSection, sectionRecords);
+      }
+    }
     const popularityAvailable = records.filter(record =>
       record.catalogSection?.startsWith('popularity-')
     ).length;
