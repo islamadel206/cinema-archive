@@ -568,7 +568,7 @@ try {
     loadedImages: [...document.querySelectorAll('.boot-poster-card img')].filter(image =>
       image.complete && image.naturalWidth > 0
     ).length,
-    title: document.querySelector('#archive-view .results-heading h1')?.textContent?.trim(),
+    title: document.querySelector('.results-heading h1')?.textContent?.trim(),
     hasBootJson: !!document.getElementById('cinema-boot-data')
   }));
   const noJsElapsedMs = Date.now() - noJsStart;
