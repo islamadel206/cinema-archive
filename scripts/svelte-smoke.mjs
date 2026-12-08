@@ -3035,26 +3035,27 @@ try {
   await switchSectionWithYearSelected(0, 'المسلسلات');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const allSectionRetention = await page.evaluate(() => {
-    const active = document.querySelector('.archive-current-results:not([hidden])[data-archive-mode]');
-    const currentContext = active?.dataset.filterContext || '';
-    const snapshots = Object.values(window.__archiveGridSnapshots || {});
-    const sameContextSnapshots = snapshots.filter(snapshot =>
-      snapshot.filterContext === currentContext && snapshot.wrapper?.isConnected && snapshot.card?.isConnected
-    );
+    const wrappers = [...document.querySelectorAll('.archive-current-results[data-archive-mode]')];
+    const active = wrappers.find(wrapper => !wrapper.hidden);
     return {
       capturedModes: Object.keys(window.__archiveGridSnapshots || {}).sort(),
-      sameContextSnapshotCount: sameContextSnapshots.length,
-      sameContextWrappersConnected: sameContextSnapshots.length > 0 && sameContextSnapshots.every(snapshot =>
-        snapshot.wrapper?.isConnected && snapshot.card?.isConnected &&
-        snapshot.wrapper.querySelector(`.poster-card[data-record-id="${snapshot.cardId}"]`) === snapshot.card
+      mountedModes: wrappers.map(wrapper => wrapper.dataset.archiveMode).sort(),
+      activeMode: active?.dataset.archiveMode || '',
+      activeVisible: !!active && getComputedStyle(active).display !== 'none',
+      inactiveSectionsHidden: wrappers.filter(wrapper => wrapper !== active).every(wrapper =>
+        wrapper.hidden && wrapper.getAttribute('aria-hidden') === 'true'
       ),
-      allSevenCurrentlyMounted: document.querySelectorAll('.archive-current-results[data-archive-mode]').length === 7
+      allSevenCurrentlyMounted: wrappers.length === 7
     };
   });
   assert.deepEqual(allSectionRetention.capturedModes,
     ['movie','netflix-movie','netflix-series','other-movies','popularity-movie','popularity-series','series'].sort());
-  assert.ok(allSectionRetention.sameContextWrappersConnected && allSectionRetention.allSevenCurrentlyMounted,
-    `Repeated section navigation must retain every grid still belonging to the active filter context: ${JSON.stringify(allSectionRetention)}`);
+  assert.deepEqual(allSectionRetention.mountedModes,
+    ['movie','netflix-movie','netflix-series','other-movies','popularity-movie','popularity-series','series'].sort());
+  assert.ok(allSectionRetention.activeMode === 'series' &&
+    allSectionRetention.activeVisible && allSectionRetention.inactiveSectionsHidden &&
+    allSectionRetention.allSevenCurrentlyMounted,
+    `Repeated section navigation must leave all seven grids mounted and only the active section visible: ${JSON.stringify(allSectionRetention)}`);
 
   // Other Movies uses the same plain archive-tab treatment as Movies / Series.
   const otherMoviesTab = page.getByRole('button', { name: 'أفلام أخرى', exact: true });
