@@ -641,6 +641,87 @@ async function synopsisResponse(request) {
   return { response, maintenance: Promise.resolve() };
 }
 
+
+function addCachedBuildAsset(queue, reference, baseUrl) {
+  const value = String(reference || '').trim();
+  if (!value) return;
+  let assetUrl;
+  try {
+    assetUrl = value.startsWith('assets/')
+      ? new URL(value, self.registration.scope)
+      : new URL(value, baseUrl);
+  } catch {
+    return;
+  }
+  if (assetUrl.origin !== self.location.origin ||
+      !assetUrl.pathname.startsWith(SCOPE_PATH + 'assets/') ||
+      !/\.(?:m?js|css)$/i.test(assetUrl.pathname)) return;
+  queue.push(assetUrl);
+}
+
+// A cached HTML document is safe to reuse only when every hashed JS/CSS file
+// needed to bootstrap it is still cached too. Otherwise an older deployment
+// can reference bundles that the hosting provider has already replaced.
+async function cachedDocumentHasCompleteAssetGraph(response, cache, documentUrl) {
+  let documentSource = '';
+  try { documentSource = await response.clone().text(); } catch { return false; }
+  if (!documentSource) return false;
+
+  const pending = [];
+  for (const match of documentSource.matchAll(/<(script|link)\b[^>]*>/gi)) {
+    const tag = match[0];
+    const kind = match[1].toLowerCase();
+    const src = tag.match(/\bsrc\s*=\s*(["'])(.*?)\1/i)?.[2];
+    const href = tag.match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2];
+    const rel = tag.match(/\brel\s*=\s*(["'])(.*?)\1/i)?.[2]?.toLowerCase() || '';
+    const as = tag.match(/\bas\s*=\s*(["'])(.*?)\1/i)?.[2]?.toLowerCase() || '';
+    if (kind === 'script' && src) addCachedBuildAsset(pending, src, documentUrl);
+    if (kind === 'link' && href &&
+        (rel.split(/\s+/).includes('stylesheet') ||
+         rel.split(/\s+/).includes('modulepreload') ||
+         (rel.split(/\s+/).includes('preload') && as === 'script'))) {
+      addCachedBuildAsset(pending, href, documentUrl);
+    }
+  }
+
+  const visited = new Set();
+  const assetReferencePattern = /(["'\x60])((?:\.\/|\/|assets\/)[^"'\x60]*?\.(?:m?js|css)(?:\?[^"'\x60]*)?)\1/g;
+  while (pending.length) {
+    const assetUrl = pending.shift();
+    if (visited.has(assetUrl.href)) continue;
+    visited.add(assetUrl.href);
+    if (visited.size > 80) return false;
+
+    let cachedAsset;
+    try { cachedAsset = await cache.match(assetUrl.href, { ignoreVary: true }); } catch { return false; }
+    if (!cachedAsset) return false;
+
+    if (/\.m?js$/i.test(assetUrl.pathname)) {
+      let source = '';
+      try { source = await cachedAsset.clone().text(); } catch { return false; }
+      for (const match of source.matchAll(assetReferencePattern)) {
+        addCachedBuildAsset(pending, match[2], assetUrl.href);
+      }
+    }
+  }
+  return true;
+}
+
+function offlineDocumentResponse() {
+  const home = self.registration.scope;
+  return new Response(
+    '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>CINÉMA ARCHIVE</title></head><body>' +
+    '<main><h1>تعذر تشغيل المكتبة</h1>' +
+    '<p>لم تكتمل ملفات تشغيل النسخة المحفوظة، وتعذر الاتصال بالنسخة الحالية. ' +
+    'اتصل بالإنترنت ثم أعد تحميل الصفحة.</p>' +
+    '<p><a href="' + home + '">إعادة تحميل CINÉMA ARCHIVE</a></p></main>' +
+    '</body></html>',
+    { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } }
+  );
+}
+
 function stampCachedDocument(response) {
   const headers = new Headers(response.headers);
   // Fetch exposes a decoded body; do not retain a stale compressed byte length.
@@ -716,7 +797,9 @@ self.addEventListener('fetch', event => {
       // Most refreshes happen while the same build is open. Reuse cached HTML
       // immediately, except for an explicit post-publication refresh request.
       if (cached && !forceRefresh && isFreshCachedDocument(cached)) {
-        return { response: cached, maintenance: Promise.resolve() };
+        if (await cachedDocumentHasCompleteAssetGraph(cached, cache, request.url)) {
+          return { response: cached, maintenance: Promise.resolve() };
+        }
       }
 
       // A forced refresh fetches the canonical page URL and stores it under that
@@ -733,28 +816,36 @@ self.addEventListener('fetch', event => {
       if (forceRefresh) {
         const fresh = await update;
         if (fresh?.ok) return { response: fresh, maintenance: Promise.resolve() };
-        if (cached) return { response: cached, maintenance: Promise.resolve() };
-        throw new Error('The refreshed archive document is unavailable and no cached copy exists.');
+        if (cached && await cachedDocumentHasCompleteAssetGraph(cached, cache, request.url)) {
+          return { response: cached, maintenance: Promise.resolve() };
+        }
+        return { response: offlineDocumentResponse(), maintenance: Promise.resolve() };
       }
 
       if (!cached) {
         const response = await update;
-        if (response) return { response, maintenance: Promise.resolve() };
-        throw new Error('The archive document is unavailable and no cached copy exists.');
+        if (response?.ok) return { response, maintenance: Promise.resolve() };
+        return { response: offlineDocumentResponse(), maintenance: Promise.resolve() };
       }
 
-      // A stale cached shell is still shown immediately unless the fresh build
-      // arrives within 120 ms. The update is persisted for the next navigation.
+      // Prefer the fresh shell when it arrives quickly. A stale cached shell is
+      // used only when its complete hashed startup-asset graph is still available.
       let timeoutId = 0;
       const timeout = new Promise(resolve => {
         timeoutId = self.setTimeout(() => resolve(null), 120);
       });
       const fresh = await Promise.race([update, timeout]);
       self.clearTimeout(timeoutId);
-      return {
-        response: fresh?.ok ? fresh : cached,
-        maintenance: fresh ? Promise.resolve() : update.then(() => undefined)
-      };
+      if (fresh?.ok) return { response: fresh, maintenance: Promise.resolve() };
+      if (await cachedDocumentHasCompleteAssetGraph(cached, cache, request.url)) {
+        return {
+          response: cached,
+          maintenance: fresh ? Promise.resolve() : update.then(() => undefined)
+        };
+      }
+      const recovered = await update;
+      if (recovered?.ok) return { response: recovered, maintenance: Promise.resolve() };
+      return { response: offlineDocumentResponse(), maintenance: Promise.resolve() };
     })();
 
     event.respondWith(task.then(result => result.response).catch(() => Response.error()));
