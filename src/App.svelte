@@ -2501,14 +2501,14 @@
     const section = document.querySelector<HTMLElement>(
       '.archive-current-results[data-archive-mode="' + targetMode + '"]'
     );
-    const group = section?.querySelector<HTMLElement>('[data-year-group="' + targetYear + '"]');
-    if (!group) return true;
-
-    const grid = group.closest<HTMLElement>('.results-grid');
+    if (!section) return true;
+    const grid = section.querySelector<HTMLElement>('.results-grid');
     const columns = Math.max(1, grid
       ? getComputedStyle(grid).gridTemplateColumns.split(/\s+/).filter(Boolean).length
       : 6);
-    const firstRow = [...group.querySelectorAll<HTMLElement>('.poster-card')].slice(0, columns);
+    const firstRow = [...section.querySelectorAll<HTMLElement>(
+      '.poster-card[data-year-group="' + targetYear + '"]'
+    )].slice(0, columns);
     if (!firstRow.length) return true;
 
     const pending: Promise<boolean>[] = [];

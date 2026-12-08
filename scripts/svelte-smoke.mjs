@@ -278,6 +278,12 @@ assert.ok(
   archiveFilterSource.includes('filteredIds = [];'),
   'The archive must lazily retain only section bases prepared for the current filter context.'
 );
+const yearPreparationSourceForTests = await readFile(resolve('src/App.svelte'), 'utf8');
+assert.ok(
+  yearPreparationSourceForTests.includes("'.poster-card[data-year-group=\"' + targetYear + '\"]'") &&
+  !yearPreparationSourceForTests.includes("const group = section?.querySelector<HTMLElement>('[data-year-group=\"' + targetYear + '\"]')"),
+  'Year navigation must gather the selected year\'s first poster row from flat, rank-ordered cards.'
+);
 const recommendationFilterSource = await readFile(resolve('src/components/RecommendationsSection.svelte'), 'utf8');
 const gridResultsSourceForTests = await readFile(resolve('src/components/GridResults.svelte'), 'utf8');
 assert.ok(
