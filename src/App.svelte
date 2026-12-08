@@ -1552,10 +1552,15 @@
   }
 
   function yearGridContextKey(favoritesOnlyValue = favoritesOnly): string {
+    // Favorites only affect a dedicated favorites view. Watched marks only affect
+    // archive results when the user explicitly filters watched works. Do not
+    // invalidate all seven cached section grids for ordinary mark/unmark clicks.
+    const relevantFavorites = favoritesOnlyValue ? [...favorites].sort() : [];
+    const relevantWatched = hideWatched || onlyWatched ? [...watched].sort() : [];
     return JSON.stringify([
       query.trim(), ratingFloor, sortMode, sortDirection,
       favoritesOnlyValue, netflixOnly,
-      [...favorites].sort(), [...watched].sort(), [...genres].sort(),
+      relevantFavorites, relevantWatched, [...genres].sort(),
       hideWatched, onlyWatched, popularityCategory
     ]);
   }
@@ -2704,13 +2709,18 @@
   function toggleFavorite(record: CatalogRecord) {
     favorites = toggleWorkMark(favorites, record);
     persistUserArray(FAVORITES_KEY, favorites);
-    runFilter();
+    // The card UI and Game Night's favorites filter react directly to this
+    // state. The archive worker is needed only while the favorites-only view
+    // itself is active.
+    if (favoritesOnly && !showRecommendations) runFilter();
   }
 
   function toggleWatched(record: CatalogRecord) {
     watched = toggleWorkMark(watched, record);
     persistUserArray(WATCHED_KEY, watched);
-    runFilter();
+    // Poster buttons and Game Night's watchlist react immediately. Rebuild the
+    // archive worker results only when hide/show-watched filters depend on it.
+    if (!showRecommendations && (hideWatched || onlyWatched)) runFilter();
   }
 
   function persistWatchPreferences(): void {
@@ -2951,7 +2961,7 @@
       <button class:active={isPopularity} type="button" aria-pressed={isPopularity} onclick={() => setMode('popularity-movie')}>الشعبية العالمية</button>
       <button class:active={showRecommendations} class="recommendations-mode-button" type="button" aria-pressed={showRecommendations}
         onclick={() => { showRecommendations = true; syncRoute(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Game Night</button>
-      <button class:active={mode === 'other-movies'} class="recommendations-mode-button other-movies-mode-button" type="button" aria-pressed={mode === 'other-movies'}
+      <button class:active={mode === 'other-movies'} type="button" aria-pressed={mode === 'other-movies'}
         onclick={() => setMode('other-movies')}>أفلام أخرى</button>
     </div>
 
