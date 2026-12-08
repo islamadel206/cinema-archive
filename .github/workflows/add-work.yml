@@ -101,7 +101,7 @@ jobs:
 
       - name: Restore targeted recommendation synopsis checkpoint
         if: ${{ startsWith(inputs.request_id, 'cinema-recs-') && steps.batch.outputs.added_count != '0' }}
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .github/cache/synopsis-catalog-checkpoint.json
           key: synopsis-recommendations-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -134,7 +134,7 @@ jobs:
 
       - name: Save targeted recommendation synopsis checkpoint after success or failure
         if: always() && startsWith(inputs.request_id, 'cinema-recs-') && steps.batch.outputs.added_count != '0' && hashFiles('.github/cache/synopsis-catalog-checkpoint.json') != ''
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .github/cache/synopsis-catalog-checkpoint.json
           key: synopsis-recommendations-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
