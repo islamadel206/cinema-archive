@@ -134,9 +134,18 @@ assert.ok((publishedHtml.match(/<picture>/g) || []).length >= 14,
 const mainScriptPath = publishedHtml.match(/<script[^>]+src="\/cinema-archive\/(assets\/[^"]+\.js)"/)?.[1];
 assert.ok(mainScriptPath, 'The production HTML must reference its bootstrap bundle.');
 const mainScript = await readFile(resolve(root, mainScriptPath), 'utf8');
-assert.ok(mainScript.includes('cinema-first-poster-decoded') &&
-  mainScript.includes('requestAnimationFrame') && mainScript.includes('decode'),
-  'The bootstrap must wait for the first pre-rendered poster and yield a paint before importing Svelte.');
+const bootstrapSource = await readFile(resolve('src/bootstrap.ts'), 'utf8');
+assert.ok(bootstrapSource.includes("void import('./main')") &&
+  !bootstrapSource.includes('firstPoster.decode()') &&
+  !bootstrapSource.includes('waitForFirstPoster') &&
+  !bootstrapSource.includes('yieldOnePaint'),
+  'The interactive application must start immediately without waiting for a poster decode or an extra paint.');
+assert.ok(publishedHtml.includes('class="boot-first-paint" aria-busy="true"') &&
+  !publishedHtml.includes('class="boot-first-paint" aria-hidden="true"') &&
+  publishedHtml.includes('data-boot-mode="other-movies"') &&
+  publishedHtml.includes('data-boot-year="all"') &&
+  publishedHtml.includes('paintSelection()'),
+  'The visible first-paint shell must expose accessible navigation and preserve section/year clicks during startup.');
 const mainEntrySource = await readFile(resolve('src/main.ts'), 'utf8');
 assert.ok(!mainEntrySource.includes('replaceChildren()') &&
   mainEntrySource.includes('const bootView = target.querySelector') &&
@@ -3042,6 +3051,8 @@ try {
     [...document.querySelectorAll('.archive-current-results[data-archive-mode]')]
       .map(node => node.dataset.archiveMode).sort()
   );
+  assert.deepEqual(previouslyMountedModes, ['series'],
+    'A cold start must mount only the requested section; hidden archive grids must not delay first interaction.');
   const firstMovieSwitchAt = Date.now();
   await modeButtonsForFastYear.nth(1).click();
   await page.waitForFunction(() =>
@@ -3081,7 +3092,7 @@ try {
     'Hidden section grids must not issue eager poster image requests.');
   assert.equal(firstSwitchRetention.inactiveHighPriorityImages, 0,
     'Hidden section grids must not compete for high-priority poster downloads.');
-  console.log(`Direct 2013 Series → Movies switch passed: ${firstMovieSwitchMs}ms; all six grids retained.`);
+  console.log(`Direct 2013 Series → Movies switch passed: ${firstMovieSwitchMs}ms; the visited Series grid was retained.`);
   const firstMovieYears = await page.locator('#sticky-dock .year-pill:not(.all-years)').evaluateAll(buttons =>
     buttons.map(button => button.querySelector('b')?.textContent?.trim() || '').filter(Boolean)
   );
