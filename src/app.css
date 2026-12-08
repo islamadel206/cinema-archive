@@ -5151,8 +5151,3 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
 
 /* Live Lighthouse audit trigger: verify current desktop and mobile bundles. */
 
-
-/* Swap the static first-paint shell only after the interactive Svelte shell is mounted. */
-#app.cinema-app-ready > .boot-first-paint {
-  display: none !important;
-}
