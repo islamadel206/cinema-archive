@@ -126,7 +126,7 @@
         ...(record.titleAliases || [])
       ].join(' ').toLocaleLowerCase().includes(term)) return false;
       if (selectedGenres.length && !selectedGenres.every(genre =>
-        hasRelatedGenre(record, genre)
+        hasRelatedGenre(item, genre)
       )) return false;
       if (minimumRating > 0 &&
           (record.imdb_rating == null || Number(record.imdb_rating) < minimumRating)) return false;
