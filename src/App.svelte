@@ -2144,6 +2144,7 @@
     const raw = location.hash.slice(1);
     if (!raw.includes('=')) return;
     const params = new URLSearchParams(raw);
+    showRecommendations = params.get('gn') === '1';
 
     const legacyMode = params.get('t');
     const modernMode = params.get('mode');
@@ -2191,6 +2192,7 @@
 
   function syncRoute() {
     const params = new URLSearchParams();
+    if (showRecommendations) params.set('gn', '1');
     if (mode.startsWith('popularity-')) {
       params.set('t', 'popularity');
       params.set('pm', mode === 'popularity-series' ? 'series' : 'movie');
@@ -2941,7 +2943,7 @@
       <button class:active={mode === 'netflix-movie'} class="netflix-tab" type="button" aria-pressed={mode === 'netflix-movie'} title="إنتاجات Netflix والعناوين التي توزعها أو ترخّصها في هذا الأرشيف" onclick={() => setMode('netflix-movie')}><b>N</b> Netflix · أفلام</button>
       <button class:active={isPopularity} type="button" aria-pressed={isPopularity} onclick={() => setMode('popularity-movie')}>الشعبية العالمية</button>
       <button class:active={showRecommendations} class="recommendations-mode-button" type="button" aria-pressed={showRecommendations}
-        onclick={() => { showRecommendations = true; window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Game Night</button>
+        onclick={() => { showRecommendations = true; syncRoute(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Game Night</button>
       <button class:active={mode === 'other-movies'} class="recommendations-mode-button other-movies-mode-button" type="button" aria-pressed={mode === 'other-movies'}
         onclick={() => setMode('other-movies')}>أفلام أخرى</button>
     </div>
