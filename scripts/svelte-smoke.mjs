@@ -3064,6 +3064,25 @@ try {
   await page.locator('.recommendations-grid .poster-card[data-record-id="' + gameNightUid + '"]').waitFor({ state: 'visible', timeout: 5000 });
   await page.getByRole('button', { name: 'المسلسلات', exact: true }).click();
   await page.waitForFunction(() =>
+    !!document.querySelector('.archive-current-results:not([hidden])[data-archive-mode="series"]') &&
+    document.querySelector('.recommendations-shell')?.hidden === true,
+    null, { timeout: 5000 }
+  );
+  assert.ok(await page.locator('.recommendations-shell').count() === 1,
+    'Game Night must remain mounted when another archive section is selected.');
+  const retainedGameNight = await page.locator('.recommendations-shell').evaluate(node => ({
+    connected: node.isConnected,
+    hidden: (node as HTMLElement).hidden,
+    heading: node.querySelector('h1')?.textContent?.trim() || ''
+  }));
+  assert.deepEqual(retainedGameNight, { connected: true, hidden: true, heading: 'Game Night' });
+  const revisitStarted = Date.now();
+  await page.locator('.mode-tabs button.recommendations-mode-button').click();
+  await page.waitForFunction(() => document.querySelector('.recommendations-shell')?.hidden === false);
+  assert.ok(Date.now() - revisitStarted < 1000,
+    'Returning to a previously opened Game Night section should reveal the retained component immediately.');
+  await page.getByRole('button', { name: 'المسلسلات', exact: true }).click();
+  await page.waitForFunction(() =>
     !!document.querySelector('.archive-current-results:not([hidden])[data-archive-mode="series"]'),
     null, { timeout: 5000 }
   );
