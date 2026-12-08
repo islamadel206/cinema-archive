@@ -188,13 +188,6 @@ function renderBootView(series, seriesRecords, gameNightRecords) {
         '<h1>Game Night</h1>' +
         '<p>ترشيحات مرتبطة بفكرة وحبكة وأجواء فيلم Game Night: لعبة أو سهرة تتحول إلى لغز أو جريمة، أو زوجان وأصدقاء يتورطون في تحقيق كوميدي وفوضى متصاعدة — لا مجرد تشابه في النوع.</p>' +
       '</div><div class="result-count"><b data-boot-recommendation-count>' + gameNightRecords.length + '</b><span>فيلم</span></div></div>' +
-      '<div class="year-row recommendations-year-row boot-recommendations-year-row">' +
-        '<div class="year-label"><span>◷</span><b>سنة الإصدار · 1995+</b></div>' +
-        '<div class="year-rail" role="group" aria-label="تصفية ترشيحات الأفلام حسب سنة الإصدار">' +
-          '<button class="year-pill all-years active" type="button" data-boot-gn-year="all" aria-pressed="true"><b>الكل</b><small>' + gameNightRecords.length + '</small></button>' +
-          gameNightYearPills +
-        '</div><button class="year-direction" type="button" data-boot-gn-year-direction aria-label="عكس ترتيب السنوات">الأحدث ↓</button>' +
-      '</div>' +
       '<section class="filter-panel recommendations-filter-panel boot-recommendations-filter-panel" aria-label="تصنيف وترتيب وتقييم الترشيحات">' +
         '<div class="filter-topline"><div class="filter-label"><span class="filter-mark">✦</span><b>أفلام مختارة لتشابه فكرة وأجواء Game Night</b></div>' +
           '<button class="clear-filters" type="button" data-boot-gn-clear hidden>مسح الفلاتر ×</button></div>' +
