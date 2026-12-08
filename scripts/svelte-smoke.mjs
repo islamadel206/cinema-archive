@@ -3506,7 +3506,12 @@ try {
   ), null, { timeout: 5000 });
 
   // Game Night is an independent archive section and must survive a full reload.
-  await page.getByRole('button', { name: 'Game Night', exact: true }).click();
+  // The export can leave the page scrolled near the bottom, where the sticky dock
+  // may be tucked away; bring the dock back before interacting with its tab.
+  await page.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' }));
+  const gameNightTab = page.locator('.mode-tabs button.recommendations-mode-button:not(.other-movies-mode-button)');
+  await gameNightTab.waitFor({ state: 'visible', timeout: 5000 });
+  await gameNightTab.click();
   await page.locator('.recommendations-shell h1').waitFor({ state: 'visible', timeout: 10000 });
   await page.waitForFunction(() => new URL(location.href).hash.includes('gn=1'), null, { timeout: 5000 });
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
