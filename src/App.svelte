@@ -3242,16 +3242,18 @@
               {@const sectionHasResults = sectionGridRecords[sectionMode].some(record =>
                 year === 'all' || record.year === year
               )}
+              {@const sectionYear = mode === sectionMode ? year : 'all'}
+              {@const sectionPrewarmYears = mode === sectionMode ? prewarmYears : []}
               <div class="archive-current-results" data-archive-mode={sectionMode}
                 data-filter-context={yearGridBaseFilterSignature}
                 hidden={mode !== sectionMode} aria-hidden={mode !== sectionMode}
                 inert={mode !== sectionMode}>
                 <GridResults
                   records={sectionGridRecords[sectionMode]}
-                  activeYear={year}
+                  activeYear={sectionYear}
                   retainHiddenYears={true}
                   sectionActive={mode === sectionMode}
-                  {prewarmYears}
+                  prewarmYears={sectionPrewarmYears}
                   {favoriteStatusByIdentity}
                   {watchedStatusByIdentity}
                   {workIdentityById}
