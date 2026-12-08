@@ -14,7 +14,7 @@ export interface CatalogBootSectionSnapshot {
 export interface CatalogBootSnapshot {
   total: number;
   records: CatalogRecord[];
-  modes: Partial<Record<CatalogMode, CatalogBootSectionSnapshot>>;
+  modes: Record<CatalogMode, CatalogBootSectionSnapshot>;
 }
 
 /**
@@ -32,7 +32,7 @@ export function readInitialBootSnapshot(): CatalogBootSnapshot | null {
       dataVersion?: string;
       total?: number;
       records?: CatalogRecord[];
-      modes?: Partial<Record<CatalogMode, CatalogBootSectionSnapshot>>;
+      modes?: Record<CatalogMode, CatalogBootSectionSnapshot>;
     };
     const requiredModes: CatalogMode[] = [
       'series', 'movie', 'netflix-series', 'netflix-movie',
