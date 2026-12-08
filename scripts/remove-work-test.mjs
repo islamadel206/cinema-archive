@@ -9,6 +9,7 @@ const fixtureSource = `const SERIES = [
 const MOVIES = [
   {"year":2011,"rank":1,"title":"Unrelated Film","imdb_id":"tt1111111","kind":"movie","genres":"دراما"}
 ];
+const OTHER_MOVIES = [];
 const NETFLIX_SERIES = [
   {"year":2011,"rank":20,"title":"Target Work","imdb_id":"tt1234567","kind":"series","collectionKey":"netflix","genres":"دراما"}
 ];
@@ -66,7 +67,7 @@ const [realSource, postersText, ratingsText, synopsisText, curatedText] = await 
   readFile('assets/data/synopsis-curated-overrides.json', 'utf8')
 ]);
 const realData = parseSource(realSource);
-const arrays = ['SERIES', 'MOVIES', 'NETFLIX_SERIES', 'NETFLIX_MOVIES', 'POPULARITY_RECORDS'];
+const arrays = ['SERIES', 'MOVIES', 'OTHER_MOVIES', 'NETFLIX_SERIES', 'NETFLIX_MOVIES', 'POPULARITY_RECORDS'];
 const allRealRecords = arrays.flatMap(name => realData[name]);
 assert.ok(allRealRecords.length >= 1200, 'The parser must read the complete source archive.');
 const posters = JSON.parse(postersText);
