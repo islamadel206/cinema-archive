@@ -1,76 +1,76 @@
 {
  "version": 1,
- "generatedAt": "2026-12-08T09:18:14.231Z",
+ "generatedAt": "2026-12-08T11:09:48.852Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
    "rating": 7.9,
-   "votes": 35857
+   "votes": 35859
   },
   "ca-archive-movie-1936-after-the-thin-man": {
    "id": "tt0027260",
    "rating": 7.6,
-   "votes": 13416
+   "votes": 13417
   },
   "ca-archive-movie-1976-murder-by-death": {
    "id": "tt0074937",
    "rating": 7.2,
-   "votes": 46578
+   "votes": 46586
   },
   "ca-archive-movie-1984-beverly-hills-cop": {
    "id": "tt0086960",
    "rating": 7.4,
-   "votes": 236069
+   "votes": 236087
   },
   "ca-archive-movie-1985-clue": {
    "id": "tt0088930",
    "rating": 7.3,
-   "votes": 129800
+   "votes": 129828
   },
   "ca-archive-movie-1986-ruthless-people": {
    "id": "tt0091877",
    "rating": 6.9,
-   "votes": 33701
+   "votes": 33704
   },
   "ca-archive-movie-1988-a-fish-called-wanda": {
    "id": "tt0095159",
    "rating": 7.5,
-   "votes": 168183
+   "votes": 168197
   },
   "ca-archive-movie-1988-the-naked-gun": {
    "id": "tt0095705",
    "rating": 7.6,
-   "votes": 227610
+   "votes": 227635
   },
   "ca-archive-movie-1989-the-burbs": {
    "id": "tt0096734",
    "rating": 6.8,
-   "votes": 94493
+   "votes": 94500
   },
   "ca-archive-movie-1989-weekend-at-bernie-s": {
    "id": "tt0098627",
    "rating": 6.5,
-   "votes": 69788
+   "votes": 69800
   },
   "ca-archive-movie-1991-the-naked-gun-21-2-the-smell-of-fear": {
    "id": "tt0102510",
    "rating": 6.9,
-   "votes": 144187
+   "votes": 144193
   },
   "ca-archive-movie-1993-manhattan-murder-mystery": {
    "id": "tt0107507",
    "rating": 7.3,
-   "votes": 50418
+   "votes": 50422
   },
   "ca-archive-movie-1995-bad-boys": {
    "id": "tt0112442",
    "rating": 6.8,
-   "votes": 320994
+   "votes": 321021
   },
   "ca-archive-movie-1995-four-rooms": {
    "id": "tt0113101",
    "rating": 6.7,
-   "votes": 118259
+   "votes": 118289
   },
   "ca-archive-movie-1995-friday": {
    "id": "tt0113118",
@@ -80,17 +80,17 @@
   "ca-archive-movie-1995-get-shorty": {
    "id": "tt0113161",
    "rating": 6.9,
-   "votes": 97729
+   "votes": 97738
   },
   "ca-archive-movie-1995-heat": {
    "id": "tt0113277",
    "rating": 8.3,
-   "votes": 826869
+   "votes": 826977
   },
   "ca-archive-movie-1995-jumanji": {
    "id": "tt0113497",
    "rating": 7.1,
-   "votes": 423267
+   "votes": 423318
   },
   "ca-archive-movie-1995-mallrats": {
    "id": "tt0113749",
@@ -100,17 +100,17 @@
   "ca-archive-movie-1995-se7en": {
    "id": "tt0114369",
    "rating": 8.6,
-   "votes": 2082507
+   "votes": 2082673
   },
   "ca-archive-movie-1995-the-last-supper": {
    "id": "tt0113613",
    "rating": 6.7,
-   "votes": 16597
+   "votes": 16598
   },
   "ca-archive-movie-1995-the-usual-suspects": {
    "id": "tt0114814",
    "rating": 8.5,
-   "votes": 1264671
+   "votes": 1264811
   },
   "ca-archive-movie-1995-to-die-for": {
    "id": "tt0114681",
@@ -120,7 +120,7 @@
   "ca-archive-movie-1996-a-time-to-kill": {
    "id": "tt0117913",
    "rating": 7.5,
-   "votes": 215496
+   "votes": 215520
   },
   "ca-archive-movie-1996-bottle-rocket": {
    "id": "tt0115734",
@@ -130,7 +130,7 @@
   "ca-archive-movie-1996-fargo": {
    "id": "tt0116282",
    "rating": 8.1,
-   "votes": 804565
+   "votes": 804611
   },
   "ca-archive-movie-1996-kingpin": {
    "id": "tt0116778",
@@ -140,12 +140,12 @@
   "ca-archive-movie-1996-primal-fear": {
    "id": "tt0117381",
    "rating": 7.7,
-   "votes": 302689
+   "votes": 302720
   },
   "ca-archive-movie-1996-sleepers": {
    "id": "tt0117665",
    "rating": 7.5,
-   "votes": 261155
+   "votes": 261184
   },
   "ca-archive-movie-1996-swingers": {
    "id": "tt0117802",
@@ -155,12 +155,12 @@
   "ca-archive-movie-1996-the-birdcage": {
    "id": "tt0115685",
    "rating": 7.3,
-   "votes": 119583
+   "votes": 119588
   },
   "ca-archive-movie-1996-the-cable-guy": {
    "id": "tt0115798",
    "rating": 6.2,
-   "votes": 192652
+   "votes": 192660
   },
   "ca-archive-movie-1996-the-first-wives-club": {
    "id": "tt0116313",
@@ -175,42 +175,42 @@
   "ca-archive-movie-1996-the-long-kiss-goodnight": {
    "id": "tt0116908",
    "rating": 6.8,
-   "votes": 94608
+   "votes": 94619
   },
   "ca-archive-movie-1997-austin-powers-international-man-of-mystery": {
    "id": "tt0118655",
    "rating": 7,
-   "votes": 277712
+   "votes": 277733
   },
   "ca-archive-movie-1997-con-air": {
    "id": "tt0118880",
    "rating": 6.9,
-   "votes": 344868
+   "votes": 344890
   },
   "ca-archive-movie-1997-face-off": {
    "id": "tt0119094",
    "rating": 7.3,
-   "votes": 433718
+   "votes": 433737
   },
   "ca-archive-movie-1997-grosse-pointe-blank": {
    "id": "tt0119229",
    "rating": 7.3,
-   "votes": 106693
+   "votes": 106701
   },
   "ca-archive-movie-1997-l-a-confidential": {
    "id": "tt0119488",
    "rating": 8.2,
-   "votes": 667773
+   "votes": 667818
   },
   "ca-archive-movie-1997-liar-liar": {
    "id": "tt0119528",
    "rating": 6.9,
-   "votes": 369680
+   "votes": 369712
   },
   "ca-archive-movie-1997-men-in-black": {
    "id": "tt0119654",
    "rating": 7.3,
-   "votes": 676927
+   "votes": 677008
   },
   "ca-archive-movie-1997-mousehunt": {
    "id": "tt0119715",
@@ -220,7 +220,7 @@
   "ca-archive-movie-1997-nothing-to-lose": {
    "id": "tt0119807",
    "rating": 6.7,
-   "votes": 53245
+   "votes": 53250
   },
   "ca-archive-movie-1997-romy-and-michele-s-high-school-reunion": {
    "id": "tt0120032",
@@ -235,32 +235,32 @@
   "ca-archive-movie-1997-the-game": {
    "id": "tt0119174",
    "rating": 7.7,
-   "votes": 481848
+   "votes": 481900
   },
   "ca-archive-movie-1997-the-man-who-knew-too-little": {
    "id": "tt0120483",
    "rating": 6.6,
-   "votes": 37916
+   "votes": 37920
   },
   "ca-archive-movie-1997-the-wrong-guy": {
    "id": "tt0120536",
    "rating": 6.7,
-   "votes": 4669
+   "votes": 4670
   },
   "ca-archive-movie-1997-wag-the-dog": {
    "id": "tt0120885",
    "rating": 7.1,
-   "votes": 94914
+   "votes": 94925
   },
   "ca-archive-movie-1998-a-simple-plan": {
    "id": "tt0120324",
    "rating": 7.5,
-   "votes": 85859
+   "votes": 85872
   },
   "ca-archive-movie-1998-blade": {
    "id": "tt0120611",
    "rating": 7.1,
-   "votes": 339271
+   "votes": 339307
   },
   "ca-archive-movie-1998-buffalo-66": {
    "id": "tt0118789",
@@ -270,62 +270,62 @@
   "ca-archive-movie-1998-enemy-of-the-state": {
    "id": "tt0120660",
    "rating": 7.3,
-   "votes": 278464
+   "votes": 278497
   },
   "ca-archive-movie-1998-lethal-weapon-4": {
    "id": "tt0122151",
    "rating": 6.6,
-   "votes": 182758
+   "votes": 182769
   },
   "ca-archive-movie-1998-lock-stock-and-two-smoking-barrels": {
    "id": "tt0120735",
    "rating": 8.1,
-   "votes": 657840
+   "votes": 657899
   },
   "ca-archive-movie-1998-out-of-sight": {
    "id": "tt0120780",
    "rating": 7,
-   "votes": 107075
+   "votes": 107081
   },
   "ca-archive-movie-1998-ronin": {
    "id": "tt0122690",
    "rating": 7.2,
-   "votes": 211381
+   "votes": 211392
   },
   "ca-archive-movie-1998-rounders": {
    "id": "tt0128442",
    "rating": 7.3,
-   "votes": 174788
+   "votes": 174800
   },
   "ca-archive-movie-1998-rush-hour": {
    "id": "tt0120812",
    "rating": 7.1,
-   "votes": 338971
+   "votes": 339028
   },
   "ca-archive-movie-1998-the-big-hit": {
    "id": "tt0120609",
    "rating": 6.1,
-   "votes": 33608
+   "votes": 33609
   },
   "ca-archive-movie-1998-the-big-lebowski": {
    "id": "tt0118715",
    "rating": 8.1,
-   "votes": 929321
+   "votes": 929399
   },
   "ca-archive-movie-1998-the-faculty": {
    "id": "tt0133751",
    "rating": 6.6,
-   "votes": 151371
+   "votes": 151383
   },
   "ca-archive-movie-1998-the-mask-of-zorro": {
    "id": "tt0120746",
    "rating": 6.8,
-   "votes": 213395
+   "votes": 213418
   },
   "ca-archive-movie-1998-the-negotiator": {
    "id": "tt0120768",
    "rating": 7.3,
-   "votes": 171794
+   "votes": 171802
   },
   "ca-archive-movie-1998-the-parent-trap": {
    "id": "tt0120783",
@@ -335,7 +335,7 @@
   "ca-archive-movie-1998-the-truman-show": {
    "id": "tt0120382",
    "rating": 8.2,
-   "votes": 1422783
+   "votes": 1422972
   },
   "ca-archive-movie-1998-the-wedding-singer": {
    "id": "tt0120888",
@@ -345,12 +345,12 @@
   "ca-archive-movie-1998-there-s-something-about-mary": {
    "id": "tt0129387",
    "rating": 7.1,
-   "votes": 353021
+   "votes": 353034
   },
   "ca-archive-movie-1998-very-bad-things": {
    "id": "tt0124198",
    "rating": 6.3,
-   "votes": 51513
+   "votes": 51520
   },
   "ca-archive-movie-1999-american-pie": {
    "id": "tt0163651",
@@ -360,17 +360,17 @@
   "ca-archive-movie-1999-analyze-this": {
    "id": "tt0122933",
    "rating": 6.7,
-   "votes": 171468
+   "votes": 171479
   },
   "ca-archive-movie-1999-arlington-road": {
    "id": "tt0137363",
    "rating": 7.2,
-   "votes": 101481
+   "votes": 101490
   },
   "ca-archive-movie-1999-austin-powers-the-spy-who-shagged-me": {
    "id": "tt0145660",
    "rating": 6.7,
-   "votes": 266218
+   "votes": 266234
   },
   "ca-archive-movie-1999-big-daddy": {
    "id": "tt0142342",
@@ -380,37 +380,37 @@
   "ca-archive-movie-1999-blue-streak": {
    "id": "tt0181316",
    "rating": 6.4,
-   "votes": 94555
+   "votes": 94563
   },
   "ca-archive-movie-1999-bowfinger": {
    "id": "tt0131325",
    "rating": 6.5,
-   "votes": 78679
+   "votes": 78681
   },
   "ca-archive-movie-1999-election": {
    "id": "tt0126886",
    "rating": 7.2,
-   "votes": 112811
+   "votes": 112814
   },
   "ca-archive-movie-1999-entrapment": {
    "id": "tt0137494",
    "rating": 6.3,
-   "votes": 131411
+   "votes": 131422
   },
   "ca-archive-movie-1999-galaxy-quest": {
    "id": "tt0177789",
    "rating": 7.4,
-   "votes": 194527
+   "votes": 194540
   },
   "ca-archive-movie-1999-go": {
    "id": "tt0139239",
    "rating": 7.2,
-   "votes": 81880
+   "votes": 81895
   },
   "ca-archive-movie-1999-mystery-men": {
    "id": "tt0132347",
    "rating": 6.1,
-   "votes": 74952
+   "votes": 74960
   },
   "ca-archive-movie-1999-office-space": {
    "id": "tt0151804",
@@ -420,52 +420,52 @@
   "ca-archive-movie-1999-the-bone-collector": {
    "id": "tt0145681",
    "rating": 6.7,
-   "votes": 204252
+   "votes": 204263
   },
   "ca-archive-movie-1999-the-boondock-saints": {
    "id": "tt0144117",
    "rating": 7.6,
-   "votes": 265470
+   "votes": 265485
   },
   "ca-archive-movie-1999-the-matrix": {
    "id": "tt0133093",
    "rating": 8.7,
-   "votes": 2298179
+   "votes": 2298334
   },
   "ca-archive-movie-1999-the-mummy": {
    "id": "tt0120616",
    "rating": 7.1,
-   "votes": 513356
+   "votes": 513404
   },
   "ca-archive-movie-1999-the-sixth-sense": {
    "id": "tt0167404",
    "rating": 8.2,
-   "votes": 1181302
+   "votes": 1181492
   },
   "ca-archive-movie-1999-the-talented-mr-ripley": {
    "id": "tt0134119",
    "rating": 7.4,
-   "votes": 278077
+   "votes": 278115
   },
   "ca-archive-movie-1999-the-thirteenth-floor": {
    "id": "tt0139809",
    "rating": 7,
-   "votes": 84668
+   "votes": 84678
   },
   "ca-archive-movie-1999-the-thomas-crown-affair": {
    "id": "tt0155267",
    "rating": 6.9,
-   "votes": 111955
+   "votes": 111991
   },
   "ca-archive-movie-1999-three-kings": {
    "id": "tt0120188",
    "rating": 7.1,
-   "votes": 188053
+   "votes": 188060
   },
   "ca-archive-movie-2000-boiler-room": {
    "id": "tt0181984",
    "rating": 7,
-   "votes": 61365
+   "votes": 61375
   },
   "ca-archive-movie-2000-bring-it-on": {
    "id": "tt0204946",
@@ -475,27 +475,27 @@
   "ca-archive-movie-2000-hera-pheri": {
    "id": "tt0242519",
    "rating": 8.2,
-   "votes": 82687
+   "votes": 82692
   },
   "ca-archive-movie-2000-me-myself-irene": {
    "id": "tt0183505",
    "rating": 6.6,
-   "votes": 267259
+   "votes": 267271
   },
   "ca-archive-movie-2000-meet-the-parents": {
    "id": "tt0212338",
    "rating": 7,
-   "votes": 386431
+   "votes": 386591
   },
   "ca-archive-movie-2000-memento": {
    "id": "tt0209144",
    "rating": 8.4,
-   "votes": 1469794
+   "votes": 1469934
   },
   "ca-archive-movie-2000-miss-congeniality": {
    "id": "tt0212346",
    "rating": 6.4,
-   "votes": 254640
+   "votes": 254676
   },
   "ca-archive-movie-2000-road-trip": {
    "id": "tt0215129",
@@ -510,42 +510,42 @@
   "ca-archive-movie-2000-shaft": {
    "id": "tt0162650",
    "rating": 6,
-   "votes": 86583
+   "votes": 86594
   },
   "ca-archive-movie-2000-shanghai-noon": {
    "id": "tt0184894",
    "rating": 6.6,
-   "votes": 144057
+   "votes": 144059
   },
   "ca-archive-movie-2000-small-time-crooks": {
    "id": "tt0196216",
    "rating": 6.6,
-   "votes": 43227
+   "votes": 43233
   },
   "ca-archive-movie-2000-snatch": {
    "id": "tt0208092",
    "rating": 8.2,
-   "votes": 992080
+   "votes": 992123
   },
   "ca-archive-movie-2000-the-emperor-s-new-groove": {
    "id": "tt0120917",
    "rating": 7.4,
-   "votes": 255147
+   "votes": 255169
   },
   "ca-archive-movie-2000-the-patriot": {
    "id": "tt0187393",
    "rating": 7.2,
-   "votes": 318316
+   "votes": 318338
   },
   "ca-archive-movie-2000-the-replacements": {
    "id": "tt0191397",
    "rating": 6.7,
-   "votes": 75675
+   "votes": 75683
   },
   "ca-archive-movie-2000-the-whole-nine-yards": {
    "id": "tt0190138",
    "rating": 6.7,
-   "votes": 137595
+   "votes": 137610
   },
   "ca-archive-movie-2001-american-pie-2": {
    "id": "tt0252866",
@@ -555,157 +555,157 @@
   "ca-archive-movie-2001-bandits": {
    "id": "tt0219965",
    "rating": 6.5,
-   "votes": 75285
+   "votes": 75289
   },
   "ca-archive-movie-2001-evolution": {
    "id": "tt0251075",
    "rating": 6.1,
-   "votes": 143796
+   "votes": 143797
   },
   "ca-archive-movie-2001-from-hell": {
    "id": "tt0120681",
    "rating": 6.7,
-   "votes": 174227
+   "votes": 174233
   },
   "ca-archive-movie-2001-gosford-park": {
    "id": "tt0280707",
    "rating": 7.2,
-   "votes": 104184
+   "votes": 104198
   },
   "ca-archive-movie-2001-ocean-s-eleven": {
    "id": "tt0240772",
    "rating": 7.7,
-   "votes": 689864
+   "votes": 689918
   },
   "ca-archive-movie-2001-one-night-at-mccool-s": {
    "id": "tt0203755",
    "rating": 6.2,
-   "votes": 30848
+   "votes": 30850
   },
   "ca-archive-movie-2001-rat-race": {
    "id": "tt0250687",
    "rating": 6.5,
-   "votes": 132527
+   "votes": 132529
   },
   "ca-archive-movie-2001-rush-hour-2": {
    "id": "tt0266915",
    "rating": 6.7,
-   "votes": 266501
+   "votes": 266538
   },
   "ca-archive-movie-2001-super-troopers": {
    "id": "tt0247745",
    "rating": 7,
-   "votes": 121633
+   "votes": 121641
   },
   "ca-archive-movie-2001-the-curse-of-the-jade-scorpion": {
    "id": "tt0256524",
    "rating": 6.7,
-   "votes": 43341
+   "votes": 43344
   },
   "ca-archive-movie-2001-the-mexican": {
    "id": "tt0236493",
    "rating": 6.2,
-   "votes": 122878
+   "votes": 122881
   },
   "ca-archive-movie-2001-the-mummy-returns": {
    "id": "tt0209163",
    "rating": 6.4,
-   "votes": 373653
+   "votes": 373681
   },
   "ca-archive-movie-2001-the-others": {
    "id": "tt0230600",
    "rating": 7.6,
-   "votes": 436897
+   "votes": 436934
   },
   "ca-archive-movie-2001-the-pledge": {
    "id": "tt0237572",
    "rating": 6.7,
-   "votes": 78714
+   "votes": 78720
   },
   "ca-archive-movie-2001-the-score": {
    "id": "tt0227445",
    "rating": 6.8,
-   "votes": 146473
+   "votes": 146491
   },
   "ca-archive-movie-2001-training-day": {
    "id": "tt0139654",
    "rating": 7.8,
-   "votes": 531046
+   "votes": 531124
   },
   "ca-archive-movie-2001-vanilla-sky": {
    "id": "tt0259711",
    "rating": 6.9,
-   "votes": 314314
+   "votes": 314337
   },
   "ca-archive-movie-2001-zoolander": {
    "id": "tt0196229",
    "rating": 6.5,
-   "votes": 322777
+   "votes": 322802
   },
   "ca-archive-movie-2002-8-women": {
    "id": "tt0283832",
    "rating": 7,
-   "votes": 35225
+   "votes": 35228
   },
   "ca-archive-movie-2002-austin-powers-in-goldmember": {
    "id": "tt0295178",
    "rating": 6.3,
-   "votes": 238082
+   "votes": 238089
   },
   "ca-archive-movie-2002-big-trouble": {
    "id": "tt0246464",
    "rating": 6.4,
-   "votes": 23410
+   "votes": 23412
   },
   "ca-archive-movie-2002-catch-me-if-you-can": {
    "id": "tt0264464",
    "rating": 8.1,
-   "votes": 1277238
+   "votes": 1277413
   },
   "ca-archive-movie-2002-confessions-of-a-dangerous-mind": {
    "id": "tt0270288",
    "rating": 7,
-   "votes": 96650
+   "votes": 96653
   },
   "ca-archive-movie-2002-hero": {
    "id": "tt0299977",
    "rating": 7.9,
-   "votes": 196117
+   "votes": 196129
   },
   "ca-archive-movie-2002-insomnia": {
    "id": "tt0278504",
    "rating": 7.2,
-   "votes": 355022
+   "votes": 355060
   },
   "ca-archive-movie-2002-men-in-black-ii": {
    "id": "tt0120912",
    "rating": 6.2,
-   "votes": 439369
+   "votes": 439412
   },
   "ca-archive-movie-2002-minority-report": {
    "id": "tt0181689",
    "rating": 7.6,
-   "votes": 631210
+   "votes": 631275
   },
   "ca-archive-movie-2002-phone-booth": {
    "id": "tt0183649",
    "rating": 7.1,
-   "votes": 305570
+   "votes": 305591
   },
   "ca-archive-movie-2002-the-bourne-identity": {
    "id": "tt0258463",
    "rating": 7.8,
-   "votes": 625572
+   "votes": 625640
   },
   "ca-archive-movie-2002-the-ring": {
    "id": "tt0298130",
    "rating": 7.1,
-   "votes": 410227
+   "votes": 410255
   },
   "ca-archive-movie-2002-the-transporter": {
    "id": "tt0293662",
    "rating": 6.8,
-   "votes": 342684
+   "votes": 342702
   },
   "ca-archive-movie-2003-american-wedding": {
    "id": "tt0328828",
@@ -715,22 +715,22 @@
   "ca-archive-movie-2003-anger-management": {
    "id": "tt0305224",
    "rating": 6.3,
-   "votes": 245849
+   "votes": 245871
   },
   "ca-archive-movie-2003-bad-boys-ii": {
    "id": "tt0172156",
    "rating": 6.6,
-   "votes": 292453
+   "votes": 292470
   },
   "ca-archive-movie-2003-bad-santa": {
    "id": "tt0307987",
    "rating": 7,
-   "votes": 169798
+   "votes": 169857
   },
   "ca-archive-movie-2003-identity": {
    "id": "tt0309698",
    "rating": 7.3,
-   "votes": 300909
+   "votes": 300940
   },
   "ca-archive-movie-2003-intolerable-cruelty": {
    "id": "tt0138524",
@@ -740,17 +740,17 @@
   "ca-archive-movie-2003-johnny-english": {
    "id": "tt0274166",
    "rating": 6.3,
-   "votes": 188267
+   "votes": 188278
   },
   "ca-archive-movie-2003-matchstick-men": {
    "id": "tt0325805",
    "rating": 7.2,
-   "votes": 147508
+   "votes": 147526
   },
   "ca-archive-movie-2003-mystic-river": {
    "id": "tt0327056",
    "rating": 7.9,
-   "votes": 537397
+   "votes": 537470
   },
   "ca-archive-movie-2003-old-school": {
    "id": "tt0302886",
@@ -765,22 +765,22 @@
   "ca-archive-movie-2003-the-italian-job": {
    "id": "tt0317740",
    "rating": 7,
-   "votes": 412517
+   "votes": 412541
   },
   "ca-archive-movie-2003-the-life-of-david-gale": {
    "id": "tt0289992",
    "rating": 7.5,
-   "votes": 134179
+   "votes": 134185
   },
   "ca-archive-movie-2003-the-rundown": {
    "id": "tt0327850",
    "rating": 6.6,
-   "votes": 149670
+   "votes": 149681
   },
   "ca-archive-movie-2004-dodgeball-a-true-underdog-story": {
    "id": "tt0364725",
    "rating": 6.7,
-   "votes": 290806
+   "votes": 290823
   },
   "ca-archive-movie-2004-eurotrip": {
    "id": "tt0356150",
@@ -800,57 +800,57 @@
   "ca-archive-movie-2004-kung-fu-hustle": {
    "id": "tt0373074",
    "rating": 7.7,
-   "votes": 167713
+   "votes": 167718
   },
   "ca-archive-movie-2004-man-on-fire": {
    "id": "tt0328107",
    "rating": 7.7,
-   "votes": 429125
+   "votes": 429158
   },
   "ca-archive-movie-2004-meet-the-fockers": {
    "id": "tt0290002",
    "rating": 6.4,
-   "votes": 307189
+   "votes": 307304
   },
   "ca-archive-movie-2004-national-treasure": {
    "id": "tt0368891",
    "rating": 6.9,
-   "votes": 383589
+   "votes": 383616
   },
   "ca-archive-movie-2004-ocean-s-twelve": {
    "id": "tt0349903",
    "rating": 6.5,
-   "votes": 444917
+   "votes": 444964
   },
   "ca-archive-movie-2004-saw": {
    "id": "tt0387564",
    "rating": 7.6,
-   "votes": 521162
+   "votes": 521197
   },
   "ca-archive-movie-2004-secret-window": {
    "id": "tt0363988",
    "rating": 6.5,
-   "votes": 225116
+   "votes": 225119
   },
   "ca-archive-movie-2004-shaun-of-the-dead": {
    "id": "tt0365748",
    "rating": 7.8,
-   "votes": 649222
+   "votes": 649265
   },
   "ca-archive-movie-2004-starsky-hutch": {
    "id": "tt0335438",
    "rating": 6.1,
-   "votes": 163611
+   "votes": 163620
   },
   "ca-archive-movie-2004-the-bourne-supremacy": {
    "id": "tt0372183",
    "rating": 7.7,
-   "votes": 521581
+   "votes": 521629
   },
   "ca-archive-movie-2004-the-butterfly-effect": {
    "id": "tt0289879",
    "rating": 7.6,
-   "votes": 565915
+   "votes": 565977
   },
   "ca-archive-movie-2004-the-girl-next-door": {
    "id": "tt0265208",
@@ -860,77 +860,77 @@
   "ca-archive-movie-2004-the-incredibles": {
    "id": "tt0317705",
    "rating": 8,
-   "votes": 924962
+   "votes": 925054
   },
   "ca-archive-movie-2004-the-ladykillers": {
    "id": "tt0335245",
    "rating": 6.2,
-   "votes": 113541
+   "votes": 113545
   },
   "ca-archive-movie-2004-the-machinist": {
    "id": "tt0361862",
    "rating": 7.6,
-   "votes": 449310
+   "votes": 449343
   },
   "ca-archive-movie-2004-the-manchurian-candidate": {
    "id": "tt0368008",
    "rating": 6.6,
-   "votes": 124416
+   "votes": 124426
   },
   "ca-archive-movie-2004-the-village": {
    "id": "tt0368447",
    "rating": 6.6,
-   "votes": 301757
+   "votes": 301788
   },
   "ca-archive-movie-2005-brick": {
    "id": "tt0393109",
    "rating": 7.1,
-   "votes": 114971
+   "votes": 114973
   },
   "ca-archive-movie-2005-fun-with-dick-and-jane": {
    "id": "tt0369441",
    "rating": 6.2,
-   "votes": 165229
+   "votes": 165234
   },
   "ca-archive-movie-2005-hitch": {
    "id": "tt0386588",
    "rating": 6.6,
-   "votes": 353622
+   "votes": 353631
   },
   "ca-archive-movie-2005-kiss-kiss-bang-bang": {
    "id": "tt0373469",
    "rating": 7.4,
-   "votes": 252627
+   "votes": 252667
   },
   "ca-archive-movie-2005-lord-of-war": {
    "id": "tt0399295",
    "rating": 7.6,
-   "votes": 365145
+   "votes": 365167
   },
   "ca-archive-movie-2005-mr-mrs-smith": {
    "id": "tt0356910",
    "rating": 6.5,
-   "votes": 606887
+   "votes": 606942
   },
   "ca-archive-movie-2005-sahara": {
    "id": "tt0318649",
    "rating": 6.1,
-   "votes": 111210
+   "votes": 111242
   },
   "ca-archive-movie-2005-sin-city": {
    "id": "tt0401792",
    "rating": 8,
-   "votes": 826278
+   "votes": 826295
   },
   "ca-archive-movie-2005-thank-you-for-smoking": {
    "id": "tt0427944",
    "rating": 7.5,
-   "votes": 237575
+   "votes": 237580
   },
   "ca-archive-movie-2005-the-constant-gardener": {
    "id": "tt0387131",
    "rating": 7.3,
-   "votes": 157161
+   "votes": 157168
   },
   "ca-archive-movie-2005-the-family-stone": {
    "id": "tt0356680",
@@ -940,22 +940,22 @@
   "ca-archive-movie-2005-the-jacket": {
    "id": "tt0366627",
    "rating": 7.1,
-   "votes": 126220
+   "votes": 126231
   },
   "ca-archive-movie-2005-the-longest-yard": {
    "id": "tt0398165",
    "rating": 6.4,
-   "votes": 215598
+   "votes": 215614
   },
   "ca-archive-movie-2005-the-matador": {
    "id": "tt0365485",
    "rating": 6.7,
-   "votes": 48209
+   "votes": 48210
   },
   "ca-archive-movie-2005-v-for-vendetta": {
    "id": "tt0434409",
    "rating": 8.1,
-   "votes": 1263562
+   "votes": 1263659
   },
   "ca-archive-movie-2005-waiting": {
    "id": "tt0348333",
@@ -965,17 +965,17 @@
   "ca-archive-movie-2005-wedding-crashers": {
    "id": "tt0396269",
    "rating": 7,
-   "votes": 405048
+   "votes": 405077
   },
   "ca-archive-movie-2005-zathura-a-space-adventure": {
    "id": "tt0406375",
    "rating": 6.3,
-   "votes": 129305
+   "votes": 129319
   },
   "ca-archive-movie-2006-300": {
    "id": "tt0416449",
    "rating": 7.6,
-   "votes": 925831
+   "votes": 925875
   },
   "ca-archive-movie-2006-accepted": {
    "id": "tt0384793",
@@ -985,42 +985,42 @@
   "ca-archive-movie-2006-casino-royale": {
    "id": "tt0381061",
    "rating": 8,
-   "votes": 762633
+   "votes": 762777
   },
   "ca-archive-movie-2006-crank": {
    "id": "tt0479884",
    "rating": 6.9,
-   "votes": 281337
+   "votes": 281350
   },
   "ca-archive-movie-2006-deja-vu": {
    "id": "tt0453467",
    "rating": 7.1,
-   "votes": 350028
+   "votes": 350043
   },
   "ca-archive-movie-2006-inside-man": {
    "id": "tt0454848",
    "rating": 7.6,
-   "votes": 432524
+   "votes": 432575
   },
   "ca-archive-movie-2006-lucky-number-slevin": {
    "id": "tt0425210",
    "rating": 7.7,
-   "votes": 343261
+   "votes": 343276
   },
   "ca-archive-movie-2006-phir-hera-pheri": {
    "id": "tt0419058",
    "rating": 7.4,
-   "votes": 33264
+   "votes": 33268
   },
   "ca-archive-movie-2006-running-scared": {
    "id": "tt0404390",
    "rating": 7.3,
-   "votes": 107756
+   "votes": 107757
   },
   "ca-archive-movie-2006-scoop": {
    "id": "tt0457513",
    "rating": 6.6,
-   "votes": 91347
+   "votes": 91352
   },
   "ca-archive-movie-2006-she-s-the-man": {
    "id": "tt0454945",
@@ -1030,67 +1030,67 @@
   "ca-archive-movie-2006-smokin-aces": {
    "id": "tt0475394",
    "rating": 6.6,
-   "votes": 159318
+   "votes": 159320
   },
   "ca-archive-movie-2006-the-da-vinci-code": {
    "id": "tt0382625",
    "rating": 6.7,
-   "votes": 493094
+   "votes": 493136
   },
   "ca-archive-movie-2006-the-departed": {
    "id": "tt0407887",
    "rating": 8.5,
-   "votes": 1593459
+   "votes": 1593583
   },
   "ca-archive-movie-2006-the-illusionist": {
    "id": "tt0443543",
    "rating": 7.5,
-   "votes": 408467
+   "votes": 408498
   },
   "ca-archive-movie-2006-the-pink-panther": {
    "id": "tt0383216",
    "rating": 5.7,
-   "votes": 101124
+   "votes": 101130
   },
   "ca-archive-movie-2006-the-prestige": {
    "id": "tt0482571",
    "rating": 8.5,
-   "votes": 1645690
+   "votes": 1645895
   },
   "ca-archive-movie-2007-death-at-a-funeral": {
    "id": "tt0795368",
    "rating": 7.3,
-   "votes": 129844
+   "votes": 129855
   },
   "ca-archive-movie-2007-fracture": {
    "id": "tt0488120",
    "rating": 7.2,
-   "votes": 240303
+   "votes": 240333
   },
   "ca-archive-movie-2007-gone-baby-gone": {
    "id": "tt0452623",
    "rating": 7.6,
-   "votes": 315193
+   "votes": 315225
   },
   "ca-archive-movie-2007-hot-fuzz": {
    "id": "tt0425112",
    "rating": 7.8,
-   "votes": 576434
+   "votes": 576476
   },
   "ca-archive-movie-2007-hot-rod": {
    "id": "tt0787475",
    "rating": 6.7,
-   "votes": 100869
+   "votes": 100870
   },
   "ca-archive-movie-2007-knocked-up": {
    "id": "tt0478311",
    "rating": 6.9,
-   "votes": 404677
+   "votes": 404698
   },
   "ca-archive-movie-2007-live-free-or-die-hard": {
    "id": "tt0337978",
    "rating": 7.1,
-   "votes": 439276
+   "votes": 439294
   },
   "ca-archive-movie-2007-manorama-six-feet-under": {
    "id": "tt0959317",
@@ -1100,27 +1100,27 @@
   "ca-archive-movie-2007-national-treasure-book-of-secrets": {
    "id": "tt0465234",
    "rating": 6.5,
-   "votes": 270862
+   "votes": 270890
   },
   "ca-archive-movie-2007-ocean-s-thirteen": {
    "id": "tt0496806",
    "rating": 6.9,
-   "votes": 393074
+   "votes": 393112
   },
   "ca-archive-movie-2007-rush-hour-3": {
    "id": "tt0293564",
    "rating": 6.3,
-   "votes": 204180
+   "votes": 204217
   },
   "ca-archive-movie-2007-superbad": {
    "id": "tt0829482",
    "rating": 7.6,
-   "votes": 709232
+   "votes": 709263
   },
   "ca-archive-movie-2007-the-bourne-ultimatum": {
    "id": "tt0440963",
    "rating": 8,
-   "votes": 691960
+   "votes": 691999
   },
   "ca-archive-movie-2007-the-lookout": {
    "id": "tt0427470",
@@ -1130,17 +1130,17 @@
   "ca-archive-movie-2007-zodiac": {
    "id": "tt0443706",
    "rating": 7.7,
-   "votes": 699941
+   "votes": 700067
   },
   "ca-archive-movie-2008-21": {
    "id": "tt0478087",
    "rating": 6.8,
-   "votes": 284215
+   "votes": 284221
   },
   "ca-archive-movie-2008-burn-after-reading": {
    "id": "tt0887883",
    "rating": 7,
-   "votes": 382677
+   "votes": 382700
   },
   "ca-archive-movie-2008-crime-is-our-business": {
    "id": "tt1206478",
@@ -1150,7 +1150,7 @@
   "ca-archive-movie-2008-get-smart": {
    "id": "tt0425061",
    "rating": 6.5,
-   "votes": 242142
+   "votes": 242157
   },
   "ca-archive-movie-2008-harold-kumar-escape-from-guantanamo-bay": {
    "id": "tt0481536",
@@ -1160,27 +1160,27 @@
   "ca-archive-movie-2008-in-bruges": {
    "id": "tt0780536",
    "rating": 7.9,
-   "votes": 502102
+   "votes": 502186
   },
   "ca-archive-movie-2008-pineapple-express": {
    "id": "tt0910936",
    "rating": 6.9,
-   "votes": 376910
+   "votes": 376925
   },
   "ca-archive-movie-2008-quantum-of-solace": {
    "id": "tt0830515",
    "rating": 6.5,
-   "votes": 507601
+   "votes": 507671
   },
   "ca-archive-movie-2008-rocknrolla": {
    "id": "tt1032755",
    "rating": 7.2,
-   "votes": 278262
+   "votes": 278283
   },
   "ca-archive-movie-2008-role-models": {
    "id": "tt0430922",
    "rating": 6.8,
-   "votes": 254246
+   "votes": 254266
   },
   "ca-archive-movie-2008-sex-drive": {
    "id": "tt1135985",
@@ -1190,17 +1190,17 @@
   "ca-archive-movie-2008-step-brothers": {
    "id": "tt0838283",
    "rating": 6.9,
-   "votes": 347181
+   "votes": 347202
   },
   "ca-archive-movie-2008-taken": {
    "id": "tt0936501",
    "rating": 7.7,
-   "votes": 681935
+   "votes": 681986
   },
   "ca-archive-movie-2008-the-bank-job": {
    "id": "tt0200465",
    "rating": 7.2,
-   "votes": 199258
+   "votes": 199262
   },
   "ca-archive-movie-2008-the-brothers-bloom": {
    "id": "tt0844286",
@@ -1210,37 +1210,37 @@
   "ca-archive-movie-2008-tropic-thunder": {
    "id": "tt0942385",
    "rating": 7.1,
-   "votes": 501884
+   "votes": 501926
   },
   "ca-archive-movie-2008-vantage-point": {
    "id": "tt0443274",
    "rating": 6.6,
-   "votes": 159016
+   "votes": 159021
   },
   "ca-archive-movie-2008-wanted": {
    "id": "tt0493464",
    "rating": 6.7,
-   "votes": 432922
+   "votes": 432955
   },
   "ca-archive-movie-2008-what-happens-in-vegas": {
    "id": "tt1033643",
    "rating": 6.1,
-   "votes": 199204
+   "votes": 199214
   },
   "ca-archive-movie-2009-a-perfect-getaway": {
    "id": "tt0971209",
    "rating": 6.5,
-   "votes": 83384
+   "votes": 83387
   },
   "ca-archive-movie-2009-duplicity": {
    "id": "tt1135487",
    "rating": 6.1,
-   "votes": 54582
+   "votes": 54589
   },
   "ca-archive-movie-2009-exam": {
    "id": "tt1258197",
    "rating": 6.7,
-   "votes": 137050
+   "votes": 137061
   },
   "ca-archive-movie-2009-fanboys": {
    "id": "tt0489049",
@@ -1250,12 +1250,12 @@
   "ca-archive-movie-2009-i-love-you-man": {
    "id": "tt1155056",
    "rating": 7,
-   "votes": 227989
+   "votes": 228008
   },
   "ca-archive-movie-2009-i-love-you-phillip-morris": {
    "id": "tt1045772",
    "rating": 6.6,
-   "votes": 104702
+   "votes": 104709
   },
   "ca-archive-movie-2009-mystery-team": {
    "id": "tt1237838",
@@ -1265,27 +1265,27 @@
   "ca-archive-movie-2009-ninja-assassin": {
    "id": "tt1186367",
    "rating": 6.3,
-   "votes": 80870
+   "votes": 80878
   },
   "ca-archive-movie-2009-sherlock-holmes": {
    "id": "tt0988045",
    "rating": 7.5,
-   "votes": 714574
+   "votes": 714626
   },
   "ca-archive-movie-2009-the-hangover": {
    "id": "tt1119646",
    "rating": 7.7,
-   "votes": 952551
+   "votes": 952651
   },
   "ca-archive-movie-2009-the-informant": {
    "id": "tt1130080",
    "rating": 6.5,
-   "votes": 70735
+   "votes": 70738
   },
   "ca-archive-movie-2009-the-international": {
    "id": "tt0963178",
    "rating": 6.5,
-   "votes": 105120
+   "votes": 105122
   },
   "ca-archive-movie-2009-the-invention-of-lying": {
    "id": "tt1058017",
@@ -1295,197 +1295,197 @@
   "ca-archive-movie-2009-the-men-who-stare-at-goats": {
    "id": "tt1234548",
    "rating": 6.2,
-   "votes": 143052
+   "votes": 143060
   },
   "ca-archive-movie-2009-the-proposal": {
    "id": "tt1041829",
    "rating": 6.8,
-   "votes": 407452
+   "votes": 407506
   },
   "ca-archive-movie-2009-the-uninvited": {
    "id": "tt0815245",
    "rating": 6.3,
-   "votes": 90899
+   "votes": 90905
   },
   "ca-archive-movie-2009-triangle": {
    "id": "tt1187064",
    "rating": 6.9,
-   "votes": 154444
+   "votes": 154475
   },
   "ca-archive-movie-2009-zombieland": {
    "id": "tt1156398",
    "rating": 7.5,
-   "votes": 678291
+   "votes": 678329
   },
   "ca-archive-movie-2010-black-swan": {
    "id": "tt0947798",
    "rating": 8,
-   "votes": 903051
+   "votes": 903107
   },
   "ca-archive-movie-2010-date-night": {
    "id": "tt1279935",
    "rating": 6.3,
-   "votes": 181645
+   "votes": 181663
   },
   "ca-archive-movie-2010-due-date": {
    "id": "tt1231583",
    "rating": 6.5,
-   "votes": 377759
+   "votes": 377774
   },
   "ca-archive-movie-2010-four-lions": {
    "id": "tt1341167",
    "rating": 7.2,
-   "votes": 92606
+   "votes": 92616
   },
   "ca-archive-movie-2010-from-paris-with-love": {
    "id": "tt1179034",
    "rating": 6.4,
-   "votes": 128820
+   "votes": 128825
   },
   "ca-archive-movie-2010-hot-tub-time-machine": {
    "id": "tt1231587",
    "rating": 6.4,
-   "votes": 200966
+   "votes": 200980
   },
   "ca-archive-movie-2010-inception": {
    "id": "tt1375666",
    "rating": 8.8,
-   "votes": 2895366
+   "votes": 2895932
   },
   "ca-archive-movie-2010-kick-ass": {
    "id": "tt1250777",
    "rating": 7.6,
-   "votes": 627053
+   "votes": 627071
   },
   "ca-archive-movie-2010-knight-and-day": {
    "id": "tt1013743",
    "rating": 6.3,
-   "votes": 227637
+   "votes": 227654
   },
   "ca-archive-movie-2010-machete": {
    "id": "tt0985694",
    "rating": 6.6,
-   "votes": 211036
+   "votes": 211040
   },
   "ca-archive-movie-2010-red": {
    "id": "tt1245526",
    "rating": 7,
-   "votes": 342357
+   "votes": 342381
   },
   "ca-archive-movie-2010-scott-pilgrim-vs-the-world": {
    "id": "tt0446029",
    "rating": 7.5,
-   "votes": 503732
+   "votes": 503762
   },
   "ca-archive-movie-2010-shutter-island": {
    "id": "tt1130884",
    "rating": 8.2,
-   "votes": 1702254
+   "votes": 1702408
   },
   "ca-archive-movie-2010-takers": {
    "id": "tt1135084",
    "rating": 6.2,
-   "votes": 69148
+   "votes": 69149
   },
   "ca-archive-movie-2010-the-a-team": {
    "id": "tt0429493",
    "rating": 6.7,
-   "votes": 279458
+   "votes": 279464
   },
   "ca-archive-movie-2010-the-expendables": {
    "id": "tt1320253",
    "rating": 6.4,
-   "votes": 384531
+   "votes": 384557
   },
   "ca-archive-movie-2010-the-ghost-writer": {
    "id": "tt1139328",
    "rating": 7.2,
-   "votes": 178265
+   "votes": 178272
   },
   "ca-archive-movie-2010-the-losers": {
    "id": "tt0480255",
    "rating": 6.2,
-   "votes": 113316
+   "votes": 113322
   },
   "ca-archive-movie-2010-the-next-three-days": {
    "id": "tt1458175",
    "rating": 7.3,
-   "votes": 217766
+   "votes": 217770
   },
   "ca-archive-movie-2010-the-other-guys": {
    "id": "tt1386588",
    "rating": 6.7,
-   "votes": 315504
+   "votes": 315517
   },
   "ca-archive-movie-2010-the-tourist": {
    "id": "tt1243957",
    "rating": 6,
-   "votes": 271470
+   "votes": 271483
   },
   "ca-archive-movie-2010-the-town": {
    "id": "tt0840361",
    "rating": 7.5,
-   "votes": 458886
+   "votes": 458965
   },
   "ca-archive-movie-2010-tucker-and-dale-vs-evil": {
    "id": "tt1465522",
    "rating": 7.5,
-   "votes": 213067
+   "votes": 213083
   },
   "ca-archive-movie-2011-30-minutes-or-less": {
    "id": "tt1622547",
    "rating": 6,
-   "votes": 112349
+   "votes": 112356
   },
   "ca-archive-movie-2011-bridesmaids": {
    "id": "tt1478338",
    "rating": 6.8,
-   "votes": 330040
+   "votes": 330057
   },
   "ca-archive-movie-2011-carnage": {
    "id": "tt1692486",
    "rating": 7.1,
-   "votes": 140032
+   "votes": 140038
   },
   "ca-archive-movie-2011-crazy-stupid-love": {
    "id": "tt1570728",
    "rating": 7.4,
-   "votes": 634938
+   "votes": 635024
   },
   "ca-archive-movie-2011-delhi-belly": {
    "id": "tt1934231",
    "rating": 7.6,
-   "votes": 35585
+   "votes": 35587
   },
   "ca-archive-movie-2011-fast-five": {
    "id": "tt1596343",
    "rating": 7.3,
-   "votes": 441291
+   "votes": 441332
   },
   "ca-archive-movie-2011-flypaper": {
    "id": "tt1541160",
    "rating": 6.3,
-   "votes": 35268
+   "votes": 35269
   },
   "ca-archive-movie-2011-horrible-bosses": {
    "id": "tt1499658",
    "rating": 6.9,
-   "votes": 494180
+   "votes": 494211
   },
   "ca-archive-movie-2011-johnny-english-reborn": {
    "id": "tt1634122",
    "rating": 6.3,
-   "votes": 151453
+   "votes": 151456
   },
   "ca-archive-movie-2011-just-go-with-it": {
    "id": "tt1564367",
    "rating": 6.4,
-   "votes": 296483
+   "votes": 296498
   },
   "ca-archive-movie-2011-mission-impossible-ghost-protocol": {
    "id": "tt1229238",
    "rating": 7.4,
-   "votes": 572252
+   "votes": 572285
   },
   "ca-archive-movie-2011-paul": {
    "id": "tt1092026",
@@ -1495,12 +1495,12 @@
   "ca-archive-movie-2011-sherlock-holmes-a-game-of-shadows": {
    "id": "tt1515091",
    "rating": 7.4,
-   "votes": 507558
+   "votes": 507578
   },
   "ca-archive-movie-2011-source-code": {
    "id": "tt0945513",
    "rating": 7.5,
-   "votes": 591667
+   "votes": 591713
   },
   "ca-archive-movie-2011-take-me-home-tonight": {
    "id": "tt0810922",
@@ -1510,42 +1510,42 @@
   "ca-archive-movie-2011-the-adjustment-bureau": {
    "id": "tt1385826",
    "rating": 7,
-   "votes": 286347
+   "votes": 286359
   },
   "ca-archive-movie-2011-the-adventures-of-tintin": {
    "id": "tt0983193",
    "rating": 7.3,
-   "votes": 258733
+   "votes": 258743
   },
   "ca-archive-movie-2011-the-big-year": {
    "id": "tt1053810",
    "rating": 6.2,
-   "votes": 51671
+   "votes": 51679
   },
   "ca-archive-movie-2011-the-cabin-in-the-woods": {
    "id": "tt1259521",
    "rating": 7,
-   "votes": 500460
+   "votes": 500499
   },
   "ca-archive-movie-2011-the-change-up": {
    "id": "tt1488555",
    "rating": 6.3,
-   "votes": 208414
+   "votes": 208419
   },
   "ca-archive-movie-2011-the-girl-with-the-dragon-tattoo": {
    "id": "tt1568346",
    "rating": 7.8,
-   "votes": 537645
+   "votes": 537688
   },
   "ca-archive-movie-2011-the-guard": {
    "id": "tt1540133",
    "rating": 7.3,
-   "votes": 103071
+   "votes": 103082
   },
   "ca-archive-movie-2011-the-hangover-part-ii": {
    "id": "tt1411697",
    "rating": 6.5,
-   "votes": 590492
+   "votes": 590523
   },
   "ca-archive-movie-2011-the-inbetweeners-movie": {
    "id": "tt1716772",
@@ -1555,22 +1555,22 @@
   "ca-archive-movie-2011-the-lincoln-lawyer": {
    "id": "tt1189340",
    "rating": 7.3,
-   "votes": 274563
+   "votes": 274591
   },
   "ca-archive-movie-2011-tower-heist": {
    "id": "tt0471042",
    "rating": 6.2,
-   "votes": 159759
+   "votes": 159799
   },
   "ca-archive-movie-2011-unknown": {
    "id": "tt1401152",
    "rating": 6.8,
-   "votes": 278693
+   "votes": 278702
   },
   "ca-archive-movie-2012-21-jump-street": {
    "id": "tt1232829",
    "rating": 7.2,
-   "votes": 660103
+   "votes": 660148
   },
   "ca-archive-movie-2012-american-reunion": {
    "id": "tt1605630",
@@ -1580,17 +1580,17 @@
   "ca-archive-movie-2012-django-unchained": {
    "id": "tt1853728",
    "rating": 8.5,
-   "votes": 1930053
+   "votes": 1930244
   },
   "ca-archive-movie-2012-kahaani": {
    "id": "tt1821480",
    "rating": 8.1,
-   "votes": 70923
+   "votes": 70926
   },
   "ca-archive-movie-2012-men-in-black-3": {
    "id": "tt1409024",
    "rating": 6.8,
-   "votes": 418453
+   "votes": 418496
   },
   "ca-archive-movie-2012-pitch-perfect": {
    "id": "tt1981677",
@@ -1600,177 +1600,177 @@
   "ca-archive-movie-2012-project-x": {
    "id": "tt1636826",
    "rating": 6.7,
-   "votes": 264821
+   "votes": 264844
   },
   "ca-archive-movie-2012-seven-psychopaths": {
    "id": "tt1931533",
    "rating": 7.1,
-   "votes": 293136
+   "votes": 293180
   },
   "ca-archive-movie-2012-skyfall": {
    "id": "tt1074638",
    "rating": 7.8,
-   "votes": 786228
+   "votes": 786332
   },
   "ca-archive-movie-2012-stand-up-guys": {
    "id": "tt1389096",
    "rating": 6.4,
-   "votes": 60215
+   "votes": 60218
   },
   "ca-archive-movie-2012-ted": {
    "id": "tt1637725",
    "rating": 6.9,
-   "votes": 724500
+   "votes": 724556
   },
   "ca-archive-movie-2012-the-campaign": {
    "id": "tt1790886",
    "rating": 6.1,
-   "votes": 144749
+   "votes": 144752
   },
   "ca-archive-movie-2012-the-dictator": {
    "id": "tt1645170",
    "rating": 6.5,
-   "votes": 375989
+   "votes": 376006
   },
   "ca-archive-movie-2012-the-five-year-engagement": {
    "id": "tt1195478",
    "rating": 6.2,
-   "votes": 106269
+   "votes": 106278
   },
   "ca-archive-movie-2012-this-means-war": {
    "id": "tt1596350",
    "rating": 6.3,
-   "votes": 202378
+   "votes": 202392
   },
   "ca-archive-movie-2013-2-guns": {
    "id": "tt1272878",
    "rating": 6.7,
-   "votes": 240405
+   "votes": 240418
   },
   "ca-archive-movie-2013-anchorman-2-the-legend-continues": {
    "id": "tt1229340",
    "rating": 6.3,
-   "votes": 204493
+   "votes": 204506
   },
   "ca-archive-movie-2013-drishyam": {
    "id": "tt3417422",
    "rating": 8.4,
-   "votes": 50312
+   "votes": 50318
   },
   "ca-archive-movie-2013-filth": {
    "id": "tt1450321",
    "rating": 7,
-   "votes": 123832
+   "votes": 123841
   },
   "ca-archive-movie-2013-last-vegas": {
    "id": "tt1204975",
    "rating": 6.6,
-   "votes": 141377
+   "votes": 141383
   },
   "ca-archive-movie-2013-pain-gain": {
    "id": "tt1980209",
    "rating": 6.4,
-   "votes": 244260
+   "votes": 244277
   },
   "ca-archive-movie-2013-red-2": {
    "id": "tt1821694",
    "rating": 6.6,
-   "votes": 190805
+   "votes": 190813
   },
   "ca-archive-movie-2013-the-call": {
    "id": "tt1911644",
    "rating": 6.7,
-   "votes": 136471
+   "votes": 136476
   },
   "ca-archive-movie-2013-the-family": {
    "id": "tt2404311",
    "rating": 6.3,
-   "votes": 129663
+   "votes": 129669
   },
   "ca-archive-movie-2013-the-hangover-part-iii": {
    "id": "tt1951261",
    "rating": 5.9,
-   "votes": 372233
+   "votes": 372279
   },
   "ca-archive-movie-2013-the-heat": {
    "id": "tt2404463",
    "rating": 6.6,
-   "votes": 192087
+   "votes": 192118
   },
   "ca-archive-movie-2013-the-internship": {
    "id": "tt2234155",
    "rating": 6.3,
-   "votes": 230093
+   "votes": 230108
   },
   "ca-archive-movie-2013-the-world-s-end": {
    "id": "tt1213663",
    "rating": 6.9,
-   "votes": 316772
+   "votes": 316790
   },
   "ca-archive-movie-2014-horrible-bosses-2": {
    "id": "tt2170439",
    "rating": 6.3,
-   "votes": 196733
+   "votes": 196753
   },
   "ca-archive-movie-2014-inherent-vice": {
    "id": "tt1791528",
    "rating": 6.6,
-   "votes": 121299
+   "votes": 121308
   },
   "ca-archive-movie-2014-let-s-be-cops": {
    "id": "tt1924435",
    "rating": 6.4,
-   "votes": 145729
+   "votes": 145734
   },
   "ca-archive-movie-2014-non-stop": {
    "id": "tt2024469",
    "rating": 6.9,
-   "votes": 290390
+   "votes": 290394
   },
   "ca-archive-movie-2014-ride-along": {
    "id": "tt1408253",
    "rating": 6.2,
-   "votes": 131126
+   "votes": 131131
   },
   "ca-archive-movie-2014-the-guest": {
    "id": "tt2980592",
    "rating": 6.7,
-   "votes": 116953
+   "votes": 116959
   },
   "ca-archive-movie-2014-the-interview": {
    "id": "tt2788710",
    "rating": 6.5,
-   "votes": 381607
+   "votes": 381632
   },
   "ca-archive-movie-2014-the-loft": {
    "id": "tt1850397",
    "rating": 6.3,
-   "votes": 65169
+   "votes": 65174
   },
   "ca-archive-movie-2014-the-other-woman": {
    "id": "tt2203939",
    "rating": 6,
-   "votes": 162792
+   "votes": 162800
   },
   "ca-archive-movie-2014-the-voices": {
    "id": "tt1567437",
    "rating": 6.3,
-   "votes": 67710
+   "votes": 67718
   },
   "ca-archive-movie-2014-what-we-do-in-the-shadows": {
    "id": "tt3416742",
    "rating": 7.6,
-   "votes": 217397
+   "votes": 217417
   },
   "ca-archive-movie-2015-american-ultra": {
    "id": "tt3316948",
    "rating": 6.1,
-   "votes": 101673
+   "votes": 101679
   },
   "ca-archive-movie-2015-circle": {
    "id": "tt3118452",
    "rating": 6,
-   "votes": 73658
+   "votes": 73663
   },
   "ca-archive-movie-2015-daddy-s-home": {
    "id": "tt1528854",
@@ -1780,12 +1780,12 @@
   "ca-archive-movie-2015-focus": {
    "id": "tt2381941",
    "rating": 6.6,
-   "votes": 298972
+   "votes": 298993
   },
   "ca-archive-movie-2015-get-hard": {
    "id": "tt2561572",
    "rating": 6,
-   "votes": 158021
+   "votes": 158028
   },
   "ca-archive-movie-2015-man-up": {
    "id": "tt3064298",
@@ -1800,7 +1800,7 @@
   "ca-archive-movie-2015-scouts-guide-to-the-zombie-apocalypse": {
    "id": "tt1727776",
    "rating": 6.3,
-   "votes": 63139
+   "votes": 63140
   },
   "ca-archive-movie-2015-sisters": {
    "id": "tt1850457",
@@ -1810,17 +1810,17 @@
   "ca-archive-movie-2015-spy": {
    "id": "tt3079380",
    "rating": 7,
-   "votes": 277911
+   "votes": 277929
   },
   "ca-archive-movie-2015-the-final-girls": {
    "id": "tt2118624",
    "rating": 6.5,
-   "votes": 58705
+   "votes": 58712
   },
   "ca-archive-movie-2015-the-night-before": {
    "id": "tt3530002",
    "rating": 6.4,
-   "votes": 91493
+   "votes": 91535
   },
   "ca-archive-movie-2015-the-overnight": {
    "id": "tt3844362",
@@ -1830,17 +1830,17 @@
   "ca-archive-movie-2015-the-wedding-ringer": {
    "id": "tt0884732",
    "rating": 6.6,
-   "votes": 86409
+   "votes": 86419
   },
   "ca-archive-movie-2015-vacation": {
    "id": "tt1524930",
    "rating": 6.2,
-   "votes": 137643
+   "votes": 137658
   },
   "ca-archive-movie-2015-veteran": {
    "id": "tt4768764",
    "rating": 7,
-   "votes": 9535
+   "votes": 9538
   },
   "ca-archive-movie-2016-bad-moms": {
    "id": "tt4651520",
@@ -1850,57 +1850,57 @@
   "ca-archive-movie-2016-ghostbusters": {
    "id": "tt1289401",
    "rating": 6.8,
-   "votes": 262060
+   "votes": 262076
   },
   "ca-archive-movie-2016-hail-caesar": {
    "id": "tt0475290",
    "rating": 6.3,
-   "votes": 151609
+   "votes": 151619
   },
   "ca-archive-movie-2016-keanu": {
    "id": "tt4139124",
    "rating": 6.2,
-   "votes": 56656
+   "votes": 56672
   },
   "ca-archive-movie-2016-keeping-up-with-the-joneses": {
    "id": "tt2387499",
    "rating": 5.9,
-   "votes": 73156
+   "votes": 73171
   },
   "ca-archive-movie-2016-nerve": {
    "id": "tt3531824",
    "rating": 6.5,
-   "votes": 149474
+   "votes": 149483
   },
   "ca-archive-movie-2016-perfect-strangers": {
    "id": "tt4901306",
    "rating": 7.7,
-   "votes": 78894
+   "votes": 78899
   },
   "ca-archive-movie-2016-the-brothers-grimsby": {
    "id": "tt3381008",
    "rating": 6.2,
-   "votes": 122510
+   "votes": 122516
   },
   "ca-archive-movie-2016-the-founder": {
    "id": "tt4276820",
    "rating": 7.2,
-   "votes": 211748
+   "votes": 211779
   },
   "ca-archive-movie-2016-the-girl-on-the-train": {
    "id": "tt3631112",
    "rating": 6.5,
-   "votes": 215066
+   "votes": 215077
   },
   "ca-archive-movie-2016-why-him": {
    "id": "tt4501244",
    "rating": 6.2,
-   "votes": 138105
+   "votes": 138123
   },
   "ca-archive-movie-2017-chips": {
    "id": "tt0493405",
    "rating": 6,
-   "votes": 55268
+   "votes": 55269
   },
   "ca-archive-movie-2017-daddy-s-home-2": {
    "id": "tt5657846",
@@ -1910,152 +1910,152 @@
   "ca-archive-movie-2017-going-in-style": {
    "id": "tt2568862",
    "rating": 6.6,
-   "votes": 101310
+   "votes": 101362
   },
   "ca-archive-movie-2017-i-don-t-feel-at-home-in-this-world-anymore": {
    "id": "tt5710514",
    "rating": 6.9,
-   "votes": 68580
+   "votes": 68587
   },
   "ca-archive-movie-2017-logan-lucky": {
    "id": "tt5439796",
    "rating": 7,
-   "votes": 179607
+   "votes": 179621
   },
   "ca-archive-movie-2017-midnight-runners": {
    "id": "tt7056732",
    "rating": 7.3,
-   "votes": 12241
+   "votes": 12243
   },
   "ca-archive-movie-2017-molly-s-game": {
    "id": "tt4209788",
    "rating": 7.4,
-   "votes": 207677
+   "votes": 207681
   },
   "ca-archive-movie-2017-rough-night": {
    "id": "tt4799050",
    "rating": 5.3,
-   "votes": 59886
+   "votes": 59888
   },
   "ca-archive-movie-2017-the-death-of-stalin": {
    "id": "tt4686844",
    "rating": 7.3,
-   "votes": 129715
+   "votes": 129734
   },
   "ca-archive-movie-2018-american-animals": {
    "id": "tt6212478",
    "rating": 7,
-   "votes": 54244
+   "votes": 54245
   },
   "ca-archive-movie-2018-andhadhun": {
    "id": "tt8108198",
    "rating": 8.2,
-   "votes": 119497
+   "votes": 119506
   },
   "ca-archive-movie-2018-bad-times-at-the-el-royale": {
    "id": "tt6628394",
    "rating": 7.1,
-   "votes": 182102
+   "votes": 182125
   },
   "ca-archive-movie-2018-blockers": {
    "id": "tt2531344",
    "rating": 6.2,
-   "votes": 93300
+   "votes": 93310
   },
   "ca-archive-movie-2018-den-of-thieves": {
    "id": "tt1259528",
    "rating": 7,
-   "votes": 156979
+   "votes": 156989
   },
   "ca-archive-movie-2018-johnny-english-strikes-again": {
    "id": "tt6921996",
    "rating": 6.2,
-   "votes": 92595
+   "votes": 92597
   },
   "ca-archive-movie-2018-maze-runner-the-death-cure": {
    "id": "tt4500922",
    "rating": 6.3,
-   "votes": 199320
+   "votes": 199361
   },
   "ca-archive-movie-2018-stree": {
    "id": "tt8108202",
    "rating": 7.5,
-   "votes": 49116
+   "votes": 49120
   },
   "ca-archive-movie-2018-super-troopers-2": {
    "id": "tt0859635",
    "rating": 6,
-   "votes": 31766
+   "votes": 31774
   },
   "ca-archive-movie-2018-the-commuter": {
    "id": "tt1590193",
    "rating": 6.3,
-   "votes": 135972
+   "votes": 135975
   },
   "ca-archive-movie-2018-the-old-man-the-gun": {
    "id": "tt2837574",
    "rating": 6.7,
-   "votes": 53301
+   "votes": 53303
   },
   "ca-archive-movie-2018-the-spy-who-dumped-me": {
    "id": "tt6663582",
    "rating": 6.1,
-   "votes": 88320
+   "votes": 88318
   },
   "ca-archive-movie-2019-agent-sai-srinivasa-athreya": {
    "id": "tt10214826",
    "rating": 8.3,
-   "votes": 22804
+   "votes": 22806
   },
   "ca-archive-movie-2019-badla": {
    "id": "tt8130968",
    "rating": 7.8,
-   "votes": 35604
+   "votes": 35607
   },
   "ca-archive-movie-2019-booksmart": {
    "id": "tt1489887",
    "rating": 7.1,
-   "votes": 143069
+   "votes": 143077
   },
   "ca-archive-movie-2019-brochevarevarura": {
    "id": "tt9742334",
    "rating": 8,
-   "votes": 5412
+   "votes": 5416
   },
   "ca-archive-movie-2019-escape-room": {
    "id": "tt5886046",
    "rating": 6.4,
-   "votes": 163552
+   "votes": 163570
   },
   "ca-archive-movie-2019-evaru": {
    "id": "tt8388508",
    "rating": 7.3,
-   "votes": 12046
+   "votes": 12049
   },
   "ca-archive-movie-2019-extreme-job": {
    "id": "tt9541602",
    "rating": 7.1,
-   "votes": 16399
+   "votes": 16408
   },
   "ca-archive-movie-2019-good-boys": {
    "id": "tt6977338",
    "rating": 6.7,
-   "votes": 91613
+   "votes": 91623
   },
   "ca-archive-movie-2019-happy-death-day-2u": {
    "id": "tt8155288",
    "rating": 6.2,
-   "votes": 98792
+   "votes": 98795
   },
   "ca-archive-movie-2019-long-shot": {
    "id": "tt2139881",
    "rating": 6.8,
-   "votes": 130369
+   "votes": 130374
   },
   "ca-archive-movie-2019-mathu-vadalara": {
    "id": "tt11469744",
    "rating": 8.2,
-   "votes": 6188
+   "votes": 6189
   },
   "ca-archive-movie-2019-spies-in-disguise": {
    "id": "tt5814534",
@@ -2065,27 +2065,27 @@
   "ca-archive-movie-2019-stuber": {
    "id": "tt7734218",
    "rating": 6.2,
-   "votes": 55292
+   "votes": 55294
   },
   "ca-archive-movie-2019-the-good-liar": {
    "id": "tt5563334",
    "rating": 6.7,
-   "votes": 56036
+   "votes": 56152
   },
   "ca-archive-movie-2019-the-laundromat": {
    "id": "tt5865326",
    "rating": 6.3,
-   "votes": 59009
+   "votes": 59021
   },
   "ca-archive-movie-2019-the-lego-movie-2-the-second-part": {
    "id": "tt3513498",
    "rating": 6.5,
-   "votes": 87939
+   "votes": 87941
   },
   "ca-archive-movie-2020-freaky": {
    "id": "tt10919380",
    "rating": 6.4,
-   "votes": 84197
+   "votes": 84204
   },
   "ca-archive-movie-2020-happiest-season": {
    "id": "tt8522006",
@@ -2095,147 +2095,147 @@
   "ca-archive-movie-2020-the-courier": {
    "id": "tt8368512",
    "rating": 7.2,
-   "votes": 83430
+   "votes": 83439
   },
   "ca-archive-movie-2020-the-kid-detective": {
    "id": "tt8980602",
    "rating": 6.9,
-   "votes": 27912
+   "votes": 27922
   },
   "ca-archive-movie-2020-the-lovebirds": {
    "id": "tt8851668",
    "rating": 6.1,
-   "votes": 29611
+   "votes": 29613
   },
   "ca-archive-movie-2021-army-of-thieves": {
    "id": "tt13024674",
    "rating": 6.4,
-   "votes": 99996
+   "votes": 100003
   },
   "ca-archive-movie-2021-jathi-ratnalu": {
    "id": "tt11306376",
    "rating": 7.4,
-   "votes": 9054
+   "votes": 9056
   },
   "ca-archive-movie-2022-amsterdam": {
    "id": "tt10304142",
    "rating": 6.2,
-   "votes": 110096
+   "votes": 110116
   },
   "ca-archive-movie-2022-bodies-bodies-bodies": {
    "id": "tt8110652",
    "rating": 6.1,
-   "votes": 93018
+   "votes": 93025
   },
   "ca-archive-movie-2022-confess-fletch": {
    "id": "tt12718300",
    "rating": 6.4,
-   "votes": 27894
+   "votes": 27896
   },
   "ca-archive-movie-2022-death-on-the-nile": {
    "id": "tt7657566",
    "rating": 6.3,
-   "votes": 218077
+   "votes": 218094
   },
   "ca-archive-movie-2022-monica-o-my-darling": {
    "id": "tt15128068",
    "rating": 7.4,
-   "votes": 24647
+   "votes": 24649
   },
   "ca-archive-movie-2022-see-how-they-run": {
    "id": "tt13640696",
    "rating": 6.5,
-   "votes": 76084
+   "votes": 76097
   },
   "ca-archive-movie-2022-the-bad-guys": {
    "id": "tt8115900",
    "rating": 6.9,
-   "votes": 83865
+   "votes": 83884
   },
   "ca-archive-movie-2022-the-man-from-toronto": {
    "id": "tt11671006",
    "rating": 5.9,
-   "votes": 68646
+   "votes": 68661
   },
   "ca-archive-movie-2022-the-outfit": {
    "id": "tt14114802",
    "rating": 7.2,
-   "votes": 89331
+   "votes": 89352
   },
   "ca-archive-movie-2022-the-roundup": {
    "id": "tt15838850",
    "rating": 7,
-   "votes": 16332
+   "votes": 16340
   },
   "ca-archive-movie-2022-the-unbearable-weight-of-massive-talent": {
    "id": "tt11291274",
    "rating": 7,
-   "votes": 183030
+   "votes": 183041
   },
   "ca-archive-movie-2023-a-haunting-in-venice": {
    "id": "tt22687790",
    "rating": 6.5,
-   "votes": 145763
+   "votes": 145780
   },
   "ca-archive-movie-2023-missing": {
    "id": "tt10855768",
    "rating": 7.1,
-   "votes": 73712
+   "votes": 73716
   },
   "ca-archive-movie-2023-murder-mystery-2": {
    "id": "tt15255288",
    "rating": 5.7,
-   "votes": 87246
+   "votes": 87250
   },
   "ca-archive-movie-2023-no-hard-feelings": {
    "id": "tt15671028",
    "rating": 6.3,
-   "votes": 225549
+   "votes": 225582
   },
   "ca-archive-movie-2023-operation-fortune-ruse-de-guerre": {
    "id": "tt7985704",
    "rating": 6.3,
-   "votes": 114985
+   "votes": 115002
   },
   "ca-archive-movie-2023-the-conference": {
    "id": "tt26547864",
    "rating": 5.7,
-   "votes": 17165
+   "votes": 17169
   },
   "ca-archive-movie-2023-the-family-plan": {
    "id": "tt16431870",
    "rating": 6.3,
-   "votes": 67744
+   "votes": 67752
   },
   "ca-archive-movie-2023-the-out-laws": {
    "id": "tt11274492",
    "rating": 5.4,
-   "votes": 42730
+   "votes": 42735
   },
   "ca-archive-movie-2023-totally-killer": {
    "id": "tt11426232",
    "rating": 6.5,
-   "votes": 72043
+   "votes": 72049
   },
   "ca-archive-movie-2024-abigail": {
    "id": "tt27489557",
    "rating": 6.5,
-   "votes": 126179
+   "votes": 126196
   },
   "ca-archive-movie-2024-bad-boys-ride-or-die": {
    "id": "tt4919268",
    "rating": 6.5,
-   "votes": 118022
+   "votes": 118033
   },
   "ca-archive-movie-2024-it-s-what-s-inside": {
    "id": "tt14577874",
    "rating": 6.6,
-   "votes": 55687
+   "votes": 55701
   },
   "ca-archive-movie-2024-ricky-stanicky": {
    "id": "tt1660648",
    "rating": 6.2,
-   "votes": 64500
+   "votes": 64508
   },
   "ca-archive-movie-2024-wolfs": {
    "id": "tt14257582",
@@ -2245,267 +2245,217 @@
   "ca-archive-movie-2025-heads-of-state": {
    "id": "tt13357520",
    "rating": 6.4,
-   "votes": 74024
+   "votes": 74037
   },
   "ca-archive-movie-2025-the-naked-gun": {
    "id": "tt3402138",
    "rating": 6.3,
-   "votes": 138368
+   "votes": 138396
   },
   "ca-archive-movie-2025-the-thursday-murder-club": {
    "id": "tt12001534",
    "rating": 6.5,
-   "votes": 94942
+   "votes": 94983
   },
   "ca-archive-movie-2026-evil-dead-burn": {
    "id": "tt31170389",
    "rating": 6.2,
-   "votes": 68897
+   "votes": 69132
   },
   "ca-archive-movie-2026-hoppers": {
    "id": "tt26443616",
    "rating": 7.2,
-   "votes": 92252
+   "votes": 92430
   },
   "ca-archive-movie-2026-mercy": {
    "id": "tt31050594",
    "rating": 6.2,
-   "votes": 86031
+   "votes": 86125
   },
   "ca-archive-movie-2026-mortal-kombat-ii": {
    "id": "tt17490712",
    "rating": 6.3,
-   "votes": 99167
+   "votes": 99337
   },
   "ca-archive-movie-2026-ready-or-not-2-here-i-come": {
    "id": "tt33978029",
    "rating": 6.5,
-   "votes": 84146
+   "votes": 84320
   },
   "ca-archive-movie-2026-the-end-of-oak-street": {
    "id": "tt27165187",
    "rating": 6.1,
-   "votes": 119640
+   "votes": 121082
   },
   "ca-archive-movie-2026-the-punisher-one-last-kill": {
    "id": "tt36042156",
    "rating": 7,
-   "votes": 61066
+   "votes": 61180
   },
   "ca-archive-movie-2026-the-wrecking-crew": {
    "id": "tt33046197",
    "rating": 6.4,
-   "votes": 57180
+   "votes": 57206
   },
   "ca-archive-series-2010-sherlock": {
    "id": "tt1475582",
    "rating": 9,
-   "votes": 1106788
+   "votes": 1106819
   },
   "ca-archive-series-2010-the-walking-dead": {
    "id": "tt1520211",
    "rating": 8.1,
-   "votes": 1224050
+   "votes": 1224140
   },
   "ca-archive-series-2011-game-of-thrones": {
    "id": "tt0944947",
    "rating": 9.2,
-   "votes": 2689858
+   "votes": 2690162
   },
   "ca-archive-series-2011-hunter-x-hunter": {
    "id": "tt2098220",
    "rating": 9,
-   "votes": 210391
+   "votes": 210458
   },
   "ca-archive-series-2011-shameless": {
    "id": "tt1586680",
    "rating": 8.5,
-   "votes": 341930
+   "votes": 341952
   },
   "ca-archive-series-2011-suits": {
    "id": "tt1632701",
    "rating": 8.4,
-   "votes": 553914
+   "votes": 553973
   },
   "ca-archive-series-2012-the-newsroom": {
    "id": "tt1870479",
    "rating": 8.6,
-   "votes": 137652
+   "votes": 137660
   },
   "ca-archive-series-2026-below": {
    "id": "tt35934755",
    "rating": 6.2,
-   "votes": 39071
+   "votes": 39205
   },
   "ca-archive-series-2026-carrie": {
    "id": "tt11540908",
    "rating": 7.8,
-   "votes": 74458
+   "votes": 74733
   },
   "ca-archive-series-2026-crystal-lake": {
    "id": "tt23148340",
    "rating": 7.5,
-   "votes": 32694
+   "votes": 32843
   },
   "ca-archive-series-2026-i-will-find-you": {
    "id": "tt34771210",
    "rating": 7.1,
-   "votes": 71541
+   "votes": 71591
   },
   "ca-archive-series-2026-spider-noir": {
    "id": "tt30460310",
    "rating": 7.6,
-   "votes": 79139
+   "votes": 79197
   },
   "ca-archive-series-2026-wonder-man": {
    "id": "tt21066182",
    "rating": 7.4,
-   "votes": 42612
-  },
-  "ca-netflix-movie-2005-the-40-year-old-virgin": {
-   "id": "tt0405422",
-   "rating": 7.1,
-   "votes": 511777
-  },
-  "ca-netflix-movie-2014-neighbors": {
-   "id": "tt2004420",
-   "rating": 6.3,
-   "votes": 350807
-  },
-  "ca-netflix-movie-2017-the-babysitter": {
-   "id": "tt4225622",
-   "rating": 6.4,
-   "votes": 126687
-  },
-  "ca-netflix-movie-2019-dolemite-is-my-name": {
-   "id": "tt8526872",
-   "rating": 7.2,
-   "votes": 68904
-  },
-  "ca-netflix-movie-2019-murder-mystery": {
-   "id": "tt1618434",
-   "rating": 6.1,
-   "votes": 194979
-  },
-  "ca-netflix-movie-2019-triple-frontier": {
-   "id": "tt1488606",
-   "rating": 6.5,
-   "votes": 164930
-  },
-  "ca-netflix-movie-2020-spenser-confidential": {
-   "id": "tt8629748",
-   "rating": 6.2,
-   "votes": 108411
-  },
-  "ca-netflix-movie-2021-the-mitchells-vs-the-machines": {
-   "id": "tt7979580",
-   "rating": 7.6,
-   "votes": 146418
-  },
-  "ca-netflix-movie-2022-enola-holmes-2": {
-   "id": "tt14641788",
-   "rating": 6.8,
-   "votes": 128476
-  },
-  "ca-netflix-movie-2024-beverly-hills-cop-axel-f": {
-   "id": "tt3083016",
-   "rating": 6.4,
-   "votes": 89202
+   "votes": 42643
   },
   "ca-popularity-movie-1981-das-boot-community": {
    "id": "tt0082096",
    "rating": 8.3,
-   "votes": 292074
+   "votes": 292089
   },
   "ca-popularity-movie-1985-mishima-a-life-in-four-chapters-community": {
    "id": "tt0089603",
    "rating": 7.9,
-   "votes": 17466
+   "votes": 17469
   },
   "ca-popularity-movie-1985-my-life-as-a-dog-community": {
    "id": "tt0089606",
    "rating": 7.5,
-   "votes": 23215
+   "votes": 23216
   },
   "ca-popularity-movie-1985-tampopo-community": {
    "id": "tt0092048",
    "rating": 7.9,
-   "votes": 27850
+   "votes": 27857
   },
   "ca-popularity-movie-1988-the-vanishing-community": {
    "id": "tt0096163",
    "rating": 7.6,
-   "votes": 57740
+   "votes": 57752
   },
   "ca-popularity-movie-1994-chungking-express-community": {
    "id": "tt0109424",
    "rating": 7.9,
-   "votes": 115555
+   "votes": 115577
   },
   "ca-popularity-movie-1994-in-the-mouth-of-madness-community": {
    "id": "tt0113409",
    "rating": 7.1,
-   "votes": 93356
+   "votes": 93368
   },
   "ca-popularity-movie-1995-la-haine-community": {
    "id": "tt0113247",
    "rating": 8.1,
-   "votes": 234748
+   "votes": 234782
   },
   "ca-popularity-movie-1996-pusher-community": {
    "id": "tt0117407",
    "rating": 7.3,
-   "votes": 53939
+   "votes": 53964
   },
   "ca-popularity-movie-1997-cure-community": {
    "id": "tt0123948",
    "rating": 7.5,
-   "votes": 43243
+   "votes": 43259
   },
   "ca-popularity-movie-1998-run-lola-run-community": {
    "id": "tt0130827",
    "rating": 7.6,
-   "votes": 219337
+   "votes": 219345
   },
   "ca-popularity-movie-1999-audition-community": {
    "id": "tt0235198",
    "rating": 7.1,
-   "votes": 101662
+   "votes": 101668
   },
   "ca-popularity-movie-2000-amores-perros-community": {
    "id": "tt0245712",
    "rating": 8,
-   "votes": 274499
+   "votes": 274518
   },
   "ca-popularity-movie-2000-battle-royale-community": {
    "id": "tt0266308",
    "rating": 7.5,
-   "votes": 209952
+   "votes": 209965
   },
   "ca-popularity-movie-2000-crouching-tiger-hidden-dragon-community": {
    "id": "tt0190332",
    "rating": 7.8,
-   "votes": 299031
+   "votes": 299053
   },
   "ca-popularity-movie-2000-nine-queens-community": {
    "id": "tt0247586",
    "rating": 7.9,
-   "votes": 64510
+   "votes": 64514
   },
   "ca-popularity-movie-2001-amelie-community": {
    "id": "tt0211915",
    "rating": 8.2,
-   "votes": 851366
+   "votes": 851438
   },
   "ca-popularity-movie-2002-city-of-god-community": {
    "id": "tt0317248",
    "rating": 8.6,
-   "votes": 888911
+   "votes": 889013
   },
   "ca-popularity-movie-2002-the-twilight-samurai-community": {
    "id": "tt0351817",
    "rating": 8,
-   "votes": 27435
+   "votes": 27437
   },
   "ca-popularity-movie-2003-high-tension-community": {
    "id": "tt0338095",
@@ -2515,142 +2465,142 @@
   "ca-popularity-movie-2003-memories-of-murder-community": {
    "id": "tt0353969",
    "rating": 8.1,
-   "votes": 279997
+   "votes": 280037
   },
   "ca-popularity-movie-2003-oldboy-community": {
    "id": "tt0364569",
    "rating": 8.3,
-   "votes": 740548
+   "votes": 740639
   },
   "ca-popularity-movie-2004-dead-man-s-shoes-community": {
    "id": "tt0419677",
    "rating": 7.5,
-   "votes": 64551
+   "votes": 64559
   },
   "ca-popularity-movie-2005-a-bittersweet-life-community": {
    "id": "tt0456912",
    "rating": 7.4,
-   "votes": 48353
+   "votes": 48360
   },
   "ca-popularity-movie-2005-noroi-the-curse-community": {
    "id": "tt0930083",
    "rating": 6.8,
-   "votes": 20760
+   "votes": 20770
   },
   "ca-popularity-movie-2005-the-descent-community": {
    "id": "tt0435625",
    "rating": 7.2,
-   "votes": 280529
+   "votes": 280562
   },
   "ca-popularity-movie-2006-pan-s-labyrinth-community": {
    "id": "tt0457430",
    "rating": 8.2,
-   "votes": 758342
+   "votes": 758405
   },
   "ca-popularity-movie-2006-the-lives-of-others-community": {
    "id": "tt0405094",
    "rating": 8.4,
-   "votes": 449702
+   "votes": 449724
   },
   "ca-popularity-movie-2007-elite-squad-community": {
    "id": "tt0861739",
    "rating": 8,
-   "votes": 122155
+   "votes": 122170
   },
   "ca-popularity-movie-2007-rec-community": {
    "id": "tt1038988",
    "rating": 7.4,
-   "votes": 222742
+   "votes": 222768
   },
   "ca-popularity-movie-2007-the-man-from-earth-community": {
    "id": "tt0756683",
    "rating": 7.8,
-   "votes": 223403
+   "votes": 223431
   },
   "ca-popularity-movie-2007-the-orphanage-community": {
    "id": "tt0464141",
    "rating": 7.4,
-   "votes": 172741
+   "votes": 172760
   },
   "ca-popularity-movie-2007-timecrimes-community": {
    "id": "tt0480669",
    "rating": 7.1,
-   "votes": 77377
+   "votes": 77384
   },
   "ca-popularity-movie-2008-let-the-right-one-in-community": {
    "id": "tt1139797",
    "rating": 7.8,
-   "votes": 243018
+   "votes": 243023
   },
   "ca-popularity-movie-2008-the-chaser-community": {
    "id": "tt1190539",
    "rating": 7.8,
-   "votes": 83805
+   "votes": 83827
   },
   "ca-popularity-movie-2008-the-good-the-bad-the-weird-community": {
    "id": "tt0901487",
    "rating": 7.2,
-   "votes": 40189
+   "votes": 40193
   },
   "ca-popularity-movie-2009-a-prophet-community": {
    "id": "tt1235166",
    "rating": 7.8,
-   "votes": 108877
+   "votes": 108885
   },
   "ca-popularity-movie-2009-about-elly-community": {
    "id": "tt1360860",
    "rating": 7.9,
-   "votes": 61985
+   "votes": 61991
   },
   "ca-popularity-movie-2009-cell-211-community": {
    "id": "tt1242422",
    "rating": 7.6,
-   "votes": 74946
+   "votes": 74950
   },
   "ca-popularity-movie-2009-dogtooth-community": {
    "id": "tt1379182",
    "rating": 7.1,
-   "votes": 126127
+   "votes": 126138
   },
   "ca-popularity-movie-2009-enter-the-void-community": {
    "id": "tt1191111",
    "rating": 7.2,
-   "votes": 96274
+   "votes": 96283
   },
   "ca-popularity-movie-2009-micmacs-community": {
    "id": "tt1149361",
    "rating": 7.1,
-   "votes": 32308
+   "votes": 32310
   },
   "ca-popularity-movie-2009-the-secret-in-their-eyes-community": {
    "id": "tt1305806",
    "rating": 8.2,
-   "votes": 247445
+   "votes": 247482
   },
   "ca-popularity-movie-2010-i-saw-the-devil-community": {
    "id": "tt1588170",
    "rating": 7.8,
-   "votes": 170730
+   "votes": 170761
   },
   "ca-popularity-movie-2010-incendies-community": {
    "id": "tt1255953",
    "rating": 8.3,
-   "votes": 264496
+   "votes": 264582
   },
   "ca-popularity-movie-2010-klown-community": {
    "id": "tt1680136",
    "rating": 7.1,
-   "votes": 12519
+   "votes": 12520
   },
   "ca-popularity-movie-2010-no-mercy-community": {
    "id": "tt1662557",
    "rating": 7.4,
-   "votes": 11292
+   "votes": 11293
   },
   "ca-popularity-movie-2011-a-separation-community": {
    "id": "tt1832382",
    "rating": 8.3,
-   "votes": 282084
+   "votes": 282095
   },
   "ca-popularity-movie-2011-juan-of-the-dead-community": {
    "id": "tt1838571",
@@ -2660,97 +2610,97 @@
   "ca-popularity-movie-2011-once-upon-a-time-in-anatolia-community": {
    "id": "tt1827487",
    "rating": 7.8,
-   "votes": 55794
+   "votes": 55799
   },
   "ca-popularity-movie-2011-sleep-tight-community": {
    "id": "tt1437358",
    "rating": 7.2,
-   "votes": 50831
+   "votes": 50835
   },
   "ca-popularity-movie-2011-the-intouchables-community": {
    "id": "tt1675434",
    "rating": 8.5,
-   "votes": 1050815
+   "votes": 1050938
   },
   "ca-popularity-movie-2011-the-raid-redemption-community": {
    "id": "tt1899353",
    "rating": 7.6,
-   "votes": 234559
+   "votes": 234573
   },
   "ca-popularity-movie-2011-the-skin-i-live-in-community": {
    "id": "tt1189073",
    "rating": 7.6,
-   "votes": 183607
+   "votes": 183616
   },
   "ca-popularity-movie-2012-gangs-of-wasseypur-community": {
    "id": "tt1954470",
    "rating": 8.2,
-   "votes": 116705
+   "votes": 116717
   },
   "ca-popularity-movie-2012-holy-motors-community": {
    "id": "tt2076220",
    "rating": 7,
-   "votes": 51940
+   "votes": 51942
   },
   "ca-popularity-movie-2012-the-body-community": {
    "id": "tt1937149",
    "rating": 7.5,
-   "votes": 81672
+   "votes": 81685
   },
   "ca-popularity-movie-2012-the-hunt-community": {
    "id": "tt2106476",
    "rating": 8.3,
-   "votes": 424070
+   "votes": 424132
   },
   "ca-popularity-movie-2013-coherence-community": {
    "id": "tt2866360",
    "rating": 7.1,
-   "votes": 182125
+   "votes": 182165
   },
   "ca-popularity-movie-2013-montage-community": {
    "id": "tt2969522",
    "rating": 7.4,
-   "votes": 9385
+   "votes": 9392
   },
   "ca-popularity-movie-2013-these-final-hours-community": {
    "id": "tt2268458",
    "rating": 6.6,
-   "votes": 20745
+   "votes": 20748
   },
   "ca-popularity-movie-2014-a-girl-walks-home-alone-at-night-community": {
    "id": "tt2326554",
    "rating": 6.9,
-   "votes": 42014
+   "votes": 42018
   },
   "ca-popularity-movie-2014-force-majeure-community": {
    "id": "tt2121382",
    "rating": 7.2,
-   "votes": 74028
+   "votes": 74037
   },
   "ca-popularity-movie-2014-goodnight-mommy-community": {
    "id": "tt3086442",
    "rating": 6.7,
-   "votes": 65402
+   "votes": 65406
   },
   "ca-popularity-movie-2014-predestination-community": {
    "id": "tt2397535",
    "rating": 7.4,
-   "votes": 344574
+   "votes": 344618
   },
   "ca-popularity-movie-2014-the-babadook-community": {
    "id": "tt2321549",
    "rating": 6.8,
-   "votes": 275579
+   "votes": 275600
   },
   "ca-popularity-movie-2014-wild-tales-community": {
    "id": "tt3011894",
    "rating": 8.1,
-   "votes": 243586
+   "votes": 243609
   },
   "ca-popularity-movie-2015-mustang-community": {
    "id": "tt3966404",
    "rating": 7.6,
-   "votes": 43621
+   "votes": 43623
   },
   "ca-popularity-movie-2016-aquarius-community": {
    "id": "tt5221584",
@@ -2760,177 +2710,177 @@
   "ca-popularity-movie-2016-frantz-community": {
    "id": "tt5029608",
    "rating": 7.5,
-   "votes": 19041
+   "votes": 19043
   },
   "ca-popularity-movie-2016-the-handmaiden-community": {
    "id": "tt4016934",
    "rating": 8.1,
-   "votes": 210888
+   "votes": 210937
   },
   "ca-popularity-movie-2016-the-invisible-guest-community": {
    "id": "tt4857264",
    "rating": 8,
-   "votes": 220023
+   "votes": 220069
   },
   "ca-popularity-movie-2016-the-untamed-community": {
    "id": "tt5265960",
    "rating": 6.1,
-   "votes": 8012
+   "votes": 8011
   },
   "ca-popularity-movie-2016-the-wailing-community": {
    "id": "tt5215952",
    "rating": 7.4,
-   "votes": 105036
+   "votes": 105073
   },
   "ca-popularity-movie-2016-train-to-busan-community": {
    "id": "tt5700672",
    "rating": 7.6,
-   "votes": 320150
+   "votes": 320185
   },
   "ca-popularity-movie-2017-bad-genius-community": {
    "id": "tt6788942",
    "rating": 7.6,
-   "votes": 25972
+   "votes": 25975
   },
   "ca-popularity-movie-2017-forgotten-community": {
    "id": "tt7057496",
    "rating": 7.4,
-   "votes": 66091
+   "votes": 66125
   },
   "ca-popularity-movie-2018-capernaum-community": {
    "id": "tt8267604",
    "rating": 8.4,
-   "votes": 128473
+   "votes": 128500
   },
   "ca-popularity-movie-2018-shoplifters-community": {
    "id": "tt8075192",
    "rating": 7.9,
-   "votes": 97579
+   "votes": 97589
   },
   "ca-popularity-movie-2018-the-guilty-community": {
    "id": "tt6742252",
    "rating": 7.5,
-   "votes": 70565
+   "votes": 70575
   },
   "ca-popularity-movie-2018-the-nightingale-community": {
    "id": "tt4068576",
    "rating": 7.3,
-   "votes": 41854
+   "votes": 41856
   },
   "ca-popularity-movie-2018-tumbbad-community": {
    "id": "tt8239946",
    "rating": 8.2,
-   "votes": 78703
+   "votes": 78721
   },
   "ca-popularity-movie-2019-portrait-of-a-lady-on-fire-community": {
    "id": "tt8613070",
    "rating": 8,
-   "votes": 131866
+   "votes": 131887
   },
   "ca-popularity-movie-2019-the-platform-community": {
    "id": "tt8228288",
    "rating": 7,
-   "votes": 333330
+   "votes": 333353
   },
   "ca-popularity-movie-2021-the-innocents-community": {
    "id": "tt4028464",
    "rating": 7,
-   "votes": 30940
+   "votes": 30951
   },
   "ca-popularity-movie-2021-the-worst-person-in-the-world-community": {
    "id": "tt10370710",
    "rating": 7.7,
-   "votes": 135080
+   "votes": 135126
   },
   "ca-popularity-movie-2022-close-community": {
    "id": "tt9660502",
    "rating": 7.8,
-   "votes": 49989
+   "votes": 50001
   },
   "ca-popularity-movie-2022-rrr-community": {
    "id": "tt8178634",
    "rating": 7.8,
-   "votes": 229459
+   "votes": 229478
   },
   "ca-popularity-movie-2022-speak-no-evil-community": {
    "id": "tt14253846",
    "rating": 6.7,
-   "votes": 66827
+   "votes": 66845
   },
   "ca-popularity-movie-2022-the-blue-caftan-community": {
    "id": "tt17679584",
    "rating": 7.5,
-   "votes": 7930
+   "votes": 7931
   },
   "ca-popularity-movie-2023-perfect-days-community": {
    "id": "tt27503384",
    "rating": 7.9,
-   "votes": 116244
+   "votes": 116290
   },
   "ca-popularity-movie-2023-red-rooms-community": {
    "id": "tt22207786",
    "rating": 7.1,
-   "votes": 25680
+   "votes": 25693
   },
   "ca-popularity-movie-2023-when-evil-lurks-community": {
    "id": "tt16300962",
    "rating": 6.9,
-   "votes": 66586
+   "votes": 66603
   },
   "ca-popularity-movie-2024-exhuma-community": {
    "id": "tt27802490",
    "rating": 6.9,
-   "votes": 32499
+   "votes": 32514
   },
   "ca-popularity-movie-2024-manjummel-boys-community": {
    "id": "tt26458038",
    "rating": 8.2,
-   "votes": 35939
+   "votes": 35946
   },
   "ca-popularity-movie-2024-the-devil-s-bath-community": {
    "id": "tt29141112",
    "rating": 6.6,
-   "votes": 8953
+   "votes": 8962
   },
   "ca-popularity-movie-2024-the-girl-with-the-needle-community": {
    "id": "tt10236164",
    "rating": 7.5,
-   "votes": 21542
+   "votes": 21551
   },
   "ca-popularity-movie-2024-the-seed-of-the-sacred-fig-community": {
    "id": "tt32178949",
    "rating": 7.5,
-   "votes": 21613
+   "votes": 21620
   },
   "ca-popularity-series-1999-spaced-community": {
    "id": "tt0187664",
    "rating": 8.5,
-   "votes": 61377
+   "votes": 61378
   },
   "ca-popularity-series-2000-black-books-community": {
    "id": "tt0262150",
    "rating": 8.4,
-   "votes": 65050
+   "votes": 65053
   },
   "ca-popularity-series-2002-the-shield-community": {
    "id": "tt0286486",
    "rating": 8.7,
-   "votes": 99519
+   "votes": 99524
   },
   "ca-popularity-series-2003-carnivale-community": {
    "id": "tt0319969",
    "rating": 8.4,
-   "votes": 50268
+   "votes": 50270
   },
   "ca-popularity-series-2003-peep-show-community": {
    "id": "tt0387764",
    "rating": 8.7,
-   "votes": 75324
+   "votes": 75333
   },
   "ca-popularity-series-2004-deadwood-community": {
    "id": "tt0348914",
    "rating": 8.6,
-   "votes": 131339
+   "votes": 131351
   },
   "ca-popularity-series-2004-doc-martin-community": {
    "id": "tt0408381",
@@ -2940,22 +2890,22 @@
   "ca-popularity-series-2005-rome-community": {
    "id": "tt0384766",
    "rating": 8.7,
-   "votes": 209115
+   "votes": 209135
   },
   "ca-popularity-series-2005-spiral-community": {
    "id": "tt0477507",
    "rating": 8.5,
-   "votes": 7485
+   "votes": 7487
   },
   "ca-popularity-series-2005-the-thick-of-it-community": {
    "id": "tt0459159",
    "rating": 8.7,
-   "votes": 29988
+   "votes": 29991
   },
   "ca-popularity-series-2006-life-on-mars-community": {
    "id": "tt0478942",
    "rating": 8.3,
-   "votes": 35576
+   "votes": 35577
   },
   "ca-popularity-series-2007-the-black-donnellys-community": {
    "id": "tt0805661",
@@ -2965,27 +2915,27 @@
   "ca-popularity-series-2007-the-killing-community": {
    "id": "tt0826760",
    "rating": 8.4,
-   "votes": 33100
+   "votes": 33107
   },
   "ca-popularity-series-2008-ashes-to-ashes-community": {
    "id": "tt1008108",
    "rating": 8.1,
-   "votes": 12469
+   "votes": 12470
   },
   "ca-popularity-series-2010-borgen-community": {
    "id": "tt1526318",
    "rating": 8.4,
-   "votes": 33116
+   "votes": 33118
   },
   "ca-popularity-series-2010-justified-community": {
    "id": "tt1489428",
    "rating": 8.6,
-   "votes": 133805
+   "votes": 133823
   },
   "ca-popularity-series-2010-rake-community": {
    "id": "tt1587000",
    "rating": 8.5,
-   "votes": 9590
+   "votes": 9592
   },
   "ca-popularity-series-2010-rubicon-community": {
    "id": "tt1389371",
@@ -2995,17 +2945,17 @@
   "ca-popularity-series-2010-terriers-community": {
    "id": "tt1493239",
    "rating": 8.3,
-   "votes": 11868
+   "votes": 11869
   },
   "ca-popularity-series-2010-the-pacific-community": {
    "id": "tt0374463",
    "rating": 8.3,
-   "votes": 147401
+   "votes": 147414
   },
   "ca-popularity-series-2011-the-hour-community": {
    "id": "tt1778108",
    "rating": 8,
-   "votes": 12696
+   "votes": 12698
   },
   "ca-popularity-series-2011-the-shadow-line-community": {
    "id": "tt1701920",
@@ -3015,22 +2965,22 @@
   "ca-popularity-series-2011-wilfred-community": {
    "id": "tt1703925",
    "rating": 7.8,
-   "votes": 45933
+   "votes": 45932
   },
   "ca-popularity-series-2013-banshee-community": {
    "id": "tt2017109",
    "rating": 8.4,
-   "votes": 154353
+   "votes": 154382
   },
   "ca-popularity-series-2013-rectify-community": {
    "id": "tt2183404",
    "rating": 8.3,
-   "votes": 29898
+   "votes": 29916
   },
   "ca-popularity-series-2013-the-americans-community": {
    "id": "tt2149175",
    "rating": 8.4,
-   "votes": 128591
+   "votes": 128614
   },
   "ca-popularity-series-2013-utopia-community": {
    "id": "tt2384811",
@@ -3040,12 +2990,12 @@
   "ca-popularity-series-2014-gomorrah-community": {
    "id": "tt2049116",
    "rating": 8.6,
-   "votes": 51311
+   "votes": 51317
   },
   "ca-popularity-series-2014-halt-and-catch-fire-community": {
    "id": "tt2543312",
    "rating": 8.4,
-   "votes": 39273
+   "votes": 39276
   },
   "ca-popularity-series-2014-review-community": {
    "id": "tt2141913",
@@ -3055,7 +3005,7 @@
   "ca-popularity-series-2014-the-knick-community": {
    "id": "tt2937900",
    "rating": 8.4,
-   "votes": 58083
+   "votes": 58090
   },
   "ca-popularity-series-2014-the-missing-community": {
    "id": "tt3877200",
@@ -3065,7 +3015,7 @@
   "ca-popularity-series-2015-call-my-agent-community": {
    "id": "tt4277922",
    "rating": 8.3,
-   "votes": 19274
+   "votes": 19278
   },
   "ca-popularity-series-2015-deutschland-83-community": {
    "id": "tt4445154",
@@ -3075,62 +3025,62 @@
   "ca-popularity-series-2015-glitch-community": {
    "id": "tt4192782",
    "rating": 7.2,
-   "votes": 23843
+   "votes": 23846
   },
   "ca-popularity-series-2015-nirvana-in-fire-community": {
    "id": "tt5141800",
    "rating": 8.8,
-   "votes": 3706
+   "votes": 3708
   },
   "ca-popularity-series-2015-patriot-community": {
    "id": "tt4687882",
    "rating": 8.2,
-   "votes": 22306
+   "votes": 22307
   },
   "ca-popularity-series-2015-reply-1988-community": {
    "id": "tt5182866",
    "rating": 9,
-   "votes": 20676
+   "votes": 20682
   },
   "ca-popularity-series-2015-the-bureau-community": {
    "id": "tt4063800",
    "rating": 8.7,
-   "votes": 20383
+   "votes": 20388
   },
   "ca-popularity-series-2015-the-last-man-on-earth-community": {
    "id": "tt3230454",
    "rating": 7.4,
-   "votes": 69625
+   "votes": 69630
   },
   "ca-popularity-series-2015-trapped-community": {
    "id": "tt3561180",
    "rating": 8,
-   "votes": 27269
+   "votes": 27272
   },
   "ca-popularity-series-2016-animal-kingdom-community": {
    "id": "tt5574490",
    "rating": 8.2,
-   "votes": 61237
+   "votes": 61241
   },
   "ca-popularity-series-2016-bordertown-community": {
    "id": "tt4937942",
    "rating": 7.6,
-   "votes": 13481
+   "votes": 13480
   },
   "ca-popularity-series-2016-high-maintenance-community": {
    "id": "tt6078096",
    "rating": 8.1,
-   "votes": 12291
+   "votes": 12293
   },
   "ca-popularity-series-2016-love-community": {
    "id": "tt4061080",
    "rating": 7.6,
-   "votes": 49111
+   "votes": 49110
   },
   "ca-popularity-series-2016-search-party-community": {
    "id": "tt5460226",
    "rating": 7.6,
-   "votes": 16072
+   "votes": 16075
   },
   "ca-popularity-series-2016-signal-community": {
    "id": "tt5332206",
@@ -3145,17 +3095,17 @@
   "ca-popularity-series-2017-american-vandal-community": {
    "id": "tt6877772",
    "rating": 8.1,
-   "votes": 35310
+   "votes": 35309
   },
   "ca-popularity-series-2017-babylon-berlin-community": {
    "id": "tt4378376",
    "rating": 8.4,
-   "votes": 35300
+   "votes": 35320
   },
   "ca-popularity-series-2017-counterpart-community": {
    "id": "tt4643084",
    "rating": 8,
-   "votes": 35552
+   "votes": 35555
   },
   "ca-popularity-series-2017-prison-playbook-community": {
    "id": "tt7622902",
@@ -3165,122 +3115,122 @@
   "ca-popularity-series-2017-stranger-community": {
    "id": "tt6461346",
    "rating": 8.4,
-   "votes": 12625
+   "votes": 12628
   },
   "ca-popularity-series-2018-deadwind-community": {
    "id": "tt6616260",
    "rating": 7.3,
-   "votes": 15758
+   "votes": 15759
   },
   "ca-popularity-series-2018-mr-inbetween-community": {
    "id": "tt7472896",
    "rating": 8.7,
-   "votes": 56934
+   "votes": 56956
   },
   "ca-popularity-series-2018-my-brilliant-friend-community": {
    "id": "tt7278862",
    "rating": 8.6,
-   "votes": 23961
+   "votes": 23968
   },
   "ca-popularity-series-2018-my-mister-community": {
    "id": "tt7923710",
    "rating": 8.9,
-   "votes": 16695
+   "votes": 16701
   },
   "ca-popularity-series-2018-mystery-road-community": {
    "id": "tt7298596",
    "rating": 7.5,
-   "votes": 6106
+   "votes": 6105
   },
   "ca-popularity-series-2018-sacred-games-community": {
    "id": "tt6077448",
    "rating": 8.5,
-   "votes": 99605
+   "votes": 99617
   },
   "ca-popularity-series-2018-the-bodyguard-community": {
    "id": "tt7493974",
    "rating": 8,
-   "votes": 175351
+   "votes": 175375
   },
   "ca-popularity-series-2019-beforeigners-community": {
    "id": "tt8332130",
    "rating": 7.7,
-   "votes": 13485
+   "votes": 13488
   },
   "ca-popularity-series-2019-delhi-crime-community": {
    "id": "tt9398466",
    "rating": 8.4,
-   "votes": 31548
+   "votes": 31549
   },
   "ca-popularity-series-2019-for-all-mankind-community": {
    "id": "tt7772588",
    "rating": 8.1,
-   "votes": 95234
+   "votes": 95248
   },
   "ca-popularity-series-2019-giri-haji-community": {
    "id": "tt8001106",
    "rating": 7.8,
-   "votes": 19852
+   "votes": 19856
   },
   "ca-popularity-series-2019-hierro-community": {
    "id": "tt8337662",
    "rating": 7.5,
-   "votes": 3402
+   "votes": 3403
   },
   "ca-popularity-series-2019-kingdom-community": {
    "id": "tt6611916",
    "rating": 8.3,
-   "votes": 65913
+   "votes": 65919
   },
   "ca-popularity-series-2019-marianne-community": {
    "id": "tt10875696",
    "rating": 7.3,
-   "votes": 23336
+   "votes": 23337
   },
   "ca-popularity-series-2019-pen15-community": {
    "id": "tt8324422",
    "rating": 8.1,
-   "votes": 17055
+   "votes": 17058
   },
   "ca-popularity-series-2019-quicksand-community": {
    "id": "tt7340738",
    "rating": 7.4,
-   "votes": 29417
+   "votes": 29422
   },
   "ca-popularity-series-2019-someday-or-one-day-community": {
    "id": "tt11262762",
    "rating": 8.4,
-   "votes": 2602
+   "votes": 2603
   },
   "ca-popularity-series-2019-the-family-man-community": {
    "id": "tt9544034",
    "rating": 8.6,
-   "votes": 115067
+   "votes": 115090
   },
   "ca-popularity-series-2019-the-virtues-community": {
    "id": "tt7186126",
    "rating": 8.1,
-   "votes": 8328
+   "votes": 8330
   },
   "ca-popularity-series-2019-wisting-community": {
    "id": "tt7875794",
    "rating": 7.3,
-   "votes": 10398
+   "votes": 10401
   },
   "ca-popularity-series-2019-zerozerozero-community": {
    "id": "tt8332438",
    "rating": 8.1,
-   "votes": 33847
+   "votes": 33853
   },
   "ca-popularity-series-2020-antidisturbios-community": {
    "id": "tt10883660",
    "rating": 8,
-   "votes": 6260
+   "votes": 6264
   },
   "ca-popularity-series-2020-paatal-lok-community": {
    "id": "tt9680440",
    "rating": 8.2,
-   "votes": 76957
+   "votes": 76969
   },
   "ca-popularity-series-2020-patria-community": {
    "id": "tt6625730",
@@ -3290,77 +3240,77 @@
   "ca-popularity-series-2020-scam-1992-community": {
    "id": "tt12392504",
    "rating": 9.2,
-   "votes": 176377
+   "votes": 176396
   },
   "ca-popularity-series-2020-the-bad-kids-community": {
    "id": "tt12477942",
    "rating": 8.2,
-   "votes": 1912
+   "votes": 1913
   },
   "ca-popularity-series-2021-beyond-evil-community": {
    "id": "tt13634872",
    "rating": 8.1,
-   "votes": 8344
+   "votes": 8347
   },
   "ca-popularity-series-2021-d-p-community": {
    "id": "tt13024974",
    "rating": 8.2,
-   "votes": 13084
+   "votes": 13087
   },
   "ca-popularity-series-2021-move-to-heaven-community": {
    "id": "tt11052470",
    "rating": 8.5,
-   "votes": 13636
+   "votes": 13638
   },
   "ca-popularity-series-2021-my-name-community": {
    "id": "tt12940504",
    "rating": 7.8,
-   "votes": 47165
+   "votes": 47173
   },
   "ca-popularity-series-2021-reservation-dogs-community": {
    "id": "tt13623580",
    "rating": 8.3,
-   "votes": 29055
+   "votes": 29056
   },
   "ca-popularity-series-2021-station-eleven-community": {
    "id": "tt10574236",
    "rating": 7.5,
-   "votes": 45541
+   "votes": 45563
   },
   "ca-popularity-series-2021-the-chestnut-man-community": {
    "id": "tt10834220",
    "rating": 7.6,
-   "votes": 71212
+   "votes": 71227
   },
   "ca-popularity-series-2021-the-innocent-community": {
    "id": "tt10147644",
    "rating": 7.8,
-   "votes": 45485
+   "votes": 45492
   },
   "ca-popularity-series-2021-the-newsreader-community": {
    "id": "tt13925142",
    "rating": 7.9,
-   "votes": 6052
+   "votes": 6055
   },
   "ca-popularity-series-2022-dark-winds-community": {
    "id": "tt15017118",
    "rating": 7.7,
-   "votes": 36226
+   "votes": 36236
   },
   "ca-popularity-series-2022-pachinko-community": {
    "id": "tt8888462",
    "rating": 8.4,
-   "votes": 18919
+   "votes": 18923
   },
   "ca-popularity-series-2022-pantheon-community": {
    "id": "tt11680642",
    "rating": 8.5,
-   "votes": 24908
+   "votes": 24918
   },
   "ca-popularity-series-2022-the-rehearsal-community": {
    "id": "tt10802170",
    "rating": 8.5,
-   "votes": 41635
+   "votes": 41682
   },
   "ca-popularity-series-2022-under-the-skin-community": {
    "id": "tt18774086",
@@ -3370,47 +3320,47 @@
   "ca-popularity-series-2022-we-own-this-city-community": {
    "id": "tt14192504",
    "rating": 7.6,
-   "votes": 34364
+   "votes": 34370
   },
   "ca-popularity-series-2023-deadloch-community": {
    "id": "tt14671678",
    "rating": 7.5,
-   "votes": 18973
+   "votes": 18976
   },
   "ca-popularity-series-2023-mrs-davis-community": {
    "id": "tt14759574",
    "rating": 7.3,
-   "votes": 15680
+   "votes": 15681
   },
   "ca-popularity-series-2023-scavengers-reign-community": {
    "id": "tt21056886",
    "rating": 8.6,
-   "votes": 38676
+   "votes": 38682
   },
   "ca-popularity-series-2023-the-long-season-community": {
    "id": "tt27628576",
    "rating": 8.8,
-   "votes": 1784
+   "votes": 1786
   },
   "ca-popularity-series-2024-bodkin-community": {
    "id": "tt21072112",
    "rating": 6.9,
-   "votes": 24150
+   "votes": 24154
   },
   "ca-popularity-series-2025-dope-thief-community": {
    "id": "tt21638826",
    "rating": 7,
-   "votes": 13290
+   "votes": 13295
   },
   "ca-popularity-series-2025-task-community": {
    "id": "tt28013708",
    "rating": 7.9,
-   "votes": 83589
+   "votes": 83624
   },
   "ca-popularity-series-2025-the-studio-community": {
    "id": "tt23649128",
    "rating": 8,
-   "votes": 72460
+   "votes": 72515
   }
  }
 }
