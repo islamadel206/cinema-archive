@@ -144,8 +144,11 @@ assert.ok(publishedHtml.includes('class="boot-first-paint" aria-busy="true"') &&
   !publishedHtml.includes('class="boot-first-paint" aria-hidden="true"') &&
   publishedHtml.includes('data-boot-mode="other-movies"') &&
   publishedHtml.includes('data-boot-year="all"') &&
-  publishedHtml.includes('paintSelection()'),
-  'The visible first-paint shell must expose accessible navigation and preserve section/year clicks during startup.');
+  !/<script>\\s*\\(\\(\\) =>/.test(publishedHtml) &&
+  bootstrapSource.includes('installBootNavigationBridge') &&
+  bootstrapSource.includes('history.replaceState') &&
+  bootstrapSource.includes('data-boot-mode'),
+  'The visible first-paint shell must expose accessible navigation through the CSP-approved external bootstrap.');
 const mainEntrySource = await readFile(resolve('src/main.ts'), 'utf8');
 assert.ok(!mainEntrySource.includes('replaceChildren()') &&
   mainEntrySource.includes('const bootView = target.querySelector') &&
@@ -977,20 +980,20 @@ try {
   }));
   assert.ok(catalogRequestHits === 0 && !catalogRequestReleased &&
     catalogIndependentStartup.cards === bootSeries.total &&
-    catalogIndependentStartup.mountedSections === expectedBootModes.length &&
+    catalogIndependentStartup.mountedSections === 1 &&
     Number(catalogIndependentStartup.count) === bootSeries.total &&
     catalogIndependentStartup.loadedVisibleImages >= 8,
-    'Every archive section and the full default result count must be mounted without a catalog.json request: ' +
-    JSON.stringify({ ...catalogIndependentStartup, expectedCount: bootSeries.total, expectedSections: expectedBootModes.length, catalogRequestHits, catalogRequestReleased }));
+    'The first section and full default result count must render from the embedded snapshot without mounting hidden grids or requesting catalog.json: ' +
+    JSON.stringify({ ...catalogIndependentStartup, expectedCount: bootSeries.total, expectedSections: 1, catalogRequestHits, catalogRequestReleased }));
   const startupTiming = await page.evaluate(() => ({
-    posterDecoded: performance.getEntriesByName('cinema-first-poster-decoded')[0]?.startTime ?? null,
+    bootstrapStarted: performance.getEntriesByName('cinema-bootstrap-started')[0]?.startTime ?? null,
     appMounted: performance.getEntriesByName('cinema-app-mounted')[0]?.startTime ?? null
   }));
-  assert.ok(startupTiming.posterDecoded !== null && startupTiming.appMounted !== null &&
-    startupTiming.appMounted >= startupTiming.posterDecoded,
-    'The interactive app must mount only after the first pre-rendered poster is decoded: ' +
+  assert.ok(startupTiming.bootstrapStarted !== null && startupTiming.appMounted !== null &&
+    startupTiming.appMounted >= startupTiming.bootstrapStarted,
+    'The interactive app must mount after the CSP-approved bootstrap starts without an artificial poster wait: ' +
     JSON.stringify(startupTiming));
-  console.log('All seven sections mounted before any catalog download passed: ' +
+  console.log('Single-section startup with all archive data available passed: ' +
     JSON.stringify({ ...catalogIndependentStartup, catalogDownloadRequested: catalogRequestHits > 0 }));
   releaseCatalogRequest();
 
