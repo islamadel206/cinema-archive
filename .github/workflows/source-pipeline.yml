@@ -80,7 +80,7 @@ jobs:
 
       - name: Upload the final audit report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cinema-archive-source-pipeline-report
           path: source-pipeline-report.json
