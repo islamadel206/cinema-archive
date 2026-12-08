@@ -6,6 +6,7 @@
     year: number;
     records: CatalogRecord[];
     priorityOffset?: number;
+    sectionActive?: boolean;
     favorites: string[];
     watched: string[];
     onFavorite: (record: CatalogRecord) => void;
@@ -14,7 +15,7 @@
     onSelectYear: (year: number) => void;
   }
 
-  let { year, records, priorityOffset = 0, favorites, watched, onFavorite, onWatched, onStory, onSelectYear }: Props = $props();
+  let { year, records, priorityOffset = 0, sectionActive = true, favorites, watched, onFavorite, onWatched, onStory, onSelectYear }: Props = $props();
   let track = $state<HTMLElement | null>(null);
 
   function move(direction: -1 | 1) {
@@ -41,6 +42,7 @@
         {record}
         index={priorityOffset + index}
         position={index + 1}
+        sectionActive={sectionActive}
         favorite={favorites.includes(record.uid)}
         watched={watched.includes(record.uid)}
         onFavorite={() => onFavorite(record)}
