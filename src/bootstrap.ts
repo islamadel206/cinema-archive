@@ -141,6 +141,23 @@ function installBootNavigationBridge(): void {
       button.setAttribute('aria-label', active ? 'إلغاء المشاهدة' : 'تمييز كمشاهَد');
       button.setAttribute('aria-pressed', String(active));
     });
+    const gameNightBootView = shell.querySelector<HTMLElement>('[data-boot-recommendations]');
+    if (gameNightBootView) {
+      const gameNightActive = selectedMode === 'game-night';
+      gameNightBootView.hidden = !gameNightActive;
+      gameNightBootView.setAttribute('aria-hidden', String(!gameNightActive));
+      let visibleRecommendations = 0;
+      gameNightBootView.querySelectorAll<HTMLElement>('[data-boot-game-night-card]').forEach(card => {
+        const uid = card.dataset.bootUid || '';
+        const identity = bootIdentityByUid.get(uid) || uid;
+        const watched = gameNightActive && savedWatchedIdentities.has(identity);
+        card.hidden = watched;
+        if (!watched) visibleRecommendations++;
+      });
+      gameNightBootView.querySelectorAll<HTMLElement>('[data-boot-recommendation-count]').forEach(count => {
+        count.textContent = String(visibleRecommendations);
+      });
+    }
     const hideWatched = readStorageFlag('cinema-archive-hide-watched-v1');
     const onlyWatched = readStorageFlag('cinema-archive-only-watched-v1');
     shell.querySelectorAll<HTMLButtonElement>('[data-boot-watch]').forEach(button => {
