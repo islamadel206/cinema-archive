@@ -246,6 +246,9 @@
   let viewMode = $state<ViewMode>('grid');
   let favoritesOnly = $state(false);
   let showRecommendations = $state(false);
+  // Keep the recommendations component mounted after its first visit so returning
+  // to Game Night preserves its filters, cards and hydrated posters.
+  let mountedRecommendations = $state(false);
   let yearBeforeFavorites: YearSelection = 'all';
   let hideWatched = $state(false);
   let onlyWatched = $state(false);
@@ -2153,6 +2156,7 @@
     }
     const params = new URLSearchParams(raw);
     showRecommendations = params.get('gn') === '1';
+    if (showRecommendations) mountedRecommendations = true;
 
     const legacyMode = params.get('t');
     const modernMode = params.get('mode');
@@ -2960,7 +2964,7 @@
       <button class:active={mode === 'netflix-movie'} class="netflix-tab" type="button" aria-pressed={mode === 'netflix-movie'} title="إنتاجات Netflix والعناوين التي توزعها أو ترخّصها في هذا الأرشيف" onclick={() => setMode('netflix-movie')}><b>N</b> Netflix · أفلام</button>
       <button class:active={isPopularity} type="button" aria-pressed={isPopularity} onclick={() => setMode('popularity-movie')}>الشعبية العالمية</button>
       <button class:active={showRecommendations} class="recommendations-mode-button" type="button" aria-pressed={showRecommendations}
-        onclick={() => { showRecommendations = true; syncRoute(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Game Night</button>
+        onclick={() => { showRecommendations = true; mountedRecommendations = true; syncRoute(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Game Night</button>
       <button class:active={mode === 'other-movies'} type="button" aria-pressed={mode === 'other-movies'}
         onclick={() => setMode('other-movies')}>أفلام أخرى</button>
     </div>
@@ -2996,8 +3000,9 @@
   </div>
 </nav>
 
-{#if showRecommendations}
+{#if mountedRecommendations}
   <RecommendationsSection
+    active={showRecommendations}
     loading={status !== 'ready'}
     {records}
     {favorites}
