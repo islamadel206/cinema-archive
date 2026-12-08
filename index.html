@@ -29,12 +29,12 @@
     <link rel="preconnect" href="https://v3-cinemeta.strem.io" crossorigin />
     <link rel="icon" href="/cinema-archive/assets/favicon-IHelCOfG.svg" type="image/svg+xml" />
     <title>CINÉMA ARCHIVE — مكتبة الأفلام والمسلسلات</title>
-    <script type="module" crossorigin src="/cinema-archive/assets/vite-entry-BAvPqkAc.js"></script>
+    <script type="module" crossorigin src="/cinema-archive/assets/vite-entry-CBWAvYDB.js"></script>
     <link rel="stylesheet" crossorigin href="/cinema-archive/assets/vite-entry-B0glUx7c.css">
   </head>
   <body>
     <div id="app">
-      <div class="boot-first-paint" aria-hidden="true">
+      <div class="boot-first-paint" aria-busy="true">
     <header class="site-header">
       <a class="brand" tabindex="-1">
         <span class="brand-mark"><svg viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="11"/><rect class="inner" x="9" y="8.5" width="30" height="31" rx="3.5"/><path class="holes" d="M12 12h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4zm20-20h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4z"/><path class="play" d="M20 16.5 32 24 20 31.5z"/></svg></span>
@@ -46,17 +46,17 @@
 
     <nav class="sticky-dock">
       <div class="mode-row"><div class="mode-tabs">
-        <button class="active" type="button">المسلسلات</button>
-        <button type="button">الأفلام</button>
-        <button type="button">Netflix · مسلسلات</button>
-        <button type="button">Netflix · أفلام</button>
-        <button type="button">الشعبية العالمية</button>
-        <button class="recommendations-mode-button" type="button">Game Night</button>
-        <button type="button">أفلام أخرى</button>
+        <button class="active" type="button" data-boot-mode="series">المسلسلات</button>
+        <button type="button" data-boot-mode="movie">الأفلام</button>
+        <button type="button" data-boot-mode="netflix-series">Netflix · مسلسلات</button>
+        <button type="button" data-boot-mode="netflix-movie">Netflix · أفلام</button>
+        <button type="button" data-boot-mode="popularity-movie">الشعبية العالمية</button>
+        <button class="recommendations-mode-button" type="button" data-boot-mode="game-night">Game Night</button>
+        <button type="button" data-boot-mode="other-movies">أفلام أخرى</button>
       </div></div>
       <div class="year-row">
         <div class="year-label"><span>◷</span><b>سنة الإصدار</b></div>
-        <div class="year-rail"><button class="year-pill all-years active" type="button"><b>الكل</b><small>292</small></button><button class="year-pill" type="button"><b>2026</b><small>10</small></button><button class="year-pill" type="button"><b>2025</b><small>12</small></button><button class="year-pill" type="button"><b>2024</b><small>16</small></button><button class="year-pill" type="button"><b>2023</b><small>18</small></button><button class="year-pill" type="button"><b>2022</b><small>30</small></button><button class="year-pill" type="button"><b>2021</b><small>28</small></button><button class="year-pill" type="button"><b>2020</b><small>21</small></button><button class="year-pill" type="button"><b>2019</b><small>25</small></button><button class="year-pill" type="button"><b>2018</b><small>21</small></button><button class="year-pill" type="button"><b>2017</b><small>26</small></button><button class="year-pill" type="button"><b>2016</b><small>22</small></button><button class="year-pill" type="button"><b>2015</b><small>18</small></button><button class="year-pill" type="button"><b>2014</b><small>18</small></button><button class="year-pill" type="button"><b>2013</b><small>20</small></button><button class="year-pill" type="button"><b>2012</b><small>1</small></button><button class="year-pill" type="button"><b>2011</b><small>4</small></button><button class="year-pill" type="button"><b>2010</b><small>2</small></button></div>
+        <div class="year-rail"><button class="year-pill all-years active" type="button" data-boot-year="all" aria-pressed="true"><b>الكل</b><small>292</small></button><button class="year-pill" type="button" data-boot-year="2026"><b>2026</b><small>10</small></button><button class="year-pill" type="button" data-boot-year="2025"><b>2025</b><small>12</small></button><button class="year-pill" type="button" data-boot-year="2024"><b>2024</b><small>16</small></button><button class="year-pill" type="button" data-boot-year="2023"><b>2023</b><small>18</small></button><button class="year-pill" type="button" data-boot-year="2022"><b>2022</b><small>30</small></button><button class="year-pill" type="button" data-boot-year="2021"><b>2021</b><small>28</small></button><button class="year-pill" type="button" data-boot-year="2020"><b>2020</b><small>21</small></button><button class="year-pill" type="button" data-boot-year="2019"><b>2019</b><small>25</small></button><button class="year-pill" type="button" data-boot-year="2018"><b>2018</b><small>21</small></button><button class="year-pill" type="button" data-boot-year="2017"><b>2017</b><small>26</small></button><button class="year-pill" type="button" data-boot-year="2016"><b>2016</b><small>22</small></button><button class="year-pill" type="button" data-boot-year="2015"><b>2015</b><small>18</small></button><button class="year-pill" type="button" data-boot-year="2014"><b>2014</b><small>18</small></button><button class="year-pill" type="button" data-boot-year="2013"><b>2013</b><small>20</small></button><button class="year-pill" type="button" data-boot-year="2012"><b>2012</b><small>1</small></button><button class="year-pill" type="button" data-boot-year="2011"><b>2011</b><small>4</small></button><button class="year-pill" type="button" data-boot-year="2010"><b>2010</b><small>2</small></button></div>
         <button class="year-direction" type="button">الأحدث ↓</button>
       </div>
     </nav>
