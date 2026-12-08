@@ -5246,7 +5246,7 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
 /* Game Night year selector stays attached to the sticky archive dock while scrolling. */
 .boot-recommendations-shell .recommendations-year-row {
   position: sticky;
-  top: calc(var(--dock-height, 116px) - 36px);
+  top: 45px;
   z-index: 39;
   background: rgba(17, 21, 29, .97);
   box-shadow: 0 8px 18px rgba(0, 0, 0, .34);
@@ -5254,6 +5254,6 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
 }
 @media (max-width: 760px) {
   .boot-recommendations-shell .recommendations-year-row {
-    top: calc(var(--dock-height, 104px) - 29px);
+    top: 45px;
   }
 }
