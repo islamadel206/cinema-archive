@@ -5,6 +5,52 @@ function installBootNavigationBridge(): void {
   if (!shell) return;
 
   let showAllGenres = false;
+  let clearWatchedArmed = false;
+  let clearWatchedArmedMode = '';
+  let clearWatchedTimer = 0;
+
+  type BootIdentityRecord = {
+    uid: string;
+    title: string;
+    year: number;
+    kind: string;
+    catalogSection: string;
+    workIdentity?: string;
+  };
+  const bootRecords: BootIdentityRecord[] = (() => {
+    try {
+      const source = document.getElementById('cinema-boot-data')?.textContent || '';
+      const payload = JSON.parse(source) as { records?: BootIdentityRecord[] };
+      return Array.isArray(payload.records) ? payload.records : [];
+    } catch {
+      return [];
+    }
+  })();
+  const bootIdentityByUid = new Map<string, string>();
+  const bootIdentitiesByMode = new Map<string, Set<string>>();
+  for (const record of bootRecords) {
+    const identity = record.workIdentity ||
+      `${record.kind}|${record.title.toLowerCase()}|${record.year}`;
+    bootIdentityByUid.set(record.uid, identity);
+    const sectionIdentities = bootIdentitiesByMode.get(record.catalogSection) || new Set<string>();
+    sectionIdentities.add(identity);
+    bootIdentitiesByMode.set(record.catalogSection, sectionIdentities);
+  }
+
+  const readSavedWatchedIds = (): string[] => {
+    try {
+      const values = JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]') as unknown;
+      return Array.isArray(values) ? values.filter((value): value is string => typeof value === 'string') : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const watchedIdentitiesForMode = (sectionMode: string): Set<string> => {
+    const sectionIdentities = bootIdentitiesByMode.get(sectionMode) || new Set<string>();
+    const savedIdentities = new Set(readSavedWatchedIds().map(id => bootIdentityByUid.get(id) || id));
+    return new Set([...sectionIdentities].filter(identity => savedIdentities.has(identity)));
+  };
   const routeParams = () => new URLSearchParams(location.hash.slice(1));
   const readStorageFlag = (key: string): boolean => {
     try { return localStorage.getItem(key) === '1'; } catch { return false; }
@@ -16,6 +62,12 @@ function installBootNavigationBridge(): void {
       ? 'popularity-' + (params.get('pm') === 'series' ? 'series' : 'movie')
       : rawMode;
     const selectedMode = params.get('gn') === '1' ? 'game-night' : mode;
+    if (clearWatchedArmed && clearWatchedArmedMode !== mode) {
+      clearWatchedArmed = false;
+      clearWatchedArmedMode = '';
+      window.clearTimeout(clearWatchedTimer);
+      clearWatchedTimer = 0;
+    }
     const query = params.get('q') || '';
     shell.querySelectorAll<HTMLButtonElement>('[data-boot-mode]').forEach(button => {
       const active = button.dataset.bootMode === selectedMode ||
@@ -84,6 +136,15 @@ function installBootNavigationBridge(): void {
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     });
+    const clearWatchedButton = shell.querySelector<HTMLButtonElement>('[data-boot-clear-watched]');
+    if (clearWatchedButton) {
+      const watchedCount = selectedMode === 'game-night' ? 0 : watchedIdentitiesForMode(mode).size;
+      clearWatchedButton.hidden = watchedCount === 0;
+      clearWatchedButton.textContent = clearWatchedArmed
+        ? 'اضغط للتأكيد'
+        : `إلغاء المشاهدات · ${watchedCount}`;
+      clearWatchedButton.classList.toggle('clear-armed', clearWatchedArmed);
+    }
     const netflixButton = shell.querySelector<HTMLButtonElement>('[data-boot-netflix]');
     if (netflixButton) {
       const active = params.get('n') === '1' || params.get('netflixOnly') === '1';
@@ -145,6 +206,44 @@ function installBootNavigationBridge(): void {
 
     if (button.hasAttribute('data-boot-genre-more')) {
       showAllGenres = !showAllGenres;
+      paintSelection();
+      return;
+    }
+
+    if (button.hasAttribute('data-boot-clear-watched')) {
+      const params = routeParams();
+      const rawMode = params.get('t') || params.get('mode') || 'series';
+      const sectionMode = rawMode === 'popularity'
+        ? 'popularity-' + (params.get('pm') === 'series' ? 'series' : 'movie')
+        : rawMode;
+      if (params.get('gn') === '1') return;
+      if (!clearWatchedArmed || clearWatchedArmedMode !== sectionMode) {
+        clearWatchedArmed = true;
+        clearWatchedArmedMode = sectionMode;
+        window.clearTimeout(clearWatchedTimer);
+        clearWatchedTimer = window.setTimeout(() => {
+          clearWatchedArmed = false;
+          clearWatchedArmedMode = '';
+          clearWatchedTimer = 0;
+          paintSelection();
+        }, 3500);
+        paintSelection();
+        return;
+      }
+
+      const sectionIdentities = bootIdentitiesByMode.get(sectionMode) || new Set<string>();
+      const nextWatchedIds = readSavedWatchedIds().filter(id =>
+        !sectionIdentities.has(bootIdentityByUid.get(id) || id)
+      );
+      try {
+        localStorage.setItem('cinema-archive-watched-v1', JSON.stringify(nextWatchedIds));
+      } catch {
+        return;
+      }
+      window.clearTimeout(clearWatchedTimer);
+      clearWatchedTimer = 0;
+      clearWatchedArmed = false;
+      clearWatchedArmedMode = '';
       paintSelection();
       return;
     }
