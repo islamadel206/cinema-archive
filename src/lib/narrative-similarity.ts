@@ -36,6 +36,11 @@ const WEIGHTS: Record<string, number> = {
   conspiracy: 1.2, revenge: 1, journey: 0.8, school: 0.9, workplace: 0.9
 };
 
+const LOW_SIGNAL_MOTIFS = new Set([
+  'group', 'investigation', 'family', 'couple', 'team', 'secret',
+  'journey', 'school', 'workplace', 'conspiracy', 'revenge'
+]);
+
 const STORY_BRIDGES = new Set([
   'friend_group', 'game_night', 'gathering', 'game', 'competition',
   'deception', 'identity', 'heist', 'plan_chaos', 'kidnapping',
@@ -71,7 +76,11 @@ export function scoreNarrativeSimilarity(
   if (left.size < 2 || right.size < 2) return null;
 
   const shared = [...left].filter(theme => right.has(theme));
-  if (shared.length < 2 || !shared.some(theme => STORY_BRIDGES.has(theme))) return null;
+  const sharedSpecific = shared.filter(theme => !LOW_SIGNAL_MOTIFS.has(theme));
+  // Two specific narrative motifs are required: general labels such as group,
+  // investigation or family must never be enough to produce a match on their own.
+  if (sharedSpecific.length < 2 ||
+      !sharedSpecific.some(theme => STORY_BRIDGES.has(theme))) return null;
 
   const sharedWeight = shared.reduce((sum, theme) => sum + (WEIGHTS[theme] || 1), 0);
   const leftWeight = [...left].reduce((sum, theme) => sum + (WEIGHTS[theme] || 1), 0);

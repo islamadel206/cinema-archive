@@ -102,9 +102,9 @@ function formatVotes(count) {
 
 
 const STORY_THEME_PATTERNS = [
-  ['group', /مجموعة|شلة|\\bgroup\\b|\\bteam\\b|\\bcrew\\b|\\bduo\\b|\\btrio\\b/i],
-  ['friend_group', /مجموعة من الأصدقاء|مجموعة أصدقاء|الأصدقاء المقربون|أصدقاء طفولة|أصدقاء منذ الطفولة|أصدقاء يجتمعون|ثلاثة أصدقاء|ثلاثة رفاق|رفاق الطفولة|الأصدقاء|أصدقاؤه|أصدقائه|صديقين|صديقان|صديقات|صديقه|صديقتها|\\bgroup of friends\\b|\\bfriends? gather\\b|\\bchildhood friends\\b|\\bclose friends\\b/i],
-  ['game_night', /ليالي اللعب|ليالي ألعاب|ليلة لعب|ليلة ألعاب|سهرة لعب|أمسية لعب|\\bgame nights?\\b|\\bgame-night\\b|\\bboard game night\\b/i],
+  ['group', /مجموعة|شلة|\bgroup\b|\bteam\b|\bcrew\b|\bduo\b|\btrio\b/i],
+  ['friend_group', /مجموعة من الأصدقاء|مجموعة أصدقاء|الأصدقاء المقربون|أصدقاء طفولة|أصدقاء منذ الطفولة|أصدقاء يجتمعون|ثلاثة أصدقاء|ثلاثة رفاق|رفاق الطفولة|الأصدقاء|أصدقاؤه|أصدقائه|صديقين|صديقان|صديقات|صديقه|صديقتها|\bgroup of friends\b|\bfriends? gather\b|\bchildhood friends\b|\bclose friends\b/i],
+  ['game_night', /ليالي اللعب|ليالي ألعاب|ليلة لعب|ليلة ألعاب|سهرة لعب|أمسية لعب|\bgame nights?\b|\bgame-night\b|\bboard game night\b/i],
   ['gathering', /حفلة|سهرة|تجمع|عشاء|زفاف|حفل|اجتماع|لم شمل|ليالي اللعب|ليالي ألعاب|ليلة لعب|حفل توديع العزوبية|\\bparty\\b|\\bdinner\\b|\\bwedding\\b|\\breunion\\b|\\bcelebration\\b|\\bgathering\\b|\\bbachelor party\\b/i],
   ['game', /لعبة|يلعب|ألعاب|ليالي اللعب|ليلة لعب|\\bgame nights?\\b|\\bgame\\b|playing a game|\\btag game\\b/i],
   ['competition', /مسابقة|منافسة|سباق|بطولة|تحدي|يتنافس|\brace\b|\bcontest\b|\bcompetition\b|\btournament\b/i],
@@ -116,8 +116,8 @@ const STORY_THEME_PATTERNS = [
   ['family', /عائلة|أسرة|أبناء|والدان|إخوة|أخوة|أخ|أخت|\bfamily\b|\bparents?\b|\bsiblings?\b|\bbrothers?\b|\bsisters?\b/i],
   ['couple', /زوجان|زوج|زوجة|حبيبان|خطيبان|خطيب|خطيبة|\bcouple\b|\bhusband\b|\bwife\b|\bfianc[eé]\b|\bboyfriend\b|\bgirlfriend\b/i],
   ['team', /فريق|طاقم|زملاء|شركاء|زميل عمل|زملاء العمل|\bcrew\b|\bteam\b|\bcolleagues?\b|\bcoworkers?\b|\bpartners?\b/i],
-  ['kidnapping', /اختطاف|خطف|مخطوف|مخطوفة|يختطف|يختطفون|\\bkidnapp?ed?\\b|\\bkidnapping\\b|\\babducted\\b|\\babduction\\b/i],
-  ['missing_person', /اختفاء|يختفي|اختفى|مفقود|مفقودة|المفقود|المفقودة|فقد صديقه|فقد صديق|\\bmissing person\\b|\\bmissing friend\\b|\\bdisappears?\\b|\\bvanished\\b/i],
+  ['kidnapping', /اختطاف|خطف|مخطوف|مخطوفة|يختطف|يختطفون|\bkidnapp?ed?\b|\bkidnapping\b|\babducted\b|\babduction\b/i],
+  ['missing_person', /اختفاء|يختفي|اختفى|مفقود|مفقودة|المفقود|المفقودة|فقد صديقه|فقد صديق|\bmissing person\b|\bmissing friend\b|\bdisappears?\b|\bvanished\b/i],
   ['secret', /سرية|سر|أسرار|يخفي|كشف الأسرار|\bsecrets?\b|hidden truth/i],
   ['escape', /هروب|يهرب|فرار|يفر من|هرب من|\bescape\b|\bgetaway\b|\bfugitive\b|on the run/i],
   ['survival', /نجاة|ينجو|بقاء|للبقاء على قيد الحياة|\bsurvival\b|\bsurvive\b|\bstranded\b|\btrapped\b/i],
