@@ -678,6 +678,8 @@ try {
     modeTabs: [...document.querySelectorAll('.boot-first-paint .mode-tabs button')].map(button => button.textContent.trim()),
     netflixLogoCount: document.querySelectorAll('.boot-first-paint .mode-tabs .netflix-tab > b').length,
     hasClearWatchedControl: !!document.querySelector('.boot-first-paint [data-boot-clear-watched]'),
+    clearWatchedVisible: !!document.querySelector('.boot-first-paint [data-boot-clear-watched]:not([hidden])'),
+    clearWatchedDisabledBeforeState: !!document.querySelector('.boot-first-paint [data-boot-clear-watched]:disabled'),
     hasWatchedCardAction: !!document.querySelector('.boot-first-paint .boot-poster-card[data-boot-uid] [data-boot-watched-action]'),
     hasGenres: document.querySelectorAll('.boot-first-paint .genre-chip').length,
     visibleGenres: [...document.querySelectorAll('.boot-first-paint .genre-chip')].filter(button => !button.hidden).length,
@@ -696,6 +698,8 @@ try {
     noJsFirstPaint.modeTabs.length === 7 &&
     noJsFirstPaint.netflixLogoCount === 2 &&
     noJsFirstPaint.hasClearWatchedControl &&
+    noJsFirstPaint.clearWatchedVisible &&
+    noJsFirstPaint.clearWatchedDisabledBeforeState &&
     noJsFirstPaint.hasWatchedCardAction &&
     noJsFirstPaint.hasGenres === 40 &&
     noJsFirstPaint.visibleGenres === 14 &&
@@ -777,9 +781,10 @@ try {
   await liveClearWatched.click();
   assert.equal((await liveClearWatched.textContent()).trim(), 'اضغط للتأكيد');
   await liveClearWatched.click();
-  await earlyBootPage.waitForFunction(() =>
-    !document.querySelector('#archive-view .watch-filters [aria-label="حذف علامات المشاهدة للقسم الحالي"]')
-  , null, { timeout: 5000 });
+  await earlyBootPage.waitForFunction(() => {
+    const button = document.querySelector('#archive-view .watch-filters [aria-label="حذف علامات المشاهدة للقسم الحالي"]');
+    return !!button && button.hasAttribute('disabled') && button.textContent.includes('· 0');
+  }, null, { timeout: 5000 });
   assert.deepEqual(await earlyBootPage.evaluate(() =>
     JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]')
   ), [initialWatchedSeriesUid],
