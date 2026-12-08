@@ -170,7 +170,7 @@ function renderBootView(series, seriesRecords) {
           "<button type=\"button\" data-boot-netflix title=\"إنتاجات Netflix وحصريات\">إنتاجات Netflix وحصريات</button>" +
           "<button type=\"button\" data-boot-watch=\"hide\">إخفاء المشاهَد</button>" +
           "<button type=\"button\" data-boot-watch=\"only\">المشاهَد فقط</button>" +
-          "<button class=\"clear-watched-button\" type=\"button\" data-boot-clear-watched hidden aria-label=\"حذف علامات المشاهدة للقسم الحالي\">إلغاء المشاهدات · 0</button>" +
+          "<button class=\"clear-watched-button\" type=\"button\" data-boot-clear-watched disabled aria-label=\"حذف علامات المشاهدة للقسم الحالي\">إلغاء المشاهدات · 0</button>" +
         "</div>" +
         "<button class=\"archive-add-work-button\" type=\"button\" disabled title=\"ستتاح الإضافة فور تشغيل التفاعل\"><span aria-hidden=\"true\">＋</span> إضافة عمل</button>" +
         "<button class=\"archive-export-button sort-export-button\" type=\"button\" disabled title=\"ستتاح عملية التصدير فور تشغيل التفاعل\">↓ ZIP</button>" +
