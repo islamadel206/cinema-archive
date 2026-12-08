@@ -352,7 +352,7 @@ function installBootNavigationBridge(): void {
       const gameNightActive = selectedMode === 'game-night';
       gameNightBootView.hidden = !gameNightActive;
       gameNightBootView.setAttribute('aria-hidden', String(!gameNightActive));
-      paintGameNightBootControls(params, gameNightBootView);
+      if (gameNightActive) paintGameNightBootControls(params, gameNightBootView);
       if (gameNightActive) {
         const visibleCards = [...gameNightBootView.querySelectorAll<HTMLElement>('[data-boot-game-night-card]')]
           .filter(card => !card.hidden);
