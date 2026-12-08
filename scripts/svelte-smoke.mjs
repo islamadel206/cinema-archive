@@ -709,7 +709,7 @@ try {
     hasRatingControls: document.querySelectorAll('.boot-first-paint [data-boot-archive] [data-boot-rating]').length,
     hasViewControls: document.querySelectorAll('.boot-first-paint [data-boot-archive] [data-boot-view]').length,
     hasSearch: !!document.querySelector('.boot-first-paint [data-boot-query]'),
-    hasYearOptions: document.querySelectorAll('.boot-first-paint [data-boot-archive] .year-pill').length
+    hasYearOptions: document.querySelectorAll('.boot-first-paint .sticky-dock .year-pill').length
   }));
   const noJsElapsedMs = Date.now() - noJsStart;
   assert.ok(noJsFirstPaint.cards === initialHtmlCardCount &&
