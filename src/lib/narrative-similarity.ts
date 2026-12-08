@@ -1,7 +1,9 @@
 import type { CatalogRecord } from './types';
 
 export const NARRATIVE_THEME_LABELS: Record<string, string> = {
-  group: 'مجموعة أصدقاء أو أشخاص',
+  group: 'مجموعة أشخاص',
+  friend_group: 'مجموعة أصدقاء تجمعهم علاقة سابقة',
+  game_night: 'سهرة أو ليلة ألعاب',
   gathering: 'سهرة أو مناسبة تجمع الشخصيات',
   game: 'لعبة أو تحدٍ',
   competition: 'منافسة أو سباق',
@@ -14,6 +16,8 @@ export const NARRATIVE_THEME_LABELS: Record<string, string> = {
   couple: 'ثنائي أو علاقة زوجية',
   team: 'فريق أو زملاء يتعاونون',
   secret: 'سر أو حقيقة مخفية',
+  kidnapping: 'اختطاف أو خطف شخص',
+  missing_person: 'اختفاء شخص أو البحث عن مفقود',
   escape: 'هروب أو مطاردة',
   survival: 'محاولة نجاة تحت الضغط',
   time_loop: 'تكرار زمني أو حلقة زمنية',
@@ -25,17 +29,17 @@ export const NARRATIVE_THEME_LABELS: Record<string, string> = {
 };
 
 const WEIGHTS: Record<string, number> = {
-  group: 1.15, gathering: 1.3, game: 1.35, competition: 1.1,
-  deception: 1.4, identity: 1.4, heist: 1.25, investigation: 1.15,
-  plan_chaos: 1.45, family: 1.1, couple: 1.05, team: 1.05,
-  secret: 0.8, escape: 1.15, survival: 1.15, time_loop: 1.3,
+  group: 0.75, friend_group: 1.35, game_night: 1.5, gathering: 1.25, game: 1.3, competition: 1.1,
+  deception: 1.4, identity: 1.4, heist: 1.25, investigation: 0.65,
+  plan_chaos: 1.45, family: 0.75, couple: 0.8, team: 0.7,
+  secret: 0.6, kidnapping: 1.5, missing_person: 1.35, escape: 1.15, survival: 1.15, time_loop: 1.3,
   conspiracy: 1.2, revenge: 1, journey: 0.8, school: 0.9, workplace: 0.9
 };
 
 const STORY_BRIDGES = new Set([
-  'group', 'gathering', 'game', 'competition', 'deception', 'identity',
-  'heist', 'investigation', 'plan_chaos', 'family', 'couple', 'team',
-  'escape', 'survival', 'time_loop', 'conspiracy', 'revenge', 'school', 'workplace'
+  'friend_group', 'game_night', 'gathering', 'game', 'competition',
+  'deception', 'identity', 'heist', 'plan_chaos', 'kidnapping',
+  'missing_person', 'escape', 'survival', 'time_loop'
 ]);
 
 export interface NarrativeSimilarity {
