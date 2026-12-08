@@ -1893,6 +1893,10 @@
     // first render from the embedded snapshot. Do not reset them here: doing so
     // briefly replaced a restored section with the Series base on every reload.
     restoreRoute();
+    // The browser may still be waiting for the search worker bundle or its INIT
+    // message. Re-apply route and saved watch filters synchronously from the
+    // embedded catalog before the first interactive paint.
+    if (initialBoot) primeInitialResults(records);
     for (const job of addWorkBackgroundJobs) {
       if (job.status === 'processing') {
         if (job.operation === 'delete') void pollDeleteWorkStatus(job.requestId);
@@ -2420,7 +2424,9 @@
 
     const baseIds = list.map(record => record.uid);
     filteredIds = year === 'all' ? baseIds : baseIds.filter(id => recordMap[id]?.year === year);
+    const sameBaseContext = yearGridBaseFilterSignature === yearGridContextKey(false);
     yearGridBasesByMode = favoritesOnly ? {} : {
+      ...(sameBaseContext ? yearGridBasesByMode : {}),
       [mode]: { ids: baseIds, yearCounts: fastYearCounts, totalBeforeYear: fastTotalBeforeYear }
     };
     yearGridBaseFilterSignature = favoritesOnly ? '' : yearGridContextKey(false);
