@@ -76,16 +76,17 @@
   ));
 
   const recommendations = $derived.by(() => {
-    if (!selectedRecord) return [];
-    const referenceId = /^tt\d{5,12}$/.test(selectedRecord.imdb_id || '')
-      ? selectedRecord.imdb_id! : selectedRecord.poster?.id || '';
+    const reference = selectedRecord;
+    if (!reference) return [];
+    const referenceId = /^tt\d{5,12}$/.test(reference.imdb_id || '')
+      ? reference.imdb_id! : reference.poster?.id || '';
     return movies
-      .filter(record => identity(record) !== identity(selectedRecord) &&
+      .filter(record => identity(record) !== identity(reference) &&
         Number(record.imdb_rating) >= 6 &&
         parseVotes(record.imdb_votes) >= 50_000)
       .map(record => ({
         record,
-        match: scoreNarrativeSimilarity(selectedRecord!, record)
+        match: scoreNarrativeSimilarity(reference, record)
       }))
       .filter((item): item is { record: CatalogRecord; match: NonNullable<ReturnType<typeof scoreNarrativeSimilarity>> } =>
         item.match !== null
@@ -100,8 +101,8 @@
         record: {
           ...record,
           recommendationReference: {
-            title: selectedRecord!.title,
-            year: selectedRecord!.year,
+            title: reference.title,
+            year: reference.year,
             imdbId: referenceId
           },
           recommendationSimilarityNote: match.note
