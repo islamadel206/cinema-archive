@@ -134,8 +134,8 @@ assert.equal((bootArchiveHtml.match(/loading="lazy"/g) || []).length,
   'Only the remaining default archive cards should use native lazy loading.');
 const startupHtmlBytes = Buffer.byteLength(publishedHtml);
 const startupHtmlGzipBytes = gzipSync(Buffer.from(publishedHtml)).byteLength;
-assert.ok(startupHtmlBytes < 2_500_000 && startupHtmlGzipBytes < 500_000,
-  'The all-sections startup HTML must remain reasonably compact: ' +
+assert.ok(startupHtmlBytes < 2_600_000 && startupHtmlGzipBytes < 300_000,
+  'The all-sections startup HTML must remain reasonably compact, including all static Game Night cards: ' +
   JSON.stringify({ startupHtmlBytes, startupHtmlGzipBytes }));
 console.log('Complete all-sections startup HTML budget passed: ' + JSON.stringify({
   startupHtmlBytes, startupHtmlGzipBytes, records: bootRecords.length, sections: expectedBootModes.length
