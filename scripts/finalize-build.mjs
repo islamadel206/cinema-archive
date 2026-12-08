@@ -120,7 +120,9 @@ function renderBootView(series, seriesRecords, gameNightRecords) {
   const posters = seriesRecords.slice(0, INITIAL_HTML_CARD_LIMIT).map(renderPoster).join("");
   const gameNightPosters = gameNightRecords.slice(0, INITIAL_HTML_CARD_LIMIT)
     .map((record, index) => renderPoster(record, index)
-      .replace('data-boot-uid="', 'data-boot-game-night-card data-boot-uid="')).join("");
+      .replace('data-boot-uid="', 'data-boot-game-night-card data-boot-uid="')
+      .replaceAll('loading="eager"', 'loading="lazy"')
+      .replaceAll('fetchpriority="high"', 'fetchpriority="low"')).join("");
   const gameNightView =
     "<main class=\"archive-shell boot-recommendations-shell\" data-boot-recommendations hidden aria-hidden=\"true\">" +
       "<div class=\"results-heading\"><div>" +
@@ -287,10 +289,7 @@ async function finalize() {
     .replace(/\u2029/g, '\\u2029')
 
   const preloadedPosters = new Set();
-  const preloadRecords = [
-    ...defaultRecords.slice(0, 8),
-    ...gameNightRecords.slice(0, 8)
-  ];
+  const preloadRecords = defaultRecords.slice(0, 8);
   const preloadLinks = preloadRecords.flatMap(record => {
     const small = safePoster(record.poster?.u) || safePoster(record.poster_url);
     if (!small || preloadedPosters.has(small)) return [];
