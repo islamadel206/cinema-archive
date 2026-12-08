@@ -483,12 +483,18 @@ export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void>
   clearWarmupResume(window);
   // Give the first visit's initial scroll a clear bandwidth window before quiet cache filling begins.
   let lastScrollAt = Date.now();
+  let lastInteractionAt = Date.now();
   const noteScroll = () => { lastScrollAt = Date.now(); };
+  const noteInteraction = () => { lastInteractionAt = Date.now(); };
   window.addEventListener('scroll', noteScroll, { passive: true });
-  const waitForScrollIdle = async () => {
-    const idleWindow = 1100;
-    while (Date.now() - lastScrollAt < idleWindow) {
-      const remaining = idleWindow - (Date.now() - lastScrollAt);
+  window.addEventListener('pointerdown', noteInteraction, { passive: true });
+  window.addEventListener('keydown', noteInteraction, { passive: true });
+  window.addEventListener('click', noteInteraction, { passive: true });
+  window.addEventListener('visibilitychange', noteInteraction, { passive: true });
+  const waitForUserIdle = async () => {
+    const idleWindow = 1700;
+    while (Date.now() - Math.max(lastScrollAt, lastInteractionAt) < idleWindow) {
+      const remaining = idleWindow - (Date.now() - Math.max(lastScrollAt, lastInteractionAt));
       await new Promise(resolve => window.setTimeout(resolve, Math.min(200, remaining)));
     }
   };
@@ -531,7 +537,7 @@ export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void>
     // whenever the visitor is actively scrolling through results.
     const failedJobs: string[] = [];
     for (let offset = 0; offset < jobs.length; offset += 12) {
-      await waitForScrollIdle();
+      await waitForUserIdle();
       if (warmupIsRestricted(connection)) {
         warmed = false;
         waitForWarmupResume(records, connection);
@@ -547,7 +553,7 @@ export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void>
     // persisted, so a retry only receives the URLs that are still missing.
     let retryJobs = [...new Set(failedJobs)];
     for (let attempt = 0; attempt < 2 && retryJobs.length; attempt++) {
-      await waitForScrollIdle();
+      await waitForUserIdle();
       if (warmupIsRestricted(connection)) {
         warmed = false;
         waitForWarmupResume(records, connection);
@@ -573,5 +579,9 @@ export async function warmPosterCatalog(records: CatalogRecord[]): Promise<void>
     warmed = false;
   } finally {
     window.removeEventListener('scroll', noteScroll);
+    window.removeEventListener('pointerdown', noteInteraction);
+    window.removeEventListener('keydown', noteInteraction);
+    window.removeEventListener('click', noteInteraction);
+    window.removeEventListener('visibilitychange', noteInteraction);
   }
 }
