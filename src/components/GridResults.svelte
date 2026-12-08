@@ -57,26 +57,25 @@
     }
   });
 
-  const orderById = $derived(new Map(records.map((record, index) => [record.uid, index])));
   const activePositionById = $derived(new Map(
     activeCandidates.map((record, index) => [record.uid, index + 1])
   ));
+  const yearPositionById = $derived.by(() => {
+    const counts = new Map<number, number>();
+    const positions = new Map<string, number>();
+    for (const record of records) {
+      const position = (counts.get(record.year) || 0) + 1;
+      counts.set(record.year, position);
+      positions.set(record.uid, position);
+    }
+    return positions;
+  });
   const recordById = $derived(new Map(records.map(record => [record.uid, record])));
   function workIdentity(record: CatalogRecord): string {
     return workIdentityById[record.uid] ||
       record.workIdentity ||
       `${record.kind}|${record.title.toLowerCase()}|${record.year}`;
   }
-
-  const yearGroups = $derived.by(() => {
-    const groups = new Map<number, CatalogRecord[]>();
-    for (const record of records) {
-      const group = groups.get(record.year) || [];
-      group.push(record);
-      groups.set(record.year, group);
-    }
-    return [...groups.entries()].map(([year, items]) => ({ year, records: items }));
-  });
 
   function posterLinks(record: CatalogRecord) {
     const poster = posterSet(record);
@@ -141,7 +140,7 @@
         <b>${initials(record)}</b><span>${title}</span>
       </div>`;
     return `<article class="poster-card poster-card-lite"
-      data-record-id="${escapeMarkup(record.uid)}" data-record-year="${record.year}"
+      data-year-group="${record.year}" data-record-id="${escapeMarkup(record.uid)}" data-record-year="${record.year}"
       data-poster-ready="${poster ? 'false' : 'true'}" data-poster-renderer="lite"
       ${stableLayout && visible ? 'data-year-stable="true"' : ''} ${visible ? '' : 'hidden'}>
       <a class="poster-link" href="${href}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">
@@ -341,45 +340,37 @@
   data-full-card-count={fullCardIds.size}
   bind:this={gridElement}>
   {#if retainHiddenYears}
-    {#each yearGroups as group (group.year)}
-      {@const groupActive = group.records.some(record => activeIds.has(record.uid))}
-      <div class="archive-year-group" data-year-group={group.year}
-        hidden={!groupActive} aria-hidden={!groupActive} inert={!groupActive}>
-        {#each group.records as record, index (record.uid)}
-          {@const globalIndex = orderById.get(record.uid) ?? index}
-          {@const yearPosition = activePositionById.get(record.uid) ?? index + 1}
-          {@const cardIndex = activeYear === 'all' ? globalIndex : yearPosition - 1}
-          {@const cardPosition = activeYear === 'all' ? globalIndex + 1 : yearPosition}
-          {@const cardActive = activeIds.has(record.uid)}
-          {@const prewarm = sectionActive && prewarmYears.includes(group.year) && index < 12}
-          {@const fullCard = fullCardIds.has(record.uid) || prewarm}
-          {#if fullCard}
-            <PosterCard
-              {record}
-              index={cardIndex}
-              position={cardPosition}
-              visible={cardActive}
-              hidden={!cardActive}
-              sectionActive={sectionActive}
-              stableLayout={activeYear !== 'all' && cardActive}
-              {prewarm}
-              gridOrder={globalIndex}
-              favorite={favoriteStatusByIdentity[workIdentity(record)] === true}
-              watched={watchedStatusByIdentity[workIdentity(record)] === true}
-              onFavorite={() => onFavorite(record)}
-              onWatched={() => onWatched(record)}
-              onStory={() => onStory(record)}
-            />
-          {:else}
-            {@html renderLiteCard(record, cardIndex, cardPosition, cardActive, prewarm, sectionActive,
-              activeYear !== 'all' && cardActive)}
-          {/if}
-        {/each}
-      </div>
+    {#each records as record, index (record.uid)}
+      {@const yearPosition = yearPositionById.get(record.uid) ?? index + 1}
+      {@const activeYearPosition = activePositionById.get(record.uid) ?? yearPosition}
+      {@const cardIndex = activeYear === 'all' ? index : activeYearPosition - 1}
+      {@const cardPosition = activeYear === 'all' ? index + 1 : activeYearPosition}
+      {@const cardActive = activeIds.has(record.uid)}
+      {@const prewarm = sectionActive && prewarmYears.includes(record.year) && yearPosition <= 12}
+      {@const fullCard = fullCardIds.has(record.uid) || prewarm}
+      {#if fullCard}
+        <PosterCard
+          {record}
+          index={cardIndex}
+          position={cardPosition}
+          visible={cardActive}
+          hidden={!cardActive}
+          sectionActive={sectionActive}
+          stableLayout={activeYear !== 'all' && cardActive}
+          {prewarm}
+          favorite={favoriteStatusByIdentity[workIdentity(record)] === true}
+          watched={watchedStatusByIdentity[workIdentity(record)] === true}
+          onFavorite={() => onFavorite(record)}
+          onWatched={() => onWatched(record)}
+          onStory={() => onStory(record)}
+        />
+      {:else}
+        {@html renderLiteCard(record, cardIndex, cardPosition, cardActive, prewarm, sectionActive,
+          activeYear !== 'all' && cardActive)}
+      {/if}
     {/each}
   {:else}
     {#each activeCandidates as record, index (record.uid)}
-      {@const globalIndex = orderById.get(record.uid) ?? index}
       {@const fullCard = fullCardIds.has(record.uid)}
       {#if fullCard}
         <PosterCard
@@ -388,7 +379,6 @@
           position={index + 1}
           visible={true}
           sectionActive={true}
-          gridOrder={index}
           favorite={favoriteStatusByIdentity[workIdentity(record)] === true}
           watched={watchedStatusByIdentity[workIdentity(record)] === true}
           onFavorite={() => onFavorite(record)}

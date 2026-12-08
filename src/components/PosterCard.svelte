@@ -13,7 +13,6 @@
     stableLayout?: boolean;
     hidden?: boolean;
     prewarm?: boolean;
-    gridOrder?: number;
     onFavorite: () => void;
     onWatched: () => void;
     onStory: () => void;
@@ -23,7 +22,7 @@
 
   let {
     record, favorite, watched, index = 0, position, visible = true,
-    sectionActive = true, stableLayout = false, hidden = false, prewarm = false, gridOrder = index,
+    sectionActive = true, stableLayout = false, hidden = false, prewarm = false,
     onFavorite, onWatched, onStory, externalHref = '', storyLabel = 'القصة'
   }: Props = $props();
   let shell: HTMLElement;
@@ -229,7 +228,7 @@
   }
 </script>
 
-<article class="poster-card" style:order={gridOrder} data-poster-renderer="full" data-record-id={record.uid}
+<article class="poster-card" data-poster-renderer="full" data-year-group={record.year} data-record-id={record.uid}
   data-record-year={record.year} data-poster-ready={posterReady ? 'true' : 'false'}
   data-year-stable={stableLayout ? 'true' : undefined}
   hidden={hidden}
