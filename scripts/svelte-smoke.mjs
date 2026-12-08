@@ -69,23 +69,45 @@ assert.ok(bootDataStart >= 0 && bootDataEnd > bootDataStart,
   'The HTML must embed a compact first-screen catalog snapshot.');
 const bootPayload = JSON.parse(publishedHtml.slice(bootDataStart + bootDataStartMarker.length, bootDataEnd));
 const bootSeries = bootPayload.modes?.series;
-assert.equal(bootPayload.schemaVersion, 1, 'The embedded first-screen snapshot must use the supported schema.');
+const bootRecords = bootPayload.records;
+const bootRecordByUid = new Map((Array.isArray(bootRecords) ? bootRecords : []).map(record => [record.uid, record]));
+const expectedBootModes = [
+  'series', 'movie', 'netflix-series', 'netflix-movie',
+  'popularity-series', 'popularity-movie', 'other-movies'
+];
+assert.equal(bootPayload.schemaVersion, 2, 'The embedded complete archive snapshot must use the current schema.');
 assert.equal(bootPayload.catalogVersion, publishedBuildInfo.catalogVersion,
-  'The inline first-screen snapshot must match the published catalog content hash.');
+  'The inline archive snapshot must match the published catalog content hash.');
 assert.equal(bootPayload.dataVersion, publishedBuildInfo.catalogVersion,
-  'The legacy first-screen version field must remain backward-compatible.');
-assert.ok(bootSeries && Array.isArray(bootSeries.records) &&
-  bootSeries.records.length === bootSeries.total && bootSeries.records.length >= 100,
-  'The inline startup snapshot must contain every ranked result in the default series section.');
-assert.equal(new Set(bootSeries.records.map(record => record.uid)).size, bootSeries.records.length,
-  'The full default-section boot snapshot must not contain duplicate records.');
-assert.equal(bootSeries.total, publishedCatalog.records.filter(record => record.catalogSection === 'series').length,
-  'The inline snapshot count must include the full series catalog, not only the preview records.');
-assert.equal(Object.values(bootSeries.yearCounts).reduce((sum, count) => sum + count, 0), bootSeries.total,
-  'The inline year counts must cover the full series catalog.');
-assert.ok(bootSeries.records.every(record =>
-  publishedCatalog.records.some(full => full.uid === record.uid && full.title === record.title)),
-  'Every boot record must be an unchanged record from the authoritative full catalog.');
+  'The inline archive snapshot version must match the authoritative catalog.');
+assert.equal(bootPayload.total, publishedCatalog.records.length,
+  'The embedded archive must contain the complete catalog before the app starts.');
+assert.equal(bootRecords?.length, publishedCatalog.records.length,
+  'All archive records must be included once in the HTML startup payload.');
+assert.equal(new Set(bootRecords.map(record => record.uid)).size, bootRecords.length,
+  'The embedded full archive must not contain duplicate records.');
+assert.ok(bootRecords.every(record => {
+  const full = publishedCatalog.records.find(item => item.uid === record.uid);
+  return full && JSON.stringify(full) === JSON.stringify(record);
+}), 'Every embedded record must match its full authoritative catalog record.');
+assert.deepEqual(Object.keys(bootPayload.modes || {}).sort(), [...expectedBootModes].sort(),
+  'All seven archive sections must be ready from the embedded snapshot.');
+for (const sectionMode of expectedBootModes) {
+  const section = bootPayload.modes[sectionMode];
+  const expected = publishedCatalog.records.filter(record => record.catalogSection === sectionMode);
+  assert.ok(section && Array.isArray(section.ids) && section.ids.length === section.total &&
+    section.totalBeforeYear === section.total && section.total === expected.length,
+    'The startup snapshot must include every record in ' + sectionMode + '.');
+  assert.equal(new Set(section.ids).size, section.ids.length,
+    'The section index must not contain duplicate records: ' + sectionMode);
+  assert.ok(section.ids.every(uid => bootRecordByUid.get(uid)?.catalogSection === sectionMode),
+    'Every section ID must point to a record in its own catalog section: ' + sectionMode);
+  assert.equal(Object.values(section.yearCounts).reduce((sum, count) => sum + count, 0), section.total,
+    'The embedded year counts must cover the complete section: ' + sectionMode);
+}
+assert.ok(bootSeries && Array.isArray(bootSeries.ids) && bootSeries.ids.length === bootSeries.total &&
+  bootSeries.total >= 100,
+  'The default series section must be fully indexed for first paint.');
 const initialHtmlCardCount = Math.min(56, bootSeries.total);
 assert.equal((publishedHtml.match(/boot-poster-card/g) || []).length, initialHtmlCardCount,
   'The initial HTML must render a substantial first batch while keeping the entire data snapshot inline.');
@@ -96,11 +118,11 @@ assert.equal((publishedHtml.match(/loading="lazy"/g) || []).length,
   'Only the remaining cards in the initial HTML batch should use native lazy loading.');
 const startupHtmlBytes = Buffer.byteLength(publishedHtml);
 const startupHtmlGzipBytes = gzipSync(Buffer.from(publishedHtml)).byteLength;
-assert.ok(startupHtmlBytes < 2_000_000 && startupHtmlGzipBytes < 350_000,
-  'The complete first-view HTML must remain compact enough to preserve the fast initial response: ' +
+assert.ok(startupHtmlBytes < 2_500_000 && startupHtmlGzipBytes < 500_000,
+  'The all-sections startup HTML must remain reasonably compact: ' +
   JSON.stringify({ startupHtmlBytes, startupHtmlGzipBytes }));
-console.log('Complete first-view HTML budget passed: ' + JSON.stringify({
-  startupHtmlBytes, startupHtmlGzipBytes, records: bootSeries.records.length
+console.log('Complete all-sections startup HTML budget passed: ' + JSON.stringify({
+  startupHtmlBytes, startupHtmlGzipBytes, records: bootRecords.length, sections: expectedBootModes.length
 }));
 assert.ok((publishedHtml.match(/rel="preload" as="image"/g) || []).length >= 6,
   'The initial HTML must preload the first visible poster images.');
@@ -272,11 +294,12 @@ assert.ok(
 );
 const archiveFilterSource = await readFile(resolve('src/App.svelte'), 'utf8');
 assert.ok(
-  archiveFilterSource.includes('Object.keys(yearGridBasesByMode).length > 0') &&
-  archiveFilterSource.includes('sameBaseContext ? yearGridBasesByMode : {}') &&
-  archiveFilterSource.includes('sectionMode === mode && filterBusy') &&
-  archiveFilterSource.includes('filteredIds = [];'),
-  'The archive must lazily retain only section bases prepared for the current filter context.'
+  archiveFilterSource.includes('initialBoot?.modes || {}') &&
+  archiveFilterSource.includes('initialBoot ? [...ARCHIVE_GRID_MODES] : []') &&
+  archiveFilterSource.includes('initialBoot?.modes[mode]') &&
+  archiveFilterSource.includes('const loaded = initialBoot?.records ?? await loadCatalog()') &&
+  archiveFilterSource.includes('sectionMode === mode && filterBusy'),
+  'Every archive section must start from the complete embedded snapshot without waiting for catalog.json.'
 );
 const yearPreparationSourceForTests = await readFile(resolve('src/App.svelte'), 'utf8');
 assert.ok(
@@ -720,8 +743,8 @@ try {
     });
   });
 
-  // Hold the full 1,273-record catalog behind a gate. The first screen must
-  // paint from the inline HTML snapshot before this large background request completes.
+  // Keep the catalog endpoint gated as a regression guard. The production app
+  // must render every section from the inline snapshot without requesting it.
   let catalogRequestHits = 0;
   let catalogRequestReleased = false;
   let releaseCatalogRequest = () => {};
@@ -906,13 +929,13 @@ try {
     }).length,
     mountedSections: document.querySelectorAll('.archive-current-results[data-archive-mode]').length
   }));
-  assert.ok(catalogRequestHits === 1 && !catalogRequestReleased &&
+  assert.ok(catalogRequestHits === 0 && !catalogRequestReleased &&
     catalogIndependentStartup.cards === bootSeries.total &&
-    catalogIndependentStartup.mountedSections === 1 &&
+    catalogIndependentStartup.mountedSections === expectedBootModes.length &&
     Number(catalogIndependentStartup.count) === bootSeries.total &&
     catalogIndependentStartup.loadedVisibleImages >= 8,
-    'The entire default section and its full result count must appear while the full catalog network request is still blocked: ' +
-    JSON.stringify({ ...catalogIndependentStartup, expectedCount: bootSeries.total, catalogRequestHits, catalogRequestReleased }));
+    'Every archive section and the full default result count must be mounted without a catalog.json request: ' +
+    JSON.stringify({ ...catalogIndependentStartup, expectedCount: bootSeries.total, expectedSections: expectedBootModes.length, catalogRequestHits, catalogRequestReleased }));
   const startupTiming = await page.evaluate(() => ({
     posterDecoded: performance.getEntriesByName('cinema-first-poster-decoded')[0]?.startTime ?? null,
     appMounted: performance.getEntriesByName('cinema-app-mounted')[0]?.startTime ?? null
@@ -921,8 +944,8 @@ try {
     startupTiming.appMounted >= startupTiming.posterDecoded,
     'The interactive app must mount only after the first pre-rendered poster is decoded: ' +
     JSON.stringify(startupTiming));
-  console.log('Inline snapshot before full catalog download passed: ' +
-    JSON.stringify({ ...catalogIndependentStartup, fullCatalogBlocked: true }));
+  console.log('All seven sections mounted before any catalog download passed: ' +
+    JSON.stringify({ ...catalogIndependentStartup, catalogDownloadRequested: catalogRequestHits > 0 }));
   releaseCatalogRequest();
 
   // The catalog is deliberately released only after its HTML snapshot has

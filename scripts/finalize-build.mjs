@@ -114,14 +114,14 @@ function renderPoster(record, index) {
   </article>`;
 }
 
-function renderBootView(series, years) {
+function renderBootView(series, seriesRecords) {
   const yearPills = Object.entries(series.yearCounts)
     .map(([year, count]) => ({ year: Number(year), count }))
     .sort((a, b) => b.year - a.year)
     .map(item => `<button class="year-pill" type="button"><b>${item.year}</b><small>${item.count}</small></button>`)
     .join('');
 
-  const posters = series.records.slice(0, INITIAL_HTML_CARD_LIMIT).map(renderPoster).join('');
+  const posters = seriesRecords.slice(0, INITIAL_HTML_CARD_LIMIT).map(renderPoster).join('');
   return `<div class="boot-first-paint" aria-hidden="true">
     <header class="site-header">
       <a class="brand" tabindex="-1">
@@ -212,7 +212,7 @@ async function finalize() {
 
   const modes = [
     'series', 'movie', 'netflix-series', 'netflix-movie',
-    'popularity-series', 'popularity-movie'
+    'popularity-series', 'popularity-movie', 'other-movies'
   ];
   const snapshots = {};
   for (const mode of modes) {
@@ -221,27 +221,31 @@ async function finalize() {
     for (const record of all) yearCounts[String(record.year)] = (yearCounts[String(record.year)] || 0) + 1;
     const sorted = [...all].sort((a, b) => compareForDefault(a, b, mode));
     snapshots[mode] = {
-      total: all.length,
+      total: sorted.length,
+      totalBeforeYear: sorted.length,
       yearCounts,
-      // Inline every default-section record so the first live render is complete.
-      // Other sections still use the authoritative full catalog + search worker.
-      records: mode === 'series' ? sorted : sorted.slice(0, 14)
+      ids: sorted.map(record => record.uid)
     };
   }
 
+  const recordByUid = new Map(catalog.records.map(record => [record.uid, record]));
   const defaultSnapshot = snapshots.series;
-  if (!defaultSnapshot || defaultSnapshot.records.length < 10 || defaultSnapshot.total < 100) {
-    throw new Error('The first-paint snapshot does not contain enough default series results.');
+  const defaultRecords = defaultSnapshot?.ids.map(uid => recordByUid.get(uid)).filter(Boolean) || [];
+  if (!defaultSnapshot || defaultRecords.length !== defaultSnapshot.total ||
+      defaultSnapshot.total < 100 || modes.some(mode =>
+        !snapshots[mode] || snapshots[mode].ids.length !== snapshots[mode].total)) {
+    throw new Error('The complete section startup snapshot is missing one or more archive collections.');
   }
 
   const bootPayload = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     catalogVersion: buildInfo.catalogVersion || buildInfo.dataVersion,
     dataVersion: buildInfo.catalogVersion || buildInfo.dataVersion,
-    // The entire default series section is inlined to avoid a visible 14-card
-    // preview followed by a second full-grid insertion. Other modes/searches use
-    // the authoritative full catalog + worker after startup.
-    modes: { series: defaultSnapshot }
+    total: catalog.records.length,
+    // Embed the authoritative full catalog once; each section carries only its
+    // sorted IDs and year counts, so all sections are immediately ready.
+    records: catalog.records,
+    modes: snapshots
   };
   const bootJson = JSON.stringify(bootPayload)
     .replace(/</g, '\\u003c')
@@ -250,7 +254,7 @@ async function finalize() {
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029')
 
-  const preloadLinks = defaultSnapshot.records.slice(0, 8).flatMap(record => {
+  const preloadLinks = defaultRecords.slice(0, 8).flatMap(record => {
     const small = safePoster(record.poster?.u) || safePoster(record.poster_url);
     if (!small) return [];
     const large = safePoster(record.poster?.f) || small;
@@ -268,7 +272,7 @@ async function finalize() {
   const replacements = [
     ['<!-- CINEMA_PRELOADS -->', preloadMarkup],
     ['<!-- CINEMA_WORKER_PRECONNECT -->', `<link rel="preconnect" href="${escapeHtml(workerBase)}" crossorigin />`],
-    ['<!-- CINEMA_BOOT_VIEW -->', renderBootView(defaultSnapshot)],
+    ['<!-- CINEMA_BOOT_VIEW -->', renderBootView(defaultSnapshot, defaultRecords)],
     ['__CINEMA_BOOT_DATA__', bootJson]
   ];
   for (const [marker, value] of replacements) {
@@ -279,7 +283,7 @@ async function finalize() {
   await writeFile(destination, html);
   await unlink(source);
   process.stdout.write(
-    `Production HTML finalized with inline first-paint data: ${defaultSnapshot.records.length} posters, ${preloadCount} preload hints, ${defaultSnapshot.total} total series.\n`
+    `Production HTML finalized with all ${catalog.records.length} archive records, ${modes.length} complete sections, ${preloadCount} preload hints, and ${defaultSnapshot.total} first-paint series.\n`
   );
 }
 

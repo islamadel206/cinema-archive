@@ -233,10 +233,10 @@
   let recordMap = $state<Record<string, CatalogRecord>>(bootRecordMap);
   let workTwins = $state<Record<string, string[]>>(bootTwins);
   let workIdentityById = $state<Record<string, string>>(bootIdentityById);
-  let filteredIds = $state<string[]>(bootRecords.map(record => record.uid));
-  let yearCounts = $state<Record<string, number>>(initialBoot?.yearCounts || {});
-  let totalBeforeYear = $state(initialBoot?.total || 0);
-  let totalResults = $state(initialBoot?.total || 0);
+  let filteredIds = $state<string[]>(initialBoot?.modes.series.ids || []);
+  let yearCounts = $state<Record<string, number>>(initialBoot?.modes.series.yearCounts || {});
+  let totalBeforeYear = $state(initialBoot?.modes.series.total || 0);
+  let totalResults = $state(initialBoot?.modes.series.total || 0);
   let initialFilterReady = $state(!!initialBoot);
   const initialFavorites = restoreArray(FAVORITES_KEY);
   const initialWatched = restoreArray(WATCHED_KEY);
@@ -250,8 +250,9 @@
     buildWorkMarkIndex(initialWatched, bootIdentityById)
   );
   let mode = $state<CatalogMode>('series');
-  // Mount sections on first use, then retain them for instant subsequent switches.
-  let mountedArchiveModes = $state<CatalogMode[]>([]);
+  // All seven archive sections are already present in the startup snapshot.
+  // Mount them together so switching never triggers a second card-grid build.
+  let mountedArchiveModes = $state<CatalogMode[]>(initialBoot ? [...ARCHIVE_GRID_MODES] : []);
   let year = $state<YearSelection>('all');
   let query = $state('');
   let genres = $state<string[]>([]);
@@ -317,8 +318,11 @@
   const yearGridResultsCache = new Map<string, YearGridResultCacheEntry>();
   let yearGridResultsCacheContext = '';
   let inFlightYearGridResultsCacheKey = '';
-  let yearGridBasesByMode = $state<Partial<Record<CatalogMode, YearGridBase>>>({});
-  let yearGridBaseFilterSignature = $state('');
+  let yearGridBasesByMode = $state<Partial<Record<CatalogMode, YearGridBase>>>(initialBoot?.modes || {});
+  // The embedded section indexes are sorted by the default votes-desc view.
+  let yearGridBaseFilterSignature = $state(initialBoot
+    ? JSON.stringify(['', 0, 'votes', 'desc', false, false, [], [], [], false, false, 'all'])
+    : '');
   let inFlightFilterContextKey = '';
 
   let exporting = $state(false);
@@ -1830,6 +1834,21 @@
     }
     void refreshDeleteWorkAvailability();
     restoreRoute();
+    if (initialBoot) {
+      const bootBase = initialBoot.modes[mode];
+      if (bootBase) {
+        const selectedYear = (mode.startsWith('popularity-') || mode === 'other-movies') &&
+          typeof year === 'number' && !(Number(bootBase.yearCounts[String(year)] || 0) > 0)
+          ? 'all' : year;
+        year = selectedYear;
+        filteredIds = idsForYear(bootBase, selectedYear);
+        yearCounts = bootBase.yearCounts;
+        totalBeforeYear = bootBase.totalBeforeYear;
+        totalResults = filteredIds.length;
+        initialFilterReady = true;
+        filterBusy = false;
+      }
+    }
     for (const job of addWorkBackgroundJobs) {
       if (job.status === 'processing') {
         if (job.operation === 'delete') void pollDeleteWorkStatus(job.requestId);
@@ -1898,10 +1917,10 @@
     let disposed = false;
     void (async () => {
       try {
-        // Start the full catalog request immediately in the background. The inline
-        // boot snapshot already paints every result in the default series section;
-        // the full catalog then unlocks cross-section search and other collections.
-        const loaded = await loadCatalog();
+        // Production embeds the complete, version-checked catalog. Reuse it directly
+        // for identity maps and the search worker: no second catalog download or
+        // section-by-section rehydration is needed after a page reload.
+        const loaded = initialBoot?.records ?? await loadCatalog();
         if (disposed) return;
         records = loaded;
         recordMap = Object.fromEntries(loaded.map(record => [record.uid, record]));
@@ -1941,7 +1960,7 @@
         }
         favoriteStatusByIdentity = buildWorkMarkIndex(favorites, identityById);
         watchedStatusByIdentity = buildWorkMarkIndex(watched, identityById);
-        primeInitialResults(loaded);
+        if (!initialBoot) primeInitialResults(loaded);
         worker = new Worker(new URL('./lib/search.worker.ts', import.meta.url), { type: 'module' });
         worker.onmessage = (event: MessageEvent) => {
           const message = event.data;
@@ -2443,6 +2462,23 @@
       applyYearGridBase(cachedBase, targetYear);
       pendingYearRowWarmupMode = null;
       void scheduleYearRowWarmup(mode);
+      return;
+    }
+    // If the worker is still starting, show this section's embedded records
+    // instead of clearing the grid and flashing a false zero-results state.
+    const bootFallback = !workerReady ? initialBoot?.modes[mode] : null;
+    if (bootFallback) {
+      const fallbackYear = (mode.startsWith('popularity-') || mode === 'other-movies') &&
+        typeof year === 'number' && !(Number(bootFallback.yearCounts[String(year)] || 0) > 0)
+        ? 'all' : year;
+      year = fallbackYear;
+      filteredIds = idsForYear(bootFallback, fallbackYear);
+      yearCounts = bootFallback.yearCounts;
+      totalBeforeYear = bootFallback.totalBeforeYear;
+      totalResults = filteredIds.length;
+      initialFilterReady = true;
+      filterBusy = false;
+      syncRoute();
       return;
     }
     // Avoid showing the previous section's cards under the newly selected heading.
@@ -3181,7 +3217,7 @@
       <p class="year-preparation-note" role="status">{yearPreparationError}</p>
     {/if}
 
-    {#if status === 'error'}
+    {#if status === 'error' && !initialFilterReady}
       <div class="empty-state">
         <b>تعذر فتح المكتبة</b>
         <p>{errorMessage}</p>

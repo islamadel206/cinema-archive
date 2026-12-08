@@ -1,57 +1,66 @@
-import type { CatalogPayload, CatalogRecord } from './types';
+import type { CatalogMode, CatalogPayload, CatalogRecord } from './types';
 import { safeImageUrl } from './posters';
 
 const base = import.meta.env.BASE_URL;
 const version = encodeURIComponent(import.meta.env.VITE_CATALOG_VERSION || 'dev');
 
+export interface CatalogBootSectionSnapshot {
+  total: number;
+  totalBeforeYear: number;
+  yearCounts: Record<string, number>;
+  ids: string[];
+}
+
 export interface CatalogBootSnapshot {
   total: number;
-  yearCounts: Record<string, number>;
   records: CatalogRecord[];
+  modes: Partial<Record<CatalogMode, CatalogBootSectionSnapshot>>;
 }
 
 /**
- * Read the complete default-section data snapshot embedded in index.html.
- * The page paints a bounded first batch and mounts more cards ahead of scrolling;
- * every record remains available immediately to search and filters.
- * Deep links and persisted watched filters bypass it so their exact result set
- * is always produced by the authoritative search worker.
+ * Read the complete archive snapshot embedded in index.html.
+ * Every section and its sorted IDs are present before Svelte mounts, so navigation
+ * never waits for another section-specific catalog fetch or worker filter pass.
  */
 export function readInitialBootSnapshot(): CatalogBootSnapshot | null {
   if (typeof document === 'undefined' || typeof window === 'undefined') return null;
-  if (window.location.hash.length > 1) return null;
-
   try {
-    if (localStorage.getItem('cinema-archive-hide-watched-v1') === '1' ||
-        localStorage.getItem('cinema-archive-only-watched-v1') === '1') {
-      return null;
-    }
-  } catch {
-    // Keep the boot path available when storage access is restricted.
-  }
-
-  const element = document.getElementById('cinema-boot-data');
-  if (!element?.textContent) return null;
-
-  try {
+    const element = document.getElementById('cinema-boot-data');
+    if (!element?.textContent) return null;
     const payload = JSON.parse(element.textContent) as {
       schemaVersion?: number;
       dataVersion?: string;
-      modes?: Record<string, CatalogBootSnapshot | undefined>;
+      total?: number;
+      records?: CatalogRecord[];
+      modes?: Partial<Record<CatalogMode, CatalogBootSectionSnapshot>>;
     };
-    const snapshot = payload.schemaVersion === 1 && payload.dataVersion === version
-      ? payload.modes?.series
-      : null;
-    if (!snapshot || !Array.isArray(snapshot.records) || snapshot.records.length < 10 ||
-        !Number.isFinite(snapshot.total) || snapshot.total < 100 ||
-        !snapshot.yearCounts || typeof snapshot.yearCounts !== 'object') {
-      return null;
+    const requiredModes: CatalogMode[] = [
+      'series', 'movie', 'netflix-series', 'netflix-movie',
+      'popularity-series', 'popularity-movie', 'other-movies'
+    ];
+    const records = payload.records;
+    if (payload.schemaVersion !== 2 || payload.dataVersion !== version ||
+        !Array.isArray(records) || records.length < 1200 ||
+        payload.total !== records.length || !payload.modes) return null;
+    const recordByUid = new Map<string, CatalogRecord>();
+    for (const record of records) {
+      if (!record || typeof record.uid !== 'string' || !record.uid ||
+          recordByUid.has(record.uid) || !record.title ||
+          !Number.isInteger(Number(record.year)) ||
+          !requiredModes.includes(record.catalogSection as CatalogMode) ||
+          (!safeImageUrl(record.poster?.u) && !safeImageUrl(record.poster_url))) return null;
+      recordByUid.set(record.uid, record);
     }
-    if (snapshot.records.some(record =>
-      !record || record.catalogSection !== 'series' || !record.uid ||
-      !record.title || (!safeImageUrl(record.poster?.u) && !safeImageUrl(record.poster_url))
-    )) return null;
-    return snapshot;
+    for (const mode of requiredModes) {
+      const section = payload.modes[mode];
+      if (!section || !Array.isArray(section.ids) || section.ids.length !== section.total ||
+          section.total < 1 || section.totalBeforeYear !== section.total ||
+          !section.yearCounts || typeof section.yearCounts !== 'object' ||
+          Object.values(section.yearCounts).reduce((sum, count) => sum + Number(count || 0), 0) !== section.total ||
+          new Set(section.ids).size !== section.ids.length ||
+          section.ids.some(uid => recordByUid.get(uid)?.catalogSection !== mode)) return null;
+    }
+    return { total: records.length, records, modes: payload.modes };
   } catch {
     return null;
   }
