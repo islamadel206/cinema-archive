@@ -5155,3 +5155,89 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
 
 /* Keep early controls hidden when their boot-state conditions are false. */
 .boot-first-paint [hidden] { display: none !important; }
+
+
+/* Game Night's complete first-paint controls use the same archive filter system. */
+.boot-recommendations-shell .recommendations-year-row {
+  width: 100%;
+  min-height: 58px;
+  margin: 0 0 12px;
+  padding: 0 12px;
+  border: 1px solid #292e39;
+  border-radius: 11px;
+  background: linear-gradient(145deg, rgba(22,26,35,.96), rgba(16,19,27,.98));
+}
+.boot-recommendations-shell .recommendations-filter-panel { margin-bottom: 17px; }
+.boot-recommendations-shell .recommendations-filter-bottomline {
+  align-items: end;
+  justify-content: space-between;
+  gap: 11px 18px;
+}
+.boot-recommendations-shell .recommendations-watch-group { flex-wrap: wrap; }
+.boot-recommendations-shell .recommendations-watch-group .segmented { flex-wrap: wrap; }
+.boot-recommendations-shell .recommendations-search {
+  min-width: 200px;
+  max-width: 310px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid #303642;
+  border-radius: 8px;
+  background: #11151d;
+  color: #c8a66d;
+}
+.boot-recommendations-shell .recommendations-search input {
+  width: 100%;
+  min-width: 0;
+  height: 35px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #eef0f4;
+  font: inherit;
+  font-size: 11px;
+}
+.boot-recommendations-shell .recommendations-results-heading { margin-top: 7px; }
+.boot-recommendations-shell .recommendations-results-heading h2 { margin: 3px 0; font-size: 17px; color: #f0eef2; }
+.boot-recommendations-shell .recommendations-grid { gap: 24px 17px; }
+.boot-recommendations-shell .recommendations-genre-count {
+  margin-inline-start: 3px;
+  color: #c5a574;
+  font-family: Arial,sans-serif;
+  font-size: 9px;
+}
+.boot-recommendations-shell .boot-gn-shelf { margin: 0 0 24px; }
+.boot-recommendations-shell .boot-gn-shelf-heading {
+  margin: 0 0 13px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid #302a30;
+  color: #d8b77f;
+  font-family: Arial,sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+}
+.boot-recommendations-shell .boot-gn-shelf-track {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+  align-items: stretch;
+  gap: 24px 17px;
+}
+.boot-recommendations-shell .boot-gn-shelf[hidden] { display: none !important; }
+.boot-recommendations-shell [data-boot-gn-empty] { margin-top: 18px; }
+
+@media(max-width:760px) {
+  .boot-recommendations-shell .recommendations-search { max-width: none; }
+  .boot-recommendations-shell .recommendations-filter-bottomline { align-items: stretch; }
+  .boot-recommendations-shell .recommendations-filter-bottomline > .filter-group,
+  .boot-recommendations-shell .recommendations-filter-bottomline > label { width: 100%; max-width: none; }
+  .boot-recommendations-shell .recommendations-filter-bottomline .filter-caption { min-width: 94px; }
+  .boot-recommendations-shell .recommendations-watch-group .segmented { flex: 1; }
+  .boot-recommendations-shell .recommendations-watch-group .segmented button { flex: 1; }
+  .boot-recommendations-shell .recommendations-year-row { min-height: 52px; gap: 8px; padding-inline: 8px; }
+  .boot-recommendations-shell .recommendations-year-row .year-label { gap: 4px; font-size: 10px; }
+  .boot-recommendations-shell .recommendations-year-row .year-pill { min-width: 52px; }
+  .boot-recommendations-shell .recommendations-year-row .year-direction { min-width: 62px; padding-inline: 5px; }
+  .boot-recommendations-shell .boot-gn-shelf-track { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 19px 12px; }
+}
