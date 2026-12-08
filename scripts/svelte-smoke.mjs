@@ -3072,7 +3072,7 @@ try {
     'Game Night must remain mounted when another archive section is selected.');
   const retainedGameNight = await page.locator('.recommendations-shell').evaluate(node => ({
     connected: node.isConnected,
-    hidden: (node as HTMLElement).hidden,
+    hidden: node.hidden,
     heading: node.querySelector('h1')?.textContent?.trim() || ''
   }));
   assert.deepEqual(retainedGameNight, { connected: true, hidden: true, heading: 'Game Night' });
