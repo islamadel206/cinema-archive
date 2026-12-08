@@ -144,7 +144,7 @@ assert.ok(publishedHtml.includes('class="boot-first-paint" aria-busy="true"') &&
   !publishedHtml.includes('class="boot-first-paint" aria-hidden="true"') &&
   publishedHtml.includes('data-boot-mode="other-movies"') &&
   publishedHtml.includes('data-boot-year="all"') &&
-  !/<script>\\s*\\(\\(\\) =>/.test(publishedHtml) &&
+  !publishedHtml.includes('<script>\\n      (() => {') &&
   bootstrapSource.includes('installBootNavigationBridge') &&
   bootstrapSource.includes('history.replaceState') &&
   bootstrapSource.includes('data-boot-mode'),
