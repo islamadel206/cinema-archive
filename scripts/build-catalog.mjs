@@ -103,7 +103,7 @@ function formatVotes(count) {
 
 const STORY_THEME_PATTERNS = [
   ['group', /مجموعة|شلة|\bgroup\b|\bteam\b|\bcrew\b|\bduo\b|\btrio\b/i],
-  ['friend_group', /مجموعة من الأصدقاء|مجموعة أصدقاء|مجموعة من الرفاق|مجموعة رفاق|الأصدقاء المقربون|أصدقاء طفولة|أصدقاء منذ الطفولة|الأصدقاء القدامى|أصدقاء يجتمعون|ثلاثة أصدقاء|أربعة أصدقاء|ثلاثة رفاق|رفاق الطفولة|صديقين|صديقان|\bgroup of friends\b|\bfriends? gather\b|\bchildhood friends\b|\bclose friends\b|\blifelong friends\b|\bold friends\b/i],
+  ['friend_group', /مجموعة من الأصدقاء|مجموعة أصدقاء|مجموعة من الرفاق|مجموعة رفاق|الأصدقاء المقربون|أصدقاء طفولة|أصدقاء منذ الطفولة|أصدقاء يجتمعون|ثلاثة أصدقاء|أربعة أصدقاء|ثلاثة رفاق|أربعة رفاق|رفاق الطفولة|صديقين|صديقان|\bgroup of friends\b|\bfriends? gather\b|\bchildhood friends\b|\bclose friends\b|\blifelong friends\b|\bold friends\b/i],
   ['game_night', /ليالي اللعب|ليالي ألعاب|ليلة لعب|ليلة ألعاب|سهرة لعب|أمسية لعب|\bgame nights?\b|\bgame-night\b|\bboard game night\b/i],
   ['gathering', /حفلة|سهرة|حفل زفاف|حفل توديع العزوبية|حفل ما قبل الزفاف|زفاف|ليالي اللعب|ليالي ألعاب|ليلة لعب|ليلة ألعاب|لم شمل|يجتمع مجددًا|يلتقي مجددًا|\bparty\b|\bdinner party\b|\bwedding\b|\breunion\b|\bcelebration\b|\bbachelor party\b/i],
   ['game', /ليالي اللعب|ليلة لعب|لعبة جماعية|لعبة قتل|لعبة حفلات|لعبة غامضة|لعبة سرية|لعبة تحدي|لعبة الطاولة|لعبة لوحية|ألعاب لوحية|لعبة بين الأصدقاء|لعبة حفلة|لعبة ورق|لعبة البوكر|لعب الورق|لعب البوكر|يلعبون الورق|يلعبون العلامة|لعب العلامة|يلعبون لعبة|يلعبوا لعبة|لعبوا لعبة|لعبة تبديل الأجساد|لعبة تبديل الأدوار|قمار|\bgame nights?\b|\bboard game\b|\bparty game\b|\bdrinking game\b|\btruth or dare\b|\bplaying tag\b|\btag game\b|\bpoker\b|\bcard game\b/i],
@@ -111,6 +111,10 @@ const STORY_THEME_PATTERNS = [
   ['deception', /خداع|خدعة|كذب|يكذب|احتيال|محتال|يتظاهر|انتحال|متنكر|مقلب|\bscam\b|\bcon\b|\bdeception\b|\bdisguise\b|impersonat|pretend|\blie\b/i],
   ['identity', /هوية|هوية مزيفة|شخصية مزيفة|ينتحل شخصية|اسم مستعار|شخص آخر|mistaken identity|false identity|\balias\b/i],
   ['heist', /سرقة|يسرق|سرق|لصوص|لص\b|سطو|نهب|سلب|\brobbery\b|\bheist\b|\btheft\b|\bthief\b|\bthieves\b|\bburglary\b/i],
+  ['serial_killer', /قاتل متسلسل|قاتلة متسلسلة|قاتل متسلسلًا|سلسلة من جرائم القتل|جرائم قتل متسلسلة|\bserial killer\b|\bserial murderer\b|\bserial killings?\b/i],
+  ['murder_mystery', /لغز جريمة قتل|لغز حول جريمة قتل|تحقيق في جريمة قتل|جريمة قتل غامضة|من قتل|من هو القاتل|\bmurder mystery\b|\bwhodunit\b|\bwho killed\b/i],
+  ['pursuit', /مطاردة|يطارد|تطارده|يطاردهم|مطاردة الشرطة|يهربان من الشرطة|تلاحقه الشرطة|\bcar chase\b|\bpolice chase\b|\bpursuit\b|\bchased by\b/i],
+  ['mistaken_identity', /هوية ملتبسة|هوية خاطئة|انتحال الهوية|ينتحل الهوية|ينتحلان هوية|يتقمص شخصية|يتقمصان شخصية|شخصية شخص آخر|mistaken identity|false identity|impersonat/i],
   ['investigation', /تحقيق|يحقق|محقق|استجواب|شرطة|ضابط|قضية|لغز|مشتبه|جريمة قتل|\bdetective\b|investigat|\bmystery\b|\bsuspect\b|murder case/i],
   ['plan_chaos', /خطة|مخطط|تدبير|تتعقد|تنقلب الخطة|تخرج عن السيطرة|يخرج عن السيطرة|فوضى|ورطة|مأزق|سوء فهم|goes wrong|go awry|out of control|\bchaos\b|\bscheme\b|plan backfires/i],
   ['family', /عائلة|أسرة|أبناء|والدان|إخوة|أخوة|أخ|أخت|\bfamily\b|\bparents?\b|\bsiblings?\b|\bbrothers?\b|\bsisters?\b/i],

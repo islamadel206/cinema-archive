@@ -82,6 +82,7 @@
       ? reference.imdb_id! : reference.poster?.id || '';
     return movies
       .filter(record => identity(record) !== identity(reference) &&
+        record.year >= 1995 &&
         Number(record.imdb_rating) >= 6 &&
         parseVotes(record.imdb_votes) >= 50_000)
       .map(record => ({
