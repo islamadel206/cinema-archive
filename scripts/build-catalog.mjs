@@ -103,7 +103,7 @@ function formatVotes(count) {
 
 const STORY_THEME_PATTERNS = [
   ['group', /مجموعة|شلة|\bgroup\b|\bteam\b|\bcrew\b|\bduo\b|\btrio\b/i],
-  ['friend_group', /مجموعة من الأصدقاء|مجموعة أصدقاء|مجموعة من الرفاق|مجموعة رفاق|الأصدقاء المقربون|أصدقاء طفولة|أصدقاء منذ الطفولة|الأصدقاء القدامى|أصدقاء يجتمعون|ثلاثة أصدقاء|أربعة أصدقاء|ثلاثة رفاق|رفاق الطفولة|\bgroup of friends\b|\bfriends? gather\b|\bchildhood friends\b|\bclose friends\b|\blifelong friends\b|\bold friends\b/i],
+  ['friend_group', /مجموعة من الأصدقاء|مجموعة أصدقاء|مجموعة من الرفاق|مجموعة رفاق|الأصدقاء المقربون|أصدقاء طفولة|أصدقاء منذ الطفولة|الأصدقاء القدامى|أصدقاء يجتمعون|ثلاثة أصدقاء|أربعة أصدقاء|ثلاثة رفاق|رفاق الطفولة|صديقين|صديقان|\bgroup of friends\b|\bfriends? gather\b|\bchildhood friends\b|\bclose friends\b|\blifelong friends\b|\bold friends\b/i],
   ['game_night', /ليالي اللعب|ليالي ألعاب|ليلة لعب|ليلة ألعاب|سهرة لعب|أمسية لعب|\bgame nights?\b|\bgame-night\b|\bboard game night\b/i],
   ['gathering', /حفلة|سهرة|حفل زفاف|حفل توديع العزوبية|حفل ما قبل الزفاف|زفاف|ليالي اللعب|ليالي ألعاب|ليلة لعب|ليلة ألعاب|لم شمل|يجتمع مجددًا|يلتقي مجددًا|\bparty\b|\bdinner party\b|\bwedding\b|\breunion\b|\bcelebration\b|\bbachelor party\b/i],
   ['game', /ليالي اللعب|ليلة لعب|لعبة جماعية|لعبة قتل|لعبة حفلات|لعبة غامضة|لعبة سرية|لعبة تحدي|لعبة الطاولة|لعبة لوحية|ألعاب لوحية|لعبة بين الأصدقاء|لعبة حفلة|لعبة ورق|لعبة البوكر|لعب الورق|لعب البوكر|يلعبون الورق|يلعبون العلامة|لعب العلامة|يلعبون لعبة|يلعبوا لعبة|لعبوا لعبة|لعبة تبديل الأجساد|لعبة تبديل الأدوار|قمار|\bgame nights?\b|\bboard game\b|\bparty game\b|\bdrinking game\b|\btruth or dare\b|\bplaying tag\b|\btag game\b|\bpoker\b|\bcard game\b/i],
@@ -111,14 +111,13 @@ const STORY_THEME_PATTERNS = [
   ['deception', /خداع|خدعة|كذب|يكذب|احتيال|محتال|يتظاهر|انتحال|متنكر|مقلب|\bscam\b|\bcon\b|\bdeception\b|\bdisguise\b|impersonat|pretend|\blie\b/i],
   ['identity', /هوية|هوية مزيفة|شخصية مزيفة|ينتحل شخصية|اسم مستعار|شخص آخر|mistaken identity|false identity|\balias\b/i],
   ['heist', /سرقة|يسرق|سرق|لصوص|لص\b|سطو|نهب|سلب|\brobbery\b|\bheist\b|\btheft\b|\bthief\b|\bthieves\b|\bburglary\b/i],
-  ['crime', /جريمة|جرائم|قتل|يقتل|مقتل|عصابة|مجرم|مجرمين|لصوص|اختطاف|خطف|\bcrime\b|\bcriminals?\b|\bmurder\b|\bgang\b|\bkillings?\b/i],
   ['investigation', /تحقيق|يحقق|محقق|استجواب|شرطة|ضابط|قضية|لغز|مشتبه|جريمة قتل|\bdetective\b|investigat|\bmystery\b|\bsuspect\b|murder case/i],
   ['plan_chaos', /خطة|مخطط|تدبير|تتعقد|تنقلب الخطة|تخرج عن السيطرة|يخرج عن السيطرة|فوضى|ورطة|مأزق|سوء فهم|goes wrong|go awry|out of control|\bchaos\b|\bscheme\b|plan backfires/i],
   ['family', /عائلة|أسرة|أبناء|والدان|إخوة|أخوة|أخ|أخت|\bfamily\b|\bparents?\b|\bsiblings?\b|\bbrothers?\b|\bsisters?\b/i],
   ['couple', /زوجان|زوج|زوجة|حبيبان|خطيبان|خطيب|خطيبة|\bcouple\b|\bhusband\b|\bwife\b|\bfianc[eé]\b|\bboyfriend\b|\bgirlfriend\b/i],
   ['team', /فريق|طاقم|زملاء|شركاء|زميل عمل|زملاء العمل|\bcrew\b|\bteam\b|\bcolleagues?\b|\bcoworkers?\b|\bpartners?\b/i],
   ['kidnapping', /اختطاف|خطف|مخطوف|مخطوفة|يختطف|يختطفون|\bkidnapp?ed?\b|\bkidnapping\b|\babducted\b|\babduction\b/i],
-  ['missing_person', /اختفاء|يختفي|اختفى|مفقود|مفقودة|المفقود|المفقودة|فقد صديقه|فقد صديق|يفقد العريس|فقد العريس|يختفي العريس|العريس المفقود|\bmissing person\b|\bmissing friend\b|\bdisappears?\b|\bvanished\b/i],
+  ['missing_person', /اختفاء|يختفي|اختفى|مفقود|مفقودة|المفقود|المفقودة|فقد صديقه|فقد صديق|يفقد العريس|فقد العريس|يفقد العازب|فقد العازب|يختفي العريس|العريس المفقود|العازب المفقود|\bmissing person\b|\bmissing friend\b|\bdisappears?\b|\bvanished\b/i],
   ['secret', /سرية|سر|أسرار|يخفي|كشف الأسرار|\bsecrets?\b|hidden truth/i],
   ['escape', /هروب|يهرب|فرار|يفر من|هرب من|\bescape\b|\bgetaway\b|\bfugitive\b|on the run/i],
   ['survival', /نجاة|ينجو|بقاء|للبقاء على قيد الحياة|\bsurvival\b|\bsurvive\b|\bstranded\b|\btrapped\b/i],
@@ -136,7 +135,15 @@ function extractStoryThemes(entry) {
       plot?.qualityReviewRequired === true || typeof plot.text !== 'string' ||
       plot.text.trim().length < 90) return [];
   const text = plot.text.trim();
-  return STORY_THEME_PATTERNS.filter(([, pattern]) => pattern.test(text)).map(([id]) => id);
+  const themes = STORY_THEME_PATTERNS
+    .filter(([, pattern]) => pattern.test(text))
+    .map(([id]) => id);
+  // A kidnapping is also a missing-person situation for matching stories
+  // such as a friend disappearing after a group event.
+  if (themes.includes('kidnapping') && !themes.includes('missing_person')) {
+    themes.push('missing_person');
+  }
+  return themes;
 }
 
 function normalizePremiereDate(value) {
