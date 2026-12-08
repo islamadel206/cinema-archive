@@ -55,6 +55,207 @@ function installBootNavigationBridge(): void {
   const readStorageFlag = (key: string): boolean => {
     try { return localStorage.getItem(key) === '1'; } catch { return false; }
   };
+  const readSavedIds = (key: string): string[] => {
+    try {
+      const values = JSON.parse(localStorage.getItem(key) || '[]') as unknown;
+      return Array.isArray(values) ? values.filter((value): value is string => typeof value === 'string') : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const paintGameNightBootControls = (
+    params: URLSearchParams,
+    gameNightBootView: HTMLElement
+  ): void => {
+    const cards = [...gameNightBootView.querySelectorAll<HTMLElement>('[data-boot-game-night-card]')];
+    const selectedYear = params.get('gy') || 'all';
+    const selectedGenres = new Set((params.get('gg') || '').split(',').filter(Boolean));
+    const minimumRating = Number(params.get('gr') || 0);
+    const order = ['priority', 'votes', 'rating', 'date'].includes(params.get('gs') || '')
+      ? params.get('gs')! : 'priority';
+    const direction = params.get('gd') === 'asc' ? 'asc' : 'desc';
+    const yearDirection = params.get('gyd') === 'asc' ? 'asc' : 'desc';
+    const displayMode = params.get('gv') === 'shelves' ? 'shelves' : 'grid';
+    const activeView = ['watchlist', 'watched', 'favorites'].includes(params.get('gw') || '')
+      ? params.get('gw')! : 'watchlist';
+    const netflixOnly = params.get('gx') === '1';
+    const search = (params.get('gq') || '').trim().toLocaleLowerCase();
+    const watchedIdentities = new Set(
+      readSavedIds('cinema-archive-watched-v1').map(id => bootIdentityByUid.get(id) || id)
+    );
+    const favoriteIdentities = new Set(
+      readSavedIds('cinema-archive-favorites-v1').map(id => bootIdentityByUid.get(id) || id)
+    );
+    const identityFor = (card: HTMLElement) => {
+      const uid = card.dataset.bootUid || '';
+      return bootIdentityByUid.get(uid) || uid;
+    };
+    const cardGenres = (card: HTMLElement) => (card.dataset.bootGnGenres || '').split('|').filter(Boolean);
+    const genreMatches = (card: HTMLElement, genre: string) =>
+      cardGenres(card).some(tag => tag === genre || tag.startsWith(genre + ' '));
+    const baseCards = cards.filter(card => {
+      const ratingText = card.dataset.bootGnRating || '';
+      const rating = ratingText ? Number(ratingText) : null;
+      const isWatched = watchedIdentities.has(identityFor(card));
+      const isFavorite = favoriteIdentities.has(identityFor(card));
+      if (search && !(card.dataset.bootGnSearch || '').includes(search)) return false;
+      if (selectedGenres.size && ![...selectedGenres].every(genre => genreMatches(card, genre))) return false;
+      if (minimumRating > 0 && (rating === null || !Number.isFinite(rating) || rating < minimumRating)) return false;
+      if (netflixOnly && card.dataset.bootGnNetflix !== '1') return false;
+      if (activeView === 'watchlist' && isWatched) return false;
+      if (activeView === 'watched' && !isWatched) return false;
+      if (activeView === 'favorites' && !isFavorite) return false;
+      return true;
+    });
+    const visibleCards = baseCards.filter(card =>
+      selectedYear === 'all' || card.dataset.bootGnYear === selectedYear
+    );
+    const value = (card: HTMLElement, key: string): number | null => {
+      const raw = card.dataset[key] || '';
+      if (!raw) return null;
+      const parsed = Number(raw);
+      return Number.isFinite(parsed) ? parsed : null;
+    };
+    const compare = (a: number | null, b: number | null, dir: number): number => {
+      if (a === null && b !== null) return 1;
+      if (b === null && a !== null) return -1;
+      if (a === null || b === null || a === b) return 0;
+      return a > b ? dir : -dir;
+    };
+    const dir = direction === 'desc' ? -1 : 1;
+    const orderedCards = [...cards].sort((a, b) => {
+      if (order === 'priority') return (value(a, 'bootGnPriority') || 0) - (value(b, 'bootGnPriority') || 0);
+      const metric = order === 'date' ? 'bootGnPremiere'
+        : order === 'rating' ? 'bootGnRating' : 'bootGnVotes';
+      return compare(value(a, metric), value(b, metric), dir) ||
+        (value(a, 'bootGnPriority') || 0) - (value(b, 'bootGnPriority') || 0);
+    });
+    const visibleSet = new Set(visibleCards);
+    orderedCards.forEach(card => { card.hidden = !visibleSet.has(card); });
+
+    const grid = gameNightBootView.querySelector<HTMLElement>('[data-boot-gn-grid]');
+    if (grid) {
+      if (displayMode === 'grid') {
+        grid.dataset.bootGnDisplay = 'grid';
+        grid.replaceChildren(...orderedCards);
+      } else {
+        grid.dataset.bootGnDisplay = 'shelves';
+        const groups = new Map<number, HTMLElement[]>();
+        for (const card of orderedCards) {
+          const year = Number(card.dataset.bootGnYear || 0);
+          const group = groups.get(year) || [];
+          group.push(card);
+          groups.set(year, group);
+        }
+        const fragment = document.createDocumentFragment();
+        const sortedYears = [...groups.keys()].sort((a, b) =>
+          yearDirection === 'desc' ? b - a : a - b
+        );
+        for (const year of sortedYears) {
+          const section = document.createElement('section');
+          section.className = 'boot-gn-shelf';
+          section.dataset.bootGnShelfYear = String(year);
+          const heading = document.createElement('h3');
+          heading.className = 'boot-gn-shelf-heading';
+          heading.textContent = String(year);
+          const track = document.createElement('div');
+          track.className = 'boot-gn-shelf-track';
+          track.append(...(groups.get(year) || []));
+          section.hidden = !(groups.get(year) || []).some(card => !card.hidden);
+          section.append(heading, track);
+          fragment.append(section);
+        }
+        grid.replaceChildren(fragment);
+      }
+    }
+
+    gameNightBootView.querySelectorAll<HTMLButtonElement>('[data-boot-gn-year]').forEach(button => {
+      const year = button.dataset.bootGnYear || 'all';
+      const count = year === 'all' ? baseCards.length
+        : baseCards.filter(card => card.dataset.bootGnYear === year).length;
+      const active = year === selectedYear;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+      button.hidden = year !== 'all' && count === 0;
+      const number = button.querySelector('small');
+      if (number) number.textContent = String(count);
+    });
+    const yearRail = gameNightBootView.querySelector<HTMLElement>('.boot-recommendations-year-row .year-rail');
+    if (yearRail) {
+      const yearButtons = [...yearRail.querySelectorAll<HTMLButtonElement>('[data-boot-gn-year]:not([data-boot-gn-year="all"])')];
+      yearButtons.sort((a, b) => {
+        const diff = Number(a.dataset.bootGnYear) - Number(b.dataset.bootGnYear);
+        return yearDirection === 'desc' ? -diff : diff;
+      });
+      yearButtons.forEach(button => yearRail.append(button));
+    }
+    gameNightBootView.querySelectorAll<HTMLButtonElement>('[data-boot-gn-genre]').forEach(button => {
+      const genre = button.dataset.bootGnGenre || '';
+      const active = selectedGenres.has(genre);
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    gameNightBootView.querySelectorAll<HTMLButtonElement>('[data-boot-gn-sort]').forEach(button => {
+      const active = button.dataset.bootGnSort === order;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    gameNightBootView.querySelectorAll<HTMLButtonElement>('[data-boot-gn-rating]').forEach(button => {
+      const active = Number(button.dataset.bootGnRating) === minimumRating;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    gameNightBootView.querySelectorAll<HTMLButtonElement>('[data-boot-gn-view]').forEach(button => {
+      const active = button.dataset.bootGnView === displayMode;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    gameNightBootView.querySelectorAll<HTMLButtonElement>('[data-boot-gn-watch]').forEach(button => {
+      const active = button.dataset.bootGnWatch === activeView;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+      const count = baseCards.length;
+      if (button.dataset.bootGnWatch === 'watchlist') button.textContent = 'لم أشاهدها · ' + (cards.length - watchedIdentities.size);
+      else if (button.dataset.bootGnWatch === 'watched') button.textContent = 'شاهدتها · ' + watchedIdentities.size;
+      else button.textContent = 'المفضلة · ' + favoriteIdentities.size;
+      void count;
+    });
+    const netflixButton = gameNightBootView.querySelector<HTMLButtonElement>('[data-boot-gn-netflix]');
+    if (netflixButton) {
+      netflixButton.classList.toggle('active', netflixOnly);
+      netflixButton.setAttribute('aria-pressed', String(netflixOnly));
+    }
+    const searchInput = gameNightBootView.querySelector<HTMLInputElement>('[data-boot-gn-query]');
+    if (searchInput && searchInput.value !== (params.get('gq') || '')) searchInput.value = params.get('gq') || '';
+    const yearDirectionButton = gameNightBootView.querySelector<HTMLButtonElement>('[data-boot-gn-year-direction]');
+    if (yearDirectionButton) {
+      yearDirectionButton.textContent = yearDirection === 'desc' ? 'الأحدث ↓' : 'الأقدم ↑';
+      yearDirectionButton.setAttribute('aria-label', yearDirection === 'desc'
+        ? 'الأحدث — عكس ترتيب السنوات' : 'الأقدم — عكس ترتيب السنوات');
+    }
+    const clearButton = gameNightBootView.querySelector<HTMLButtonElement>('[data-boot-gn-clear]');
+    if (clearButton) clearButton.hidden = !(
+      selectedYear !== 'all' || selectedGenres.size || minimumRating > 0 ||
+      order !== 'priority' || displayMode !== 'grid' || netflixOnly ||
+      activeView !== 'watchlist' || search
+    );
+    const visibleCount = gameNightBootView.querySelector<HTMLElement>('[data-boot-gn-visible-count]');
+    if (visibleCount) visibleCount.textContent = String(visibleCards.length);
+    gameNightBootView.querySelectorAll<HTMLElement>('[data-boot-recommendation-count]').forEach(count => {
+      count.textContent = String(cards.length);
+    });
+    const empty = gameNightBootView.querySelector<HTMLElement>('[data-boot-gn-empty]');
+    if (empty) empty.hidden = visibleCards.length !== 0;
+    const description = gameNightBootView.querySelector<HTMLElement>('[data-boot-gn-sort-description]');
+    if (description) {
+      description.textContent = order === 'priority' ? 'مرتبة حسب الأقرب لأجواء Game Night'
+        : order === 'votes' ? 'مرتبة حسب عدد أصوات IMDb · ' + (direction === 'desc' ? 'الأعلى أولًا' : 'الأقل أولًا')
+        : order === 'rating' ? 'مرتبة حسب تقييم IMDb · ' + (direction === 'desc' ? 'الأعلى أولًا' : 'الأقل أولًا')
+        : 'مرتبة حسب تاريخ الإصدار · ' + (direction === 'desc' ? 'الأحدث أولًا' : 'الأقدم أولًا');
+    }
+  };
+
   const paintSelection = () => {
     const params = routeParams();
     const rawMode = params.get('t') || params.get('mode') || 'series';
@@ -146,26 +347,18 @@ function installBootNavigationBridge(): void {
       const gameNightActive = selectedMode === 'game-night';
       gameNightBootView.hidden = !gameNightActive;
       gameNightBootView.setAttribute('aria-hidden', String(!gameNightActive));
-      let visibleRecommendations = 0;
-      gameNightBootView.querySelectorAll<HTMLElement>('[data-boot-game-night-card]').forEach(card => {
-        const uid = card.dataset.bootUid || '';
-        const identity = bootIdentityByUid.get(uid) || uid;
-        const watched = gameNightActive && savedWatchedIdentities.has(identity);
-        card.hidden = watched;
-        if (!watched) {
-          if (gameNightActive) {
-            const poster = card.querySelector<HTMLImageElement>('img');
-            if (poster) {
-              poster.loading = visibleRecommendations < 14 ? 'eager' : 'lazy';
-              poster.fetchPriority = visibleRecommendations < 8 ? 'high' : 'auto';
-            }
+      paintGameNightBootControls(params, gameNightBootView);
+      if (gameNightActive) {
+        const visibleCards = [...gameNightBootView.querySelectorAll<HTMLElement>('[data-boot-game-night-card]')]
+          .filter(card => !card.hidden);
+        visibleCards.forEach((card, index) => {
+          const poster = card.querySelector<HTMLImageElement>('img');
+          if (poster) {
+            poster.loading = index < 14 ? 'eager' : 'lazy';
+            poster.fetchPriority = index < 8 ? 'high' : index < 14 ? 'auto' : 'low';
           }
-          visibleRecommendations++;
-        }
-      });
-      gameNightBootView.querySelectorAll<HTMLElement>('[data-boot-recommendation-count]').forEach(count => {
-        count.textContent = String(visibleRecommendations);
-      });
+        });
+      }
     }
     const hideWatched = readStorageFlag('cinema-archive-hide-watched-v1');
     const onlyWatched = readStorageFlag('cinema-archive-only-watched-v1');
@@ -337,6 +530,76 @@ function installBootNavigationBridge(): void {
       return;
     }
 
+    if (button.dataset.bootGnYear !== undefined) {
+      if (button.dataset.bootGnYear === 'all') params.delete('gy');
+      else params.set('gy', button.dataset.bootGnYear);
+      saveRoute(params);
+      return;
+    }
+
+    if (button.dataset.bootGnGenre !== undefined) {
+      const selected = new Set((params.get('gg') || '').split(',').filter(Boolean));
+      const genre = button.dataset.bootGnGenre;
+      if (selected.has(genre)) selected.delete(genre);
+      else selected.add(genre);
+      if (selected.size) params.set('gg', [...selected].join(','));
+      else params.delete('gg');
+      saveRoute(params);
+      return;
+    }
+
+    if (button.dataset.bootGnSort) {
+      const current = params.get('gs') || 'priority';
+      if (current === button.dataset.bootGnSort && current !== 'priority') {
+        params.set('gd', (params.get('gd') || 'desc') === 'desc' ? 'asc' : 'desc');
+      } else {
+        params.set('gs', button.dataset.bootGnSort);
+        params.delete('gd');
+      }
+      saveRoute(params);
+      return;
+    }
+
+    if (button.dataset.bootGnRating !== undefined) {
+      if (Number(button.dataset.bootGnRating) > 0) params.set('gr', button.dataset.bootGnRating);
+      else params.delete('gr');
+      saveRoute(params);
+      return;
+    }
+
+    if (button.dataset.bootGnView) {
+      if (button.dataset.bootGnView === 'grid') params.delete('gv');
+      else params.set('gv', button.dataset.bootGnView);
+      saveRoute(params);
+      return;
+    }
+
+    if (button.dataset.bootGnWatch) {
+      if (button.dataset.bootGnWatch === 'watchlist') params.delete('gw');
+      else params.set('gw', button.dataset.bootGnWatch);
+      saveRoute(params);
+      return;
+    }
+
+    if (button.hasAttribute('data-boot-gn-netflix')) {
+      if (params.get('gx') === '1') params.delete('gx');
+      else params.set('gx', '1');
+      saveRoute(params);
+      return;
+    }
+
+    if (button.hasAttribute('data-boot-gn-year-direction')) {
+      params.set('gyd', (params.get('gyd') || 'desc') === 'desc' ? 'asc' : 'desc');
+      saveRoute(params);
+      return;
+    }
+
+    if (button.hasAttribute('data-boot-gn-clear')) {
+      ['gy','gg','gs','gd','gr','gv','gw','gx','gyd','gq'].forEach(key => params.delete(key));
+      saveRoute(params);
+      return;
+    }
+
     if (button.dataset.bootGenre !== undefined) {
       const selected = new Set((params.get('g') || '').split(',').filter(Boolean));
       const genre = button.dataset.bootGenre;
@@ -410,8 +673,16 @@ function installBootNavigationBridge(): void {
 
   shell.addEventListener('input', event => {
     const target = event.target;
-    if (!(target instanceof HTMLInputElement) || !target.matches('[data-boot-query]')) return;
+    if (!(target instanceof HTMLInputElement)) return;
     const params = routeParams();
+    if (target.matches('[data-boot-gn-query]')) {
+      const query = target.value.trim();
+      if (query) params.set('gq', query);
+      else params.delete('gq');
+      saveRoute(params);
+      return;
+    }
+    if (!target.matches('[data-boot-query]')) return;
     const query = target.value.trim();
     if (query) params.set('q', query);
     else params.delete('q');
