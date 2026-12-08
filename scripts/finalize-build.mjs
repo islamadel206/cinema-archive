@@ -74,38 +74,40 @@ function renderPoster(record, index) {
   const poster = record.poster || {};
   const source = safePoster(poster.u) || safePoster(record.poster_url);
   const retina = safePoster(poster.f) || source;
-  const initials = (String(record.title || 'C').match(/[A-Za-z0-9\\u0600-\\u06ff]/)?.[0] || 'C').toUpperCase();
+  const initials = (String(record.title || 'C').match(/[A-Za-z0-9\u0600-\u06ff]/)?.[0] || 'C').toUpperCase();
   const responsiveSrcset = retina && retina !== source
-    ? ` srcset="${escapeHtml(source)} 342w, ${escapeHtml(retina)} 684w"`
-    : '';
+    ? " srcset=\"" + escapeHtml(source) + " 342w, " + escapeHtml(retina) + " 684w\""
+    : "";
   const optimizedSrcset = source
     ? (retina !== source
-      ? `${escapeHtml(deliveryUrl(source, 'card', 'webp'))} 342w, ${escapeHtml(deliveryUrl(retina, 'retina', 'webp'))} 684w`
-      : `${escapeHtml(deliveryUrl(source, 'card', 'webp'))} 342w`)
-    : '';
+      ? escapeHtml(deliveryUrl(source, 'card', 'webp')) + " 342w, " + escapeHtml(deliveryUrl(retina, 'retina', 'webp')) + " 684w"
+      : escapeHtml(deliveryUrl(source, 'card', 'webp')) + " 342w")
+    : "";
   const image = source
-    ? `<picture>
-        <source type="image/webp" srcset="${optimizedSrcset}"
-          sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw" />
-        <img src="${escapeHtml(source)}"${responsiveSrcset}
-          sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
-          alt="" width="342" height="513" loading="${index < 14 ? 'eager' : 'lazy'}"
-          fetchpriority="${index < 8 ? 'high' : index < 14 ? 'auto' : 'low'}" decoding="async"
-          referrerpolicy="strict-origin-when-cross-origin" />
-      </picture>`
-    : `<div class="poster-placeholder" aria-hidden="true"><b>${escapeHtml(initials)}</b><span>${escapeHtml(record.title)}</span></div>`;
+    ? "<picture><source type=\"image/webp\" srcset=\"" + optimizedSrcset + "\" sizes=\"(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw\" />" +
+      "<img src=\"" + escapeHtml(source) + "\"" + responsiveSrcset +
+      " sizes=\"(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw\" alt=\"\" width=\"342\" height=\"513\"" +
+      " loading=\"" + (index < 14 ? "eager" : "lazy") + "\" fetchpriority=\"" +
+      (index < 8 ? "high" : index < 14 ? "auto" : "low") +
+      "\" decoding=\"async\" referrerpolicy=\"strict-origin-when-cross-origin\" /></picture>"
+    : "<div class=\"poster-placeholder\" aria-hidden=\"true\"><b>" + escapeHtml(initials) +
+      "</b><span>" + escapeHtml(record.title) + "</span></div>";
   const rating = Number(record.imdb_rating) > 0
-    ? `<span class="poster-rating">★ ${Number(record.imdb_rating).toFixed(1)}</span>` : '';
-  const genres = escapeHtml(String(record.genres || '').replaceAll('،', ' · '));
-  return `<article class="poster-card boot-poster-card">
-    <a class="poster-link" href="#" tabindex="-1" aria-hidden="true"><div class="poster-frame">
-      ${image}${rating}<span class="poster-rank">${index + 1}</span>
-    </div></a>
-    <div class="poster-caption">
-      <h2 dir="auto">${escapeHtml(record.title)}</h2>
-      <div class="poster-meta"><span>${record.kind === 'movie' ? 'فيلم' : 'مسلسل'} · ${escapeHtml(record.year)}</span>
-        <span class="poster-votes">${escapeHtml(record.imdb_votes || '—')} صوت</span></div>
-      <p class="pofunction renderBootView(series, seriesRecords) {
+    ? "<span class=\"poster-rating\">★ " + Number(record.imdb_rating).toFixed(1) + "</span>" : "";
+  const genres = escapeHtml(String(record.genres || "").replaceAll("،", " · "));
+  return "<article class=\"poster-card boot-poster-card\">" +
+    "<a class=\"poster-link\" href=\"#\" tabindex=\"-1\" aria-hidden=\"true\"><div class=\"poster-frame\">" +
+      image + rating + "<span class=\"poster-rank\">" + (index + 1) + "</span>" +
+    "</div></a><div class=\"poster-caption\"><h2 dir=\"auto\">" + escapeHtml(record.title) + "</h2>" +
+      "<div class=\"poster-meta\"><span>" + (record.kind === "movie" ? "فيلم" : "مسلسل") + " · " + escapeHtml(record.year) + "</span>" +
+        "<span class=\"poster-votes\">" + escapeHtml(record.imdb_votes || "—") + " صوت</span></div>" +
+      "<p class=\"poster-genres\">" + (genres || "—") + "</p></div>" +
+    "<div class=\"poster-actions\"><button class=\"story-action\" type=\"button\" disabled>القصة</button>" +
+      "<button class=\"icon-action favorite-action\" type=\"button\" disabled aria-label=\"المفضلة\">♡</button>" +
+      "<button class=\"icon-action watched-action\" type=\"button\" disabled aria-label=\"المشاهدة\">○</button></div></article>";
+}
+
+function renderBootView(series, seriesRecords) {
   const yearPills = Object.entries(series.yearCounts)
     .map(([year, count]) => ({ year: Number(year), count }))
     .sort((a, b) => b.year - a.year)
@@ -183,15 +185,6 @@ function renderPoster(record, index) {
       "<h1 data-boot-result-title>أرشيف المسلسلات</h1><p>" + series.total + " مسلسل · كل السنوات</p>" +
     "</div><div class=\"result-count\"><b>" + series.total + "</b><span>عمل</span></div></div>" +
     "<div class=\"results-grid\">" + posters + "</div></section></main></div>";
-}esults-section">
-        <div class="results-heading"><div>
-          <span class="eyebrow">CURATED COLLECTION · 2013—2026</span>
-          <h1>أرشيف المسلسلات</h1><p>${series.total} مسلسل · كل السنوات</p>
-        </div><div class="result-count"><b>${series.total}</b><span>عمل</span></div></div>
-        <div class="results-grid">${posters}</div>
-      </section>
-    </main>
-  </div>`;
 }
 
 async function finalize() {
