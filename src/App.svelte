@@ -3206,6 +3206,7 @@
                 year === 'all' || record.year === year
               )}
               <div class="archive-current-results" data-archive-mode={sectionMode}
+                data-filter-context={yearGridBaseFilterSignature}
                 hidden={mode !== sectionMode} aria-hidden={mode !== sectionMode}
                 inert={mode !== sectionMode}>
                 <GridResults

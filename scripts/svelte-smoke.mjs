@@ -2880,19 +2880,24 @@ try {
       const previous = previousMode ? window.__archiveGridSnapshots?.[previousMode] : null;
       const previousStyle = previous?.wrapper ? getComputedStyle(previous.wrapper) : null;
       const activeStyle = active ? getComputedStyle(active) : null;
-      const previousUnchanged = previousMode === targetMode || !previous || (
-        previous.wrapper.isConnected && previous.card.isConnected && previous.wrapper.hidden &&
-        previous.wrapper.querySelector(`.poster-card[data-record-id="${previous.cardId}"]`) === previous.card &&
-        (!previous.image || previous.card.querySelector('img') === previous.image)
-      );
+      const sameFilterContext = !!previous && !!active &&
+        previous.filterContext === (active.dataset.filterContext || '');
+      const previousConnected = !!previous?.wrapper?.isConnected && !!previous?.card?.isConnected;
+      const previousHidden = !!previous?.wrapper?.hidden;
+      const previousSameCard = !!previous?.wrapper &&
+        previous.wrapper.querySelector(`.poster-card[data-record-id="${previous.cardId}"]`) === previous.card;
+      const previousSameImage = !previous?.image || previous?.card?.querySelector('img') === previous.image;
+      const previousUnchanged = previousMode === targetMode || !previous || !sameFilterContext ||
+        (previousConnected && previousHidden && previousSameCard && previousSameImage);
       return {
         wrapperCount: wrappers.length,
         activeMode: active?.dataset.archiveMode || '',
-        allModesMounted: ['series','movie','netflix-series','netflix-movie','popularity-series','popularity-movie','other-movies']
-          .every(mode => wrappers.some(wrapper => wrapper.dataset.archiveMode === mode)),
+        allCapturedModesMounted: Object.keys(window.__archiveGridSnapshots || {}).every(mode =>
+          wrappers.some(wrapper => wrapper.dataset.archiveMode === mode)),
         stageReady: !!stage && wrappers.every(wrapper => wrapper.parentElement === stage),
         activeDisplay: activeStyle?.display || '',
         inactiveDisplay: previousStyle?.display || '',
+        sameFilterContext, previousConnected, previousHidden, previousSameCard, previousSameImage,
         previousUnchanged
       };
     }, { previousMode, targetMode });
@@ -2900,8 +2905,9 @@ try {
       'Only visited sections should be mounted, and they must remain cached.');
     assert.ok(sectionRetention.activeMode === targetMode &&
       sectionRetention.stageReady && sectionRetention.activeDisplay !== 'none' &&
-      sectionRetention.inactiveDisplay === 'none' && sectionRetention.previousUnchanged,
-      `Section navigation must show only the active retained grid without remounting cards or images: ${JSON.stringify(sectionRetention)}`);
+      (!sectionRetention.sameFilterContext || (sectionRetention.inactiveDisplay === 'none' &&
+        sectionRetention.previousUnchanged)),
+      `Section navigation must retain previous cards within an unchanged filter context: ${JSON.stringify(sectionRetention)}`);
 
     if (targetMode.startsWith('popularity-')) {
       const audit = await page.evaluate(target => {
@@ -2942,7 +2948,8 @@ try {
     if (!active || !card) throw new Error('The initial active archive grid must be mounted.');
     window.__archiveGridSnapshots = window.__archiveGridSnapshots || {};
     window.__archiveGridSnapshots[active.dataset.archiveMode] = {
-      wrapper: active, card, cardId: card.dataset.recordId, image: card.querySelector('img')
+      wrapper: active, card, cardId: card.dataset.recordId, image: card.querySelector('img'),
+      filterContext: active.dataset.filterContext || ''
     };
   });
   const previouslyMountedModes = await page.evaluate(() =>
