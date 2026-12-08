@@ -9,7 +9,7 @@ const POSTERS_PATH = path.join(ROOT, 'assets/data/posters.json');
 const RATINGS_PATH = path.join(ROOT, 'assets/data/ratings.json');
 const SYNOPSIS_PATH = path.join(ROOT, 'assets/data/synopsis-catalog.json');
 const CURATED_PATH = path.join(ROOT, 'assets/data/synopsis-curated-overrides.json');
-const ARRAYS = ['SERIES', 'MOVIES', 'NETFLIX_SERIES', 'NETFLIX_MOVIES', 'POPULARITY_RECORDS'];
+const ARRAYS = ['SERIES', 'MOVIES', 'OTHER_MOVIES', 'NETFLIX_SERIES', 'NETFLIX_MOVIES', 'POPULARITY_RECORDS'];
 
 function normalize(value) {
   return String(value || '')
@@ -38,7 +38,7 @@ export function recordUid(record) {
 export function parseSource(source) {
   const sandbox = vm.createContext({});
   vm.runInContext(source +
-    '\n;globalThis.__CINEMA_DELETE_DATA={SERIES,MOVIES,NETFLIX_SERIES,NETFLIX_MOVIES,POPULARITY_RECORDS};',
+    '\n;globalThis.__CINEMA_DELETE_DATA={SERIES,MOVIES,OTHER_MOVIES,NETFLIX_SERIES,NETFLIX_MOVIES,POPULARITY_RECORDS};',
     sandbox, { timeout: 15000, filename: 'assets/js/data.js' });
   const data = sandbox.__CINEMA_DELETE_DATA;
   for (const name of ARRAYS) {

@@ -52,10 +52,10 @@ function mapTmdbGenres(ids) {
 function parseSource(source) {
   const sandbox = vm.createContext({});
   vm.runInContext(source +
-    '\n;globalThis.__RECOMMENDATION_DATA={SERIES,MOVIES,NETFLIX_SERIES,NETFLIX_MOVIES,POPULARITY_RECORDS};',
+    '\n;globalThis.__RECOMMENDATION_DATA={SERIES,MOVIES,OTHER_MOVIES,NETFLIX_SERIES,NETFLIX_MOVIES,POPULARITY_RECORDS};',
     sandbox, { timeout: 15000, filename: 'assets/js/data.js' });
   const data = sandbox.__RECOMMENDATION_DATA;
-  for (const key of ['SERIES', 'MOVIES', 'NETFLIX_SERIES', 'NETFLIX_MOVIES', 'POPULARITY_RECORDS']) {
+  for (const key of ['SERIES', 'MOVIES', 'OTHER_MOVIES', 'NETFLIX_SERIES', 'NETFLIX_MOVIES', 'POPULARITY_RECORDS']) {
     if (!Array.isArray(data?.[key])) throw new Error('تعذر قراءة المصدر الأساسي: ' + key);
   }
   return data;
@@ -116,6 +116,7 @@ async function mapLimit(items, limit, fn) {
 function allMovieRecords(data) {
   return [
     ...data.MOVIES.map(record => ({ ...record, __section: 'movie' })),
+    ...data.OTHER_MOVIES.map(record => ({ ...record, __section: 'other-movies' })),
     ...data.NETFLIX_MOVIES.map(record => ({ ...record, __section: 'netflix-movie' })),
     ...data.POPULARITY_RECORDS.filter(record => record.kind === 'movie')
       .map(record => ({ ...record, __section: 'popularity-movie' }))
@@ -1293,8 +1294,8 @@ async function main() {
         throw new Error('المعرف السابق لا يطابق العمل: ' + item.title + ' (' + item.year + ').');
       }
     }
-    // Prove the authoritative MOVIES insertion is safe without writing the file.
-    const closing = findArrayClosingBracket(source, 'MOVIES');
+    // Prove the separate OTHER_MOVIES insertion is safe without writing the file.
+    const closing = findArrayClosingBracket(source, 'OTHER_MOVIES');
     const probe = {
       year: 2200, rank: 999999, title: '__CINEMA_RECOMMENDATION_INSERTION_PROBE__',
       imdb_rating: null, imdb_votes: '—', kind: 'movie', genres: '', imdb_id: 'tt99999999'
@@ -1304,8 +1305,8 @@ async function main() {
     const simulated = source.slice(0, closing).trimEnd() + separator + '\n  ' +
       JSON.stringify(probe) + '\n' + source.slice(closing);
     const parsed = parseSource(simulated);
-    if (parsed.MOVIES.length !== data.MOVIES.length + 1 ||
-        parsed.MOVIES.at(-1)?.title !== probe.title) {
+    if (parsed.OTHER_MOVIES.length !== data.OTHER_MOVIES.length + 1 ||
+        parsed.OTHER_MOVIES.at(-1)?.title !== probe.title) {
       throw new Error('Safe insertion simulation failed for the researched recommendation records.');
     }
     console.log('Recommendation seed check passed: ' + seed.films.length +
@@ -1417,7 +1418,7 @@ async function main() {
   }
 
   const nextRankByYear = new Map();
-  for (const record of data.MOVIES) {
+  for (const record of [...data.MOVIES, ...data.OTHER_MOVIES]) {
     const year = Number(record.year);
     const current = Math.max(nextRankByYear.get(year) || 0, Number(record.rank) || 0);
     nextRankByYear.set(year, current);
@@ -1472,18 +1473,18 @@ async function main() {
   }
 
   if (newRecords.length) {
-    const closing = findArrayClosingBracket(source, 'MOVIES');
+    const closing = findArrayClosingBracket(source, 'OTHER_MOVIES');
     const beforeClosing = source.slice(0, closing).trimEnd();
     const separator = beforeClosing.endsWith(',') ? '' : ',';
     const inserted = newRecords.map(record => '  ' + JSON.stringify(record)).join(',\n');
     const updatedSource = source.slice(0, closing).trimEnd() + separator + '\n' +
       inserted + '\n' + source.slice(closing);
     const parsed = parseSource(updatedSource);
-    if (parsed.MOVIES.length !== data.MOVIES.length + newRecords.length) {
+    if (parsed.OTHER_MOVIES.length !== data.OTHER_MOVIES.length + newRecords.length) {
       throw new Error('The researched films could not be inserted into the authoritative MOVIES array safely.');
     }
     for (const record of newRecords) {
-      const saved = parsed.MOVIES.find(item =>
+      const saved = parsed.OTHER_MOVIES.find(item =>
         Number(item.year) === Number(record.year) &&
         String(item.imdb_id || '') === record.imdb_id &&
         normalize(item.title) === normalize(record.title)
@@ -1494,7 +1495,7 @@ async function main() {
     data = parseSource(source);
     records = allMovieRecords(data);
     await writeFile(SOURCE_PATH, source, 'utf8');
-    console.log('Inserted ' + newRecords.length + ' new movie records into the authoritative MOVIES source in one validated write.');
+    console.log('Inserted ' + newRecords.length + ' new recommendation records into OTHER_MOVIES in one validated write.');
   }
 
   const batchOutput = batchFilms.map(item => {

@@ -1740,7 +1740,9 @@
     .filter(id => recordMap[id]?.catalogSection === mode)
     .map(id => workIdentityById[id] || id)).size);
   const favoriteCount = $derived(new Set(favorites.map(id => workIdentityById[id] || id)).size);
-  const exportRecords = $derived(records.filter(record => !record.catalogSection?.startsWith('popularity-')));
+  const exportRecords = $derived(records.filter(record =>
+    record.catalogSection !== 'other-movies' && !record.catalogSection?.startsWith('popularity-')
+  ));
 
   function expandWorkMarks(values: string[]): string[] {
     const expanded = new Set(values);

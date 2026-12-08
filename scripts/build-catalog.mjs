@@ -49,12 +49,12 @@ const limitedTitles = LIMITED_SERIES_TITLES;
 
 const source = await read('assets/js/data.js');
 const sandbox = vm.createContext({});
-vm.runInContext(`${source}\n;globalThis.__CINEMA_EXPORT={SERIES,MOVIES,NETFLIX_SERIES,NETFLIX_MOVIES,POPULARITY_RECORDS};`, sandbox, {
+vm.runInContext(`${source}\n;globalThis.__CINEMA_EXPORT={SERIES,MOVIES,OTHER_MOVIES,NETFLIX_SERIES,NETFLIX_MOVIES,POPULARITY_RECORDS};`, sandbox, {
   timeout: 15000,
   filename: 'assets/js/data.js'
 });
 const exported = sandbox.__CINEMA_EXPORT;
-if (!exported || !Array.isArray(exported.SERIES) || !Array.isArray(exported.MOVIES)) {
+if (!exported || !Array.isArray(exported.SERIES) || !Array.isArray(exported.MOVIES) || !Array.isArray(exported.OTHER_MOVIES)) {
   throw new Error('The authoritative archive arrays could not be exported.');
 }
 
@@ -68,6 +68,7 @@ if (synopsis.schemaVersion !== 1 || !synopsis.records) throw new Error('Synopsis
 const sourceGroups = [
   exported.SERIES,
   exported.MOVIES,
+  exported.OTHER_MOVIES,
   exported.NETFLIX_SERIES,
   exported.NETFLIX_MOVIES,
   exported.POPULARITY_RECORDS
@@ -77,7 +78,7 @@ const netflixAvailability = new Set(
     .map(record => `${record.kind}|${normalizeSearch(record.title)}`)
 );
 const identityPoster = new Map();
-for (const group of sourceGroups.slice(0, 4)) {
+for (const group of sourceGroups.slice(0, 5)) {
   for (const record of group) {
     const identity = `${record.kind}|${record.year}|${normalizeSearch(record.title)}`;
     const key = uidFor(record);
@@ -196,7 +197,7 @@ for (const [groupIndex, group] of sourceGroups.entries()) {
     const record = structuredClone(raw);
     record.uid = uidFor(record);
     record.workIdentity = `${record.kind}|${normalizeSearch(record.title)}|${record.year}`;
-    record.catalogSection = ['series', 'movie', 'netflix-series', 'netflix-movie', `popularity-${record.kind}`][groupIndex];
+    record.catalogSection = ['series', 'movie', 'other-movies', 'netflix-series', 'netflix-movie', `popularity-${record.kind}`][groupIndex];
     record.netflixAvailable = netflixAvailability.has(`${record.kind}|${normalizeSearch(record.title)}`);
     if (seen.has(record.uid)) throw new Error(`Duplicate stable archive ID: ${record.uid}`);
     seen.add(record.uid);
@@ -279,7 +280,8 @@ const missingPosterRecords = records.filter(record =>
 const counts = {
   total: records.length,
   series: records.filter(r => !r.collectionKey && !r.netflix && r.kind === 'series').length,
-  movies: records.filter(r => !r.collectionKey && !r.netflix && r.kind === 'movie').length,
+  movies: records.filter(r => r.catalogSection === 'movie').length,
+  otherMovies: records.filter(r => r.catalogSection === 'other-movies').length,
   netflixSeries: records.filter(r => r.netflix && r.kind === 'series').length,
   netflixMovies: records.filter(r => r.netflix && r.kind === 'movie').length,
   popularitySeries: records.filter(r => r.catalogSection === 'popularity-series').length,

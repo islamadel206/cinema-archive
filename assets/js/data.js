@@ -818,7 +818,11 @@ const MOVIES = [
   {"year":2026,"rank":26,"title":"Mercy","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، جريمة، دراما","imdb_id":"tt31050594"},
   {"year":2026,"rank":27,"title":"The Punisher: One Last Kill","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، مغامرة، جريمة","imdb_id":"tt36042156"},
   {"year":2026,"rank":28,"title":"Evil Dead Burn","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رعب","imdb_id":"tt31170389"},
-  {"year":2026,"rank":29,"title":"Ready or Not 2: Here I Come","titleAliases":["Ready or Not: Here I Come"],"imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، رعب، إثارة","imdb_id":"tt33978029"},
+  {"year":2026,"rank":29,"title":"Ready or Not 2: Here I Come","titleAliases":["Ready or Not: Here I Come"],"imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، رعب، إثارة","imdb_id":"tt33978029"}
+]
+
+/* ================= أفلام أخرى: إضافات الترشيحات خارج أرشيف الأفلام الأساسي ================= */
+const OTHER_MOVIES = [
   {"year":2005,"rank":1,"title":"Kiss Kiss Bang Bang","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، غموض","imdb_id":"tt0373469"},
   {"year":2007,"rank":1,"title":"Hot Fuzz","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا، غموض","imdb_id":"tt0425112"},
   {"year":2010,"rank":2,"title":"The Other Guys","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"أكشن، كوميديا، جريمة","imdb_id":"tt1386588"},
@@ -1271,6 +1275,7 @@ const MOVIES = [
   {"year":2005,"rank":18,"title":"Waiting...","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt0348333"},
   {"year":1997,"rank":15,"title":"Mousehunt","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، عائلي","imdb_id":"tt0119715"}
 ];
+;
 
 /* ================= Netflix =================
    إنتاجات Netflix وعناوين موزعة أو مرخصة (حسب سنة العرض الأولى). */

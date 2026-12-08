@@ -18,7 +18,7 @@ function uidFor(record) {
 }
 
 const sandbox = vm.createContext({});
-vm.runInContext(`${await readFile('assets/js/data.js', 'utf8')}\n;globalThis.records=[...SERIES,...MOVIES,...NETFLIX_SERIES,...NETFLIX_MOVIES,...POPULARITY_RECORDS];`,
+vm.runInContext(`${await readFile('assets/js/data.js', 'utf8')}\n;globalThis.records=[...SERIES,...MOVIES,...OTHER_MOVIES,...NETFLIX_SERIES,...NETFLIX_MOVIES,...POPULARITY_RECORDS];`,
   sandbox, { timeout: 15000 });
 const posters = JSON.parse(await readFile('assets/data/posters.json', 'utf8')).posters;
 

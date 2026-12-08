@@ -11,7 +11,7 @@ export interface CatalogRecord {
   uid: string;
   workIdentity?: string;
   collectionKey?: string;
-  catalogSection?: CatalogMode;
+  catalogSection?: CatalogMode | 'other-movies';
   kind: 'movie' | 'series';
   year: number;
   rank?: number;

@@ -54,10 +54,10 @@ function uidFor(record) {
 function parseData(source) {
   const sandbox = vm.createContext({});
   vm.runInContext(source +
-    '\n;globalThis.__CINEMA_DATA={SERIES,MOVIES,NETFLIX_SERIES,NETFLIX_MOVIES,POPULARITY_RECORDS};',
+    '\n;globalThis.__CINEMA_DATA={SERIES,MOVIES,OTHER_MOVIES,NETFLIX_SERIES,NETFLIX_MOVIES,POPULARITY_RECORDS};',
     sandbox, { timeout: 15000, filename: 'assets/js/data.js' });
   const data = sandbox.__CINEMA_DATA;
-  for (const key of ['SERIES','MOVIES','NETFLIX_SERIES','NETFLIX_MOVIES','POPULARITY_RECORDS']) {
+  for (const key of ['SERIES','MOVIES','OTHER_MOVIES','NETFLIX_SERIES','NETFLIX_MOVIES','POPULARITY_RECORDS']) {
     if (!Array.isArray(data?.[key])) throw new Error('قائمة البيانات غير صالحة: ' + key);
   }
   return data;
@@ -424,7 +424,7 @@ async function checkOnly() {
   const source = await readFile(DATA_PATH, 'utf8');
   const data = parseData(source);
   const posterManifest = await readPosterManifest();
-  const total = ['SERIES','MOVIES','NETFLIX_SERIES','NETFLIX_MOVIES','POPULARITY_RECORDS']
+  const total = ['SERIES','MOVIES','OTHER_MOVIES','NETFLIX_SERIES','NETFLIX_MOVIES','POPULARITY_RECORDS']
     .reduce((sum, key) => sum + data[key].length, 0);
   if (total < 1200) throw new Error('عدد سجلات الأرشيف أقل من المتوقع: ' + total);
   for (const key of ['SERIES','MOVIES']) {
@@ -450,7 +450,7 @@ async function checkOnly() {
         parsed[key].at(-1)?.title !== probe.title) {
       throw new Error('Safe insertion simulation failed for ' + key + '.');
     }
-    for (const other of ['SERIES','MOVIES','NETFLIX_SERIES','NETFLIX_MOVIES','POPULARITY_RECORDS']) {
+    for (const other of ['SERIES','MOVIES','OTHER_MOVIES','NETFLIX_SERIES','NETFLIX_MOVIES','POPULARITY_RECORDS']) {
       const expected = data[other].length + (other === key ? 1 : 0);
       if (parsed[other].length !== expected) {
         throw new Error('Insertion simulation unexpectedly changed ' + other + ' while testing ' + key + '.');
