@@ -7,16 +7,27 @@
     records: CatalogRecord[];
     priorityOffset?: number;
     sectionActive?: boolean;
-    favorites: string[];
-    watched: string[];
+    favorites?: string[];
+    watched?: string[];
+    favoriteStatusByIdentity?: Record<string, boolean>;
+    watchedStatusByIdentity?: Record<string, boolean>;
+    workIdentityById?: Record<string, string>;
     onFavorite: (record: CatalogRecord) => void;
     onWatched: (record: CatalogRecord) => void;
     onStory: (record: CatalogRecord) => void;
     onSelectYear: (year: number) => void;
   }
 
-  let { year, records, priorityOffset = 0, sectionActive = true, favorites, watched, onFavorite, onWatched, onStory, onSelectYear }: Props = $props();
+  let {
+    year, records, priorityOffset = 0, sectionActive = true,
+    favorites = [], watched = [], favoriteStatusByIdentity, watchedStatusByIdentity,
+    workIdentityById = {}, onFavorite, onWatched, onStory, onSelectYear
+  }: Props = $props();
   let track = $state<HTMLElement | null>(null);
+
+  function identity(record: CatalogRecord): string {
+    return workIdentityById[record.uid] || record.workIdentity || record.uid;
+  }
 
   function move(direction: -1 | 1) {
     if (!track) return;
@@ -43,8 +54,12 @@
         index={priorityOffset + index}
         position={index + 1}
         sectionActive={sectionActive}
-        favorite={favorites.includes(record.uid)}
-        watched={watched.includes(record.uid)}
+        favorite={favoriteStatusByIdentity
+          ? favoriteStatusByIdentity[identity(record)] === true
+          : favorites.includes(record.uid)}
+        watched={watchedStatusByIdentity
+          ? watchedStatusByIdentity[identity(record)] === true
+          : watched.includes(record.uid)}
         onFavorite={() => onFavorite(record)}
         onWatched={() => onWatched(record)}
         onStory={() => onStory(record)}
