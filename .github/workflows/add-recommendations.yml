@@ -2,11 +2,7 @@ name: Game Night recommendation importer (paused; explicit opt-in only)
 run-name: "CINEMA RECS ${{ inputs.request_id || github.run_number }}"
 
 on:
-  # Continue a user-requested 50-film batch automatically until its target is met.
-  push:
-    branches: [main]
-    paths:
-      - 'data/recommendations-research.json'
+  # Recommendation imports are user-requested and must be explicitly dispatched.
   workflow_dispatch:
     inputs:
       enable_new_recommendations:
@@ -177,16 +173,6 @@ jobs:
             exit 0
           fi
           gh workflow run deploy-svelte.yml --ref main -f mode=full
-
-      - name: Continue the approved recommendation batch until its target is reached
-        if: steps.batch.outputs.remaining_count != '0'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh workflow run add-recommendations.yml --ref main \
-            -f enable_new_recommendations=true \
-            -f request_id="cinema-recs-${{ github.sha }}" \
-            -f batch_size=40
 
       - name: Report that the recommendation backlog is already complete
         if: steps.batch.outputs.selected_count == '0'
