@@ -87,6 +87,14 @@ function installBootNavigationBridge(): void {
     const favoriteIdentities = new Set(
       readSavedIds('cinema-archive-favorites-v1').map(id => bootIdentityByUid.get(id) || id)
     );
+    const watchedCardCount = cards.filter(card => {
+      const uid = card.dataset.bootUid || '';
+      return watchedIdentities.has(bootIdentityByUid.get(uid) || uid);
+    }).length;
+    const favoriteCardCount = cards.filter(card => {
+      const uid = card.dataset.bootUid || '';
+      return favoriteIdentities.has(bootIdentityByUid.get(uid) || uid);
+    }).length;
     const identityFor = (card: HTMLElement) => {
       const uid = card.dataset.bootUid || '';
       return bootIdentityByUid.get(uid) || uid;
@@ -215,11 +223,9 @@ function installBootNavigationBridge(): void {
       const active = button.dataset.bootGnWatch === activeView;
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
-      const count = baseCards.length;
-      if (button.dataset.bootGnWatch === 'watchlist') button.textContent = 'لم أشاهدها · ' + (cards.length - watchedIdentities.size);
-      else if (button.dataset.bootGnWatch === 'watched') button.textContent = 'شاهدتها · ' + watchedIdentities.size;
-      else button.textContent = 'المفضلة · ' + favoriteIdentities.size;
-      void count;
+      if (button.dataset.bootGnWatch === 'watchlist') button.textContent = 'لم أشاهدها · ' + (cards.length - watchedCardCount);
+      else if (button.dataset.bootGnWatch === 'watched') button.textContent = 'شاهدتها · ' + watchedCardCount;
+      else button.textContent = 'المفضلة · ' + favoriteCardCount;
     });
     const netflixButton = gameNightBootView.querySelector<HTMLButtonElement>('[data-boot-gn-netflix]');
     if (netflixButton) {
@@ -237,8 +243,7 @@ function installBootNavigationBridge(): void {
     const clearButton = gameNightBootView.querySelector<HTMLButtonElement>('[data-boot-gn-clear]');
     if (clearButton) clearButton.hidden = !(
       selectedYear !== 'all' || selectedGenres.size || minimumRating > 0 ||
-      order !== 'priority' || displayMode !== 'grid' || netflixOnly ||
-      activeView !== 'watchlist' || search
+      netflixOnly || search
     );
     const visibleCount = gameNightBootView.querySelector<HTMLElement>('[data-boot-gn-visible-count]');
     if (visibleCount) visibleCount.textContent = String(visibleCards.length);
