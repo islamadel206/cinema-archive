@@ -758,10 +758,12 @@ try {
     visibleCards: [...document.querySelectorAll('.boot-first-paint [data-boot-game-night-card]')]
       .filter(card => !card.hidden && card.getBoundingClientRect().height > 0).length,
     archiveHidden: document.querySelector('.boot-first-paint [data-boot-archive]')?.hidden === true,
+    eagerImages: [...document.querySelectorAll('.boot-first-paint [data-boot-game-night-card] img[loading="eager"]')].length,
     headingVisible: !!document.querySelector('.boot-first-paint [data-boot-recommendations]:not([hidden]) h1')
   }));
   assert.ok(gameNightFirstPaint.title === 'Game Night' &&
     gameNightFirstPaint.visibleCards >= 24 &&
+    gameNightFirstPaint.eagerImages >= 8 &&
     gameNightFirstPaint.archiveHidden &&
     gameNightFirstPaint.headingVisible,
     'A direct Game Night reload must show its own recommendation cards immediately before Svelte loads: ' +
@@ -771,6 +773,8 @@ try {
     'The first interactive screen must show the same complete first genre set before App hydrates.');
   assert.equal(await earlyBootPage.locator('.boot-first-paint .netflix-tab > b').count(), 2,
     'Both Netflix tabs must retain their red N marks in the HTML-first shell.');
+  assert.equal(await earlyBootPage.locator('.boot-first-paint [data-boot-game-night-card] img[loading="eager"]').count(), 0,
+    'Game Night poster images must remain lazy while another archive section is active.');
   const firstPaintWatchedCard = earlyBootPage.locator(
     `.boot-first-paint .boot-poster-card[data-boot-uid="${initialWatchedSeriesUid}"] .watched-action`
   );
