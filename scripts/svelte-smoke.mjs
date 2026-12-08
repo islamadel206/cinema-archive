@@ -703,13 +703,13 @@ try {
     clearWatchedVisible: !!document.querySelector('.boot-first-paint [data-boot-clear-watched]:not([hidden])'),
     clearWatchedDisabledBeforeState: !!document.querySelector('.boot-first-paint [data-boot-clear-watched]:disabled'),
     hasWatchedCardAction: !!document.querySelector('.boot-first-paint [data-boot-archive] .boot-poster-card[data-boot-uid] [data-boot-watched-action]'),
-    hasGenres: document.querySelectorAll('.boot-first-paint .genre-chip').length,
-    visibleGenres: [...document.querySelectorAll('.boot-first-paint .genre-chip')].filter(button => !button.hidden).length,
-    hasSortControls: document.querySelectorAll('.boot-first-paint .sort-group button').length,
-    hasRatingControls: document.querySelectorAll('.boot-first-paint [data-boot-rating]').length,
-    hasViewControls: document.querySelectorAll('.boot-first-paint [data-boot-view]').length,
+    hasGenres: document.querySelectorAll('.boot-first-paint [data-boot-archive] .genre-chip').length,
+    visibleGenres: [...document.querySelectorAll('.boot-first-paint [data-boot-archive] .genre-chip')].filter(button => !button.hidden).length,
+    hasSortControls: document.querySelectorAll('.boot-first-paint [data-boot-archive] .sort-group button').length,
+    hasRatingControls: document.querySelectorAll('.boot-first-paint [data-boot-archive] [data-boot-rating]').length,
+    hasViewControls: document.querySelectorAll('.boot-first-paint [data-boot-archive] [data-boot-view]').length,
     hasSearch: !!document.querySelector('.boot-first-paint [data-boot-query]'),
-    hasYearOptions: document.querySelectorAll('.boot-first-paint .year-pill').length
+    hasYearOptions: document.querySelectorAll('.boot-first-paint [data-boot-archive] .year-pill').length
   }));
   const noJsElapsedMs = Date.now() - noJsStart;
   assert.ok(noJsFirstPaint.cards === initialHtmlCardCount &&
@@ -825,7 +825,7 @@ try {
   assert.equal(earlyGameNightRoute.gyd, 'asc');
   assert.equal(earlyGameNightRoute.gq, undefined);
   console.log('Game Night years, genres, rating, sort, view, and search remain interactive before Svelte hydration.');
-  assert.equal(await earlyBootPage.locator('.boot-first-paint .genre-chip:not([hidden])').count(), 14,
+  assert.equal(await earlyBootPage.locator('.boot-first-paint [data-boot-archive] .genre-chip:not([hidden])').count(), 14,
     'The first interactive screen must show the same complete first genre set before App hydrates.');
   assert.equal(await earlyBootPage.locator('.boot-first-paint .netflix-tab > b').count(), 2,
     'Both Netflix tabs must retain their red N marks in the HTML-first shell.');
