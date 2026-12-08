@@ -305,8 +305,9 @@
     buildWorkMarkIndex(initialWatched, bootIdentityById)
   );
   let mode = $state<CatalogMode>(initialRoute.mode);
-  // All seven archive sections are already present in the startup snapshot.
-  // Mount them together so switching never triggers a second card-grid build.
+  // Keep all seven data indexes ready, but mount only the requested section.
+  // First visits mount from the embedded snapshot; returning to a visited
+  // section reuses its existing grid and poster DOM without another load.
   let mountedArchiveModes = $state<CatalogMode[]>(initialBoot ? [initialRoute.mode] : []);
   let year = $state<YearSelection>(initialSelectedYear);
   let query = $state(initialRoute.query);
