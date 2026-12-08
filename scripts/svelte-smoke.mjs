@@ -2994,6 +2994,81 @@ try {
     ['movie','netflix-movie','netflix-series','other-movies','popularity-movie','popularity-series','series'].sort());
   assert.ok(allSectionRetention.allOriginalWrappersConnected && allSectionRetention.allSevenCurrentlyMounted,
     `Repeated section navigation must retain all seven original grids: ${JSON.stringify(allSectionRetention)}`);
+
+  // Other Movies uses the same plain archive-tab treatment as Movies / Series.
+  const otherMoviesTab = page.getByRole('button', { name: 'أفلام أخرى', exact: true });
+  assert.equal(await otherMoviesTab.evaluate(button => button.classList.contains('recommendations-mode-button')), false,
+    'Other Movies must use the standard archive tab style, not the special Game Night treatment.');
+  const otherMoviesNavStarted = Date.now();
+  await otherMoviesTab.click();
+  await page.waitForFunction(() =>
+    !!document.querySelector('.archive-current-results:not([hidden])[data-archive-mode="other-movies"]') &&
+    document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true',
+    null, { timeout: 5000 }
+  );
+  assert.ok(Date.now() - otherMoviesNavStarted < 1500,
+    'Other Movies navigation should reveal its retained grid without a slow worker round-trip.');
+
+  // Marking a recommendation as watched should update immediately, not rebuild
+  // the archive's seven section bases in the background.
+  const otherMoviesCard = page.locator('.archive-current-results[data-archive-mode="other-movies"] .poster-card:not([hidden])').first();
+  await otherMoviesCard.waitFor({ state: 'visible', timeout: 10000 });
+  const otherMoviesUid = await otherMoviesCard.getAttribute('data-record-id');
+  assert.ok(otherMoviesUid, 'Other Movies cards need stable record IDs.');
+  const otherMoviesWatchedButton = otherMoviesCard.locator('.watched-action');
+  const otherMoviesInitialWatched = await otherMoviesWatchedButton.getAttribute('aria-pressed');
+  const otherMoviesMarkStarted = Date.now();
+  await otherMoviesWatchedButton.click();
+  await page.waitForFunction(({ id, previous }) => {
+    const button = document.querySelector(
+      '.archive-current-results[data-archive-mode="other-movies"] .poster-card[data-record-id="' + id + '"] .watched-action'
+    );
+    return !!button && button.getAttribute('aria-pressed') !== previous;
+  }, { id: otherMoviesUid, previous: otherMoviesInitialWatched }, { timeout: 3000 });
+  assert.ok(Date.now() - otherMoviesMarkStarted < 1000,
+    'Marking an Other Movies card watched should update locally in under one second.');
+  const otherMoviesUpdatedWatched = await otherMoviesWatchedButton.getAttribute('aria-pressed');
+  await otherMoviesWatchedButton.click();
+  await page.waitForFunction(({ id, previous }) => {
+    const button = document.querySelector(
+      '.archive-current-results[data-archive-mode="other-movies"] .poster-card[data-record-id="' + id + '"] .watched-action'
+    );
+    return !!button && button.getAttribute('aria-pressed') === previous;
+  }, { id: otherMoviesUid, previous: otherMoviesInitialWatched }, { timeout: 3000 });
+  assert.equal(otherMoviesUpdatedWatched, otherMoviesInitialWatched === 'true' ? 'false' : 'true');
+
+  // Game Night keeps its existing visual design; only its watch-state update
+  // is optimized so the recommendation list changes without a full archive scan.
+  await page.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' }));
+  const gameNightTab = page.locator('.mode-tabs button.recommendations-mode-button');
+  await gameNightTab.click();
+  await page.locator('.recommendations-shell h1').waitFor({ state: 'visible', timeout: 10000 });
+  const gameNightCard = page.locator('.recommendations-grid .poster-card').first();
+  await gameNightCard.waitFor({ state: 'visible', timeout: 10000 });
+  const gameNightUid = await gameNightCard.getAttribute('data-record-id');
+  assert.ok(gameNightUid, 'Game Night cards need stable record IDs.');
+  const gameNightMarkStarted = Date.now();
+  await gameNightCard.locator('.watched-action').click();
+  await page.waitForFunction(id =>
+    !document.querySelector('.recommendations-grid .poster-card[data-record-id="' + id + '"]'),
+    gameNightUid, { timeout: 3000 }
+  );
+  assert.ok(Date.now() - gameNightMarkStarted < 1000,
+    'Marking a Game Night recommendation watched should immediately remove it from the unwatched list.');
+  const gameNightWatchedTab = page.locator('.recommendations-watch-group button').nth(1);
+  await gameNightWatchedTab.click();
+  const gameNightWatchedCard = page.locator('.recommendations-grid .poster-card[data-record-id="' + gameNightUid + '"]');
+  await gameNightWatchedCard.waitFor({ state: 'visible', timeout: 5000 });
+  await gameNightWatchedCard.locator('.watched-action').click();
+  await page.locator('.recommendations-watch-group button').nth(0).click();
+  await page.locator('.recommendations-grid .poster-card[data-record-id="' + gameNightUid + '"]').waitFor({ state: 'visible', timeout: 5000 });
+  await page.getByRole('button', { name: 'المسلسلات', exact: true }).click();
+  await page.waitForFunction(() =>
+    !!document.querySelector('.archive-current-results:not([hidden])[data-archive-mode="series"]'),
+    null, { timeout: 5000 }
+  );
+  console.log('Other Movies and Game Night navigation / watched marks update instantly without rebuilding cached section grids.');
+
   // Search is global even while another year / collection was selected.
   const search = page.locator('.global-search input');
   await search.fill('Peaky Blinders');
