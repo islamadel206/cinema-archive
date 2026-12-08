@@ -568,7 +568,7 @@ try {
     loadedImages: [...document.querySelectorAll('.boot-poster-card img')].filter(image =>
       image.complete && image.naturalWidth > 0
     ).length,
-    title: document.querySelector('.results-heading h1')?.textContent?.trim(),
+    title: document.querySelector('#archive-view .results-heading h1')?.textContent?.trim(),
     hasBootJson: !!document.getElementById('cinema-boot-data')
   }));
   const noJsElapsedMs = Date.now() - noJsStart;
@@ -623,7 +623,7 @@ try {
             window.__cinemaMetrics.cls += entry.value;
             const rail = document.querySelector('.year-rail');
             const dock = document.querySelector('.sticky-dock');
-            const archive = document.querySelector('.archive-shell');
+            const archive = document.querySelector('#archive-view');
             const results = document.querySelector('.results-section');
             window.__cinemaMetrics.layoutShifts.push({
               value: entry.value,
@@ -643,7 +643,7 @@ try {
                 archiveTop: archive?.getBoundingClientRect().top ?? null,
                 archiveHeight: archive?.getBoundingClientRect().height ?? null,
                 resultsTop: results?.getBoundingClientRect().top ?? null,
-                activeYear: document.querySelector('.year-pill.active b')?.textContent?.trim() || ''
+                activeYear: document.querySelector('#sticky-dock .year-pill.active b')?.textContent?.trim() || ''
               },
               sources: (entry.sources || []).map(source => ({
                 tag: source.node?.tagName || '',
@@ -671,7 +671,7 @@ try {
     // Catch the false "no matching results" state that used to flash between
     // catalog loading and the first completed worker filter.
     const startupStateObserver = new MutationObserver(() => {
-      const emptyTitle = document.querySelector('.empty-state b')?.textContent?.trim();
+      const emptyTitle = document.querySelector('#archive-view .empty-state b')?.textContent?.trim();
       if (emptyTitle === 'لا توجد نتائج مطابقة' && !document.querySelector('.archive-current-results:not([hidden]) .poster-card')) {
         window.__cinemaMetrics.emptyStateFlash = true;
       }
@@ -842,7 +842,7 @@ try {
   });
   await page.goto(origin + '?debug=1&testExport=1', { waitUntil: 'domcontentloaded', timeout: 30000 });
   try {
-    await page.locator('.results-heading h1').waitFor({ state: 'visible', timeout: 20000 });
+    await page.locator('#archive-view .results-heading h1').waitFor({ state: 'visible', timeout: 20000 });
   } catch (error) {
     const initialFailure = await page.evaluate(() => ({
       title: document.title,
@@ -860,7 +860,7 @@ try {
   }).length >= 8, null, { timeout: 1000 });
   const catalogIndependentStartup = await page.evaluate(() => ({
     cards: document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card').length,
-    count: document.querySelector('.result-count b')?.textContent?.trim(),
+    count: document.querySelector('#archive-view .result-count b')?.textContent?.trim(),
     loadedVisibleImages: [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card img')].filter(image => {
       const rect = image.getBoundingClientRect();
       return rect.bottom > 0 && rect.top < innerHeight && image.complete && image.naturalWidth > 0;
@@ -897,7 +897,7 @@ try {
     }
   }, { timeout: 10000 });
 
-  await page.waitForFunction(() => document.querySelectorAll('.year-pill:not(.all-years)').length >= 8, null,
+  await page.waitForFunction(() => document.querySelectorAll('#sticky-dock .year-pill:not(.all-years)').length >= 8, null,
     { timeout: 20000 });
   await page.locator('.archive-current-results:not([hidden]) .poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
   await page.waitForFunction(() => document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card').length > 48, null, { timeout: 20000 });
@@ -919,7 +919,7 @@ try {
       const rect = image.getBoundingClientRect();
       return rect.bottom > 0 && rect.top < innerHeight && image.complete && image.naturalWidth > 0;
     }).length,
-    count: document.querySelector('.result-count b')?.textContent?.trim()
+    count: document.querySelector('#archive-view .result-count b')?.textContent?.trim()
   }));
   assert.ok(primedStartup.cards > 0 && Number(primedStartup.count) > 0 &&
     primedStartup.loadedVisibleImages >= 8,
@@ -930,8 +930,8 @@ try {
   const startupDiagnostics = await page.evaluate(() => ({
     cards: document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card').length,
     body: document.body.innerText.slice(0, 1800),
-    heading: document.querySelector('.results-heading h1')?.textContent?.trim(),
-    yearPills: document.querySelectorAll('.year-pill:not(.all-years)').length,
+    heading: document.querySelector('#archive-view .results-heading h1')?.textContent?.trim(),
+    yearPills: document.querySelectorAll('#sticky-dock .year-pill:not(.all-years)').length,
     busy: document.querySelector('#archive-view')?.getAttribute('aria-busy'),
     emptyStateFlash: window.__cinemaMetrics.emptyStateFlash
   }));
@@ -939,8 +939,8 @@ try {
   assert.equal(startupDiagnostics.emptyStateFlash, false,
     'The initial catalog/worker handoff must never flash a false "no matching results" message.');
   await page.locator('.archive-current-results:not([hidden]) .poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
-  await page.waitForFunction(() => document.querySelectorAll('.year-pill:not(.all-years)').length >= 8);
-  const preWorkerYearOrder = await page.locator('.year-pill:not(.all-years)').evaluateAll(buttons =>
+  await page.waitForFunction(() => document.querySelectorAll('#sticky-dock .year-pill:not(.all-years)').length >= 8);
+  const preWorkerYearOrder = await page.locator('#sticky-dock .year-pill:not(.all-years)').evaluateAll(buttons =>
     buttons.map(button => button.querySelector('b')?.textContent?.trim() || '')
   );
   const initial = await page.evaluate(() => ({
@@ -951,8 +951,8 @@ try {
     highPriorityPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[fetchpriority="high"]').length,
     optimizedWebpPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card picture source[type="image/webp"][srcset*="format=webp"]').length,
     eagerOptimizedWebpPosters: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card img[loading="eager"]').length,
-    title: document.querySelector('.results-heading h1')?.textContent?.trim(),
-    records: document.querySelector('.result-count b')?.textContent?.trim()
+    title: document.querySelector('#archive-view .results-heading h1')?.textContent?.trim(),
+    records: document.querySelector('#archive-view .result-count b')?.textContent?.trim()
   }));
   const yearRailAnchor = await page.locator('.year-rail').evaluate(element => getComputedStyle(element).overflowAnchor);
   assert.equal(yearRailAnchor, 'none',
@@ -1037,7 +1037,7 @@ try {
     document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true',
     null, { timeout: 10000 }
   );
-  const postWorkerYearOrder = await page.locator('.year-pill:not(.all-years)').evaluateAll(buttons =>
+  const postWorkerYearOrder = await page.locator('#sticky-dock .year-pill:not(.all-years)').evaluateAll(buttons =>
     buttons.map(button => button.querySelector('b')?.textContent?.trim() || '')
   );
   assert.deepEqual(postWorkerYearOrder, preWorkerYearOrder,
@@ -1155,7 +1155,7 @@ try {
   await personCreditButton.click();
   await page.waitForFunction(fixture => {
     const input = document.querySelector('.global-search input');
-    const heading = document.querySelector('.results-heading h1')?.textContent?.trim();
+    const heading = document.querySelector('#archive-view .results-heading h1')?.textContent?.trim();
     const grid = document.querySelector('.results-grid');
     return input?.value === fixture.name &&
       heading === 'نتائج البحث في كل المكتبة' &&
@@ -1178,7 +1178,7 @@ try {
   // Restore the full initial series grid before opening another source card.
   await page.locator('.global-search input').fill('');
   await page.waitForFunction(initialCount => {
-    const heading = document.querySelector('.results-heading h1')?.textContent?.trim();
+    const heading = document.querySelector('#archive-view .results-heading h1')?.textContent?.trim();
     const count = Number(document.querySelector('.results-grid')?.getAttribute('data-result-count'));
     return !document.querySelector('.global-search input')?.value &&
       heading === 'أرشيف المسلسلات' && count === initialCount;
@@ -1200,7 +1200,7 @@ try {
     await creditButton.click();
     await page.waitForFunction(expected => {
       const input = document.querySelector('.global-search input');
-      const heading = document.querySelector('.results-heading h1')?.textContent?.trim();
+      const heading = document.querySelector('#archive-view .results-heading h1')?.textContent?.trim();
       const grid = document.querySelector('.results-grid');
       return input?.value === expected.name &&
         heading === 'نتائج البحث في كل المكتبة' &&
@@ -1218,7 +1218,7 @@ try {
     }));
     await page.locator('.global-search input').fill('');
     await page.waitForFunction(initialCount => {
-      const heading = document.querySelector('.results-heading h1')?.textContent?.trim();
+      const heading = document.querySelector('#archive-view .results-heading h1')?.textContent?.trim();
       const count = Number(document.querySelector('.results-grid')?.getAttribute('data-result-count'));
       return !document.querySelector('.global-search input')?.value &&
         heading === 'أرشيف المسلسلات' && count === initialCount;
@@ -1226,7 +1226,7 @@ try {
   }
   await page.locator('.global-search input').fill('');
   await page.waitForFunction(initialCount => {
-    const heading = document.querySelector('.results-heading h1')?.textContent?.trim();
+    const heading = document.querySelector('#archive-view .results-heading h1')?.textContent?.trim();
     const count = Number(document.querySelector('.results-grid')?.getAttribute('data-result-count'));
     return !document.querySelector('.global-search input')?.value &&
       heading === 'أرشيف المسلسلات' && count === initialCount;
@@ -1244,7 +1244,7 @@ try {
     window.__stableYearPosterImage = image;
     return { year: card.getAttribute('data-record-year'), id: card.getAttribute('data-record-id') };
   });
-  const yearPills = page.locator('.year-pill:not(.all-years)');
+  const yearPills = page.locator('#sticky-dock .year-pill:not(.all-years)');
   const targetRowInfo = await page.evaluate(currentYear => {
     const grid = document.querySelector('.archive-current-results:not([hidden]) .results-grid');
     if (!grid) return null;
@@ -1301,7 +1301,7 @@ try {
       subtree: true, attributes: true, attributeFilter: ['data-poster-ready']
     });
     window.__cinemaYearDecodeGate = gate;
-    const button = [...document.querySelectorAll('.year-pill:not(.all-years)')]
+    const button = [...document.querySelectorAll('#sticky-dock .year-pill:not(.all-years)')]
       .find(item => item.querySelector('b')?.textContent?.trim() === String(year));
     if (!button) throw new Error('Target year button is missing from the year rail.');
     button.addEventListener('click', () => {
@@ -1309,13 +1309,13 @@ try {
       enforceGate();
     }, { capture: true, once: true });
   }, targetRowInfo);
-  const previousHeading = await page.locator('.results-heading h1').innerText();
-  const previousSelectedYear = await page.locator('.year-pill.active b').innerText();
+  const previousHeading = await page.locator('#archive-view .results-heading h1').innerText();
+  const previousSelectedYear = await page.locator('#sticky-dock .year-pill.active b').innerText();
   const selectionStartedAt = Date.now();
   await yearPills.nth(otherYearIndex).click();
   await page.waitForFunction(({ previousHeading, previousSelectedYear, firstRowIds, secondRowIds }) => {
-    const heading = document.querySelector('.results-heading h1')?.textContent?.trim() || '';
-    const selected = document.querySelector('.year-pill.active b')?.textContent?.trim();
+    const heading = document.querySelector('#archive-view .results-heading h1')?.textContent?.trim() || '';
+    const selected = document.querySelector('#sticky-dock .year-pill.active b')?.textContent?.trim();
     const gate = window.__cinemaYearDecodeGate;
     const cards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card')];
     const isHeld = id => cards.find(card => card.getAttribute('data-record-id') === id)
@@ -1333,10 +1333,10 @@ try {
     const isHeld = id => cards.find(card => card.getAttribute('data-record-id') === id)
       ?.getAttribute('data-poster-ready') === 'false';
     return {
-      heading: document.querySelector('.results-heading h1')?.textContent?.trim(),
+      heading: document.querySelector('#archive-view .results-heading h1')?.textContent?.trim(),
       previousHeading,
-      selectedYearPreserved: document.querySelector('.year-pill.active b')?.textContent?.trim() === previousSelectedYear,
-      targetYearSelected: document.querySelector('.year-pill.active b')?.textContent?.trim() === year,
+      selectedYearPreserved: document.querySelector('#sticky-dock .year-pill.active b')?.textContent?.trim() === previousSelectedYear,
+      targetYearSelected: document.querySelector('#sticky-dock .year-pill.active b')?.textContent?.trim() === year,
       firstRowHeld: gate.firstRowIds.every(isHeld),
       secondRowHeld: gate.secondRowIds.every(isHeld),
       elapsedMs
@@ -1372,11 +1372,11 @@ try {
       return card ? { id, ready: card.getAttribute('data-poster-ready'), connected: card.isConnected,
         parentHidden: !!card.closest('[data-year-group]')?.hidden } : { id, missing: true };
     };
-    const button = [...document.querySelectorAll('.year-pill:not(.all-years)')]
+    const button = [...document.querySelectorAll('#sticky-dock .year-pill:not(.all-years)')]
       .find(item => item.querySelector('b')?.textContent?.trim() === year);
     return {
-      heading: document.querySelector('.results-heading h1')?.textContent?.trim(),
-      selected: document.querySelector('.year-pill.active b')?.textContent?.trim(),
+      heading: document.querySelector('#archive-view .results-heading h1')?.textContent?.trim(),
+      selected: document.querySelector('#sticky-dock .year-pill.active b')?.textContent?.trim(),
       buttonBusy: button?.getAttribute('aria-busy'),
       buttonText: button?.innerText,
       error: document.querySelector('.year-preparation-note')?.textContent?.trim() || '',
@@ -1386,8 +1386,8 @@ try {
   }, { year: targetYear, firstRowIds: targetRowInfo.firstRowIds, secondRowIds: targetRowInfo.secondRowIds });
   console.log('First-row release diagnostic: ' + JSON.stringify(firstRowReleaseDiagnostic));
   await page.waitForFunction(year => {
-    const heading = document.querySelector('.results-heading h1')?.textContent?.trim() || '';
-    const selected = document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim();
+    const heading = document.querySelector('#archive-view .results-heading h1')?.textContent?.trim() || '';
+    const selected = document.querySelector('#sticky-dock .year-pill.active:not(.all-years) b')?.textContent?.trim();
     return heading.includes(year) && selected === year;
   }, targetYear, { timeout: 5000 });
   const switchedWithPendingSecondRow = await page.evaluate(() => {
@@ -1451,7 +1451,7 @@ try {
       totalCards: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card').length,
       visibleCards: document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card:not([hidden])').length,
       allVisibleCardsMatchYear: [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card:not([hidden])')]
-        .every(item => item.getAttribute('data-record-year') === document.querySelector('.year-pill[aria-pressed="true"]:not(.all-years) b')?.textContent?.trim())
+        .every(item => item.getAttribute('data-record-year') === document.querySelector('#sticky-dock .year-pill[aria-pressed="true"]:not(.all-years) b')?.textContent?.trim())
     };
   });
   assert.ok(hiddenPosterState.cardConnected && hiddenPosterState.sameImage &&
@@ -1467,7 +1467,7 @@ try {
   assert.ok(originalYearIndex >= 0, 'The original poster year must remain selectable.');
   await yearPills.nth(originalYearIndex).click();
   await page.waitForFunction(expectedYear =>
-    document.querySelector('.results-heading h1')?.textContent?.includes(expectedYear),
+    document.querySelector('#archive-view .results-heading h1')?.textContent?.includes(expectedYear),
     retainedPosterSample.year
   );
   const restoredPosterState = await page.evaluate(() => ({
@@ -2207,11 +2207,11 @@ try {
   // The previous DOM-retention check intentionally leaves a specific year
   // selected. Restore "all years" before asserting a single continuous rank
   // sequence; off-year cards stay mounted but are intentionally hidden.
-  await page.locator('.year-pill.all-years').click();
+  await page.locator('#sticky-dock .year-pill.all-years').click();
   await page.waitForFunction(() => {
     const cards = [...document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid .poster-card:not([hidden])')];
     const visibleCards = document.querySelectorAll('.archive-current-results:not([hidden]) .results-grid [data-year-group]:not([hidden]) .poster-card:not([hidden])').length;
-    return document.querySelector('.year-pill.all-years')?.getAttribute('aria-pressed') === 'true' &&
+    return document.querySelector('#sticky-dock .year-pill.all-years')?.getAttribute('aria-pressed') === 'true' &&
       cards.length > 0 && visibleCards === cards.length &&
       document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true';
   }, null, { timeout: 10000 });
@@ -2440,7 +2440,7 @@ try {
   await page.getByRole('button', { name: 'رفوف', exact: true }).click();
   await page.locator('.year-shelf').first().waitFor({ state: 'attached', timeout: 7000 });
   await page.waitForFunction(() => {
-    const expected = Number(document.querySelector('.result-count b')?.textContent || 0);
+    const expected = Number(document.querySelector('#archive-view .result-count b')?.textContent || 0);
     const rendered = document.querySelectorAll('.year-shelf .poster-card').length;
     return expected > 0 && rendered === expected &&
       !document.querySelector('.shelf-placeholder');
@@ -2467,7 +2467,7 @@ try {
   await page.waitForFunction(() => {
     const section = document.querySelector('.archive-current-results:not([hidden])');
     const grid = section?.querySelector('.results-grid');
-    const expected = Number(document.querySelector('.result-count b')?.textContent || 0);
+    const expected = Number(document.querySelector('#archive-view .result-count b')?.textContent || 0);
     const rendered = grid?.querySelectorAll('.poster-card:not([hidden])').length || 0;
     return expected > 0 && rendered === expected &&
       Number(grid?.getAttribute('data-rendered-count') || 0) === expected;
@@ -2476,7 +2476,7 @@ try {
     const section = document.querySelector('.archive-current-results:not([hidden])');
     const grid = section?.querySelector('.results-grid');
     return {
-      count: Number(document.querySelector('.result-count b')?.textContent || 0),
+      count: Number(document.querySelector('#archive-view .result-count b')?.textContent || 0),
       rendered: grid?.querySelectorAll('.poster-card:not([hidden])').length || 0,
       hasLoadSentinel: !!grid?.querySelector('.grid-load-sentinel'),
       scrollHeight: document.documentElement.scrollHeight,
@@ -2496,7 +2496,7 @@ try {
   assert.equal(initial.title, 'أرشيف المسلسلات');
   const readableSizes = await page.evaluate(() => ({
     genre: Number.parseFloat(getComputedStyle(document.querySelector('.genre-chip')).fontSize),
-    year: Number.parseFloat(getComputedStyle(document.querySelector('.year-pill b')).fontSize),
+    year: Number.parseFloat(getComputedStyle(document.querySelector('#sticky-dock .year-pill b')).fontSize),
     posterTitle: Number.parseFloat(getComputedStyle(document.querySelector('.poster-caption h2')).fontSize),
     posterMeta: Number.parseFloat(getComputedStyle(document.querySelector('.poster-meta')).fontSize)
   }));
@@ -2509,7 +2509,7 @@ try {
     const first = document.querySelector('.archive-current-results:not([hidden]) .poster-card .poster-link');
     const header = document.querySelector('.site-header');
     const dock = document.querySelector('.sticky-dock');
-    const filter = document.querySelector('.filter-panel');
+    const filter = document.querySelector('#archive-view .filter-panel');
     const heading = document.querySelector('.results-heading');
     const rect = first?.getBoundingClientRect();
     return {
@@ -2550,7 +2550,7 @@ try {
       visiblePosterHeight: rect ? Math.max(0, Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0)) : 0,
       visibleCards: [...document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card .poster-link')]
         .filter(node => { const box = node.getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0; }).length,
-      filterHeight: document.querySelector('.filter-panel')?.getBoundingClientRect().height ?? 0,
+      filterHeight: document.querySelector('#archive-view .filter-panel')?.getBoundingClientRect().height ?? 0,
       horizontalOverflow: document.documentElement.scrollWidth > innerWidth
     };
   });
@@ -2567,13 +2567,13 @@ try {
   await page.waitForTimeout(100);
 
 
-  const years = page.locator('.year-pill:not(.all-years)');
+  const years = page.locator('#sticky-dock .year-pill:not(.all-years)');
   const waitForHeading = async expected => {
     try {
       await page.waitForFunction(value => {
         const heading = document.getElementById('results-heading');
         const dock = document.getElementById('sticky-dock');
-        const selected = document.querySelector('.year-pill.active');
+        const selected = document.querySelector('#sticky-dock .year-pill.active');
         const offset = dock?.getBoundingClientRect().height || 0;
         return !!heading && !!selected && selected.innerText.trim().startsWith(String(value)) &&
           Math.abs(heading.getBoundingClientRect().top - offset - 12) < 40;
@@ -2582,7 +2582,7 @@ try {
       const diagnostics = await page.evaluate(() => {
         const heading = document.getElementById('results-heading');
         const dock = document.getElementById('sticky-dock');
-        const selected = document.querySelector('.year-pill.active');
+        const selected = document.querySelector('#sticky-dock .year-pill.active');
         return {
           selected: selected?.innerText?.trim(),
           heading: heading?.getBoundingClientRect().top,
@@ -2590,7 +2590,7 @@ try {
           scrollY: window.scrollY,
           maxScroll: document.documentElement.scrollHeight - window.innerHeight,
           documentHeight: document.documentElement.scrollHeight,
-          resultText: document.querySelector('.results-heading h1')?.textContent,
+          resultText: document.querySelector('#archive-view .results-heading h1')?.textContent,
           cardCount: document.querySelectorAll('.archive-current-results:not([hidden]) .poster-card').length,
           spacerVariable: document.getElementById('archive-view')?.style.getPropertyValue('--year-scroll-spacer'),
           pseudoSpacerHeight: document.getElementById('archive-view')
@@ -2627,7 +2627,7 @@ try {
     shortYearAlignment.scrollY <= shortYearAlignment.maxScroll + 1,
     'Short-year navigation must leave the results heading aligned and within the available document scroll range.'
   );
-  assert.match(await page.locator('.results-heading h1').innerText(), new RegExp(String(selectedYear)));
+  assert.match(await page.locator('#archive-view .results-heading h1').innerText(), new RegExp(String(selectedYear)));
 
   await page.evaluate(() => window.scrollTo({
     top: Math.max(0, (document.documentElement.scrollHeight - innerHeight) / 2),
@@ -2658,7 +2658,7 @@ try {
     const gridSentinelPresent = !!activeGrid?.querySelector('.grid-load-sentinel');
     const renderedCount = activeGrid?.querySelectorAll('.poster-card:not([hidden])').length || 0;
     const resultCount = Number(activeGrid?.getAttribute('data-result-count') || 0);
-    const root = document.querySelector('.archive-shell');
+    const root = document.querySelector('#archive-view');
     return {
       navBottom: nav?.getBoundingClientRect().bottom,
       documentBottom: document.documentElement.scrollHeight,
@@ -2739,14 +2739,14 @@ try {
   await page.getByRole('button', { name: /Netflix.*مسلسلات/ }).click();
   await page.waitForFunction(() => document.querySelector('.mode-tabs button.active')?.textContent?.includes('مسلسلات'));
   await page.getByRole('button', { name: /Netflix.*أفلام/ }).click();
-  await page.waitForFunction(() => document.querySelector('.results-heading h1')?.textContent?.includes('أفلام Netflix'));
+  await page.waitForFunction(() => document.querySelector('#archive-view .results-heading h1')?.textContent?.includes('أفلام Netflix'));
   await page.getByRole('button', { name: 'الشعبية العالمية' }).click();
   await page.waitForFunction(() => document.querySelector('.mode-tabs button.active')?.textContent?.includes('الشعبية'));
   await page.getByRole('button', { name: 'المسلسلات', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.mode-tabs button.active')?.textContent?.trim() === 'المسلسلات');
-  await page.locator('.year-pill.all-years').click();
+  await page.locator('#sticky-dock .year-pill.all-years').click();
   await page.waitForFunction(() =>
-    document.querySelector('.year-pill.all-years')?.getAttribute('aria-pressed') === 'true' &&
+    document.querySelector('#sticky-dock .year-pill.all-years')?.getAttribute('aria-pressed') === 'true' &&
     document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true',
     null,
     { timeout: 10000 }
@@ -2754,7 +2754,7 @@ try {
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const modeButtonsForFastYear = page.locator('.mode-tabs button');
-  const yearButtonIndex = async year => page.locator('.year-pill:not(.all-years)').evaluateAll(
+  const yearButtonIndex = async year => page.locator('#sticky-dock .year-pill:not(.all-years)').evaluateAll(
     (buttons, target) => buttons.findIndex(button => button.querySelector('b')?.textContent?.trim() === target),
     year
   );
@@ -2762,10 +2762,10 @@ try {
     const index = await yearButtonIndex(year);
     assert.ok(index >= 0, `The year ${year} must be present in the year rail.`);
     const startedAt = Date.now();
-    await page.locator('.year-pill:not(.all-years)').nth(index).click();
+    await page.locator('#sticky-dock .year-pill:not(.all-years)').nth(index).click();
     await page.waitForFunction(value =>
-      document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim() === value &&
-      document.querySelector('.results-heading h1')?.textContent?.includes(value) &&
+      document.querySelector('#sticky-dock .year-pill.active:not(.all-years) b')?.textContent?.trim() === value &&
+      document.querySelector('#archive-view .results-heading h1')?.textContent?.includes(value) &&
       document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true',
       year,
       { timeout: 2000 }
@@ -2796,15 +2796,15 @@ try {
   // all seven sections while preserving the active year and avoiding busy states.
   const initial2013Index = await yearButtonIndex('2013');
   assert.ok(initial2013Index >= 0, 'The regression fixture must contain year 2013.');
-  await page.locator('.year-pill:not(.all-years)').nth(initial2013Index).click();
+  await page.locator('#sticky-dock .year-pill:not(.all-years)').nth(initial2013Index).click();
   await page.waitForFunction(() =>
-    document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim() === '2013',
+    document.querySelector('#sticky-dock .year-pill.active:not(.all-years) b')?.textContent?.trim() === '2013',
     null,
     { timeout: 2000 }
   );
 
   const switchSectionWithYearSelected = async (buttonIndex, sectionLabel, subtabIndex = null) => {
-    const preservedYear = (await page.locator('.year-pill.active:not(.all-years) b').innerText()).trim();
+    const preservedYear = (await page.locator('#sticky-dock .year-pill.active:not(.all-years) b').innerText()).trim();
     const previousMode = await page.evaluate(() => {
       const active = document.querySelector('.archive-current-results:not([hidden])[data-archive-mode]');
       const card = active?.querySelector('.poster-card');
@@ -2838,9 +2838,9 @@ try {
     await page.waitForFunction(({ year, buttonIndex, subtabIndex }) => {
       const activeMode = document.querySelector('.mode-tabs button.active');
       const activeSubtab = document.querySelector('.sub-tabs button.active');
-      const selectedYear = document.querySelector('.year-pill.all-years')?.getAttribute('aria-pressed') === 'true'
+      const selectedYear = document.querySelector('#sticky-dock .year-pill.all-years')?.getAttribute('aria-pressed') === 'true'
         ? 'all'
-        : document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim();
+        : document.querySelector('#sticky-dock .year-pill.active:not(.all-years) b')?.textContent?.trim();
       return !!activeMode &&
         (buttonIndex === 4 ? !!activeSubtab &&
           activeSubtab.textContent?.trim() === (subtabIndex === 0 ? 'أفلام' : 'مسلسلات')
@@ -2888,7 +2888,7 @@ try {
         return {
           titles: [...(section?.querySelectorAll('.poster-card h2') || [])]
             .map(node => node.textContent?.trim() || ''),
-          years: [...document.querySelectorAll('.year-pill:not(.all-years)')].map(button => ({
+          years: [...document.querySelectorAll('#sticky-dock .year-pill:not(.all-years)')].map(button => ({
             year: button.querySelector('b')?.textContent?.trim() || '',
             count: Number((button.querySelector('small')?.textContent || '').replace(/,/g, ''))
           }))
@@ -2904,7 +2904,7 @@ try {
         `Popularity works must remain visible even when the same title is also in the archive: ${missingRestoredTitles.join(', ')}`);
     }
 
-    const availableYears = await page.locator('.year-pill:not(.all-years)').evaluateAll((buttons, current) =>
+    const availableYears = await page.locator('#sticky-dock .year-pill:not(.all-years)').evaluateAll((buttons, current) =>
       buttons.map(button => button.querySelector('b')?.textContent?.trim() || '')
         .filter(value => value && value !== current),
       expectedYear
@@ -2932,7 +2932,7 @@ try {
   await modeButtonsForFastYear.nth(1).click();
   await page.waitForFunction(() =>
     document.querySelector('.mode-tabs button.active')?.textContent?.trim() === 'الأفلام' &&
-    document.querySelector('.year-pill.active:not(.all-years) b')?.textContent?.trim() === '2013' &&
+    document.querySelector('#sticky-dock .year-pill.active:not(.all-years) b')?.textContent?.trim() === '2013' &&
     document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true' &&
     !document.querySelector('.results-loading-grid'),
     null,
@@ -2968,7 +2968,7 @@ try {
   assert.equal(firstSwitchRetention.inactiveHighPriorityImages, 0,
     'Hidden section grids must not compete for high-priority poster downloads.');
   console.log(`Direct 2013 Series → Movies switch passed: ${firstMovieSwitchMs}ms; all six grids retained.`);
-  const firstMovieYears = await page.locator('.year-pill:not(.all-years)').evaluateAll(buttons =>
+  const firstMovieYears = await page.locator('#sticky-dock .year-pill:not(.all-years)').evaluateAll(buttons =>
     buttons.map(button => button.querySelector('b')?.textContent?.trim() || '').filter(Boolean)
   );
   const nextMovieYear = firstMovieYears.find(value => value !== '2013');
@@ -3123,13 +3123,13 @@ try {
   console.log('Legacy cached poster URL restored, proxy failure recovered to original CDN image.');
   assert.equal(await page.locator('#sticky-dock .year-row').evaluate(element => getComputedStyle(element).display), 'none');
   await search.fill('');
-  await page.locator('.year-pill.all-years').click();
+  await page.locator('#sticky-dock .year-pill.all-years').click();
   // All matching results must already be present; scrolling never requests another page.
   await page.waitForFunction(() => {
     const section = document.querySelector('.archive-current-results:not([hidden])');
     const grid = section?.querySelector('.results-grid');
     const rendered = grid?.querySelectorAll('.poster-card:not([hidden])').length || 0;
-    const expected = Number(document.querySelector('.result-count b')?.textContent || 0);
+    const expected = Number(document.querySelector('#archive-view .result-count b')?.textContent || 0);
     return expected > 0 && rendered === expected;
   }, null, { timeout: 10000 });
   console.log('Section tabs, global search, and year-filter independence passed.');
@@ -3142,7 +3142,7 @@ try {
       const count = Number(grid?.getAttribute('data-result-count') || 0);
       const card = grid?.querySelector('.poster-card[data-record-id="' + uid + '"]');
       return input?.value === title &&
-        document.querySelector('.results-heading h1')?.textContent?.trim() === 'نتائج البحث في كل المكتبة' &&
+        document.querySelector('#archive-view .results-heading h1')?.textContent?.trim() === 'نتائج البحث في كل المكتبة' &&
         document.querySelector('#archive-view')?.getAttribute('aria-busy') !== 'true' &&
         count > 0 && count < maximumCount &&
         !!card && !card.hidden && !card.closest('[hidden]');
@@ -3192,7 +3192,7 @@ try {
   await years.first().click();
   await waitForHeading(Number(previousYear));
   await page.locator('.my-list-button').click();
-  await page.waitForFunction(() => document.querySelector('.year-pill.all-years')?.classList.contains('active'));
+  await page.waitForFunction(() => document.querySelector('#sticky-dock .year-pill.all-years')?.classList.contains('active'));
   await page.waitForFunction(id =>
     !!document.querySelector(`.archive-current-results:not([hidden]) .poster-card[data-record-id="${id}"]`),
     recordId,
@@ -3201,10 +3201,10 @@ try {
   assert.ok(await restored.count(), 'Favorites must show saved works regardless of the previously selected year.');
   await page.locator('.my-list-button').click();
   await page.waitForFunction(value => {
-    const active = document.querySelector('.year-pill.active');
+    const active = document.querySelector('#sticky-dock .year-pill.active');
     return !!active && active.innerText.trim().startsWith(value);
   }, previousYear);
-  await page.locator('.year-pill.all-years').click();
+  await page.locator('#sticky-dock .year-pill.all-years').click();
   console.log('Favorites spans all years and restores the previous year on exit.');
 
   // Duplicate appearances share favorite and watched marks across the archive and Netflix.
@@ -3268,7 +3268,7 @@ try {
   }, null, { timeout: 5000 });
 
   await page.getByRole('button', { name: 'المسلسلات', exact: true }).click();
-  await page.locator('.year-pill.all-years').click();
+  await page.locator('#sticky-dock .year-pill.all-years').click();
   await restored.waitFor({ state: 'attached', timeout: 7000 });
 
   // Story dialog must open independently from poster delivery and close cleanly.
