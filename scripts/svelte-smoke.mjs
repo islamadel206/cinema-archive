@@ -900,7 +900,7 @@ try {
       root.querySelector('.rating-filters button.active')?.textContent?.trim() === '7+' &&
       root.querySelector('.view-group button.active')?.textContent?.trim() === 'رفوف';
   }, null, { timeout: 10000 });
-  await gameNightReloadPage.locator('.recommendations-shell:not([hidden]) [data-boot-gn-clear]').click();
+  await gameNightReloadPage.locator('.recommendations-shell:not([hidden]) .recommendations-filter-panel .clear-filters').click();
   await gameNightReloadPage.waitForFunction(() =>
     document.querySelectorAll('.recommendations-shell:not([hidden]) .recommendations-grid .poster-card').length >= 300
   , null, { timeout: 10000 });
