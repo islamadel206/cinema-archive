@@ -119,6 +119,7 @@ assert.ok(bootSeries && Array.isArray(bootSeries.ids) && bootSeries.ids.length =
   bootSeries.total >= 100,
   'The default series section must be fully indexed for first paint.');
 const initialHtmlCardCount = Math.min(56, bootSeries.total);
+const initialWatchedSeriesUid = bootSeries.ids[0];
 assert.equal((publishedHtml.match(/boot-poster-card/g) || []).length, initialHtmlCardCount,
   'The initial HTML must render a substantial first batch while keeping the entire data snapshot inline.');
 assert.equal((publishedHtml.match(/loading="eager"/g) || []).length, 14,
@@ -677,6 +678,7 @@ try {
     modeTabs: [...document.querySelectorAll('.boot-first-paint .mode-tabs button')].map(button => button.textContent.trim()),
     netflixLogoCount: document.querySelectorAll('.boot-first-paint .mode-tabs .netflix-tab > b').length,
     hasClearWatchedControl: !!document.querySelector('.boot-first-paint [data-boot-clear-watched]'),
+    hasWatchedCardAction: !!document.querySelector('.boot-first-paint [data-boot-watched-action][data-boot-uid]'),
     hasGenres: document.querySelectorAll('.boot-first-paint .genre-chip').length,
     visibleGenres: [...document.querySelectorAll('.boot-first-paint .genre-chip')].filter(button => !button.hidden).length,
     hasSortControls: document.querySelectorAll('.boot-first-paint .sort-group button').length,
@@ -694,6 +696,7 @@ try {
     noJsFirstPaint.modeTabs.length === 7 &&
     noJsFirstPaint.netflixLogoCount === 2 &&
     noJsFirstPaint.hasClearWatchedControl &&
+    noJsFirstPaint.hasWatchedCardAction &&
     noJsFirstPaint.hasGenres === 40 &&
     noJsFirstPaint.visibleGenres === 14 &&
     noJsFirstPaint.hasSortControls === 3 &&
@@ -713,9 +716,9 @@ try {
   // the main application bundle has downloaded.
   const earlyContext = await browser.newContext({ viewport: { width: 1440, height: 980 } });
   const earlyBootPage = await earlyContext.newPage();
-  await earlyBootPage.addInitScript(watchedUid => {
-    localStorage.setItem('cinema-archive-watched-v1', JSON.stringify([watchedUid]));
-  }, netflixMovieDuplicate.uid);
+  await earlyBootPage.addInitScript(watchedUids => {
+    localStorage.setItem('cinema-archive-watched-v1', JSON.stringify(watchedUids));
+  }, [netflixMovieDuplicate.uid, initialWatchedSeriesUid]);
   let releaseEarlyApp;
   const earlyAppGate = new Promise(resolve => { releaseEarlyApp = resolve; });
   await earlyBootPage.route(url =>
@@ -731,6 +734,15 @@ try {
     'The first interactive screen must show the same complete first genre set before App hydrates.');
   assert.equal(await earlyBootPage.locator('.boot-first-paint .netflix-tab > b').count(), 2,
     'Both Netflix tabs must retain their red N marks in the HTML-first shell.');
+  const firstPaintWatchedCard = earlyBootPage.locator(
+    `.boot-first-paint .boot-poster-card[data-boot-uid="${initialWatchedSeriesUid}"] .watched-action`
+  );
+  await earlyBootPage.waitForFunction(uid => {
+    const card = document.querySelector(`.boot-first-paint .boot-poster-card[data-boot-uid="${uid}"] .watched-action`);
+    return !!card && card.getAttribute('aria-label') === 'إلغاء المشاهدة' && card.textContent.trim() === '✓';
+  }, initialWatchedSeriesUid, { timeout: 5000 });
+  assert.equal(await firstPaintWatchedCard.getAttribute('aria-pressed'), 'true',
+    'The first-paint poster must restore its saved watched mark before the app mounts.');
   await earlyBootPage.locator('[data-boot-mode="movie"]').click();
   const bootClearWatched = earlyBootPage.locator('.boot-first-paint [data-boot-clear-watched]');
   await earlyBootPage.waitForFunction(() => {
@@ -770,7 +782,8 @@ try {
   , null, { timeout: 5000 });
   assert.deepEqual(await earlyBootPage.evaluate(() =>
     JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]')
-  ), [], 'Clearing watched works from the regular section must also remove a Netflix-only stored twin.');
+  ), [initialWatchedSeriesUid],
+    'Clearing Movie marks must remove the matching Netflix twin while preserving an unrelated watched Series title.');
   await earlyBootPage.waitForFunction(() =>
     document.querySelector('.mode-tabs button[aria-pressed="true"]')?.textContent?.trim() === 'الأفلام' &&
     document.querySelector('.genre-chip[aria-pressed="true"]')?.textContent?.trim() === 'دراما' &&
