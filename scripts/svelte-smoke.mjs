@@ -279,6 +279,13 @@ assert.ok(
   'The archive must lazily retain only section bases prepared for the current filter context.'
 );
 const recommendationFilterSource = await readFile(resolve('src/components/RecommendationsSection.svelte'), 'utf8');
+const gridResultsSourceForTests = await readFile(resolve('src/components/GridResults.svelte'), 'utf8');
+assert.ok(
+  gridResultsSourceForTests.includes('const MAX_FULL_CARD_COUNT = 96;') &&
+  gridResultsSourceForTests.includes('next.size >= MAX_FULL_CARD_COUNT') &&
+  !gridResultsSourceForTests.includes('hydratedCardIds = activeCandidates.map(record => record.uid)'),
+  'Poster hydration must remain bounded without observers and during scroll-ahead intersection bursts.'
+);
 assert.ok(
   recommendationFilterSource.includes('value.match(/^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/)') &&
   recommendationFilterSource.includes('checked.getUTCDate() === day') &&

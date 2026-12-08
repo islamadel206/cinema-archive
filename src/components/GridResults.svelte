@@ -27,6 +27,7 @@
   }: Props = $props();
 
   const INITIAL_FULL_CARD_COUNT = 16;
+  const MAX_FULL_CARD_COUNT = 96;
   const HYDRATION_ROOT_MARGIN = '1600px 0px';
   let gridElement = $state<HTMLDivElement | null>(null);
   let hydratedCardIds = $state<string[]>([]);
@@ -250,7 +251,7 @@
         if (!shouldHydrate) continue;
         // An IntersectionObserver callback can race a section/year switch.
         // Keep observing skipped cards; they will be promoted when visible again.
-        if (!sectionActive) continue;
+        if (!sectionActive || next.size >= MAX_FULL_CARD_COUNT) continue;
         const card = gridElement?.querySelector<HTMLElement>(
           '.poster-card[data-record-id="' + uid + '"]'
         );
@@ -277,7 +278,8 @@
     root.addEventListener('error', onLiteImageError, true);
 
     if (!('IntersectionObserver' in window)) {
-      hydratedCardIds = activeCandidates.map(record => record.uid);
+      // Keep the same bounded startup contract on browsers without observers.
+      // Lightweight cards still show every poster and retain delegated actions.
       return () => {
         root.removeEventListener('click', handleLiteAction);
         root.removeEventListener('load', onLiteImageLoad, true);
