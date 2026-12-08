@@ -22,7 +22,7 @@ const parseVoteCount = value => {
   return Number.isSafeInteger(Math.round(count)) ? Math.round(count) : 0;
 };
 const rejectedOutliers = new Set(['saw', 'se7en', 'zodiac']);
-const invalidRecommendations = seed.films.filter(item => rejectedOutliers.has(normalizeTitle(item.title)) || Number(item.year) < 1995 || Number(item.year) > new Date().getFullYear());
+const invalidRecommendations = seed.films.filter(item => rejectedOutliers.has(normalizeTitle(item.title)) || (normalizeTitle(item.title) === normalizeTitle(GAME_NIGHT_REFERENCE.title) && Number(item.year) === GAME_NIGHT_REFERENCE.year) || String(item.imdb_id || '') === GAME_NIGHT_REFERENCE.imdbId || Number(item.year) < 1995 || Number(item.year) > new Date().getFullYear());
 const invalidImdbThresholds = seed.films.filter(item =>
   !/^tt\d{5,12}$/.test(String(item.imdb_id || '')) ||
   item.imdb_id_verified !== true ||
