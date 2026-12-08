@@ -3053,6 +3053,10 @@ try {
   // Cold-start section count is asserted immediately after the first page load above.
   // This point intentionally comes after navigation has already visited multiple
   // sections; the checks in switchSectionWithYearSelected verify their retention.
+  const previouslyMountedModes = await page.evaluate(() =>
+    [...document.querySelectorAll('.archive-current-results[data-archive-mode]')]
+      .map(node => node.dataset.archiveMode).sort()
+  );
   const firstMovieSwitchAt = Date.now();
   await modeButtonsForFastYear.nth(1).click();
   await page.waitForFunction(() =>
