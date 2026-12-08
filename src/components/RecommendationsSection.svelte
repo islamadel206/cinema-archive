@@ -45,16 +45,34 @@
   }: Props = $props();
 
   const selections: Selection[] = curatedRecommendations;
-  let activeView = $state<View>('watchlist');
-  let search = $state('');
-  let selectedYear = $state<number | 'all'>('all');
-  let selectedGenres = $state<string[]>([]);
-  let minimumRating = $state(0);
-  let order = $state<Order>('priority');
-  let direction = $state<'asc' | 'desc'>('desc');
-  let yearDirection = $state<'asc' | 'desc'>('desc');
-  let displayMode = $state<DisplayMode>('grid');
-  let netflixOnly = $state(false);
+  const initialGameNightRoute = (() => {
+    try { return new URLSearchParams(window.location.hash.slice(1)); }
+    catch { return new URLSearchParams(); }
+  })();
+  const initialYear = Number(initialGameNightRoute.get('gy'));
+  const initialGenres = (initialGameNightRoute.get('gg') || '').split(',').filter(genre =>
+    GAME_NIGHT_GENRES.includes(genre as typeof GAME_NIGHT_GENRES[number])
+  );
+  const initialSort = initialGameNightRoute.get('gs');
+  const initialWatch = initialGameNightRoute.get('gw');
+  const initialRating = Number(initialGameNightRoute.get('gr') || 0);
+  let activeView = $state<View>(
+    initialWatch === 'watched' || initialWatch === 'favorites' ? initialWatch : 'watchlist'
+  );
+  let search = $state(initialGameNightRoute.get('gq') || '');
+  let selectedYear = $state<number | 'all'>(
+    Number.isInteger(initialYear) && initialYear >= MIN_RECOMMENDATION_YEAR ? initialYear : 'all'
+  );
+  let selectedGenres = $state<string[]>(initialGenres);
+  let minimumRating = $state([0, 6, 7, 8, 9].includes(initialRating) ? initialRating : 0);
+  let order = $state<Order>(
+    initialSort === 'votes' || initialSort === 'rating' || initialSort === 'date'
+      ? initialSort : 'priority'
+  );
+  let direction = $state<'asc' | 'desc'>(initialGameNightRoute.get('gd') === 'asc' ? 'asc' : 'desc');
+  let yearDirection = $state<'asc' | 'desc'>(initialGameNightRoute.get('gyd') === 'asc' ? 'asc' : 'desc');
+  let displayMode = $state<DisplayMode>(initialGameNightRoute.get('gv') === 'shelves' ? 'shelves' : 'grid');
+  let netflixOnly = $state(initialGameNightRoute.get('gx') === '1');
 
   const recordById = $derived(new Map(records.map(record => [record.uid, record])));
   const favoriteIdentities = $derived(new Set(
@@ -226,6 +244,30 @@
     selectedYear !== 'all' || selectedGenres.length > 0 || minimumRating > 0 ||
     netflixOnly || !!search.trim()
   );
+
+  // Keep the first-paint route filters and the live Svelte controls in sync.
+  // This also means a refresh restores the exact Game Night filter state.
+  $effect(() => {
+    if (!active) return;
+    const params = new URLSearchParams(window.location.hash.slice(1));
+    if (params.get('gn') !== '1') return;
+    const setOrDelete = (key: string, value: string, defaultValue: string) => {
+      if (value === defaultValue) params.delete(key);
+      else params.set(key, value);
+    };
+    setOrDelete('gy', selectedYear === 'all' ? 'all' : String(selectedYear), 'all');
+    setOrDelete('gg', selectedGenres.join(','), '');
+    setOrDelete('gr', String(minimumRating), '0');
+    setOrDelete('gs', order, 'priority');
+    setOrDelete('gd', direction, 'desc');
+    setOrDelete('gyd', yearDirection, 'desc');
+    setOrDelete('gv', displayMode, 'grid');
+    setOrDelete('gw', activeView, 'watchlist');
+    setOrDelete('gx', netflixOnly ? '1' : '0', '0');
+    setOrDelete('gq', search.trim(), '');
+    const hash = params.toString();
+    history.replaceState(history.state, '', location.pathname + location.search + (hash ? '#' + hash : ''));
+  });
 
   const missingSelectionCount = $derived(loading ? 0 : allSelections.filter(selection => {
     const yearMatch = selection.uid.match(/-([0-9][0-9][0-9][0-9])-/);
