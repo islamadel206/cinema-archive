@@ -152,7 +152,16 @@ function installBootNavigationBridge(): void {
         const identity = bootIdentityByUid.get(uid) || uid;
         const watched = gameNightActive && savedWatchedIdentities.has(identity);
         card.hidden = watched;
-        if (!watched) visibleRecommendations++;
+        if (!watched) {
+          if (gameNightActive) {
+            const poster = card.querySelector<HTMLImageElement>('img');
+            if (poster) {
+              poster.loading = visibleRecommendations < 14 ? 'eager' : 'lazy';
+              poster.fetchPriority = visibleRecommendations < 8 ? 'high' : 'auto';
+            }
+          }
+          visibleRecommendations++;
+        }
       });
       gameNightBootView.querySelectorAll<HTMLElement>('[data-boot-recommendation-count]').forEach(count => {
         count.textContent = String(visibleRecommendations);
