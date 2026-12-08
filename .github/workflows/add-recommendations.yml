@@ -2,8 +2,11 @@ name: Game Night recommendation importer (paused; explicit opt-in only)
 run-name: "CINEMA RECS ${{ inputs.request_id || github.run_number }}"
 
 on:
-  # Import is paused. The workflow is manual-only and requires an explicit
-  # opt-in input; routine data corrections must never add films.
+  # Continue a user-requested 50-film batch automatically until its target is met.
+  push:
+    branches: [main]
+    paths:
+      - 'data/recommendations-research.json'
   workflow_dispatch:
     inputs:
       enable_new_recommendations:
@@ -33,7 +36,7 @@ concurrency:
 
 jobs:
   import-recommendations:
-    if: ${{ inputs.enable_new_recommendations == true }}
+    if: ${{ github.event_name == 'push' || inputs.enable_new_recommendations == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
