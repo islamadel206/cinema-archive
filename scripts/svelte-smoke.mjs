@@ -3121,7 +3121,7 @@ try {
   assert.ok((await legacyPoster.locator('xpath=ancestor::a[contains(@class,"poster-link")]').getAttribute('href') || '').startsWith('https://egydead.fyi/'),
     'Clicking a poster must open the EgyDead title search again.');
   console.log('Legacy cached poster URL restored, proxy failure recovered to original CDN image.');
-  assert.equal(await page.locator('.year-row').evaluate(element => getComputedStyle(element).display), 'none');
+  assert.equal(await page.locator('#sticky-dock .year-row').evaluate(element => getComputedStyle(element).display), 'none');
   await search.fill('');
   await page.locator('.year-pill.all-years').click();
   // All matching results must already be present; scrolling never requests another page.
