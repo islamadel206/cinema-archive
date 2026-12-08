@@ -205,7 +205,7 @@
   ];
   const ARCHIVE_GRID_MODES: CatalogMode[] = [
     'series', 'movie', 'netflix-series', 'netflix-movie',
-    'popularity-series', 'popularity-movie'
+    'popularity-series', 'popularity-movie', 'other-movies'
   ];
 
   const initialBoot = readInitialBootSnapshot();
@@ -1675,10 +1675,10 @@
   const yearHeading = $derived(!isSearching && !favoritesOnly && year !== 'all'
     ? `${resultTitle} · ${year}`
     : resultTitle);
-  // Popularity is a curated cross-year collection, not a fixed 2013–2026 archive.
+  // Popularity and Other Movies are cross-year collections, not fixed 2013–2026 archives.
   // Show only years that actually contain matching works; never offer empty years.
   const yearOptions = $derived.by(() => {
-    const values = isPopularity
+    const values = isPopularity || mode === 'other-movies'
       ? Object.entries(yearCounts)
         .map(([key, count]) => ({ year: Number(key), count: Number(count) || 0 }))
         .filter(item => Number.isInteger(item.year) && item.year >= 1900 &&
@@ -1957,10 +1957,11 @@
           // A year carried over from another section may not exist in the
           // selected popularity collection. Fall back to all instead of showing
           // an empty result page for a year with no matching works.
-          const popularityBase = nextSectionBases[mode];
-          if (!query.trim() && !favoritesOnly && mode.startsWith('popularity-') &&
+          const sectionBase = nextSectionBases[mode];
+          if (!query.trim() && !favoritesOnly &&
+              (mode.startsWith('popularity-') || mode === 'other-movies') &&
               typeof year === 'number' &&
-              !(Number(popularityBase?.yearCounts[String(year)] || 0) > 0)) {
+              !(Number(sectionBase?.yearCounts[String(year)] || 0) > 0)) {
             year = 'all';
             pendingScrollSequence = 0;
             syncRoute();
@@ -2389,7 +2390,8 @@
     const cachedBase = !query.trim() && yearGridBaseFilterSignature === yearGridContextKey(false)
       ? yearGridBasesByMode[mode] : null;
     if (cachedBase) {
-      const targetYear = next.startsWith('popularity-') && typeof year === 'number' &&
+      const targetYear = (next.startsWith('popularity-') || next === 'other-movies') &&
+        typeof year === 'number' &&
         !(Number(cachedBase.yearCounts[String(year)] || 0) > 0) ? 'all' : year;
       applyYearGridBase(cachedBase, targetYear);
       pendingYearRowWarmupMode = null;
