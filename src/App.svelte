@@ -253,8 +253,13 @@
   const bootRecords = initialBoot?.records || [];
   const bootRecordMap = Object.fromEntries(bootRecords.map(record => [record.uid, record]));
   const initialBootBase = initialBoot?.modes[initialRoute.mode] || initialBoot?.modes.series;
+  const initialSelectedYear: YearSelection =
+    (initialRoute.mode.startsWith('popularity-') || initialRoute.mode === 'other-movies') &&
+    typeof initialRoute.year === 'number' &&
+    !(Number(initialBootBase?.yearCounts[String(initialRoute.year)] || 0) > 0)
+      ? 'all' : initialRoute.year;
   const initialBootIds = initialBootBase?.ids.filter(uid =>
-    initialRoute.year === 'all' || bootRecordMap[uid]?.year === initialRoute.year
+    initialSelectedYear === 'all' || bootRecordMap[uid]?.year === initialSelectedYear
   ) || [];
   const initialRouteUsesDefaultArchiveFilters = !initialRoute.query.trim() &&
     initialRoute.ratingFloor === 0 && initialRoute.sortMode === 'votes' &&
@@ -303,7 +308,7 @@
   // All seven archive sections are already present in the startup snapshot.
   // Mount them together so switching never triggers a second card-grid build.
   let mountedArchiveModes = $state<CatalogMode[]>(initialBoot ? [initialRoute.mode] : []);
-  let year = $state<YearSelection>(initialRoute.year);
+  let year = $state<YearSelection>(initialSelectedYear);
   let query = $state(initialRoute.query);
   let genres = $state<string[]>(initialRoute.genres);
   let ratingFloor = $state(initialRoute.ratingFloor);
@@ -2265,10 +2270,15 @@
     }
 
     const requestedYear = params.get('y') || params.get('year') || 'all';
-    year = requestedYear === 'all'
+    const parsedYear: YearSelection = requestedYear === 'all'
       ? 'all'
       : Number.isInteger(Number(requestedYear)) && Number(requestedYear) >= 1900 && Number(requestedYear) <= 2200
         ? Number(requestedYear) : 'all';
+    const routeBase = initialBoot?.modes[mode];
+    year = (mode.startsWith('popularity-') || mode === 'other-movies') &&
+      typeof parsedYear === 'number' &&
+      !(Number(routeBase?.yearCounts[String(parsedYear)] || 0) > 0)
+        ? 'all' : parsedYear;
 
     query = params.get('q') || '';
     const requestedSort = params.get('s') || params.get('sort');
