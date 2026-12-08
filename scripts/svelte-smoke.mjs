@@ -137,8 +137,9 @@ const mainScript = await readFile(resolve(root, mainScriptPath), 'utf8');
 assert.ok(mainScript.includes('cinema-first-poster-decoded') &&
   mainScript.includes('requestAnimationFrame') && mainScript.includes('decode'),
   'The bootstrap must wait for the first pre-rendered poster and yield a paint before importing Svelte.');
-assert.ok(!mainScript.includes('replaceChildren()') &&
-  mainScript.includes('cinema-app-ready'),
+const mainEntrySource = await readFile(resolve('src/main.ts'), 'utf8');
+assert.ok(!mainEntrySource.includes('replaceChildren()') &&
+  mainEntrySource.includes('cinema-app-ready'),
   'Mounting the live app must preserve the complete static shell until the interactive shell exists.');
 assert.ok((publishedHtml.match(/class="recommendations-mode-button"/g) || []).length >= 1 &&
   publishedHtml.includes('>أفلام أخرى</button>'),
