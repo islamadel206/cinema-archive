@@ -18,9 +18,10 @@ function uidFor(record) {
 }
 
 const sandbox = vm.createContext({});
-vm.runInContext(`${await readFile('assets/js/data.js', 'utf8')}\n;globalThis.records=[...SERIES,...MOVIES,...OTHER_MOVIES,...NETFLIX_SERIES,...NETFLIX_MOVIES,...POPULARITY_RECORDS];`,
+vm.runInContext(`${await readFile('assets/js/data.js', 'utf8')}\n;globalThis.mainMovieRecords=[...MOVIES];globalThis.records=[...SERIES,...MOVIES,...OTHER_MOVIES,...NETFLIX_SERIES,...NETFLIX_MOVIES,...POPULARITY_RECORDS];`,
   sandbox, { timeout: 15000 });
 const posters = JSON.parse(await readFile('assets/data/posters.json', 'utf8')).posters;
+const mainMovieUids = new Set(sandbox.mainMovieRecords.map(uidFor));
 
 const wanted = new Map(); // uid -> IMDb id
 const onlyUids = new Set([
@@ -32,6 +33,9 @@ const targeted = onlyUids.size > 0;
 const onlyUid = onlyUids.size === 1 ? [...onlyUids][0] : '';
 for (const record of sandbox.records) {
   const uid = uidFor(record);
+  // Keep the pre-existing Movies archive's rating/vote snapshots stable during full refreshes.
+  // Explicit targeted refreshes remain allowed for a newly added archive title.
+  if (!targeted && mainMovieUids.has(uid)) continue;
   if (targeted && !onlyUids.has(uid)) continue;
   if (Number(record.imdb_rating) > 0 && record.imdb_votes && record.imdb_votes !== '—') continue;
   const id = record.imdb_id || posters[uid]?.id;
@@ -92,7 +96,7 @@ let previous = {};
 try { previous = JSON.parse(await readFile(OUT, 'utf8')).ratings || {}; } catch (error) {
   if (error.code !== 'ENOENT') throw error;
 }
-const ratings = targeted ? { ...previous } : {};
+const ratings = { ...previous };
 for (const [uid, id] of [...wanted].sort(([a], [b]) => a.localeCompare(b))) {
   // A title missing from one response keeps its last known value.
   const value = found.get(id) || (previous[uid]?.id === id ? previous[uid] : null);
