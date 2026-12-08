@@ -117,7 +117,7 @@ const STORY_THEME_PATTERNS = [
   ['couple', /زوجان|زوج|زوجة|حبيبان|خطيبان|خطيب|خطيبة|\bcouple\b|\bhusband\b|\bwife\b|\bfianc[eé]\b|\bboyfriend\b|\bgirlfriend\b/i],
   ['team', /فريق|طاقم|زملاء|شركاء|زميل عمل|زملاء العمل|\bcrew\b|\bteam\b|\bcolleagues?\b|\bcoworkers?\b|\bpartners?\b/i],
   ['kidnapping', /اختطاف|خطف|مخطوف|مخطوفة|يختطف|يختطفون|\bkidnapp?ed?\b|\bkidnapping\b|\babducted\b|\babduction\b/i],
-  ['missing_person', /اختفاء|يختفي|اختفى|مفقود|مفقودة|المفقود|المفقودة|فقد صديقه|فقد صديق|\bmissing person\b|\bmissing friend\b|\bdisappears?\b|\bvanished\b/i],
+  ['missing_person', /اختفاء|يختفي|اختفى|مفقود|مفقودة|المفقود|المفقودة|فقد صديقه|فقد صديق|يفقد العريس|فقد العريس|يختفي العريس|العريس المفقود|\bmissing person\b|\bmissing friend\b|\bdisappears?\b|\bvanished\b/i],
   ['secret', /سرية|سر|أسرار|يخفي|كشف الأسرار|\bsecrets?\b|hidden truth/i],
   ['escape', /هروب|يهرب|فرار|يفر من|هرب من|\bescape\b|\bgetaway\b|\bfugitive\b|on the run/i],
   ['survival', /نجاة|ينجو|بقاء|للبقاء على قيد الحياة|\bsurvival\b|\bsurvive\b|\bstranded\b|\btrapped\b/i],

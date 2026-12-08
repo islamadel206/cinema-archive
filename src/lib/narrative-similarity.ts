@@ -41,6 +41,15 @@ const LOW_SIGNAL_MOTIFS = new Set([
   'journey', 'school', 'workplace', 'conspiracy', 'revenge'
 ]);
 
+const SOCIAL_MOTIFS = new Set([
+  'friend_group', 'game_night', 'gathering', 'game', 'competition'
+]);
+
+const STORY_MECHANISMS = new Set([
+  'game', 'competition', 'deception', 'identity', 'heist',
+  'plan_chaos', 'kidnapping', 'missing_person'
+]);
+
 const STORY_BRIDGES = new Set([
   'friend_group', 'game_night', 'gathering', 'game', 'competition',
   'deception', 'identity', 'heist', 'plan_chaos', 'kidnapping',
@@ -79,7 +88,9 @@ export function scoreNarrativeSimilarity(
   const sharedSpecific = shared.filter(theme => !LOW_SIGNAL_MOTIFS.has(theme));
   // Two specific narrative motifs are required: general labels such as group,
   // investigation or family must never be enough to produce a match on their own.
-  if (sharedSpecific.length < 2 ||
+  const sharedSocial = sharedSpecific.filter(theme => SOCIAL_MOTIFS.has(theme));
+  const sharedMechanism = sharedSpecific.filter(theme => STORY_MECHANISMS.has(theme));
+  if (sharedSpecific.length < 2 || !sharedSocial.length || !sharedMechanism.length ||
       !sharedSpecific.some(theme => STORY_BRIDGES.has(theme))) return null;
 
   const sharedWeight = shared.reduce((sum, theme) => sum + (WEIGHTS[theme] || 1), 0);
