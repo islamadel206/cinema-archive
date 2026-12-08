@@ -132,8 +132,8 @@ function renderBootView(series, seriesRecords) {
     "<nav class=\"sticky-dock\"><div class=\"mode-row\"><div class=\"mode-tabs\">" +
       "<button class=\"active\" type=\"button\" data-boot-mode=\"series\" aria-pressed=\"true\">المسلسلات</button>" +
       "<button type=\"button\" data-boot-mode=\"movie\" aria-pressed=\"false\">الأفلام</button>" +
-      "<button type=\"button\" data-boot-mode=\"netflix-series\" aria-pressed=\"false\">Netflix · مسلسلات</button>" +
-      "<button type=\"button\" data-boot-mode=\"netflix-movie\" aria-pressed=\"false\">Netflix · أفلام</button>" +
+      "<button class=\"netflix-tab\" type=\"button\" data-boot-mode=\"netflix-series\" aria-pressed=\"false\" title=\"إنتاجات Netflix والعناوين التي توزعها أو ترخّصها في هذا الأرشيف\"><b aria-hidden=\"true\">N</b> Netflix · مسلسلات</button>" +
+      "<button class=\"netflix-tab\" type=\"button\" data-boot-mode=\"netflix-movie\" aria-pressed=\"false\" title=\"إنتاجات Netflix والعناوين التي توزعها أو ترخّصها في هذا الأرشيف\"><b aria-hidden=\"true\">N</b> Netflix · أفلام</button>" +
       "<button type=\"button\" data-boot-mode=\"popularity-movie\" aria-pressed=\"false\">الشعبية العالمية</button>" +
       "<button class=\"recommendations-mode-button\" type=\"button\" data-boot-mode=\"game-night\" aria-pressed=\"false\">Game Night</button>" +
       "<button type=\"button\" data-boot-mode=\"other-movies\" aria-pressed=\"false\">أفلام أخرى</button>" +
@@ -170,6 +170,7 @@ function renderBootView(series, seriesRecords) {
           "<button type=\"button\" data-boot-netflix title=\"إنتاجات Netflix وحصريات\">إنتاجات Netflix وحصريات</button>" +
           "<button type=\"button\" data-boot-watch=\"hide\">إخفاء المشاهَد</button>" +
           "<button type=\"button\" data-boot-watch=\"only\">المشاهَد فقط</button>" +
+          "<button class=\"clear-watched-button\" type=\"button\" data-boot-clear-watched hidden aria-label=\"حذف علامات المشاهدة للقسم الحالي\">إلغاء المشاهدات · 0</button>" +
         "</div>" +
         "<button class=\"archive-add-work-button\" type=\"button\" disabled title=\"ستتاح الإضافة فور تشغيل التفاعل\"><span aria-hidden=\"true\">＋</span> إضافة عمل</button>" +
         "<button class=\"archive-export-button sort-export-button\" type=\"button\" disabled title=\"ستتاح عملية التصدير فور تشغيل التفاعل\">↓ ZIP</button>" +
