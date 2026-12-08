@@ -208,9 +208,59 @@
     'popularity-series', 'popularity-movie', 'other-movies'
   ];
 
+  // Resolve the requested route before the first Svelte render. This prevents a
+  // reload on Movies / Other Movies / Game Night from briefly mounting Series
+  // and then replacing the page after onMount.
+  const initialRoute = (() => {
+    const params = new URLSearchParams(location.hash.slice(1));
+    let mode: CatalogMode = 'series';
+    const legacyMode = params.get('t');
+    const modernMode = params.get('mode');
+    if (legacyMode === 'popularity') {
+      mode = params.get('pm') === 'series' ? 'popularity-series' : 'popularity-movie';
+    } else if (legacyMode && ['movie', 'other-movies', 'netflix-series', 'netflix-movie'].includes(legacyMode)) {
+      mode = legacyMode as CatalogMode;
+    } else if (modernMode && ARCHIVE_GRID_MODES.includes(modernMode as CatalogMode)) {
+      mode = modernMode as CatalogMode;
+    }
+    const rawYear = params.get('y') || params.get('year') || 'all';
+    const year: YearSelection = rawYear === 'all' ? 'all' :
+      Number.isInteger(Number(rawYear)) && Number(rawYear) >= 1900 && Number(rawYear) <= 2200
+        ? Number(rawYear) : 'all';
+    const rawSort = params.get('s') || params.get('sort');
+    const sortMode: SortMode = rawSort === 'rating' || rawSort === 'date' ? rawSort : 'votes';
+    const rawView = params.get('v') || params.get('view');
+    const viewMode: ViewMode = rawView === 'shelves' ? 'shelves' : 'grid';
+    const sortDirection: 'asc' | 'desc' = (params.get('d') || params.get('dir')) === 'asc' ? 'asc' : 'desc';
+    const selectedGenres = (params.get('g') || params.get('genres') || '')
+      .split(',').filter(genre => GENRES.includes(genre));
+    const rating = Number(params.get('r') || params.get('rating')) || 0;
+    const popularity = params.get('pc') || params.get('popularityCategory') || 'all';
+    const popularityCategory: PopularityCategory =
+      popularity === 'talked' || popularity === 'rec' || popularity === 'cult' ? popularity : 'all';
+    return {
+      mode, year, sortMode, viewMode, sortDirection,
+      genres: [...new Set(selectedGenres)],
+      ratingFloor: [6, 7, 8, 9].includes(rating) ? rating : 0,
+      query: params.get('q') || '',
+      netflixOnly: params.get('n') === '1' || params.get('netflixOnly') === '1',
+      popularityCategory,
+      showRecommendations: params.get('gn') === '1'
+    };
+  })();
+
   const initialBoot = readInitialBootSnapshot();
   const bootRecords = initialBoot?.records || [];
   const bootRecordMap = Object.fromEntries(bootRecords.map(record => [record.uid, record]));
+  const initialBootBase = initialBoot?.modes[initialRoute.mode] || initialBoot?.modes.series;
+  const initialBootIds = initialBootBase?.ids.filter(uid =>
+    initialRoute.year === 'all' || bootRecordMap[uid]?.year === initialRoute.year
+  ) || [];
+  const initialRouteUsesDefaultArchiveFilters = !initialRoute.query.trim() &&
+    initialRoute.ratingFloor === 0 && initialRoute.sortMode === 'votes' &&
+    initialRoute.sortDirection === 'desc' && initialRoute.viewMode === 'grid' &&
+    !initialRoute.netflixOnly && initialRoute.genres.length === 0 &&
+    initialRoute.popularityCategory === 'all';
   const bootIdentityById = Object.fromEntries(bootRecords.map(record => [
     record.uid, record.workIdentity || (record.kind + '|' + record.title.toLowerCase() + '|' + record.year)
   ]));
@@ -233,10 +283,10 @@
   let recordMap = $state<Record<string, CatalogRecord>>(bootRecordMap);
   let workTwins = $state<Record<string, string[]>>(bootTwins);
   let workIdentityById = $state<Record<string, string>>(bootIdentityById);
-  let filteredIds = $state<string[]>(initialBoot?.modes.series.ids || []);
-  let yearCounts = $state<Record<string, number>>(initialBoot?.modes.series.yearCounts || {});
-  let totalBeforeYear = $state(initialBoot?.modes.series.total || 0);
-  let totalResults = $state(initialBoot?.modes.series.total || 0);
+  let filteredIds = $state<string[]>(initialBootIds);
+  let yearCounts = $state<Record<string, number>>(initialBootBase?.yearCounts || {});
+  let totalBeforeYear = $state(initialBootBase?.totalBeforeYear || 0);
+  let totalResults = $state(initialBootIds.length);
   let initialFilterReady = $state(!!initialBoot);
   const initialFavorites = restoreArray(FAVORITES_KEY);
   const initialWatched = restoreArray(WATCHED_KEY);
@@ -249,31 +299,31 @@
   let watchedStatusByIdentity = $state<Record<string, boolean>>(
     buildWorkMarkIndex(initialWatched, bootIdentityById)
   );
-  let mode = $state<CatalogMode>('series');
+  let mode = $state<CatalogMode>(initialRoute.mode);
   // All seven archive sections are already present in the startup snapshot.
   // Mount them together so switching never triggers a second card-grid build.
-  let mountedArchiveModes = $state<CatalogMode[]>(initialBoot ? [...ARCHIVE_GRID_MODES] : []);
-  let year = $state<YearSelection>('all');
-  let query = $state('');
-  let genres = $state<string[]>([]);
-  let ratingFloor = $state(0);
-  let sortMode = $state<SortMode>('votes');
-  let sortDirection = $state<'asc' | 'desc'>('desc');
-  let viewMode = $state<ViewMode>('grid');
+  let mountedArchiveModes = $state<CatalogMode[]>(initialBoot ? [initialRoute.mode] : []);
+  let year = $state<YearSelection>(initialRoute.year);
+  let query = $state(initialRoute.query);
+  let genres = $state<string[]>(initialRoute.genres);
+  let ratingFloor = $state(initialRoute.ratingFloor);
+  let sortMode = $state<SortMode>(initialRoute.sortMode);
+  let sortDirection = $state<'asc' | 'desc'>(initialRoute.sortDirection);
+  let viewMode = $state<ViewMode>(initialRoute.viewMode);
   let favoritesOnly = $state(false);
-  let showRecommendations = $state(false);
+  let showRecommendations = $state(initialRoute.showRecommendations);
   // Keep the recommendations component mounted after its first visit so returning
   // to Game Night preserves its filters, cards and hydrated posters.
-  let mountedRecommendations = $state(false);
+  let mountedRecommendations = $state(initialRoute.showRecommendations);
   let yearBeforeFavorites: YearSelection = 'all';
   let hideWatched = $state(false);
   let onlyWatched = $state(false);
-  let popularityCategory = $state<PopularityCategory>('all');
-  let netflixOnly = $state(false);
+  let popularityCategory = $state<PopularityCategory>(initialRoute.popularityCategory);
+  let netflixOnly = $state(initialRoute.netflixOnly);
   let showAllGenres = $state(false);
   let activeRecord = $state<CatalogRecord | null>(null);
   let workRoutePushed = false;
-  let status = $state<'loading' | 'ready' | 'error'>('loading');
+  let status = $state<'loading' | 'ready' | 'error'>(initialBoot ? 'ready' : 'loading');
   let errorMessage = $state('');
   let workerReady = false;
   let worker: Worker | null = null;
@@ -320,7 +370,7 @@
   let inFlightYearGridResultsCacheKey = '';
   let yearGridBasesByMode = $state<Partial<Record<CatalogMode, YearGridBase>>>(initialBoot?.modes || {});
   // The embedded section indexes are sorted by the default votes-desc view.
-  let yearGridBaseFilterSignature = $state(initialBoot
+  let yearGridBaseFilterSignature = $state(initialBoot && initialRouteUsesDefaultArchiveFilters
     ? JSON.stringify(['', 0, 'votes', 'desc', false, false, [], [], [], false, false, 'all'])
     : '');
   let inFlightFilterContextKey = '';
@@ -1833,22 +1883,10 @@
       }
     }
     void refreshDeleteWorkAvailability();
+    // The active section, year and route filters were resolved before the
+    // first render from the embedded snapshot. Do not reset them here: doing so
+    // briefly replaced a restored section with the Series base on every reload.
     restoreRoute();
-    if (initialBoot) {
-      const bootBase = initialBoot.modes[mode];
-      if (bootBase) {
-        const selectedYear = (mode.startsWith('popularity-') || mode === 'other-movies') &&
-          typeof year === 'number' && !(Number(bootBase.yearCounts[String(year)] || 0) > 0)
-          ? 'all' : year;
-        year = selectedYear;
-        filteredIds = idsForYear(bootBase, selectedYear);
-        yearCounts = bootBase.yearCounts;
-        totalBeforeYear = bootBase.totalBeforeYear;
-        totalResults = filteredIds.length;
-        initialFilterReady = true;
-        filterBusy = false;
-      }
-    }
     for (const job of addWorkBackgroundJobs) {
       if (job.status === 'processing') {
         if (job.operation === 'delete') void pollDeleteWorkStatus(job.requestId);
