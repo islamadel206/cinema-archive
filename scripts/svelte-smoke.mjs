@@ -2793,7 +2793,7 @@ try {
 
   // Explicitly reproduce the reported path: start on 2013 in Series, switch
   // straight to Movies without returning to "All", then keep doing that across
-  // all six sections while preserving the active year and avoiding busy states.
+  // all seven sections while preserving the active year and avoiding busy states.
   const initial2013Index = await yearButtonIndex('2013');
   assert.ok(initial2013Index >= 0, 'The regression fixture must contain year 2013.');
   await page.locator('.year-pill:not(.all-years)').nth(initial2013Index).click();
@@ -2817,6 +2817,7 @@ try {
     });
     const targetMode = buttonIndex === 4
       ? (subtabIndex === 0 ? 'popularity-movie' : 'popularity-series')
+      : buttonIndex === 6 ? 'other-movies'
       : (['series','movie','netflix-series','netflix-movie'][buttonIndex] || '');
     const startedAt = Date.now();
     await modeButtonsForFastYear.nth(buttonIndex).click();
@@ -2826,7 +2827,7 @@ try {
     await page.waitForFunction(target => !!document.querySelector(
       '.archive-current-results[data-archive-mode="' + target + '"]'
     ), targetMode, { timeout: 2000 });
-    const expectedYear = buttonIndex === 4
+    const expectedYear = buttonIndex === 4 || buttonIndex === 6
       ? await page.evaluate(({ targetMode, year }) => {
           const section = document.querySelector(`.archive-current-results[data-archive-mode="${targetMode}"]`);
           const hasYear = [...(section?.querySelectorAll('.poster-card') || [])]
@@ -2866,7 +2867,7 @@ try {
       return {
         wrapperCount: wrappers.length,
         activeMode: active?.dataset.archiveMode || '',
-        allModesMounted: ['series','movie','netflix-series','netflix-movie','popularity-series','popularity-movie']
+        allModesMounted: ['series','movie','netflix-series','netflix-movie','popularity-series','popularity-movie','other-movies']
           .every(mode => wrappers.some(wrapper => wrapper.dataset.archiveMode === mode)),
         stageReady: !!stage && wrappers.every(wrapper => wrapper.parentElement === stage),
         activeDisplay: activeStyle?.display || '',
@@ -2874,7 +2875,7 @@ try {
         previousUnchanged
       };
     }, { previousMode, targetMode });
-      assert.ok(sectionRetention.wrapperCount >= 2 && sectionRetention.wrapperCount <= 6,
+      assert.ok(sectionRetention.wrapperCount >= 2 && sectionRetention.wrapperCount <= 7,
       'Only visited sections should be mounted, and they must remain cached.');
     assert.ok(sectionRetention.activeMode === targetMode &&
       sectionRetention.stageReady && sectionRetention.activeDisplay !== 'none' &&
@@ -2980,17 +2981,19 @@ try {
   await switchSectionWithYearSelected(4, 'الشعبية العالمية · أفلام', 0);
   await switchSectionWithYearSelected(4, 'الشعبية العالمية · مسلسلات', 1);
   await switchSectionWithYearSelected(0, 'المسلسلات');
+  await switchSectionWithYearSelected(6, 'أفلام أخرى');
+  await switchSectionWithYearSelected(0, 'المسلسلات');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const allSectionRetention = await page.evaluate(() => ({
     capturedModes: Object.keys(window.__archiveGridSnapshots || {}).sort(),
     allOriginalWrappersConnected: Object.values(window.__archiveGridSnapshots || {})
       .every(snapshot => snapshot.wrapper?.isConnected && snapshot.card?.isConnected),
-    allSixCurrentlyMounted: document.querySelectorAll('.archive-current-results[data-archive-mode]').length === 6
+    allSevenCurrentlyMounted: document.querySelectorAll('.archive-current-results[data-archive-mode]').length === 7
   }));
   assert.deepEqual(allSectionRetention.capturedModes,
-    ['movie','netflix-movie','netflix-series','popularity-movie','popularity-series','series'].sort());
-  assert.ok(allSectionRetention.allOriginalWrappersConnected && allSectionRetention.allSixCurrentlyMounted,
-    `Repeated section navigation must retain all six original grids: ${JSON.stringify(allSectionRetention)}`);
+    ['movie','netflix-movie','netflix-series','other-movies','popularity-movie','popularity-series','series'].sort());
+  assert.ok(allSectionRetention.allOriginalWrappersConnected && allSectionRetention.allSevenCurrentlyMounted,
+    `Repeated section navigation must retain all seven original grids: ${JSON.stringify(allSectionRetention)}`);
   // Search is global even while another year / collection was selected.
   const search = page.locator('.global-search input');
   await search.fill('Peaky Blinders');
