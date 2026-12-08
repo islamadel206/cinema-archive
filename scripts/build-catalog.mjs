@@ -103,10 +103,10 @@ function formatVotes(count) {
 
 const STORY_THEME_PATTERNS = [
   ['group', /مجموعة|شلة|\bgroup\b|\bteam\b|\bcrew\b|\bduo\b|\btrio\b/i],
-  ['friend_group', /مجموعة من الأصدقاء|مجموعة أصدقاء|الأصدقاء المقربون|أصدقاء طفولة|أصدقاء منذ الطفولة|أصدقاء يجتمعون|ثلاثة أصدقاء|ثلاثة رفاق|رفاق الطفولة|الأصدقاء|أصدقاؤه|أصدقائه|صديقين|صديقان|صديقات|صديقه|صديقتها|\bgroup of friends\b|\bfriends? gather\b|\bchildhood friends\b|\bclose friends\b/i],
+  ['friend_group', /مجموعة من الأصدقاء|مجموعة أصدقاء|مجموعة من الرفاق|مجموعة رفاق|الأصدقاء المقربون|أصدقاء طفولة|أصدقاء منذ الطفولة|الأصدقاء القدامى|أصدقاء يجتمعون|ثلاثة أصدقاء|أربعة أصدقاء|ثلاثة رفاق|رفاق الطفولة|\bgroup of friends\b|\bfriends? gather\b|\bchildhood friends\b|\bclose friends\b|\blifelong friends\b|\bold friends\b/i],
   ['game_night', /ليالي اللعب|ليالي ألعاب|ليلة لعب|ليلة ألعاب|سهرة لعب|أمسية لعب|\bgame nights?\b|\bgame-night\b|\bboard game night\b/i],
-  ['gathering', /حفلة|سهرة|تجمع|عشاء|زفاف|حفل|اجتماع|لم شمل|ليالي اللعب|ليالي ألعاب|ليلة لعب|حفل توديع العزوبية|\bparty\b|\bdinner\b|\bwedding\b|\breunion\b|\bcelebration\b|\bgathering\b|\bbachelor party\b/i],
-  ['game', /لعبة|يلعب|ألعاب|ليالي اللعب|ليلة لعب|\bgame nights?\b|\bgame\b|playing a game|\btag game\b/i],
+  ['gathering', /حفلة|سهرة|زفاف|حفل توديع العزوبية|حفل ما قبل الزفاف|حفل زفاف|ليالي اللعب|ليالي ألعاب|ليلة لعب|ليلة ألعاب|لم شمل|يجتمع مجددًا|يلتقي مجددًا|\bparty\b|\bdinner party\b|\bwedding\b|\breunion\b|\bcelebration\b|\bbachelor party\b/i],
+  ['game', /ليالي اللعب|ليلة لعب|لعبة جماعية|لعبة قتل|لعبة غامضة|لعبة سرية|لعبة تحدي|لعبة الطاولة|لعبة بين الأصدقاء|لعبة حفلة|لعبة ورق|لعبة البوكر|لعب الورق|لعب البوكر|يلعبون الورق|يلعبون العلامة|لعب العلامة|يلعبون لعبة|يلعبوا لعبة|لعبوا لعبة|قمار|\bgame nights?\b|\bboard game\b|\bparty game\b|\bdrinking game\b|\btruth or dare\b|\bplaying tag\b|\btag game\b|\bpoker\b|\bcard game\b/i],
   ['competition', /مسابقة|منافسة|سباق|بطولة|تحدي|يتنافس|\brace\b|\bcontest\b|\bcompetition\b|\btournament\b/i],
   ['deception', /خداع|خدعة|كذب|يكذب|احتيال|محتال|يتظاهر|انتحال|متنكر|مقلب|\bscam\b|\bcon\b|\bdeception\b|\bdisguise\b|impersonat|pretend|\blie\b/i],
   ['identity', /هوية|هوية مزيفة|شخصية مزيفة|ينتحل شخصية|اسم مستعار|شخص آخر|mistaken identity|false identity|\balias\b/i],
