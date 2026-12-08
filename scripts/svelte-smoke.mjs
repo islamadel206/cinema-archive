@@ -139,8 +139,9 @@ assert.ok(mainScript.includes('cinema-first-poster-decoded') &&
   'The bootstrap must wait for the first pre-rendered poster and yield a paint before importing Svelte.');
 const mainEntrySource = await readFile(resolve('src/main.ts'), 'utf8');
 assert.ok(!mainEntrySource.includes('replaceChildren()') &&
-  mainEntrySource.includes('cinema-app-ready'),
-  'Mounting the live app must preserve the complete static shell until the interactive shell exists.');
+  mainEntrySource.includes('const bootView = target.querySelector') &&
+  mainEntrySource.includes('bootView?.remove()'),
+  'Mounting the live app must remove only the static shell after the interactive shell exists.');
 assert.ok((publishedHtml.match(/class="recommendations-mode-button"/g) || []).length >= 1 &&
   publishedHtml.includes('>أفلام أخرى</button>'),
   'The no-JavaScript first-paint shell must display all seven collection tabs, including Game Night and Other Movies.');
@@ -1030,7 +1031,7 @@ try {
     busy: document.querySelector('#archive-view')?.getAttribute('aria-busy'),
     emptyStateFlash: window.__cinemaMetrics.emptyStateFlash,
     shellGap: window.__cinemaMetrics.shellGap,
-    bootHidden: getComputedStyle(document.querySelector('.boot-first-paint')).display === 'none',
+    bootRemoved: !document.querySelector('.boot-first-paint'),
     liveShellMounted: !!document.querySelector('#app #archive-view')
   }));
   console.log('Startup diagnostics: ' + JSON.stringify(startupDiagnostics));
@@ -1038,7 +1039,7 @@ try {
     'The initial catalog/worker handoff must never flash a false "no matching results" message.');
   assert.equal(startupDiagnostics.shellGap, false,
     'The visible static archive shell must never be removed before the live shell is mounted.');
-  assert.equal(startupDiagnostics.bootHidden, true);
+  assert.equal(startupDiagnostics.bootRemoved, true);
   assert.equal(startupDiagnostics.liveShellMounted, true);
   await page.locator('.archive-current-results:not([hidden]) .poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
   await page.waitForFunction(() => document.querySelectorAll('#sticky-dock .year-pill:not(.all-years)').length >= 8);
