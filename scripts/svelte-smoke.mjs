@@ -802,21 +802,30 @@ try {
 
   // Check sticky years while the full unfiltered Game Night collection gives the page a long scroll range.
   await gameNightReloadPage.evaluate(() => window.scrollTo(0, 1400));
-  await gameNightReloadPage.waitForFunction(() => {
+  await gameNightReloadPage.waitForTimeout(250);
+  const firstPaintStickyYears = await gameNightReloadPage.evaluate(() => {
     const row = document.querySelector('.boot-recommendations-shell .recommendations-year-row');
     const dock = document.querySelector('.boot-first-paint .sticky-dock');
-    if (!row || !dock) return false;
-    const rowRect = row.getBoundingClientRect();
-    const dockRect = dock.getBoundingClientRect();
-    return rowRect.height > 0 && Math.abs(rowRect.top - dockRect.bottom) <= 4;
-  }, null, { timeout: 5000 });
-  const firstPaintStickyYears = await gameNightReloadPage.evaluate(() => ({
-    scrollY: window.scrollY,
-    rowTop: document.querySelector('.boot-recommendations-shell .recommendations-year-row')?.getBoundingClientRect().top,
-    dockBottom: document.querySelector('.boot-first-paint .sticky-dock')?.getBoundingClientRect().bottom,
-    visibleYears: [...document.querySelectorAll('.boot-recommendations-shell button[data-boot-gn-year]')]
-      .filter(button => !button.hidden && button.getBoundingClientRect().height > 0).length
-  }));
+    const rowRect = row?.getBoundingClientRect();
+    const dockRect = dock?.getBoundingClientRect();
+    const rowStyle = row ? getComputedStyle(row) : null;
+    const ancestorStyles = [];
+    let ancestor = row?.parentElement || null;
+    while (ancestor && ancestor !== document.body) {
+      const style = getComputedStyle(ancestor);
+      ancestorStyles.push({ tag: ancestor.tagName, className: String(ancestor.className || '').slice(0, 70),
+        overflowX: style.overflowX, overflowY: style.overflowY, position: style.position });
+      ancestor = ancestor.parentElement;
+    }
+    return {
+      scrollY: window.scrollY, scrollHeight: document.documentElement.scrollHeight, innerHeight: window.innerHeight,
+      rowTop: rowRect?.top, rowHeight: rowRect?.height, rowPosition: rowStyle?.position, rowCssTop: rowStyle?.top,
+      dockTop: dockRect?.top, dockBottom: dockRect?.bottom,
+      visibleYears: [...document.querySelectorAll('.boot-recommendations-shell button[data-boot-gn-year]')]
+        .filter(button => !button.hidden && button.getBoundingClientRect().height > 0).length,
+      ancestorStyles
+    };
+  });
   assert.ok(firstPaintStickyYears.scrollY >= 1000 &&
     firstPaintStickyYears.visibleYears >= 30 &&
     Math.abs(firstPaintStickyYears.rowTop - firstPaintStickyYears.dockBottom) <= 4,
