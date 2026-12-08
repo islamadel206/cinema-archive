@@ -107,7 +107,7 @@ function renderPoster(record, index) {
       "<button class=\"icon-action watched-action\" type=\"button\" data-boot-watched-action disabled aria-label=\"تمييز كمشاهَد\" aria-pressed=\"false\">○</button></div></article>";
 }
 
-function renderBootView(series, seriesRecords) {
+function renderBootView(series, seriesRecords, gameNightRecords) {
   const yearPills = Object.entries(series.yearCounts)
     .map(([year, count]) => ({ year: Number(year), count }))
     .sort((a, b) => b.year - a.year)
@@ -122,15 +122,15 @@ function renderBootView(series, seriesRecords) {
     .map((record, index) => renderPoster(record, index)
       .replace('data-boot-uid="', 'data-boot-game-night-card data-boot-uid="')).join("");
   const gameNightView =
-    "<main class=\\"archive-shell boot-recommendations-shell\\" data-boot-recommendations hidden aria-hidden=\\"true\\">" +
-      "<div class=\\"results-heading\\"><div>" +
-        "<span class=\\"eyebrow\\">CINÉMA ARCHIVE · GAME NIGHT</span>" +
+    "<main class=\"archive-shell boot-recommendations-shell\" data-boot-recommendations hidden aria-hidden=\"true\">" +
+      "<div class=\"results-heading\"><div>" +
+        "<span class=\"eyebrow\">CINÉMA ARCHIVE · GAME NIGHT</span>" +
         "<h1>Game Night</h1>" +
         "<p>ترشيحات مرتبطة بفكرة وحبكة وأجواء Game Night، وليست مجرد أفلام من النوع نفسه</p>" +
-      "</div><div class=\\"result-count\\"><b data-boot-recommendation-count>" + gameNightRecords.length + "</b><span>فيلم</span></div></div>" +
-      "<div class=\\"results-heading\\"><div><span class=\\"eyebrow\\">YOUR NEXT MOVIE</span><h2>أفلام مرتبطة بـ Game Night</h2></div>" +
-        "<div class=\\"result-count\\"><b data-boot-recommendation-count>" + gameNightRecords.length + "</b><span>فيلم</span></div></div>" +
-      "<div class=\\"results-grid boot-recommendations-grid\\">" + gameNightPosters + "</div>" +
+      "</div><div class=\"result-count\"><b data-boot-recommendation-count>" + gameNightRecords.length + "</b><span>فيلم</span></div></div>" +
+      "<div class=\"results-heading\"><div><span class=\"eyebrow\">YOUR NEXT MOVIE</span><h2>أفلام مرتبطة بـ Game Night</h2></div>" +
+        "<div class=\"result-count\"><b data-boot-recommendation-count>" + gameNightRecords.length + "</b><span>فيلم</span></div></div>" +
+      "<div class=\"results-grid boot-recommendations-grid\">" + gameNightPosters + "</div>" +
     "</main>";
   return "<div class=\"boot-first-paint\" aria-busy=\"true\">" +
     "<header class=\"site-header\">" +
