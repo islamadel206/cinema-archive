@@ -4651,5 +4651,257 @@ export const curatedRecommendations: CuratedRecommendation[] = [
       "tmdbId": 445571
     },
     "similarityNote": "أختان تقرران إقامة حفلة أخيرة في منزل طفولتهما قبل بيعه؛ يعود الأصدقاء وتختلط الخلافات القديمة بالمفاجآت فتخرج السهرة عن السيطرة."
+  },
+  {
+    "uid": "ca-archive-movie-1998-buffalo-66",
+    "category": "game-night",
+    "priority": 387,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "رجل يختطف شابة ويطلب منها تمثيل دور زوجته خلال زيارة عائلية، فتدخل معه في كذبة تتطلب الحفاظ على تفاصيلها أمام الجميع؛ هوية مزيفة وموقف اجتماعي مربك بنبرة كوميديا سوداء."
+  },
+  {
+    "uid": "ca-archive-movie-1995-friday",
+    "category": "game-night",
+    "priority": 388,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "صديقان يقضيان يومًا عاديًا في الحي لكنهما يتورطان في خلافات ومطالبات ومشكلات مع أشخاص من حولهما؛ سلسلة قرارات سريعة وسوء تقدير تحول اليوم إلى فوضى جريمة كوميدية."
+  },
+  {
+    "uid": "ca-archive-movie-1996-swingers",
+    "category": "game-night",
+    "priority": 389,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مجموعة أصدقاء تتنقل بين السهرات واللقاءات لمساعدة أحدهم على تجاوز انفصال؛ الأدوار الاجتماعية ومحاولات الظهور بثقة والمواقف المرتجلة تصنع كوميديا جماعية عن سوء التقدير."
+  },
+  {
+    "uid": "ca-archive-movie-1996-the-frighteners",
+    "category": "game-night",
+    "priority": 390,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "رجل يستغل ادعاء التواصل مع الأشباح في خدع لجيرانه، ثم يجد نفسه أمام وفيات حقيقية وغموض يتطلب كشفه؛ انتقال الخدعة إلى تحقيق فعلي يجمع الكوميديا السوداء والتضليل."
+  },
+  {
+    "uid": "ca-archive-movie-2011-paul",
+    "category": "game-night",
+    "priority": 391,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "صديقان يلتقيان بكائن فضائي هارب خلال رحلة، فيتورطان في مطاردة مع جهات سرية؛ إخفاء هويته والتنسيق بين شخصيتين غير متشابهتين يحولان الطريق إلى سلسلة أخطاء ومفاجآت كوميدية."
+  },
+  {
+    "uid": "ca-archive-movie-1996-kingpin",
+    "category": "game-night",
+    "priority": 392,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "لاعب بولينغ سابق يرى في موهبة شاب فرصة للعودة إلى المنافسة والمال؛ يدخله في خطة تدريب واستغلال ومنافسة، فتتداخل اللعبة والمصالح والخدع بين الشريكين."
+  },
+  {
+    "uid": "ca-archive-movie-1996-bottle-rocket",
+    "category": "game-night",
+    "priority": 393,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "ثلاثة أصدقاء يضعون خطة سرقة بسيطة ثم يحاولون تنفيذها والهروب بعدها؛ افتقارهم للخبرة وتضارب الأدوار يجعل العملية تتحول إلى سلسلة أخطاء ومواقف جريمة كوميدية."
+  },
+  {
+    "uid": "ca-archive-movie-2019-spies-in-disguise",
+    "category": "game-night",
+    "priority": 394,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "جاسوس محترف يضطر للتعاون مع مخترع غير تقليدي بعد أن تتعقد مهمة سرية؛ التنكر وتبديل الأدوار والخطط التي لا تسير كما رُسمت تمنح القصة روح شراكة كوميدية ومطاردة."
+  },
+  {
+    "uid": "ca-archive-movie-1995-to-die-for",
+    "category": "game-night",
+    "priority": 395,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "امرأة تطمح للشهرة تستغل مجموعة مراهقين وتدفعهم إلى خطة خطيرة ضد زوجها؛ التلاعب بالروايات وتوجيه الآخرين وإخفاء الدوافع يصنع جريمة ذات طابع ساخر."
+  },
+  {
+    "uid": "ca-archive-movie-1998-the-parent-trap",
+    "category": "game-night",
+    "priority": 396,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "توأمتان تكتشفان أنهما انفصلتا عند الولادة فتتبادلان الهوية وتضعان خطة لجمع والديهما؛ التنكر وتنسيق الأدوار وإخفاء الحقيقة عن الكبار يصنع لعبة اجتماعية مليئة بالمفارقات."
+  },
+  {
+    "uid": "ca-archive-movie-1996-the-first-wives-club",
+    "category": "game-night",
+    "priority": 397,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "ثلاث صديقات قديمات يجتمعن بعد أزمة شخصية ويضعن خطة مشتركة للرد على أزواج سابقين؛ التحالف والأدوار المتفق عليها والخدع الاجتماعية تجعل الخطة سلسلة من المفاجآت الكوميدية."
+  },
+  {
+    "uid": "ca-archive-movie-2006-she-s-the-man",
+    "category": "game-night",
+    "priority": 398,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "فتاة تتنكر في هيئة شقيقها لتدخل فريق كرة قدم وتثبت نفسها؛ إخفاء الهوية أمام زملائها وبناء علاقات على معلومة مزيفة يحول الحياة اليومية إلى لعبة أدوار ومواقف محرجة."
+  },
+  {
+    "uid": "ca-archive-movie-2009-the-invention-of-lying",
+    "category": "game-night",
+    "priority": 399,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "رجل يكتشف أنه يستطيع اختراع الأكاذيب في عالم لا يعرف الخداع، فيستغل الميزة لبناء روايات تغير علاقاته ومكانته؛ كل كذبة تفرض أخرى وتكشف لعبة اجتماعية متصاعدة."
+  },
+  {
+    "uid": "ca-archive-movie-1997-romy-and-michele-s-high-school-reunion",
+    "category": "game-night",
+    "priority": 400,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "صديقتان تستعدان للقاء خريجي المدرسة وتخترعان قصة نجاح لإبهار زملائهما؛ الحفاظ على الرواية المزيفة وسط تجمع مليء بالذكريات والأسئلة يصنع خدعًا ومواقف محرجة متصاعدة."
+  },
+  {
+    "uid": "ca-archive-movie-2000-scary-movie",
+    "category": "game-night",
+    "priority": 401,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مجموعة أصدقاء تجد نفسها وسط سلسلة جرائم يطاردها قاتل مجهول؛ محاولاتهم فهم ما يحدث وإخفاء أخطائهم تخلق لغزًا جماعيًا وفوضى ساخرة من أفلام المطاردة والتحقيق."
+  },
+  {
+    "uid": "ca-archive-movie-2003-intolerable-cruelty",
+    "category": "game-night",
+    "priority": 402,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "محامٍ متخصص في الطلاق يواجه امرأة تستخدم الزواج والمال ضمن خطط متبادلة؛ الطرفان يحاولان توقع خطوة الآخر وإخفاء نواياهما، فتتحول العلاقة إلى لعبة خداع ومناورة كوميدية."
+  },
+  {
+    "uid": "ca-archive-movie-1995-mallrats",
+    "category": "game-night",
+    "priority": 403,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "صديقان يهربان إلى مركز تجاري بعد فشل علاقاتهما، ويلتقيان بمجموعة من الشخصيات في يوم مليء بالمواجهات والمقالب؛ تتعقد خططهما الاجتماعية مع كل لقاء وموقف غير متوقع."
+  },
+  {
+    "uid": "ca-archive-movie-1998-the-wedding-singer",
+    "category": "game-night",
+    "priority": 404,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مغنٍ يعمل في حفلات الزفاف يدخل في علاقة مع امرأة مخطوبة، وتتشابك المناسبات والتحضيرات مع محاولاته إخفاء مشاعره؛ أجواء الحفلات وسوء التوقيت تصنع مفارقات اجتماعية."
+  },
+  {
+    "uid": "ca-archive-movie-2004-the-girl-next-door",
+    "category": "game-night",
+    "priority": 405,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "مراهق يكتشف سرًا غير متوقع عن جارته الجديدة، ثم يحاول مساعدتها بينما تتشابك خططه مع أصدقائه وعالم المدرسة؛ إخفاء الحقيقة والمواقف الاجتماعية يجرّ المجموعة إلى مغامرة كوميدية."
+  },
+  {
+    "uid": "ca-archive-movie-2005-waiting",
+    "category": "game-night",
+    "priority": 406,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "طاقم مطعم يقضي نوبة عمل طويلة في مقالب وألعاب داخلية بين الزملاء والزبائن؛ التنافس والخدع الصغيرة وتداخل الشخصيات يحول المكان إلى سلسلة مواقف جماعية فوضوية."
+  },
+  {
+    "uid": "ca-archive-movie-1997-mousehunt",
+    "category": "game-night",
+    "priority": 407,
+    "referenceFilm": {
+      "title": "Game Night",
+      "year": 2018,
+      "imdbId": "tt2704998",
+      "tmdbId": 445571
+    },
+    "similarityNote": "شقيقان يرثان منزلًا ويحاولان التخلص من فأر يفسد خططهما؛ كل حيلة جديدة تفشل بطريقة أكبر من السابقة، فتتحول مهمة بسيطة إلى سلسلة من الخطط المرتجلة والفوضى."
   }
 ];

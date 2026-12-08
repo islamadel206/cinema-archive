@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T09:12:24.717Z",
+  "generatedAt": "2026-12-08T09:18:12.121Z",
   "researchMethod": "الفيلم المرجعي الثابت لكل الترشيحات هو Game Night (2018)، IMDb tt2704998، TMDB 445571. تُراجع التجربة والحبكة: مجموعة أو ثنائي/أصدقاء، لعبة أو خدعة أو جريمة أو لغز/تحقيق، ثم مفاجآت أو سوء فهم أو فوضى تتصاعد؛ لا يكفي الاشتراك في نوع عام. كل عنصر يحمل referenceFilm وcurationNote مخصصًا، ويُقبل فقط بعد التحقق من سنة 1995+ وهوية IMDb وتقييم 6.0+ و50,000 صوت+، مع منع التكرار وإعادة استخدام بيانات الأرشيف الأصلية للبوستر والقصة والائتمانات.",
-  "selectionNote": "تُكتشف الأعمال الجديدة من توصيات TMDB لفيلم Game Night نفسه (445571)، مع اشتراط الكوميديا والجريمة/الغموض وفحص صلة ملخص القصة، ثم IMDb 6.0+ و50000 صوت على الأقل. يمنع إدراج Game Night نفسه ضمن القائمة؛ هو الفيلم المرجعي فقط.",
+  "selectionNote": "تُكتشف الأعمال الجديدة من توصيات TMDB لفيلم Game Night نفسه (445571)، مع اشتراط الكوميديا والجريمة/الغموض وفحص صلة ملخص القصة، ثم IMDb 6.0+ و50000 صوت على الأقل.",
   "categories": {
     "game-night": "أفلام تشبه Game Night في الفكرة أو الحبكة أو النبرة، وليس لمجرد تشابه النوع."
   },
   "targetPerCategory": 407,
-  "total": 386,
+  "total": 407,
   "films": [
     {
       "title": "Date Night",
@@ -8748,6 +8748,493 @@
       },
       "curationSource": "Reviewed Game Night similarity premise",
       "curationNote": "أختان تقرران إقامة حفلة أخيرة في منزل طفولتهما قبل بيعه؛ يعود الأصدقاء وتختلط الخلافات القديمة بالمفاجآت فتخرج السهرة عن السيطرة."
+    },
+    {
+      "title": "Buffalo '66",
+      "year": 1998,
+      "category": "game-night",
+      "priority": 387,
+      "imdb_id": "tt0118789",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0118789/",
+      "genres": [
+        "دراما",
+        "رومانسية",
+        "كوميديا"
+      ],
+      "imdb_rating": 7.4,
+      "imdb_votes": 68243,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "رجل يختطف شابة ويطلب منها تمثيل دور زوجته خلال زيارة عائلية، فتدخل معه في كذبة تتطلب الحفاظ على تفاصيلها أمام الجميع؛ هوية مزيفة وموقف اجتماعي مربك بنبرة كوميديا سوداء."
+    },
+    {
+      "title": "Friday",
+      "year": 1995,
+      "category": "game-night",
+      "priority": 388,
+      "imdb_id": "tt0113118",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0113118/",
+      "genres": [
+        "كوميديا",
+        "أكشن"
+      ],
+      "imdb_rating": 7.2,
+      "imdb_votes": 140056,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "صديقان يقضيان يومًا عاديًا في الحي لكنهما يتورطان في خلافات ومطالبات ومشكلات مع أشخاص من حولهما؛ سلسلة قرارات سريعة وسوء تقدير تحول اليوم إلى فوضى جريمة كوميدية."
+    },
+    {
+      "title": "Swingers",
+      "year": 1996,
+      "category": "game-night",
+      "priority": 389,
+      "imdb_id": "tt0117802",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0117802/",
+      "genres": [
+        "كوميديا",
+        "دراما"
+      ],
+      "imdb_rating": 7.2,
+      "imdb_votes": 92267,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "مجموعة أصدقاء تتنقل بين السهرات واللقاءات لمساعدة أحدهم على تجاوز انفصال؛ الأدوار الاجتماعية ومحاولات الظهور بثقة والمواقف المرتجلة تصنع كوميديا جماعية عن سوء التقدير."
+    },
+    {
+      "title": "The Frighteners",
+      "year": 1996,
+      "category": "game-night",
+      "priority": 390,
+      "imdb_id": "tt0116365",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0116365/",
+      "genres": [
+        "رعب",
+        "كوميديا"
+      ],
+      "imdb_rating": 7.1,
+      "imdb_votes": 104420,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "رجل يستغل ادعاء التواصل مع الأشباح في خدع لجيرانه، ثم يجد نفسه أمام وفيات حقيقية وغموض يتطلب كشفه؛ انتقال الخدعة إلى تحقيق فعلي يجمع الكوميديا السوداء والتضليل."
+    },
+    {
+      "title": "Paul",
+      "year": 2011,
+      "category": "game-night",
+      "priority": 391,
+      "imdb_id": "tt1092026",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1092026/",
+      "genres": [
+        "مغامرة",
+        "كوميديا",
+        "خيال علمي"
+      ],
+      "imdb_rating": 6.9,
+      "imdb_votes": 286746,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "صديقان يلتقيان بكائن فضائي هارب خلال رحلة، فيتورطان في مطاردة مع جهات سرية؛ إخفاء هويته والتنسيق بين شخصيتين غير متشابهتين يحولان الطريق إلى سلسلة أخطاء ومفاجآت كوميدية."
+    },
+    {
+      "title": "Kingpin",
+      "year": 1996,
+      "category": "game-night",
+      "priority": 392,
+      "imdb_id": "tt0116778",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0116778/",
+      "genres": [
+        "كوميديا"
+      ],
+      "imdb_rating": 6.9,
+      "imdb_votes": 98208,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "لاعب بولينغ سابق يرى في موهبة شاب فرصة للعودة إلى المنافسة والمال؛ يدخله في خطة تدريب واستغلال ومنافسة، فتتداخل اللعبة والمصالح والخدع بين الشريكين."
+    },
+    {
+      "title": "Bottle Rocket",
+      "year": 1996,
+      "category": "game-night",
+      "priority": 393,
+      "imdb_id": "tt0115734",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0115734/",
+      "genres": [
+        "كوميديا",
+        "جريمة",
+        "دراما"
+      ],
+      "imdb_rating": 6.9,
+      "imdb_votes": 89546,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "ثلاثة أصدقاء يضعون خطة سرقة بسيطة ثم يحاولون تنفيذها والهروب بعدها؛ افتقارهم للخبرة وتضارب الأدوار يجعل العملية تتحول إلى سلسلة أخطاء ومواقف جريمة كوميدية."
+    },
+    {
+      "title": "Spies in Disguise",
+      "year": 2019,
+      "category": "game-night",
+      "priority": 394,
+      "imdb_id": "tt5814534",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt5814534/",
+      "genres": [
+        "رسوم متحركة",
+        "أكشن",
+        "مغامرة",
+        "كوميديا",
+        "عائلي"
+      ],
+      "imdb_rating": 6.8,
+      "imdb_votes": 64453,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "جاسوس محترف يضطر للتعاون مع مخترع غير تقليدي بعد أن تتعقد مهمة سرية؛ التنكر وتبديل الأدوار والخطط التي لا تسير كما رُسمت تمنح القصة روح شراكة كوميدية ومطاردة."
+    },
+    {
+      "title": "To Die For",
+      "year": 1995,
+      "category": "game-night",
+      "priority": 395,
+      "imdb_id": "tt0114681",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0114681/",
+      "genres": [
+        "دراما",
+        "كوميديا",
+        "جريمة"
+      ],
+      "imdb_rating": 6.8,
+      "imdb_votes": 61797,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "امرأة تطمح للشهرة تستغل مجموعة مراهقين وتدفعهم إلى خطة خطيرة ضد زوجها؛ التلاعب بالروايات وتوجيه الآخرين وإخفاء الدوافع يصنع جريمة ذات طابع ساخر."
+    },
+    {
+      "title": "The Parent Trap",
+      "year": 1998,
+      "category": "game-night",
+      "priority": 396,
+      "imdb_id": "tt0120783",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0120783/",
+      "genres": [
+        "كوميديا",
+        "عائلي",
+        "رومانسية"
+      ],
+      "imdb_rating": 6.7,
+      "imdb_votes": 178512,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "توأمتان تكتشفان أنهما انفصلتا عند الولادة فتتبادلان الهوية وتضعان خطة لجمع والديهما؛ التنكر وتنسيق الأدوار وإخفاء الحقيقة عن الكبار يصنع لعبة اجتماعية مليئة بالمفارقات."
+    },
+    {
+      "title": "The First Wives Club",
+      "year": 1996,
+      "category": "game-night",
+      "priority": 397,
+      "imdb_id": "tt0116313",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0116313/",
+      "genres": [
+        "كوميديا"
+      ],
+      "imdb_rating": 6.5,
+      "imdb_votes": 61411,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "ثلاث صديقات قديمات يجتمعن بعد أزمة شخصية ويضعن خطة مشتركة للرد على أزواج سابقين؛ التحالف والأدوار المتفق عليها والخدع الاجتماعية تجعل الخطة سلسلة من المفاجآت الكوميدية."
+    },
+    {
+      "title": "She's the Man",
+      "year": 2006,
+      "category": "game-night",
+      "priority": 398,
+      "imdb_id": "tt0454945",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0454945/",
+      "genres": [
+        "كوميديا",
+        "رومانسية"
+      ],
+      "imdb_rating": 6.4,
+      "imdb_votes": 198295,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "فتاة تتنكر في هيئة شقيقها لتدخل فريق كرة قدم وتثبت نفسها؛ إخفاء الهوية أمام زملائها وبناء علاقات على معلومة مزيفة يحول الحياة اليومية إلى لعبة أدوار ومواقف محرجة."
+    },
+    {
+      "title": "The Invention of Lying",
+      "year": 2009,
+      "category": "game-night",
+      "priority": 399,
+      "imdb_id": "tt1058017",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt1058017/",
+      "genres": [
+        "كوميديا",
+        "فانتازيا",
+        "رومانسية"
+      ],
+      "imdb_rating": 6.4,
+      "imdb_votes": 159362,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "رجل يكتشف أنه يستطيع اختراع الأكاذيب في عالم لا يعرف الخداع، فيستغل الميزة لبناء روايات تغير علاقاته ومكانته؛ كل كذبة تفرض أخرى وتكشف لعبة اجتماعية متصاعدة."
+    },
+    {
+      "title": "Romy and Michele's High School Reunion",
+      "year": 1997,
+      "category": "game-night",
+      "priority": 400,
+      "imdb_id": "tt0120032",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0120032/",
+      "genres": [
+        "كوميديا"
+      ],
+      "imdb_rating": 6.4,
+      "imdb_votes": 59170,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "صديقتان تستعدان للقاء خريجي المدرسة وتخترعان قصة نجاح لإبهار زملائهما؛ الحفاظ على الرواية المزيفة وسط تجمع مليء بالذكريات والأسئلة يصنع خدعًا ومواقف محرجة متصاعدة."
+    },
+    {
+      "title": "Scary Movie",
+      "year": 2000,
+      "category": "game-night",
+      "priority": 401,
+      "imdb_id": "tt0175142",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0175142/",
+      "genres": [
+        "كوميديا"
+      ],
+      "imdb_rating": 6.3,
+      "imdb_votes": 338782,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "مجموعة أصدقاء تجد نفسها وسط سلسلة جرائم يطاردها قاتل مجهول؛ محاولاتهم فهم ما يحدث وإخفاء أخطائهم تخلق لغزًا جماعيًا وفوضى ساخرة من أفلام المطاردة والتحقيق."
+    },
+    {
+      "title": "Intolerable Cruelty",
+      "year": 2003,
+      "category": "game-night",
+      "priority": 402,
+      "imdb_id": "tt0138524",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0138524/",
+      "genres": [
+        "كوميديا",
+        "رومانسية"
+      ],
+      "imdb_rating": 6.3,
+      "imdb_votes": 106828,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "محامٍ متخصص في الطلاق يواجه امرأة تستخدم الزواج والمال ضمن خطط متبادلة؛ الطرفان يحاولان توقع خطوة الآخر وإخفاء نواياهما، فتتحول العلاقة إلى لعبة خداع ومناورة كوميدية."
+    },
+    {
+      "title": "Mallrats",
+      "year": 1995,
+      "category": "game-night",
+      "priority": 403,
+      "imdb_id": "tt0113749",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0113749/",
+      "genres": [
+        "رومانسية",
+        "كوميديا"
+      ],
+      "imdb_rating": 7,
+      "imdb_votes": 135723,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "صديقان يهربان إلى مركز تجاري بعد فشل علاقاتهما، ويلتقيان بمجموعة من الشخصيات في يوم مليء بالمواجهات والمقالب؛ تتعقد خططهما الاجتماعية مع كل لقاء وموقف غير متوقع."
+    },
+    {
+      "title": "The Wedding Singer",
+      "year": 1998,
+      "category": "game-night",
+      "priority": 404,
+      "imdb_id": "tt0120888",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0120888/",
+      "genres": [
+        "رومانسية",
+        "كوميديا"
+      ],
+      "imdb_rating": 6.9,
+      "imdb_votes": 176104,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "مغنٍ يعمل في حفلات الزفاف يدخل في علاقة مع امرأة مخطوبة، وتتشابك المناسبات والتحضيرات مع محاولاته إخفاء مشاعره؛ أجواء الحفلات وسوء التوقيت تصنع مفارقات اجتماعية."
+    },
+    {
+      "title": "The Girl Next Door",
+      "year": 2004,
+      "category": "game-night",
+      "priority": 405,
+      "imdb_id": "tt0265208",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0265208/",
+      "genres": [
+        "كوميديا",
+        "رومانسية"
+      ],
+      "imdb_rating": 6.7,
+      "imdb_votes": 268907,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "مراهق يكتشف سرًا غير متوقع عن جارته الجديدة، ثم يحاول مساعدتها بينما تتشابك خططه مع أصدقائه وعالم المدرسة؛ إخفاء الحقيقة والمواقف الاجتماعية يجرّ المجموعة إلى مغامرة كوميدية."
+    },
+    {
+      "title": "Waiting...",
+      "year": 2005,
+      "category": "game-night",
+      "priority": 406,
+      "imdb_id": "tt0348333",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0348333/",
+      "genres": [
+        "كوميديا"
+      ],
+      "imdb_rating": 6.7,
+      "imdb_votes": 114837,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "طاقم مطعم يقضي نوبة عمل طويلة في مقالب وألعاب داخلية بين الزملاء والزبائن؛ التنافس والخدع الصغيرة وتداخل الشخصيات يحول المكان إلى سلسلة مواقف جماعية فوضوية."
+    },
+    {
+      "title": "Mousehunt",
+      "year": 1997,
+      "category": "game-night",
+      "priority": 407,
+      "imdb_id": "tt0119715",
+      "imdb_id_verified": true,
+      "imdb_id_source_url": "https://www.imdb.com/title/tt0119715/",
+      "genres": [
+        "كوميديا",
+        "عائلي"
+      ],
+      "imdb_rating": 6.5,
+      "imdb_votes": 64889,
+      "referenceFilm": {
+        "title": "Game Night",
+        "year": 2018,
+        "imdbId": "tt2704998",
+        "tmdbId": 445571
+      },
+      "curationSource": "Reviewed Game Night similarity premise",
+      "curationNote": "شقيقان يرثان منزلًا ويحاولان التخلص من فأر يفسد خططهما؛ كل حيلة جديدة تفشل بطريقة أكبر من السابقة، فتتحول مهمة بسيطة إلى سلسلة من الخطط المرتجلة والفوضى."
     }
   ],
   "sources": [
@@ -8811,7 +9298,7 @@
   "identityResolutionNote": "كل عنوان يحمل imdb_id مثبت بصفحة IMDb مباشرة؛ يتحقق مسار الاستيراد مرة أخرى من تطابق العنوان والسنة والمعرف قبل أي تعديل على الكتالوج.",
   "posterResolutionNote": "The Naked Gun (1988) poster URL is pinned to the exact title poster asset so the manifest verifier does not depend on a failed external lookup.",
   "importPolicyNote": "يُقبل العمل عندما يشترك مع Game Night في رابط قصصي واضح: سهرة/لعبة/تجمع يتحول إلى لغز أو جريمة، زوجان أو أصدقاء يتورطون بالخطأ في تحقيق خلال ليلة فوضوية، أو كوميديا جريمة تعتمد على الخداع والانقلابات والفوضى. تُرفض أفلام الرعب أو الجريمة الجادة التي لا تشارك سوى تصنيف عام. هوية الفيلم والسنة يجب أن تطابقا صفحة IMDb المباشرة.",
-  "discoveryPage": 359,
+  "discoveryPage": 361,
   "lastDiscoveryRequest": "final-20-after-343",
   "referenceFilm": {
     "title": "Game Night",

@@ -1248,7 +1248,28 @@ const MOVIES = [
   {"year":2015,"rank":51,"title":"Daddy's Home","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt1528854"},
   {"year":2000,"rank":16,"title":"Bring It On","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt0204946"},
   {"year":2017,"rank":58,"title":"Daddy's Home 2","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt5657846"},
-  {"year":2015,"rank":52,"title":"Sisters","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt1850457"}
+  {"year":2015,"rank":52,"title":"Sisters","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt1850457"},
+  {"year":1998,"rank":18,"title":"Buffalo '66","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"دراما، رومانسية، كوميديا","imdb_id":"tt0118789"},
+  {"year":1995,"rank":9,"title":"Friday","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، أكشن","imdb_id":"tt0113118"},
+  {"year":1996,"rank":8,"title":"Swingers","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، دراما","imdb_id":"tt0117802"},
+  {"year":1996,"rank":9,"title":"The Frighteners","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رعب، كوميديا","imdb_id":"tt0116365"},
+  {"year":2011,"rank":27,"title":"Paul","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"مغامرة، كوميديا، خيال علمي","imdb_id":"tt1092026"},
+  {"year":1996,"rank":10,"title":"Kingpin","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt0116778"},
+  {"year":1996,"rank":11,"title":"Bottle Rocket","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، جريمة، دراما","imdb_id":"tt0115734"},
+  {"year":2019,"rank":61,"title":"Spies in Disguise","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رسوم متحركة، أكشن، مغامرة، كوميديا، عائلي","imdb_id":"tt5814534"},
+  {"year":1995,"rank":10,"title":"To Die For","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"دراما، كوميديا، جريمة","imdb_id":"tt0114681"},
+  {"year":1998,"rank":19,"title":"The Parent Trap","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، عائلي، رومانسية","imdb_id":"tt0120783"},
+  {"year":1996,"rank":12,"title":"The First Wives Club","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt0116313"},
+  {"year":2006,"rank":17,"title":"She's the Man","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، رومانسية","imdb_id":"tt0454945"},
+  {"year":2009,"rank":18,"title":"The Invention of Lying","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، فانتازيا، رومانسية","imdb_id":"tt1058017"},
+  {"year":1997,"rank":14,"title":"Romy and Michele's High School Reunion","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt0120032"},
+  {"year":2000,"rank":17,"title":"Scary Movie","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt0175142"},
+  {"year":2003,"rank":14,"title":"Intolerable Cruelty","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، رومانسية","imdb_id":"tt0138524"},
+  {"year":1995,"rank":11,"title":"Mallrats","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رومانسية، كوميديا","imdb_id":"tt0113749"},
+  {"year":1998,"rank":20,"title":"The Wedding Singer","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"رومانسية، كوميديا","imdb_id":"tt0120888"},
+  {"year":2004,"rank":21,"title":"The Girl Next Door","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، رومانسية","imdb_id":"tt0265208"},
+  {"year":2005,"rank":18,"title":"Waiting...","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا","imdb_id":"tt0348333"},
+  {"year":1997,"rank":15,"title":"Mousehunt","imdb_rating":null,"imdb_votes":"—","kind":"movie","genres":"كوميديا، عائلي","imdb_id":"tt0119715"}
 ];
 
 /* ================= Netflix =================

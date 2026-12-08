@@ -1,6 +1,6 @@
 {
  "version": 1,
- "generatedAt": "2026-12-08T04:07:03.062Z",
+ "generatedAt": "2026-12-08T09:18:14.231Z",
  "ratings": {
   "ca-archive-movie-1934-the-thin-man": {
    "id": "tt0025878",
@@ -3631,6 +3631,111 @@
    "id": "tt14257582",
    "rating": 6.5,
    "votes": 110617
+  },
+  "ca-archive-movie-1995-friday": {
+   "id": "tt0113118",
+   "rating": 7.2,
+   "votes": 140056
+  },
+  "ca-archive-movie-1995-mallrats": {
+   "id": "tt0113749",
+   "rating": 7,
+   "votes": 135723
+  },
+  "ca-archive-movie-1995-to-die-for": {
+   "id": "tt0114681",
+   "rating": 6.8,
+   "votes": 61797
+  },
+  "ca-archive-movie-1996-bottle-rocket": {
+   "id": "tt0115734",
+   "rating": 6.9,
+   "votes": 89546
+  },
+  "ca-archive-movie-1996-kingpin": {
+   "id": "tt0116778",
+   "rating": 6.9,
+   "votes": 98208
+  },
+  "ca-archive-movie-1996-swingers": {
+   "id": "tt0117802",
+   "rating": 7.2,
+   "votes": 92267
+  },
+  "ca-archive-movie-1996-the-first-wives-club": {
+   "id": "tt0116313",
+   "rating": 6.5,
+   "votes": 61411
+  },
+  "ca-archive-movie-1996-the-frighteners": {
+   "id": "tt0116365",
+   "rating": 7.1,
+   "votes": 104420
+  },
+  "ca-archive-movie-1997-mousehunt": {
+   "id": "tt0119715",
+   "rating": 6.5,
+   "votes": 64889
+  },
+  "ca-archive-movie-1997-romy-and-michele-s-high-school-reunion": {
+   "id": "tt0120032",
+   "rating": 6.4,
+   "votes": 59170
+  },
+  "ca-archive-movie-1998-buffalo-66": {
+   "id": "tt0118789",
+   "rating": 7.4,
+   "votes": 68243
+  },
+  "ca-archive-movie-1998-the-parent-trap": {
+   "id": "tt0120783",
+   "rating": 6.7,
+   "votes": 178512
+  },
+  "ca-archive-movie-1998-the-wedding-singer": {
+   "id": "tt0120888",
+   "rating": 6.9,
+   "votes": 176104
+  },
+  "ca-archive-movie-2000-scary-movie": {
+   "id": "tt0175142",
+   "rating": 6.3,
+   "votes": 338782
+  },
+  "ca-archive-movie-2003-intolerable-cruelty": {
+   "id": "tt0138524",
+   "rating": 6.3,
+   "votes": 106828
+  },
+  "ca-archive-movie-2004-the-girl-next-door": {
+   "id": "tt0265208",
+   "rating": 6.7,
+   "votes": 268907
+  },
+  "ca-archive-movie-2005-waiting": {
+   "id": "tt0348333",
+   "rating": 6.7,
+   "votes": 114837
+  },
+  "ca-archive-movie-2006-she-s-the-man": {
+   "id": "tt0454945",
+   "rating": 6.4,
+   "votes": 198295
+  },
+  "ca-archive-movie-2009-the-invention-of-lying": {
+   "id": "tt1058017",
+   "rating": 6.4,
+   "votes": 159362
+  },
+  "ca-archive-movie-2011-paul": {
+   "id": "tt1092026",
+   "rating": 6.9,
+   "votes": 286746
+  },
+  "ca-archive-movie-2019-spies-in-disguise": {
+   "id": "tt5814534",
+   "rating": 6.8,
+   "votes": 64453
   }
  }
 }
