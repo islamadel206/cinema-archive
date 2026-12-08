@@ -90,8 +90,13 @@
           }
           if (button.dataset.bootYear !== undefined) {
             const params = routeParams();
-            if (button.dataset.bootYear === 'all') params.delete('y');
-            else params.set('y', button.dataset.bootYear);
+            if (button.dataset.bootYear === 'all') {
+              params.delete('y');
+              params.delete('year');
+            } else {
+              params.set('y', button.dataset.bootYear);
+              params.delete('year');
+            }
             saveRoute(params);
           }
         }, true);
