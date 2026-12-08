@@ -433,7 +433,7 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
     { title: "Accepted", year: 2006, note: "بعد رفضه من الجامعات، ينشئ شاب مؤسسة تعليمية مزيفة ويجمع حولها أصدقاء وطلابًا؛ تتضخم الكذبة ويتحول المشروع المرتجل إلى ورطة جماعية." },
     { title: "Van Wilder", year: 2002, note: "طالب جامعي يحوّل الحفلات والمقالب إلى مشروع اجتماعي دائم؛ عندما تدخل الصحافة والعلاقات الشخصية في الصورة تتعقد خططه وتنكشف الأكاذيب." },
     { title: "Sisters", year: 2015, note: "أختان تقرران إقامة حفلة أخيرة في منزل طفولتهما قبل بيعه؛ يعود الأصدقاء وتختلط الخلافات القديمة بالمفاجآت فتخرج السهرة عن السيطرة." },
-    { title: "The Inbetweeners Movie", year: 2011, note: "أربعة أصدقاء يسافرون إلى اليونان بعد التخرج بحثًا عن عطلة مثالية؛ اختلاف الطباع والقرارات السيئة يحول الرحلة إلى مواقف جماعية متلاحقة." },
+    { title: "The Inbetweeners Movie", year: 2011, poster_url: "https://image.tmdb.org/t/p/original/ph4UPNxIricWqiQpfzQBQWsMlu4.jpg", note: "أربعة أصدقاء يسافرون إلى اليونان بعد التخرج بحثًا عن عطلة مثالية؛ اختلاف الطباع والقرارات السيئة يحول الرحلة إلى مواقف جماعية متلاحقة." },
     { title: "EuroTrip", year: 2004, note: "مجموعة أصدقاء تنطلق عبر أوروبا بعد سوء فهم في علاقة عبر الإنترنت؛ اللغة والهوية والقرارات المرتجلة تصنع سلسلة من المواقف غير المتوقعة." },
     { title: "Bad Moms", year: 2016, note: "ثلاث أمهات يقررن التمرد على التوقعات الاجتماعية وتنظيم حياتهن بطريقتهن؛ التحالفات والحفلات والمواقف المحرجة تحوّل الخطة إلى فوضى مرحة." },
     { title: "Just Go with It", year: 2011, note: "رجل يطلب من مساعدته تمثيل دور زوجته لتغطية كذبة قديمة، ثم تمتد الحيلة إلى رحلة عائلية؛ الأدوار المزيفة تزيد الارتباك والمواقف الكوميدية." },
@@ -917,7 +917,8 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
           tmdbId: -Number(existingId.slice(2)), imdbId: existingId,
           title: item.title, year: item.year, genreIds: [],
           overview: item.note, discoverySource: 'editorial-game-night-similarity',
-          manuallyReviewed: true, fitScore: Number(item.fitScore) || 3, curationNote: item.note
+          manuallyReviewed: true, fitScore: Number(item.fitScore) || 3, curationNote: item.note,
+          posterUrl: String(item.poster_url || '').trim() || null
         };
       }
       let match = null;
@@ -960,7 +961,8 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
         genreIds: [...new Set((Array.isArray(match.genre_ids) ? match.genre_ids : [])
           .map(Number).filter(Number.isInteger))],
         overview, discoverySource: 'editorial-game-night-similarity',
-        manuallyReviewed: true, fitScore: Number(item.fitScore) || 3, curationNote: item.note
+        manuallyReviewed: true, fitScore: Number(item.fitScore) || 3, curationNote: item.note,
+        posterUrl: String(item.poster_url || '').trim() || null
       };
     } catch (error) {
       if (/HTTP 404\b/.test(String(error?.message || error))) return null;
@@ -1151,6 +1153,7 @@ async function discoverNextRecommendations(seed, records, posterManifest, target
     imdb_id_source_url: 'https://www.imdb.com/title/' + item.imdbId + '/',
     genres: mapTmdbGenres(item.genreIds),
     imdb_rating: item.rating, imdb_votes: item.votes,
+    ...(item.posterUrl ? { poster_url: item.posterUrl } : {}),
     referenceFilm: { ...GAME_NIGHT_REFERENCE },
     curationSource: item.manuallyReviewed ? 'Reviewed Game Night similarity premise' : 'TMDB Game Night-linked crime/mystery discovery',
     curationNote: item.curationNote
