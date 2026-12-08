@@ -3239,9 +3239,8 @@
         {#each ARCHIVE_GRID_MODES as sectionMode (sectionMode)}
           {#if mountedArchiveModes.includes(sectionMode)}
             {#if yearGridBasesByMode[sectionMode]}
-              {@const sectionHasResults = sectionGridRecords[sectionMode].some(record =>
-                year === 'all' || record.year === year
-              )}
+              {@const sectionHasResults = year === 'all' ||
+                Number(yearGridBasesByMode[sectionMode]?.yearCounts[String(year)] || 0) > 0}
               {@const sectionYear = mode === sectionMode ? year : 'all'}
               {@const sectionPrewarmYears = mode === sectionMode ? prewarmYears : []}
               <div class="archive-current-results" data-archive-mode={sectionMode}
