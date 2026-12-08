@@ -74,7 +74,7 @@ function compareRecords(a: CatalogRecord, b: CatalogRecord, request: FilterReque
 
 const SECTION_MODES: FilterRequest['mode'][] = [
   'series', 'movie', 'netflix-series', 'netflix-movie',
-  'popularity-series', 'popularity-movie'
+  'popularity-series', 'popularity-movie', 'other-movies'
 ];
 const recordYearById = new Map<string, number>();
 
