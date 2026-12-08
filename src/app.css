@@ -5241,3 +5241,19 @@ dialog.synopsis-dialog .detail-award-recipient small.won {
   .boot-recommendations-shell .recommendations-year-row .year-direction { min-width: 62px; padding-inline: 5px; }
   .boot-recommendations-shell .boot-gn-shelf-track { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 19px 12px; }
 }
+
+
+/* Game Night year selector stays attached to the sticky archive dock while scrolling. */
+.boot-recommendations-shell .recommendations-year-row {
+  position: sticky;
+  top: calc(var(--dock-height, 116px) - 38px);
+  z-index: 39;
+  background: rgba(17, 21, 29, .97);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .34);
+  backdrop-filter: blur(12px);
+}
+@media (max-width: 760px) {
+  .boot-recommendations-shell .recommendations-year-row {
+    top: calc(var(--dock-height, 104px) - 31px);
+  }
+}
