@@ -1098,7 +1098,7 @@ function recordUid(record) {
 }
 function parseRecords(source) {
   const sandbox = {};
-  const capture = source + "\nglobalThis.__cinemaRecords = [...SERIES, ...MOVIES, ...NETFLIX_SERIES, ...NETFLIX_MOVIES, ...POPULARITY_RECORDS];";
+  const capture = source + "\nglobalThis.__cinemaRecords = [...SERIES, ...MOVIES, ...OTHER_MOVIES, ...NETFLIX_SERIES, ...NETFLIX_MOVIES, ...POPULARITY_RECORDS];";
   vm.runInNewContext(capture, sandbox, { timeout: 15000 });
   return sandbox.__cinemaRecords || [];
 }
