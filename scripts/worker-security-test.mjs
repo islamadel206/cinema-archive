@@ -22,7 +22,7 @@ assert.ok(
 assert.ok(
   rootServiceWorker.includes('async function cachedDocumentHasCompleteAssetGraph') &&
   rootServiceWorker.includes('await cachedDocumentHasCompleteAssetGraph(cached, cache, request.url)') &&
-  rootServiceWorker.includes('const cachedAsset = await cache.match(assetUrl.href, { ignoreVary: true })') &&
+  rootServiceWorker.includes('cachedAsset = await cache.match(assetUrl.href, { ignoreVary: true })') &&
   rootServiceWorker.includes('if (!cachedAsset) return false;') &&
   rootServiceWorker.includes('function offlineDocumentResponse()'),
   'A cached HTML shell must not be served unless its complete hashed startup-asset graph is available; otherwise show a readable offline fallback.'
