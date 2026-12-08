@@ -77,14 +77,14 @@ const expectedBootModes = [
 ];
 const identityForRecord = record => record.workIdentity ||
   `${record.kind}|${String(record.title).toLowerCase()}|${record.year}`;
-const regularSeriesIdentities = new Set(bootRecords
-  .filter(record => record.catalogSection === 'series')
+const regularMovieIdentities = new Set(bootRecords
+  .filter(record => record.catalogSection === 'movie')
   .map(identityForRecord));
-const netflixSeriesDuplicate = bootRecords.find(record =>
-  record.catalogSection === 'netflix-series' && regularSeriesIdentities.has(identityForRecord(record))
+const netflixMovieDuplicate = bootRecords.find(record =>
+  record.catalogSection === 'netflix-movie' && regularMovieIdentities.has(identityForRecord(record))
 );
-assert.ok(netflixSeriesDuplicate,
-  'The catalog must contain at least one shared Series / Netflix identity for watched-state regression coverage.');
+assert.ok(netflixMovieDuplicate,
+  'The catalog must contain at least one shared Movie / Netflix identity for watched-state regression coverage.');
 assert.equal(bootPayload.schemaVersion, 2, 'The embedded complete archive snapshot must use the current schema.');
 assert.equal(bootPayload.catalogVersion, publishedBuildInfo.catalogVersion,
   'The inline archive snapshot must match the published catalog content hash.');
@@ -715,7 +715,7 @@ try {
   const earlyBootPage = await earlyContext.newPage();
   await earlyBootPage.addInitScript(watchedUid => {
     localStorage.setItem('cinema-archive-watched-v1', JSON.stringify([watchedUid]));
-  }, netflixSeriesDuplicate.uid);
+  }, netflixMovieDuplicate.uid);
   let releaseEarlyApp;
   const earlyAppGate = new Promise(resolve => { releaseEarlyApp = resolve; });
   await earlyBootPage.route(url =>
@@ -731,6 +731,7 @@ try {
     'The first interactive screen must show the same complete first genre set before App hydrates.');
   assert.equal(await earlyBootPage.locator('.boot-first-paint .netflix-tab > b').count(), 2,
     'Both Netflix tabs must retain their red N marks in the HTML-first shell.');
+  await earlyBootPage.locator('[data-boot-mode="movie"]').click();
   const bootClearWatched = earlyBootPage.locator('.boot-first-paint [data-boot-clear-watched]');
   await earlyBootPage.waitForFunction(() => {
     const button = document.querySelector('.boot-first-paint [data-boot-clear-watched]');
@@ -739,7 +740,6 @@ try {
   await bootClearWatched.click();
   assert.equal((await bootClearWatched.textContent()).trim(), 'اضغط للتأكيد',
     'The first-paint watched-clear action must use the same two-step confirmation as the live app.');
-  await earlyBootPage.locator('[data-boot-mode="movie"]').click();
   await earlyBootPage.locator('[data-boot-genre="دراما"]').click();
   await earlyBootPage.locator('[data-boot-sort="rating"]').click();
   await earlyBootPage.locator('[data-boot-rating="8"]').click();
