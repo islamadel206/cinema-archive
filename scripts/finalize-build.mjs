@@ -8,6 +8,7 @@ const buildInfoPath = resolve('dist/data/build-info.json');
 const workerConfigPath = resolve('assets/data/worker-config.json');
 const INITIAL_HTML_CARD_LIMIT = 56;
 let workerBase = '';
+const BOOT_GENRES = ["أكشن","مغامرة","دراما","كوميديا","كوميديا سوداء","جريمة","إثارة","رعب","رعب نفسي","غموض","خيال علمي","فانتازيا","رسوم متحركة","أنمي","مسلسلات قصيرة","وثائقي","تاريخي","سيرة ذاتية","رومانسية","موسيقى","حرب","عائلي","رياضة","غربي","أخبار","حواري","طبي","طبيعة","علمي","قانوني","واقعي","خيال","تجسس","سخرية","سياسي","إثارة نفسية","إثارة سياسية","مراهقون","بقاء","نفسي"];
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -104,81 +105,85 @@ function renderPoster(record, index) {
       <h2 dir="auto">${escapeHtml(record.title)}</h2>
       <div class="poster-meta"><span>${record.kind === 'movie' ? 'فيلم' : 'مسلسل'} · ${escapeHtml(record.year)}</span>
         <span class="poster-votes">${escapeHtml(record.imdb_votes || '—')} صوت</span></div>
-      <p class="poster-genres">${genres || '—'}</p>
-    </div>
-    <div class="poster-actions">
-      <button class="story-action" type="button" disabled>القصة</button>
-      <button class="icon-action favorite-action" type="button" disabled aria-label="المفضلة">♡</button>
-      <button class="icon-action watched-action" type="button" disabled aria-label="المشاهدة">○</button>
-    </div>
-  </article>`;
-}
-
-function renderBootView(series, seriesRecords) {
+      <p class="pofunction renderBootView(series, seriesRecords) {
   const yearPills = Object.entries(series.yearCounts)
     .map(([year, count]) => ({ year: Number(year), count }))
     .sort((a, b) => b.year - a.year)
-    .map(item => `<button class="year-pill" type="button" data-boot-year="${item.year}"><b>${item.year}</b><small>${item.count}</small></button>`)
-    .join('');
-
-  const posters = seriesRecords.slice(0, INITIAL_HTML_CARD_LIMIT).map(renderPoster).join('');
-  return `<div class="boot-first-paint" aria-busy="true">
-    <header class="site-header">
-      <a class="brand" tabindex="-1">
-        <span class="brand-mark"><svg viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="11"/><rect class="inner" x="9" y="8.5" width="30" height="31" rx="3.5"/><path class="holes" d="M12 12h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4zm20-20h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4z"/><path class="play" d="M20 16.5 32 24 20 31.5z"/></svg></span>
-        <span class="brand-copy"><b>CINÉMA</b><small>THE CINEMA ARCHIVE</small></span>
-      </a>
-      <div class="global-search"><span>⌕</span><span>ابحث عن فيلم أو مسلسل أو شخص…</span></div>
-      <button class="my-list-button" type="button"><span>♡</span><b>قائمتي</b><small>0</small></button>
-    </header>
-
-    <nav class="sticky-dock">
-      <div class="mode-row"><div class="mode-tabs">
-        <button class="active" type="button" data-boot-mode="series">المسلسلات</button>
-        <button type="button" data-boot-mode="movie">الأفلام</button>
-        <button type="button" data-boot-mode="netflix-series">Netflix · مسلسلات</button>
-        <button type="button" data-boot-mode="netflix-movie">Netflix · أفلام</button>
-        <button type="button" data-boot-mode="popularity-movie">الشعبية العالمية</button>
-        <button class="recommendations-mode-button" type="button" data-boot-mode="game-night">Game Night</button>
-        <button type="button" data-boot-mode="other-movies">أفلام أخرى</button>
-      </div></div>
-      <div class="year-row">
-        <div class="year-label"><span>◷</span><b>سنة الإصدار</b></div>
-        <div class="year-rail"><button class="year-pill all-years active" type="button" data-boot-year="all" aria-pressed="true"><b>الكل</b><small>${series.total}</small></button>${yearPills}</div>
-        <button class="year-direction" type="button">الأحدث ↓</button>
-      </div>
-    </nav>
-
-    <main class="archive-shell">
-      <section class="filter-panel">
-        <div class="filter-topline"></div>
-        <div class="genre-controls"><span class="filter-caption">التصنيفات</span><div class="genre-chips">
-          <button class="genre-chip" type="button">أكشن</button>
-          <button class="genre-chip" type="button">مغامرة</button>
-          <button class="genre-chip" type="button">دراما</button>
-          <button class="genre-chip" type="button">كوميديا</button>
-          <button class="genre-chip" type="button">جريمة</button>
-          <button class="genre-chip" type="button">إثارة</button>
-          <button class="genre-chip" type="button">رعب</button>
-          <button class="more-genres" type="button">المزيد +</button>
-        </div></div>
-        <div class="filter-bottomline">
-          <div class="filter-group sort-group"><span class="filter-caption">الترتيب</span><div class="segmented">
-            <button class="active" type="button">الأصوات</button><button type="button">التقييم</button><button type="button">الأحدث</button>
-          </div></div>
-          <div class="filter-group"><span class="filter-caption">IMDb · الحد الأدنى</span><div class="rating-filters">
-            <button class="active" type="button">الكل</button><button type="button">6+</button><button type="button">7+</button><button type="button">8+</button><button type="button">9+</button>
-          </div></div>
-          <div class="filter-group view-group"><span class="filter-caption">العرض</span><div class="segmented">
-            <button type="button">رفوف</button><button class="active" type="button">شبكة</button>
-          </div></div>
-          <div class="watch-filters">
-            <button type="button">إخفاء المشاهَد</button><button type="button">المشاهَد فقط</button>
-          </div>
-          <button class="archive-export-button sort-export-button" type="button">↓ ZIP</button>
-        </div>
-      </section>
-      <section class="results-section">
+    .map(item => "<button class=\"year-pill\" type=\"button\" data-boot-year=\"" + item.year + "\" aria-pressed=\"false\"><b>" + item.year + "</b><small>" + item.count + "</small></button>")
+    .join("");
+  const genres = BOOT_GENRES.map((genre, index) =>
+    "<button class=\"genre-chip\" type=\"button\" data-boot-genre=\"" + escapeHtml(genre) + "\"" +
+    (index >= 14 ? " hidden" : "") + ">" + escapeHtml(genre) + "</button>"
+  ).join("");
+  const posters = seriesRecords.slice(0, INITIAL_HTML_CARD_LIMIT).map(renderPoster).join("");
+  return "<div class=\"boot-first-paint\" aria-busy=\"true\">" +
+    "<header class=\"site-header\">" +
+      "<a class=\"brand\" tabindex=\"-1\">" +
+        "<span class=\"brand-mark\"><svg viewBox=\"0 0 48 48\"><rect x=\"2.5\" y=\"2.5\" width=\"43\" height=\"43\" rx=\"11\"/><rect class=\"inner\" x=\"9\" y=\"8.5\" width=\"30\" height=\"31\" rx=\"3.5\"/><path class=\"holes\" d=\"M12 12h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4zm20-20h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4z\"/><path class=\"play\" d=\"M20 16.5 32 24 20 31.5z\"/></svg></span>" +
+        "<span class=\"brand-copy\"><b>CINÉMA</b><small>THE CINEMA ARCHIVE</small></span>" +
+      "</a>" +
+      "<label class=\"global-search\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-4-4\"/></svg>" +
+        "<input type=\"search\" data-boot-query placeholder=\"ابحث عن فيلم أو مسلسل أو شخص…\" aria-label=\"بحث شامل عن الأعمال والممثلين والمخرجين\" autocomplete=\"off\" spellcheck=\"false\" />" +
+      "</label>" +
+      "<button class=\"my-list-button\" type=\"button\" disabled title=\"ستتاح قائمتك فور تشغيل التفاعل\"><span>♡</span><b>قائمتي</b><small>0</small></button>" +
+    "</header>" +
+    "<nav class=\"sticky-dock\"><div class=\"mode-row\"><div class=\"mode-tabs\">" +
+      "<button class=\"active\" type=\"button\" data-boot-mode=\"series\" aria-pressed=\"true\">المسلسلات</button>" +
+      "<button type=\"button\" data-boot-mode=\"movie\" aria-pressed=\"false\">الأفلام</button>" +
+      "<button type=\"button\" data-boot-mode=\"netflix-series\" aria-pressed=\"false\">Netflix · مسلسلات</button>" +
+      "<button type=\"button\" data-boot-mode=\"netflix-movie\" aria-pressed=\"false\">Netflix · أفلام</button>" +
+      "<button type=\"button\" data-boot-mode=\"popularity-movie\" aria-pressed=\"false\">الشعبية العالمية</button>" +
+      "<button class=\"recommendations-mode-button\" type=\"button\" data-boot-mode=\"game-night\" aria-pressed=\"false\">Game Night</button>" +
+      "<button type=\"button\" data-boot-mode=\"other-movies\" aria-pressed=\"false\">أفلام أخرى</button>" +
+    "</div><div class=\"sub-tabs\" data-boot-popularity-tabs hidden>" +
+      "<button type=\"button\" data-boot-mode=\"popularity-movie\">أفلام</button><button type=\"button\" data-boot-mode=\"popularity-series\">مسلسلات</button>" +
+    "</div></div>" +
+    "<div class=\"year-row\"><div class=\"year-label\"><span>◷</span><b>سنة الإصدار</b></div>" +
+      "<div class=\"year-rail\"><button class=\"year-pill all-years active\" type=\"button\" data-boot-year=\"all\" aria-pressed=\"true\"><b>الكل</b><small>" + series.total + "</small></button>" + yearPills + "</div>" +
+      "<button class=\"year-direction\" type=\"button\" data-boot-direction aria-label=\"عكس ترتيب السنوات\">الأحدث ↓</button>" +
+    "</div></nav>" +
+    "<main class=\"archive-shell\" data-boot-archive><section class=\"filter-panel\" aria-label=\"فلاتر وتصنيف الأعمال\">" +
+      "<div class=\"filter-topline\"><div class=\"filter-label\"><span class=\"filter-mark\">✦</span><b>تصفية واكتشاف</b></div><button class=\"clear-filters\" type=\"button\" data-boot-clear hidden>مسح الفلاتر ×</button></div>" +
+      "<div class=\"genre-controls\"><span class=\"filter-caption\">التصنيفات</span><div class=\"genre-chips\">" + genres +
+        "<button class=\"more-genres\" type=\"button\" data-boot-genre-more aria-expanded=\"false\">المزيد +</button>" +
+      "</div></div>" +
+      "<div class=\"filter-bottomline\">" +
+        "<div class=\"filter-group sort-group\"><span class=\"filter-caption\">الترتيب</span><div class=\"segmented\">" +
+          "<button class=\"active\" type=\"button\" data-boot-sort=\"votes\" aria-pressed=\"true\">الأصوات</button>" +
+          "<button type=\"button\" data-boot-sort=\"rating\" aria-pressed=\"false\">التقييم</button>" +
+          "<button type=\"button\" data-boot-sort=\"date\" aria-pressed=\"false\">الأحدث</button>" +
+        "</div></div>" +
+        "<div class=\"filter-group\"><span class=\"filter-caption\">IMDb · الحد الأدنى</span><div class=\"rating-filters\">" +
+          "<button class=\"active\" type=\"button\" data-boot-rating=\"0\" aria-pressed=\"true\">الكل</button>" +
+          "<button type=\"button\" data-boot-rating=\"6\" aria-pressed=\"false\">6+</button>" +
+          "<button type=\"button\" data-boot-rating=\"7\" aria-pressed=\"false\">7+</button>" +
+          "<button type=\"button\" data-boot-rating=\"8\" aria-pressed=\"false\">8+</button>" +
+          "<button type=\"button\" data-boot-rating=\"9\" aria-pressed=\"false\">9+</button>" +
+        "</div></div>" +
+        "<div class=\"filter-group view-group\"><span class=\"filter-caption\">العرض</span><div class=\"segmented\">" +
+          "<button type=\"button\" data-boot-view=\"shelves\" aria-pressed=\"false\">رفوف</button>" +
+          "<button class=\"active\" type=\"button\" data-boot-view=\"grid\" aria-pressed=\"true\">شبكة</button>" +
+        "</div></div>" +
+        "<div class=\"watch-filters\">" +
+          "<button type=\"button\" data-boot-netflix title=\"إنتاجات Netflix وحصريات\">إنتاجات Netflix وحصريات</button>" +
+          "<button type=\"button\" data-boot-watch=\"hide\">إخفاء المشاهَد</button>" +
+          "<button type=\"button\" data-boot-watch=\"only\">المشاهَد فقط</button>" +
+        "</div>" +
+        "<button class=\"archive-add-work-button\" type=\"button\" disabled title=\"ستتاح الإضافة فور تشغيل التفاعل\"><span aria-hidden=\"true\">＋</span> إضافة عمل</button>" +
+        "<button class=\"archive-export-button sort-export-button\" type=\"button\" disabled title=\"ستتاح عملية التصدير فور تشغيل التفاعل\">↓ ZIP</button>" +
+      "</div>" +
+      "<div class=\"popularity-categories\" data-boot-popularity-categories hidden>" +
+        "<button class=\"active\" type=\"button\" data-boot-popularity-category=\"all\">الكل</button>" +
+        "<button type=\"button\" data-boot-popularity-category=\"talked\">نقاشات جماهيرية</button>" +
+        "<button type=\"button\" data-boot-popularity-category=\"rec\">ترشيحات متكررة</button>" +
+        "<button type=\"button\" data-boot-popularity-category=\"cult\">جمهور وفيّ</button>" +
+      "</div>" +
+    "</section><section class=\"results-section\"><div class=\"results-heading\"><div>" +
+      "<span class=\"eyebrow\">CURATED COLLECTION · 2013—2026</span>" +
+      "<h1 data-boot-result-title>أرشيف المسلسلات</h1><p>" + series.total + " مسلسل · كل السنوات</p>" +
+    "</div><div class=\"result-count\"><b>" + series.total + "</b><span>عمل</span></div></div>" +
+    "<div class=\"results-grid\">" + posters + "</div></section></main></div>";
+}esults-section">
         <div class="results-heading"><div>
           <span class="eyebrow">CURATED COLLECTION · 2013—2026</span>
           <h1>أرشيف المسلسلات</h1><p>${series.total} مسلسل · كل السنوات</p>
