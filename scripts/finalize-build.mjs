@@ -9,6 +9,7 @@ const workerConfigPath = resolve('assets/data/worker-config.json');
 const INITIAL_HTML_CARD_LIMIT = 56;
 let workerBase = '';
 const BOOT_GENRES = ["أكشن","مغامرة","دراما","كوميديا","كوميديا سوداء","جريمة","إثارة","رعب","رعب نفسي","غموض","خيال علمي","فانتازيا","رسوم متحركة","أنمي","مسلسلات قصيرة","وثائقي","تاريخي","سيرة ذاتية","رومانسية","موسيقى","حرب","عائلي","رياضة","غربي","أخبار","حواري","طبي","طبيعة","علمي","قانوني","واقعي","خيال","تجسس","سخرية","سياسي","إثارة نفسية","إثارة سياسية","مراهقون","بقاء","نفسي"];
+const GAME_NIGHT_GENRES = ["أكشن","كوميديا","جريمة","غموض"];
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -118,22 +119,120 @@ function renderBootView(series, seriesRecords, gameNightRecords) {
     (index >= 14 ? " hidden" : "") + ">" + escapeHtml(genre) + "</button>"
   ).join("");
   const posters = seriesRecords.slice(0, INITIAL_HTML_CARD_LIMIT).map(renderPoster).join("");
-  const gameNightPosters = gameNightRecords.slice(0, INITIAL_HTML_CARD_LIMIT)
-    .map((record, index) => renderPoster(record, index)
-      .replace('data-boot-uid="', 'data-boot-game-night-card data-boot-uid="')
+  const gameNightYearCounts = new Map();
+  const gameNightGenreCounts = new Map(GAME_NIGHT_GENRES.map(genre => [genre, 0]));
+  const gameNightPosters = gameNightRecords.map((record, index) => {
+    const tags = (Array.isArray(record.genreTags) && record.genreTags.length
+      ? record.genreTags : String(record.genres || "").split(/[،,;|]/))
+      .map(value => String(value).trim()).filter(Boolean);
+    gameNightYearCounts.set(Number(record.year), (gameNightYearCounts.get(Number(record.year)) || 0) + 1);
+    for (const genre of GAME_NIGHT_GENRES) {
+      if (tags.some(tag => tag === genre || tag.startsWith(genre + " "))) {
+        gameNightGenreCounts.set(genre, (gameNightGenreCounts.get(genre) || 0) + 1);
+      }
+    }
+    const premiere = String(record.premiere_date || "").trim();
+    const dayFirst = premiere.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    let premiereValue = Number(record.year) * 10_000;
+    if (dayFirst) {
+      const timestamp = Date.UTC(Number(dayFirst[3]), Number(dayFirst[2]) - 1, Number(dayFirst[1]));
+      if (Number.isFinite(timestamp)) premiereValue = timestamp;
+    } else {
+      const timestamp = Date.parse(premiere);
+      if (Number.isFinite(timestamp)) premiereValue = timestamp;
+    }
+    const rating = record.imdb_rating == null || !Number.isFinite(Number(record.imdb_rating))
+      ? "" : String(Number(record.imdb_rating));
+    const searchText = [
+      record.title, record.year, record.genres, record.imdb_id || "",
+      ...(record.titleAliases || [])
+    ].join(" ").toLocaleLowerCase();
+    const attributes = [
+      'data-boot-game-night-card',
+      'data-boot-gn-year="' + escapeHtml(record.year) + '"',
+      'data-boot-gn-genres="' + escapeHtml(tags.join("|")) + '"',
+      'data-boot-gn-rating="' + escapeHtml(rating) + '"',
+      'data-boot-gn-votes="' + voteValue(record.imdb_votes) + '"',
+      'data-boot-gn-premiere="' + premiereValue + '"',
+      'data-boot-gn-priority="' + index + '"',
+      'data-boot-gn-netflix="' + (record.netflixAvailable ? "1" : "0") + '"',
+      'data-boot-gn-search="' + escapeHtml(searchText) + '"'
+    ].join(" ");
+    return renderPoster(record, index)
+      .replace('data-boot-uid="' + escapeHtml(record.uid) + '"',
+        'data-boot-uid="' + escapeHtml(record.uid) + '" ' + attributes)
       .replaceAll('loading="eager"', 'loading="lazy"')
-      .replaceAll('fetchpriority="high"', 'fetchpriority="low"')).join("");
+      .replaceAll('fetchpriority="high"', 'fetchpriority="low"');
+  }).join("");
+  const gameNightYearPills = [...gameNightYearCounts.entries()]
+    .sort((a, b) => b[0] - a[0])
+    .map(([year, count]) =>
+      '<button class="year-pill" type="button" data-boot-gn-year="' + year + '" aria-pressed="false"><b>' +
+      year + '</b><small>' + count + '</small></button>'
+    ).join("");
+  const gameNightGenreButtons = GAME_NIGHT_GENRES.map(genre =>
+    '<button class="genre-chip" type="button" data-boot-gn-genre="' + escapeHtml(genre) +
+    '" aria-pressed="false">' + escapeHtml(genre) +
+    ' <small class="recommendations-genre-count">' + (gameNightGenreCounts.get(genre) || 0) + '</small></button>'
+  ).join("");
   const gameNightView =
-    "<main class=\"archive-shell boot-recommendations-shell\" data-boot-recommendations hidden aria-hidden=\"true\">" +
-      "<div class=\"results-heading\"><div>" +
-        "<span class=\"eyebrow\">CINÉMA ARCHIVE · GAME NIGHT</span>" +
-        "<h1>Game Night</h1>" +
-        "<p>ترشيحات مرتبطة بفكرة وحبكة وأجواء Game Night، وليست مجرد أفلام من النوع نفسه</p>" +
-      "</div><div class=\"result-count\"><b data-boot-recommendation-count>" + gameNightRecords.length + "</b><span>فيلم</span></div></div>" +
-      "<div class=\"results-heading\"><div><span class=\"eyebrow\">YOUR NEXT MOVIE</span><h2>أفلام مرتبطة بـ Game Night</h2></div>" +
-        "<div class=\"result-count\"><b data-boot-recommendation-count>" + gameNightRecords.length + "</b><span>فيلم</span></div></div>" +
-      "<div class=\"results-grid boot-recommendations-grid\">" + gameNightPosters + "</div>" +
-    "</main>";
+    '<main class="archive-shell boot-recommendations-shell" data-boot-recommendations hidden aria-hidden="true">' +
+      '<div class="results-heading" id="boot-recommendations-heading"><div>' +
+        '<span class="eyebrow">CINÉMA ARCHIVE · GAME NIGHT</span>' +
+        '<h1>Game Night</h1>' +
+        '<p>ترشيحات مرتبطة بفكرة وحبكة وأجواء فيلم Game Night: لعبة أو سهرة تتحول إلى لغز أو جريمة، أو زوجان وأصدقاء يتورطون في تحقيق كوميدي وفوضى متصاعدة — لا مجرد تشابه في النوع.</p>' +
+      '</div><div class="result-count"><b data-boot-recommendation-count>' + gameNightRecords.length + '</b><span>فيلم</span></div></div>' +
+      '<div class="year-row recommendations-year-row boot-recommendations-year-row">' +
+        '<div class="year-label"><span>◷</span><b>سنة الإصدار · 1995+</b></div>' +
+        '<div class="year-rail" role="group" aria-label="تصفية ترشيحات الأفلام حسب سنة الإصدار">' +
+          '<button class="year-pill all-years active" type="button" data-boot-gn-year="all" aria-pressed="true"><b>الكل</b><small>' + gameNightRecords.length + '</small></button>' +
+          gameNightYearPills +
+        '</div><button class="year-direction" type="button" data-boot-gn-year-direction aria-label="عكس ترتيب السنوات">الأحدث ↓</button>' +
+      '</div>' +
+      '<section class="filter-panel recommendations-filter-panel boot-recommendations-filter-panel" aria-label="تصنيف وترتيب وتقييم الترشيحات">' +
+        '<div class="filter-topline"><div class="filter-label"><span class="filter-mark">✦</span><b>أفلام مختارة لتشابه فكرة وأجواء Game Night</b></div>' +
+          '<button class="clear-filters" type="button" data-boot-gn-clear hidden>مسح الفلاتر ×</button></div>' +
+        '<div class="genre-controls"><span class="filter-caption">الأنواع المرتبطة</span><div class="genre-chips">' +
+          gameNightGenreButtons +
+        '</div></div>' +
+        '<div class="filter-bottomline recommendations-filter-bottomline">' +
+          '<div class="filter-group sort-group"><span class="filter-caption">الترتيب</span><div class="segmented">' +
+            '<button class="active" type="button" data-boot-gn-sort="priority" aria-pressed="true">الأقرب</button>' +
+            '<button type="button" data-boot-gn-sort="votes" aria-pressed="false">الأصوات</button>' +
+            '<button type="button" data-boot-gn-sort="rating" aria-pressed="false">التقييم</button>' +
+            '<button type="button" data-boot-gn-sort="date" aria-pressed="false">الأحدث</button>' +
+          '</div></div>' +
+          '<div class="filter-group"><span class="filter-caption">IMDb · الحد الأدنى</span><div class="rating-filters">' +
+            '<button class="active" type="button" data-boot-gn-rating="0" aria-pressed="true">الكل</button>' +
+            '<button type="button" data-boot-gn-rating="6" aria-pressed="false">6+</button>' +
+            '<button type="button" data-boot-gn-rating="7" aria-pressed="false">7+</button>' +
+            '<button type="button" data-boot-gn-rating="8" aria-pressed="false">8+</button>' +
+            '<button type="button" data-boot-gn-rating="9" aria-pressed="false">9+</button>' +
+          '</div></div>' +
+          '<div class="filter-group view-group"><span class="filter-caption">العرض</span><div class="segmented">' +
+            '<button type="button" data-boot-gn-view="shelves" aria-pressed="false">رفوف</button>' +
+            '<button class="active" type="button" data-boot-gn-view="grid" aria-pressed="true">شبكة</button>' +
+          '</div></div>' +
+          '<div class="watch-filters recommendations-extra-filters">' +
+            '<button type="button" data-boot-gn-netflix aria-pressed="false">Netflix فقط</button>' +
+          '</div>' +
+          '<div class="filter-group recommendations-watch-group"><span class="filter-caption">حالة المشاهدة</span><div class="segmented">' +
+            '<button class="active" type="button" data-boot-gn-watch="watchlist" aria-pressed="true">لم أشاهدها</button>' +
+            '<button type="button" data-boot-gn-watch="watched" aria-pressed="false">شاهدتها</button>' +
+            '<button type="button" data-boot-gn-watch="favorites" aria-pressed="false">المفضلة</button>' +
+          '</div></div>' +
+          '<label class="recommendations-search"><span aria-hidden="true">⌕</span>' +
+            '<input type="search" data-boot-gn-query placeholder="ابحث في أفلام الترشيحات…" aria-label="البحث في أفلام الترشيحات" autocomplete="off" />' +
+          '</label>' +
+        '</div>' +
+      '</section>' +
+      '<div class="results-heading recommendations-results-heading"><div>' +
+        '<span class="eyebrow">YOUR NEXT MOVIE</span><h2>أفلام مرتبطة بـ Game Night</h2>' +
+        '<p data-boot-gn-sort-description>مرتبة حسب الأقرب لأجواء Game Night</p>' +
+      '</div><div class="result-count"><b data-boot-gn-visible-count>' + gameNightRecords.length + '</b><span>فيلم</span></div></div>' +
+      '<div class="results-grid boot-recommendations-grid" data-boot-gn-grid>' + gameNightPosters + '</div>' +
+      '<div class="empty-state" data-boot-gn-empty hidden><b>لا توجد أفلام مطابقة لهذه الفلاتر</b><p>غيّر السنة أو التصنيفات أو حد التقييم أو حالة المشاهدة.</p></div>' +
+    '</main>';
   return "<div class=\"boot-first-paint\" aria-busy=\"true\">" +
     "<header class=\"site-header\">" +
       "<a class=\"brand\" tabindex=\"-1\">" +
