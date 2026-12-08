@@ -2831,10 +2831,10 @@
   }
 
   function toggleFavorite(record: CatalogRecord) {
-    const identity = workIdentityById[record.uid] || record.workIdentity ||
-      `${record.kind}|${record.title.toLowerCase()}|${record.year}`;
     favorites = toggleWorkMark(favorites, record);
-    favoriteStatusByIdentity[identity] = favorites.includes(record.uid);
+    // Replace the identity index so every mounted archive / Netflix duplicate
+    // receives the same update, including retained grids in inactive sections.
+    favoriteStatusByIdentity = buildWorkMarkIndex(favorites, workIdentityById);
     persistUserArray(FAVORITES_KEY, favorites);
     // The card UI and Game Night's favorites filter react directly to this
     // state. The archive worker is needed only while the favorites-only view
@@ -2843,10 +2843,9 @@
   }
 
   function toggleWatched(record: CatalogRecord) {
-    const identity = workIdentityById[record.uid] || record.workIdentity ||
-      `${record.kind}|${record.title.toLowerCase()}|${record.year}`;
     watched = toggleWorkMark(watched, record);
-    watchedStatusByIdentity[identity] = watched.includes(record.uid);
+    // Keep the watched identity index in sync across every mounted duplicate.
+    watchedStatusByIdentity = buildWorkMarkIndex(watched, workIdentityById);
     persistUserArray(WATCHED_KEY, watched);
     // Poster buttons and Game Night's watchlist react immediately. Rebuild the
     // archive worker results only when hide/show-watched filters depend on it.
