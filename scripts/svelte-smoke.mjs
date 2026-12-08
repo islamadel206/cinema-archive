@@ -699,8 +699,8 @@ try {
   // the main application bundle has downloaded.
   const earlyContext = await browser.newContext({ viewport: { width: 1440, height: 980 } });
   const earlyBootPage = await earlyContext.newPage();
-  let releaseEarlyApp: (() => void) | null = null;
-  const earlyAppGate = new Promise<void>(resolve => { releaseEarlyApp = resolve; });
+  let releaseEarlyApp;
+  const earlyAppGate = new Promise(resolve => { releaseEarlyApp = resolve; });
   await earlyBootPage.route(url =>
     url.pathname.endsWith('.js') && !url.pathname.endsWith('/' + mainScriptPath),
     async route => { await earlyAppGate; await route.continue(); }
