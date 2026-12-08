@@ -3499,6 +3499,30 @@ try {
   await page.waitForFunction(() => document.querySelector('.archive-export-message')?.textContent?.includes('اكتمل الأرشيف'), null, { timeout: 10000 });
   console.log('Poster ZIP export and all three manifest files passed.');
 
+  // Game Night is an independent archive section and must survive a full reload.
+  await page.getByRole('button', { name: 'Game Night', exact: true }).click();
+  await page.locator('.recommendations-shell h1').waitFor({ state: 'visible', timeout: 10000 });
+  await page.waitForFunction(() => new URL(location.href).hash.includes('gn=1'), null, { timeout: 5000 });
+  await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+  await page.locator('.recommendations-shell h1').waitFor({ state: 'visible', timeout: 15000 });
+  await page.waitForFunction(() =>
+    document.querySelector('.recommendations-mode-button[aria-pressed="true"]')?.textContent?.trim() === 'Game Night' &&
+    new URL(location.href).hash.includes('gn=1'),
+    null,
+    { timeout: 10000 }
+  );
+  const restoredGameNight = await page.evaluate(() => ({
+    heading: document.querySelector('.recommendations-shell h1')?.textContent?.trim() || '',
+    activeButton: [...document.querySelectorAll('.mode-tabs button')]
+      .find(button => button.textContent?.trim() === 'Game Night')?.getAttribute('aria-pressed') || '',
+    hash: location.hash
+  }));
+  assert.equal(restoredGameNight.heading, 'Game Night');
+  assert.equal(restoredGameNight.activeButton, 'true');
+  assert.ok(restoredGameNight.hash.includes('gn=1'),
+    `Game Night route must remain selected after reload: ${JSON.stringify(restoredGameNight)}`);
+  console.log('Game Night section and active navigation survive a full page reload.');
+
   await page.waitForTimeout(800);
   const browserMetrics = await page.evaluate(() => ({
     cls: window.__cinemaMetrics.cls,
