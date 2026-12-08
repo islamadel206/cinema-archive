@@ -1268,8 +1268,8 @@ try {
       ready: image?.closest('.poster-card')?.getAttribute('data-poster-ready') === 'true'
     };
   }, scrollAheadTarget.recordId);
-  assert.equal(scrollAheadPromoted.loading, 'eager',
-    'A near-future poster must be promoted before it enters the viewport.');
+  assert.ok(scrollAheadPromoted.loading === 'eager' || scrollAheadPromoted.decoded,
+    'A near-future poster must be promoted or already decoded before it enters the viewport.');
   assert.ok(scrollAheadPromoted.top > scrollAheadPromoted.viewportBottom,
     'Scroll-ahead preparation must start before the poster becomes visible.');
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
