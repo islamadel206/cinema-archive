@@ -95,6 +95,80 @@
     };
   }
 
+  function escapeMarkup(value: unknown): string {
+    const entities: Record<string, string> = {
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    };
+    return String(value ?? '').replace(/[&<>"']/g, character => entities[character] || character);
+  }
+
+  function renderLiteCard(
+    record: CatalogRecord,
+    index: number,
+    position: number,
+    gridOrder: number,
+    visible: boolean,
+    prewarm: boolean,
+    sectionIsActive: boolean,
+    stableLayout = false
+  ): string {
+    const poster = posterLinks(record);
+    const favorite = favoriteStatusByIdentity[workIdentity(record)] === true;
+    const watched = watchedStatusByIdentity[workIdentity(record)] === true;
+    const score = rating(record);
+    const title = escapeMarkup(record.title);
+    const genres = escapeMarkup(record.genres ? record.genres.replaceAll('،', ' · ') : '—');
+    const voteCount = escapeMarkup(record.imdb_votes && record.imdb_votes !== '—' ? record.imdb_votes : '—');
+    const href = escapeMarkup(externalSearch(record));
+    const favoriteLabel = favorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة';
+    const watchedLabel = watched ? 'إلغاء المشاهدة' : 'تمييز كمشاهَد';
+    const image = poster ? `
+      <picture class="poster-picture">
+        ${poster.webpSrcset ? `<source type="image/webp" srcset="${escapeMarkup(poster.webpSrcset)}" sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw">` : ''}
+        <img src="${escapeMarkup(poster.src)}" ${poster.srcset ? `srcset="${escapeMarkup(poster.srcset)}"` : ''}
+          sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
+          alt="بوستر ${title}" width="342" height="513"
+          loading="${sectionIsActive && (index < 14 || prewarm) ? 'eager' : 'lazy'}"
+          fetchpriority="${sectionIsActive && visible && index < 8 ? 'high' : prewarm ? 'low' : 'auto'}"
+          decoding="async" referrerpolicy="strict-origin-when-cross-origin"
+          data-original-source="${escapeMarkup(poster.src)}"
+          data-fallback-source="${escapeMarkup(poster.fallback)}">
+      </picture>
+      <div class="poster-placeholder poster-lite-fallback" aria-hidden="true" hidden>
+        <b>${initials(record)}</b><span>${title}</span>
+      </div>` : `
+      <div class="poster-placeholder" aria-hidden="true">
+        <b>${initials(record)}</b><span>${title}</span>
+      </div>`;
+    return `<article class="poster-card poster-card-lite" style="order:${Math.trunc(gridOrder)}"
+      data-record-id="${escapeMarkup(record.uid)}" data-record-year="${record.year}"
+      data-poster-ready="${poster ? 'false' : 'true'}" data-poster-renderer="lite"
+      ${stableLayout && visible ? 'data-year-stable="true"' : ''} ${visible ? '' : 'hidden'}>
+      <a class="poster-link" href="${href}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">
+        <div class="poster-frame">
+          ${image}
+          ${score ? `<span class="poster-rating">★ ${score}</span>` : ''}
+          <span class="poster-rank" aria-label="الترتيب ${position}">${position}</span>
+        </div>
+      </a>
+      <div class="poster-caption">
+        <h2 dir="auto" translate="no" title="${title}">${title}</h2>
+        <div class="poster-meta">
+          <span>${record.kind === 'movie' ? 'فيلم' : 'مسلسل'} · ${record.year}</span>
+          <span class="poster-votes">${voteCount} صوت</span>
+        </div>
+        <p class="poster-genres ${record.genres ? '' : 'poster-genres-empty'}" title="${genres}">${genres}</p>
+      </div>
+      <div class="poster-actions">
+        <button data-lite-action="story" class="story-action" type="button">القصة</button>
+        <button data-lite-action="favorite" class="icon-action favorite-action${favorite ? ' active' : ''}"
+          type="button" aria-label="${favoriteLabel}" aria-pressed="${favorite}">${favorite ? '♥' : '♡'}</button>
+        <button data-lite-action="watched" class="icon-action watched-action${watched ? ' active' : ''}"
+          type="button" aria-label="${watchedLabel}" aria-pressed="${watched}">${watched ? '✓' : '○'}</button>
+      </div>
+    </article>`;
+  }
+
   function externalSearch(record: CatalogRecord): string {
     const hasImdbId = /^tt\\d{5,12}$/.test(record.imdb_id || '') ||
       /^tt\\d{5,12}$/.test(record.poster?.id || '');
@@ -116,13 +190,15 @@
   }
 
   function onLiteImageLoad(event: Event): void {
-    const image = event.currentTarget as HTMLImageElement;
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement)) return;
     markLitePosterReady(image);
     cachePosterIfUncontrolled(image.currentSrc || image.src);
   }
 
   function onLiteImageError(event: Event): void {
-    const image = event.currentTarget as HTMLImageElement;
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement)) return;
     const original = image.dataset.originalSource || '';
     const fallback = image.dataset.fallbackSource || '';
     const picture = image.closest('picture');
@@ -194,10 +270,18 @@
     if (!root) return;
 
     root.addEventListener('click', handleLiteAction);
+    // Image events do not bubble; capture once at the grid root instead of
+    // allocating two native listeners for every lightweight poster.
+    root.addEventListener('load', onLiteImageLoad, true);
+    root.addEventListener('error', onLiteImageError, true);
 
     if (!('IntersectionObserver' in window)) {
       hydratedCardIds = activeCandidates.map(record => record.uid);
-      return () => root.removeEventListener('click', handleLiteAction);
+      return () => {
+        root.removeEventListener('click', handleLiteAction);
+        root.removeEventListener('load', onLiteImageLoad, true);
+        root.removeEventListener('error', onLiteImageError, true);
+      };
     }
 
     const observeCard = (node: Element): void => {
@@ -236,6 +320,8 @@
 
     return () => {
       root.removeEventListener('click', handleLiteAction);
+      root.removeEventListener('load', onLiteImageLoad, true);
+      root.removeEventListener('error', onLiteImageError, true);
       cardObserver?.disconnect();
       cardObserver = null;
       domObserver?.disconnect();
@@ -282,89 +368,8 @@
               onStory={() => onStory(record)}
             />
           {:else}
-            {@const poster = posterLinks(record)}
-            <article class="poster-card poster-card-lite"
-              style:order={globalIndex}
-              data-record-id={record.uid}
-              data-record-year={record.year}
-              data-poster-ready={poster ? 'false' : 'true'}
-              data-poster-renderer="lite"
-              data-year-stable={activeYear !== 'all' && cardActive ? 'true' : undefined}
-              hidden={!cardActive}>
-              <a class="poster-link" href={externalSearch(record)} target="_blank"
-                rel="noopener noreferrer" referrerpolicy="no-referrer">
-                <div class="poster-frame">
-                  {#if poster}
-                    <picture class="poster-picture">
-                      {#if poster.webpSrcset}
-                        <source type="image/webp" srcset={poster.webpSrcset}
-                          sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw" />
-                      {/if}
-                      <img
-                        src={poster.src}
-                        srcset={poster.srcset}
-                        sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
-                        alt="بوستر {record.title}"
-                        width="342"
-                        height="513"
-                        loading={sectionActive && (cardIndex < 14 || prewarm) ? 'eager' : 'lazy'}
-                        fetchpriority={sectionActive && cardActive && cardIndex < 8 ? 'high' : prewarm ? 'low' : 'auto'}
-                        decoding="async"
-                        referrerpolicy="strict-origin-when-cross-origin"
-                        data-original-source={poster.src}
-                        data-fallback-source={poster.fallback}
-                        onload={onLiteImageLoad}
-                        onerror={onLiteImageError}
-                      />
-                    </picture>
-                    <div class="poster-placeholder poster-lite-fallback" aria-hidden="true" hidden>
-                      <b>{initials(record)}</b>
-                      <span>{record.title}</span>
-                    </div>
-                  {:else}
-                    <div class="poster-placeholder" aria-hidden="true">
-                      <b>{initials(record)}</b>
-                      <span>{record.title}</span>
-                    </div>
-                  {/if}
-                  {#if rating(record)}
-                    <span class="poster-rating">★ {rating(record)}</span>
-                  {/if}
-                  <span class="poster-rank" aria-label="الترتيب {cardPosition}">{cardPosition}</span>
-                </div>
-              </a>
-
-              <div class="poster-caption">
-                <h2 dir="auto" translate="no" title={record.title}>{record.title}</h2>
-                <div class="poster-meta">
-                  <span>{record.kind === 'movie' ? 'فيلم' : 'مسلسل'} · {record.year}</span>
-                  <span class="poster-votes">{record.imdb_votes && record.imdb_votes !== '—' ? record.imdb_votes : '—'} صوت</span>
-                </div>
-                {#if record.genres}
-                  <p class="poster-genres" title={record.genres}>{record.genres.replaceAll('،', ' · ')}</p>
-                {:else}
-                  <p class="poster-genres poster-genres-empty">—</p>
-                {/if}
-              </div>
-
-              <div class="poster-actions">
-                <button data-lite-action="story" class="story-action" type="button">القصة</button>
-                <button data-lite-action="favorite"
-                  class={`icon-action favorite-action${favoriteStatusByIdentity[workIdentity(record)] === true ? ' active' : ''}`}
-                  type="button"
-                  aria-label={favoriteStatusByIdentity[workIdentity(record)] === true ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
-                  aria-pressed={favoriteStatusByIdentity[workIdentity(record)] === true}>
-                  {favoriteStatusByIdentity[workIdentity(record)] === true ? '♥' : '♡'}
-                </button>
-                <button data-lite-action="watched"
-                  class={`icon-action watched-action${watchedStatusByIdentity[workIdentity(record)] === true ? ' active' : ''}`}
-                  type="button"
-                  aria-label={watchedStatusByIdentity[workIdentity(record)] === true ? 'إلغاء المشاهدة' : 'تمييز كمشاهَد'}
-                  aria-pressed={watchedStatusByIdentity[workIdentity(record)] === true}>
-                  {watchedStatusByIdentity[workIdentity(record)] === true ? '✓' : '○'}
-                </button>
-              </div>
-            </article>
+            {@html renderLiteCard(record, cardIndex, cardPosition, globalIndex, cardActive, prewarm, sectionActive,
+              activeYear !== 'all' && cardActive)}
           {/if}
         {/each}
       </div>
@@ -388,87 +393,7 @@
           onStory={() => onStory(record)}
         />
       {:else}
-        {@const poster = posterLinks(record)}
-        <article class="poster-card poster-card-lite"
-          style:order={index}
-          data-record-id={record.uid}
-          data-record-year={record.year}
-          data-poster-ready={poster ? 'false' : 'true'}
-          data-poster-renderer="lite">
-          <a class="poster-link" href={externalSearch(record)} target="_blank"
-            rel="noopener noreferrer" referrerpolicy="no-referrer">
-            <div class="poster-frame">
-              {#if poster}
-                <picture class="poster-picture">
-                  {#if poster.webpSrcset}
-                    <source type="image/webp" srcset={poster.webpSrcset}
-                      sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw" />
-                  {/if}
-                  <img
-                    src={poster.src}
-                    srcset={poster.srcset}
-                    sizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"
-                    alt="بوستر {record.title}"
-                    width="342"
-                    height="513"
-                    loading={index < 14 ? 'eager' : 'lazy'}
-                    fetchpriority={index < 8 ? 'high' : 'auto'}
-                    decoding="async"
-                    referrerpolicy="strict-origin-when-cross-origin"
-                    data-original-source={poster.src}
-                    data-fallback-source={poster.fallback}
-                    onload={onLiteImageLoad}
-                    onerror={onLiteImageError}
-                  />
-                </picture>
-                <div class="poster-placeholder poster-lite-fallback" aria-hidden="true" hidden>
-                  <b>{initials(record)}</b>
-                  <span>{record.title}</span>
-                </div>
-              {:else}
-                <div class="poster-placeholder" aria-hidden="true">
-                  <b>{initials(record)}</b>
-                  <span>{record.title}</span>
-                </div>
-              {/if}
-              {#if rating(record)}
-                <span class="poster-rating">★ {rating(record)}</span>
-              {/if}
-              <span class="poster-rank" aria-label="الترتيب {index + 1}">{index + 1}</span>
-            </div>
-          </a>
-
-          <div class="poster-caption">
-            <h2 dir="auto" translate="no" title={record.title}>{record.title}</h2>
-            <div class="poster-meta">
-              <span>{record.kind === 'movie' ? 'فيلم' : 'مسلسل'} · {record.year}</span>
-              <span class="poster-votes">{record.imdb_votes && record.imdb_votes !== '—' ? record.imdb_votes : '—'} صوت</span>
-            </div>
-            {#if record.genres}
-              <p class="poster-genres" title={record.genres}>{record.genres.replaceAll('،', ' · ')}</p>
-            {:else}
-              <p class="poster-genres poster-genres-empty">—</p>
-            {/if}
-          </div>
-
-          <div class="poster-actions">
-            <button data-lite-action="story" class="story-action" type="button">القصة</button>
-            <button data-lite-action="favorite"
-              class={`icon-action favorite-action${favoriteStatusByIdentity[workIdentity(record)] === true ? ' active' : ''}`}
-              type="button"
-              aria-label={favoriteStatusByIdentity[workIdentity(record)] === true ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
-              aria-pressed={favoriteStatusByIdentity[workIdentity(record)] === true}>
-              {favoriteStatusByIdentity[workIdentity(record)] === true ? '♥' : '♡'}
-            </button>
-            <button data-lite-action="watched"
-              class={`icon-action watched-action${watchedStatusByIdentity[workIdentity(record)] === true ? ' active' : ''}`}
-              type="button"
-              aria-label={watchedStatusByIdentity[workIdentity(record)] === true ? 'إلغاء المشاهدة' : 'تمييز كمشاهَد'}
-              aria-pressed={watchedStatusByIdentity[workIdentity(record)] === true}>
-              {watchedStatusByIdentity[workIdentity(record)] === true ? '✓' : '○'}
-            </button>
-          </div>
-        </article>
+        {@html renderLiteCard(record, index, index + 1, index, true, false, true)}
       {/if}
     {/each}
   {/if}
