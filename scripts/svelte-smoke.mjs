@@ -275,6 +275,8 @@ assert.ok(
   archiveFilterSource.includes('Object.keys(yearGridBasesByMode).length > 0') &&
   archiveFilterSource.includes('sameBaseContext ? yearGridBasesByMode : {}') &&
   archiveFilterSource.includes('sectionMode === mode && filterBusy') &&
+  archiveFilterSource.includes('yearGridBaseGeneration++') &&
+  archiveFilterSource.includes("yearGridBaseFilterSignature + '|' + yearGridBaseGeneration") &&
   archiveFilterSource.includes('filteredIds = [];'),
   'The archive must lazily retain only section bases prepared for the current filter context.'
 );
