@@ -118,11 +118,11 @@ function renderBootView(series, seriesRecords) {
   const yearPills = Object.entries(series.yearCounts)
     .map(([year, count]) => ({ year: Number(year), count }))
     .sort((a, b) => b.year - a.year)
-    .map(item => `<button class="year-pill" type="button"><b>${item.year}</b><small>${item.count}</small></button>`)
+    .map(item => `<button class="year-pill" type="button" data-boot-year="${item.year}"><b>${item.year}</b><small>${item.count}</small></button>`)
     .join('');
 
   const posters = seriesRecords.slice(0, INITIAL_HTML_CARD_LIMIT).map(renderPoster).join('');
-  return `<div class="boot-first-paint" aria-hidden="true">
+  return `<div class="boot-first-paint" aria-busy="true">
     <header class="site-header">
       <a class="brand" tabindex="-1">
         <span class="brand-mark"><svg viewBox="0 0 48 48"><rect x="2.5" y="2.5" width="43" height="43" rx="11"/><rect class="inner" x="9" y="8.5" width="30" height="31" rx="3.5"/><path class="holes" d="M12 12h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4zm20-20h4v4h-4zm0 10h4v4h-4zm0 10h4v4h-4z"/><path class="play" d="M20 16.5 32 24 20 31.5z"/></svg></span>
@@ -134,17 +134,17 @@ function renderBootView(series, seriesRecords) {
 
     <nav class="sticky-dock">
       <div class="mode-row"><div class="mode-tabs">
-        <button class="active" type="button">المسلسلات</button>
-        <button type="button">الأفلام</button>
-        <button type="button">Netflix · مسلسلات</button>
-        <button type="button">Netflix · أفلام</button>
-        <button type="button">الشعبية العالمية</button>
-        <button class="recommendations-mode-button" type="button">Game Night</button>
-        <button type="button">أفلام أخرى</button>
+        <button class="active" type="button" data-boot-mode="series">المسلسلات</button>
+        <button type="button" data-boot-mode="movie">الأفلام</button>
+        <button type="button" data-boot-mode="netflix-series">Netflix · مسلسلات</button>
+        <button type="button" data-boot-mode="netflix-movie">Netflix · أفلام</button>
+        <button type="button" data-boot-mode="popularity-movie">الشعبية العالمية</button>
+        <button class="recommendations-mode-button" type="button" data-boot-mode="game-night">Game Night</button>
+        <button type="button" data-boot-mode="other-movies">أفلام أخرى</button>
       </div></div>
       <div class="year-row">
         <div class="year-label"><span>◷</span><b>سنة الإصدار</b></div>
-        <div class="year-rail"><button class="year-pill all-years active" type="button"><b>الكل</b><small>${series.total}</small></button>${yearPills}</div>
+        <div class="year-rail"><button class="year-pill all-years active" type="button" data-boot-year="all" aria-pressed="true"><b>الكل</b><small>${series.total}</small></button>${yearPills}</div>
         <button class="year-direction" type="button">الأحدث ↓</button>
       </div>
     </nav>
