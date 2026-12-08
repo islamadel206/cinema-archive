@@ -129,6 +129,18 @@ function installBootNavigationBridge(): void {
         ? 'الأحدث — عكس ترتيب السنوات' : 'الأقدم — عكس ترتيب السنوات');
     }
 
+    const savedWatchedIdentities = new Set(
+      readSavedWatchedIds().map(id => bootIdentityByUid.get(id) || id)
+    );
+    shell.querySelectorAll<HTMLButtonElement>('[data-boot-watched-action]').forEach(button => {
+      const uid = button.closest<HTMLElement>('[data-boot-uid]')?.dataset.bootUid || '';
+      const identity = bootIdentityByUid.get(uid) || uid;
+      const active = !!uid && savedWatchedIdentities.has(identity);
+      button.classList.toggle('active', active);
+      button.textContent = active ? '✓' : '○';
+      button.setAttribute('aria-label', active ? 'إلغاء المشاهدة' : 'تمييز كمشاهَد');
+      button.setAttribute('aria-pressed', String(active));
+    });
     const hideWatched = readStorageFlag('cinema-archive-hide-watched-v1');
     const onlyWatched = readStorageFlag('cinema-archive-only-watched-v1');
     shell.querySelectorAll<HTMLButtonElement>('[data-boot-watch]').forEach(button => {
