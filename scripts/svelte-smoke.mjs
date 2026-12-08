@@ -137,6 +137,12 @@ const mainScript = await readFile(resolve(root, mainScriptPath), 'utf8');
 assert.ok(mainScript.includes('cinema-first-poster-decoded') &&
   mainScript.includes('requestAnimationFrame') && mainScript.includes('decode'),
   'The bootstrap must wait for the first pre-rendered poster and yield a paint before importing Svelte.');
+assert.ok(!mainScript.includes('replaceChildren()') &&
+  mainScript.includes('cinema-app-ready'),
+  'Mounting the live app must preserve the complete static shell until the interactive shell exists.');
+assert.ok((publishedHtml.match(/class="recommendations-mode-button"/g) || []).length >= 1 &&
+  publishedHtml.includes('>أفلام أخرى</button>'),
+  'The no-JavaScript first-paint shell must display all seven collection tabs, including Game Night and Other Movies.');
 const builtScripts = await Promise.all((await readdir(resolve(root, 'assets')))
   .filter(name => name.endsWith('.js'))
   .map(name => readFile(resolve(root, 'assets', name), 'utf8')));
@@ -631,17 +637,26 @@ try {
       image.complete && image.naturalWidth > 0
     ).length,
     title: document.querySelector('.results-heading h1')?.textContent?.trim(),
-    hasBootJson: !!document.getElementById('cinema-boot-data')
+    hasBootJson: !!document.getElementById('cinema-boot-data'),
+    modeTabs: [...document.querySelectorAll('.boot-first-paint .mode-tabs button')].map(button => button.textContent.trim()),
+    hasGenres: document.querySelectorAll('.boot-first-paint .genre-chip').length,
+    hasSortControls: document.querySelectorAll('.boot-first-paint .sort-group button').length,
+    hasYearOptions: document.querySelectorAll('.boot-first-paint .year-pill').length
   }));
   const noJsElapsedMs = Date.now() - noJsStart;
   assert.ok(noJsFirstPaint.cards === initialHtmlCardCount &&
     noJsFirstPaint.eagerImages === 14 &&
     noJsFirstPaint.lazyImages === initialHtmlCardCount - 14 &&
     noJsFirstPaint.loadedImages >= 8 &&
-    noJsFirstPaint.title === 'أرشيف المسلسلات' && noJsElapsedMs < 1000,
+    noJsFirstPaint.title === 'أرشيف المسلسلات' &&
+    noJsFirstPaint.modeTabs.length === 7 &&
+    noJsFirstPaint.hasGenres >= 6 &&
+    noJsFirstPaint.hasSortControls >= 3 &&
+    noJsFirstPaint.hasYearOptions >= 10 &&
+    noJsElapsedMs < 1000,
     'The first result batch must arrive in HTML under one second while every catalog record remains in the inline data snapshot: ' +
     JSON.stringify({ ...noJsFirstPaint, expectedCards: initialHtmlCardCount, totalRecords: bootSeries.total, elapsedMs: noJsElapsedMs }));
-  console.log('Complete HTML-only first view under one second passed: ' +
+  console.log('Complete HTML-only archive shell (seven tabs, genres, sort and years) under one second passed: ' +
     JSON.stringify({ ...noJsFirstPaint, elapsedMs: noJsElapsedMs }));
   await noJsContext.close();
 
@@ -670,8 +685,21 @@ try {
   await page.addInitScript(() => {
     window.__cinemaMetrics = {
       cls: 0, firstResultAt: 0, longTaskMs: 0, maxLongTaskMs: 0,
-      emptyStateFlash: false, layoutShifts: []
+      emptyStateFlash: false, layoutShifts: [], shellGap: false
     };
+    const shellObserver = new MutationObserver(() => {
+      const target = document.getElementById('app');
+      if (!target) return;
+      const boot = target.querySelector('.boot-first-paint');
+      const live = target.querySelector('#archive-view');
+      if (!boot && !live) window.__cinemaMetrics.shellGap = true;
+      if (boot && getComputedStyle(boot).display === 'none' && !live) {
+        window.__cinemaMetrics.shellGap = true;
+      }
+    });
+    if (document.documentElement) shellObserver.observe(document.documentElement, {
+      subtree: true, childList: true, attributes: true, attributeFilter: ['class','style']
+    });
     // Simulate a poster URL saved by the previous production archive.
     localStorage.setItem('cat-s1-p22:ca-archive-series-2013-peaky-blinders', JSON.stringify({
       u: 'https://images.metahub.space/legacy-cache.jpg',
@@ -999,11 +1027,18 @@ try {
     heading: document.querySelector('#archive-view .results-heading h1')?.textContent?.trim(),
     yearPills: document.querySelectorAll('#sticky-dock .year-pill:not(.all-years)').length,
     busy: document.querySelector('#archive-view')?.getAttribute('aria-busy'),
-    emptyStateFlash: window.__cinemaMetrics.emptyStateFlash
+    emptyStateFlash: window.__cinemaMetrics.emptyStateFlash,
+    shellGap: window.__cinemaMetrics.shellGap,
+    bootHidden: getComputedStyle(document.querySelector('.boot-first-paint')).display === 'none',
+    liveShellMounted: !!document.querySelector('#app #archive-view')
   }));
   console.log('Startup diagnostics: ' + JSON.stringify(startupDiagnostics));
   assert.equal(startupDiagnostics.emptyStateFlash, false,
     'The initial catalog/worker handoff must never flash a false "no matching results" message.');
+  assert.equal(startupDiagnostics.shellGap, false,
+    'The visible static archive shell must never be removed before the live shell is mounted.');
+  assert.equal(startupDiagnostics.bootHidden, true);
+  assert.equal(startupDiagnostics.liveShellMounted, true);
   await page.locator('.archive-current-results:not([hidden]) .poster-card').first().waitFor({ state: 'attached', timeout: 20000 });
   await page.waitForFunction(() => document.querySelectorAll('#sticky-dock .year-pill:not(.all-years)').length >= 8);
   const preWorkerYearOrder = await page.locator('#sticky-dock .year-pill:not(.all-years)').evaluateAll(buttons =>

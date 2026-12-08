@@ -139,6 +139,8 @@ function renderBootView(series, seriesRecords) {
         <button type="button">Netflix · مسلسلات</button>
         <button type="button">Netflix · أفلام</button>
         <button type="button">الشعبية العالمية</button>
+        <button class="recommendations-mode-button" type="button">Game Night</button>
+        <button type="button">أفلام أخرى</button>
       </div></div>
       <div class="year-row">
         <div class="year-label"><span>◷</span><b>سنة الإصدار</b></div>
