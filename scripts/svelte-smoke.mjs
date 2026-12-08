@@ -272,8 +272,9 @@ assert.ok(
 );
 const archiveFilterSource = await readFile(resolve('src/App.svelte'), 'utf8');
 assert.ok(
-  archiveFilterSource.includes('!!yearGridBasesByMode[mode]') &&
+  archiveFilterSource.includes('Object.keys(yearGridBasesByMode).length > 0') &&
   archiveFilterSource.includes('sameBaseContext ? yearGridBasesByMode : {}') &&
+  archiveFilterSource.includes('sectionMode === mode && filterBusy') &&
   archiveFilterSource.includes('filteredIds = [];'),
   'The archive must lazily retain only section bases prepared for the current filter context.'
 );

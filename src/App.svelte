@@ -1672,7 +1672,7 @@
   const allSectionGridsReady = $derived(
     viewMode === 'grid' && !favoritesOnly && !query.trim() &&
     yearGridBaseFilterSignature === yearGridContextKey(false) &&
-    !!yearGridBasesByMode[mode]
+    Object.keys(yearGridBasesByMode).length > 0
   );
   const sectionGridRecords = $derived.by(() => {
     const result = {} as Record<CatalogMode, CatalogRecord[]>;
@@ -3200,34 +3200,49 @@
     {:else if allSectionGridsReady}
       <div class="archive-section-stage" aria-live="off">
         {#each ARCHIVE_GRID_MODES as sectionMode (sectionMode)}
-          {#if mountedArchiveModes.includes(sectionMode) && yearGridBasesByMode[sectionMode]}
-            {@const sectionHasResults = sectionGridRecords[sectionMode].some(record =>
-              year === 'all' || record.year === year
-            )}
-            <div class="archive-current-results" data-archive-mode={sectionMode}
-              hidden={mode !== sectionMode} aria-hidden={mode !== sectionMode}
-              inert={mode !== sectionMode}>
-              <GridResults
-                records={sectionGridRecords[sectionMode]}
-                activeYear={year}
-                retainHiddenYears={true}
-                sectionActive={mode === sectionMode}
-                {prewarmYears}
-                {favoriteStatusByIdentity}
-                {watchedStatusByIdentity}
-                {workIdentityById}
-                onFavorite={toggleFavorite}
-                onWatched={toggleWatched}
-                onStory={openStory}
-              />
-              {#if !sectionHasResults}
-                <div class="empty-state">
-                  <b>لا توجد نتائج مطابقة</b>
-                  <p>جرّب سنة أخرى أو غيّر التصنيفات أو امسح أحد الفلاتر.</p>
-                  <button type="button" onclick={clearFilters}>مسح الفلاتر</button>
+          {#if mountedArchiveModes.includes(sectionMode)}
+            {#if yearGridBasesByMode[sectionMode]}
+              {@const sectionHasResults = sectionGridRecords[sectionMode].some(record =>
+                year === 'all' || record.year === year
+              )}
+              <div class="archive-current-results" data-archive-mode={sectionMode}
+                hidden={mode !== sectionMode} aria-hidden={mode !== sectionMode}
+                inert={mode !== sectionMode}>
+                <GridResults
+                  records={sectionGridRecords[sectionMode]}
+                  activeYear={year}
+                  retainHiddenYears={true}
+                  sectionActive={mode === sectionMode}
+                  {prewarmYears}
+                  {favoriteStatusByIdentity}
+                  {watchedStatusByIdentity}
+                  {workIdentityById}
+                  onFavorite={toggleFavorite}
+                  onWatched={toggleWatched}
+                  onStory={openStory}
+                />
+                {#if !sectionHasResults}
+                  <div class="empty-state">
+                    <b>لا توجد نتائج مطابقة</b>
+                    <p>جرّب سنة أخرى أو غيّر التصنيفات أو امسح أحد الفلاتر.</p>
+                    <button type="button" onclick={clearFilters}>مسح الفلاتر</button>
+                  </div>
+                {/if}
+              </div>
+            {:else if sectionMode === mode && filterBusy}
+              <div class="archive-current-results" data-archive-mode={sectionMode}
+                hidden={false} aria-live="polite">
+                <div class="results-grid results-loading-grid" aria-hidden="true">
+                  {#each Array.from({ length: 10 }, (_, index) => index) as placeholder (placeholder)}
+                    <div class="results-loading-card">
+                      <div class="results-loading-poster"></div>
+                      <div class="results-loading-line"></div>
+                      <div class="results-loading-line short"></div>
+                    </div>
+                  {/each}
                 </div>
-              {/if}
-            </div>
+              </div>
+            {/if}
           {/if}
         {/each}
       </div>
