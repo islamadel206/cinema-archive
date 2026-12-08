@@ -281,8 +281,13 @@ assert.ok(
 const recommendationFilterSource = await readFile(resolve('src/components/RecommendationsSection.svelte'), 'utf8');
 assert.ok(
   recommendationFilterSource.includes('value.match(/^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/)') &&
-  recommendationFilterSource.includes('checked.getUTCDate() === day'),
-  'Game Night date sorting must correctly interpret and validate DD/MM/YYYY release dates.'
+  recommendationFilterSource.includes('checked.getUTCDate() === day') &&
+  recommendationFilterSource.includes('searchText: [') &&
+  recommendationFilterSource.includes('votes: voteValue(record.imdb_votes)') &&
+  recommendationFilterSource.includes('premiere: premiereValue(record)') &&
+  recommendationFilterSource.includes('item.searchText.includes(term)') &&
+  recommendationFilterSource.includes('compareMetric(a.premiere, b.premiere, dir)'),
+  'Game Night must validate DD/MM/YYYY dates and reuse precomputed search, rating, vote and date metrics.'
 );
 console.log('Lazy people search index passed: ' + Object.keys(publishedPeopleIndex.people || {}).length + ' normalized names, including international credits.');
 assert.ok(publishedPeopleIndex.people?.[normalizeSearchAudit("张莱")]?.ids?.includes("ca-popularity-series-2022-under-the-skin-community"),
@@ -2832,7 +2837,8 @@ try {
       if (!active || !card) return '';
       window.__archiveGridSnapshots = window.__archiveGridSnapshots || {};
       window.__archiveGridSnapshots[active.dataset.archiveMode] = {
-        wrapper: active, card, cardId: card.dataset.recordId, image: card.querySelector('img')
+        wrapper: active, card, cardId: card.dataset.recordId, image: card.querySelector('img'),
+        filterContext: active.dataset.filterContext || ''
       };
       return active.dataset.archiveMode || '';
     });
@@ -3012,16 +3018,25 @@ try {
   await switchSectionWithYearSelected(6, 'أفلام أخرى');
   await switchSectionWithYearSelected(0, 'المسلسلات');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const allSectionRetention = await page.evaluate(() => ({
-    capturedModes: Object.keys(window.__archiveGridSnapshots || {}).sort(),
-    allOriginalWrappersConnected: Object.values(window.__archiveGridSnapshots || {})
-      .every(snapshot => snapshot.wrapper?.isConnected && snapshot.card?.isConnected),
-    allSevenCurrentlyMounted: document.querySelectorAll('.archive-current-results[data-archive-mode]').length === 7
-  }));
+  const allSectionRetention = await page.evaluate(() => {
+    const active = document.querySelector('.archive-current-results:not([hidden])[data-archive-mode]');
+    const currentContext = active?.dataset.filterContext || '';
+    const snapshots = Object.values(window.__archiveGridSnapshots || {});
+    const sameContextSnapshots = snapshots.filter(snapshot => snapshot.filterContext === currentContext);
+    return {
+      capturedModes: Object.keys(window.__archiveGridSnapshots || {}).sort(),
+      sameContextSnapshotCount: sameContextSnapshots.length,
+      sameContextWrappersConnected: sameContextSnapshots.length > 0 && sameContextSnapshots.every(snapshot =>
+        snapshot.wrapper?.isConnected && snapshot.card?.isConnected &&
+        snapshot.wrapper.querySelector(`.poster-card[data-record-id="${snapshot.cardId}"]`) === snapshot.card
+      ),
+      allSevenCurrentlyMounted: document.querySelectorAll('.archive-current-results[data-archive-mode]').length === 7
+    };
+  });
   assert.deepEqual(allSectionRetention.capturedModes,
     ['movie','netflix-movie','netflix-series','other-movies','popularity-movie','popularity-series','series'].sort());
-  assert.ok(allSectionRetention.allOriginalWrappersConnected && allSectionRetention.allSevenCurrentlyMounted,
-    `Repeated section navigation must retain all seven original grids: ${JSON.stringify(allSectionRetention)}`);
+  assert.ok(allSectionRetention.sameContextWrappersConnected && allSectionRetention.allSevenCurrentlyMounted,
+    `Repeated section navigation must retain every grid still belonging to the active filter context: ${JSON.stringify(allSectionRetention)}`);
 
   // Other Movies uses the same plain archive-tab treatment as Movies / Series.
   const otherMoviesTab = page.getByRole('button', { name: 'أفلام أخرى', exact: true });

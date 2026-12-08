@@ -19,6 +19,10 @@
     identity: string;
     priority: number;
     genreTags: string[];
+    searchText: string;
+    rating: number | null;
+    votes: number;
+    premiere: number;
   };
   const MIN_RECOMMENDATION_YEAR = 1995;
   const GAME_NIGHT_GENRES = ['أكشن', 'كوميديا', 'جريمة', 'غموض'] as const;
@@ -114,9 +118,21 @@
   // Every recommendation is resolved against the archive's own catalog record.
   const availableItems = $derived.by(() => allSelections.flatMap(selection => {
     const record = recordById.get(selection.uid);
-    return record && record.kind === 'movie' && record.year >= MIN_RECOMMENDATION_YEAR
-      ? [{ record, identity: identity(record), priority: selection.priority, genreTags: tags(record) }]
-      : [];
+    if (!record || record.kind !== 'movie' || record.year < MIN_RECOMMENDATION_YEAR) return [];
+    return [{
+      record,
+      identity: identity(record),
+      priority: selection.priority,
+      genreTags: tags(record),
+      searchText: [
+        record.title, record.year, record.genres, record.imdb_id || '',
+        ...(record.titleAliases || [])
+      ].join(' ').toLocaleLowerCase(),
+      rating: record.imdb_rating == null || !Number.isFinite(Number(record.imdb_rating))
+        ? null : Number(record.imdb_rating),
+      votes: voteValue(record.imdb_votes),
+      premiere: premiereValue(record)
+    }];
   }));
 
   const genreOptions = GAME_NIGHT_GENRES;
@@ -130,15 +146,11 @@
     const term = search.trim().toLocaleLowerCase();
     return availableItems.filter(item => {
       const record = item.record;
-      if (term && ![
-        record.title, record.year, record.genres, record.imdb_id || '',
-        ...(record.titleAliases || [])
-      ].join(' ').toLocaleLowerCase().includes(term)) return false;
+      if (term && !item.searchText.includes(term)) return false;
       if (selectedGenres.length && !selectedGenres.every(genre =>
         hasRelatedGenre(item, genre)
       )) return false;
-      if (minimumRating > 0 &&
-          (record.imdb_rating == null || Number(record.imdb_rating) < minimumRating)) return false;
+      if (minimumRating > 0 && (item.rating == null || item.rating < minimumRating)) return false;
       if (netflixOnly && !record.netflixAvailable) return false;
       const isWatched = watchedIdentities.has(item.identity);
       const isFavorite = favoriteIdentities.has(item.identity);
@@ -167,15 +179,11 @@
     list.sort((a, b) => {
       if (order === 'priority') return a.priority - b.priority;
       if (order === 'date') {
-        const diff = compareMetric(premiereValue(a.record), premiereValue(b.record), dir);
+        const diff = compareMetric(a.premiere, b.premiere, dir);
         return diff || a.priority - b.priority;
       }
-      const av = order === 'rating'
-        ? (a.record.imdb_rating == null ? null : Number(a.record.imdb_rating))
-        : voteValue(a.record.imdb_votes);
-      const bv = order === 'rating'
-        ? (b.record.imdb_rating == null ? null : Number(b.record.imdb_rating))
-        : voteValue(b.record.imdb_votes);
+      const av = order === 'rating' ? a.rating : a.votes;
+      const bv = order === 'rating' ? b.rating : b.votes;
       if (av == null && bv != null) return 1;
       if (bv == null && av != null) return -1;
       if (av != null && bv != null) {
