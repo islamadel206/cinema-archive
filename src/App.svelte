@@ -223,6 +223,12 @@
   }
   const bootTwins = Object.fromEntries(bootTwinGroups);
 
+  function buildWorkMarkIndex(values: string[], identities: Record<string, string>): Record<string, boolean> {
+    const index: Record<string, boolean> = {};
+    for (const id of values) index[identities[id] || id] = true;
+    return index;
+  }
+
   let records = $state<CatalogRecord[]>(bootRecords);
   let recordMap = $state<Record<string, CatalogRecord>>(bootRecordMap);
   let workTwins = $state<Record<string, string[]>>(bootTwins);
@@ -234,6 +240,13 @@
   let initialFilterReady = $state(!!initialBoot);
   let favorites = $state<string[]>(restoreArray(FAVORITES_KEY));
   let watched = $state<string[]>(restoreArray(WATCHED_KEY));
+  // Deep reactive identity maps update only the card whose mark changed.
+  let favoriteStatusByIdentity = $state<Record<string, boolean>>(
+    buildWorkMarkIndex(favorites, bootIdentityById)
+  );
+  let watchedStatusByIdentity = $state<Record<string, boolean>>(
+    buildWorkMarkIndex(watched, bootIdentityById)
+  );
   let mode = $state<CatalogMode>('series');
   // Mount sections on first use, then retain them for instant subsequent switches.
   let mountedArchiveModes = $state<CatalogMode[]>([]);
@@ -1786,6 +1799,8 @@
     document.addEventListener('visibilitychange', refreshAddWorkStatuses);
     favorites = restoreArray(FAVORITES_KEY);
     watched = restoreArray(WATCHED_KEY);
+    favoriteStatusByIdentity = buildWorkMarkIndex(favorites, workIdentityById);
+    watchedStatusByIdentity = buildWorkMarkIndex(watched, workIdentityById);
     try {
       hideWatched = localStorage.getItem(HIDE_WATCHED_KEY) === '1';
       onlyWatched = localStorage.getItem(ONLY_WATCHED_KEY) === '1';
@@ -1922,6 +1937,8 @@
           watched = nextWatched;
           persistUserArray(WATCHED_KEY, watched);
         }
+        favoriteStatusByIdentity = buildWorkMarkIndex(favorites, identityById);
+        watchedStatusByIdentity = buildWorkMarkIndex(watched, identityById);
         primeInitialResults(loaded);
         worker = new Worker(new URL('./lib/search.worker.ts', import.meta.url), { type: 'module' });
         worker.onmessage = (event: MessageEvent) => {
@@ -2101,8 +2118,14 @@
       activeRecord = requestedRecord ? withRecommendationContext(requestedRecord, records) : null;
     };
     const onStorage = (event: StorageEvent) => {
-      if (event.key === null || event.key === FAVORITES_KEY) favorites = expandWorkMarks(restoreArray(FAVORITES_KEY));
-      if (event.key === null || event.key === WATCHED_KEY) watched = expandWorkMarks(restoreArray(WATCHED_KEY));
+      if (event.key === null || event.key === FAVORITES_KEY) {
+        favorites = expandWorkMarks(restoreArray(FAVORITES_KEY));
+        favoriteStatusByIdentity = buildWorkMarkIndex(favorites, workIdentityById);
+      }
+      if (event.key === null || event.key === WATCHED_KEY) {
+        watched = expandWorkMarks(restoreArray(WATCHED_KEY));
+        watchedStatusByIdentity = buildWorkMarkIndex(watched, workIdentityById);
+      }
       if (event.key === null || event.key === HIDE_WATCHED_KEY || event.key === ONLY_WATCHED_KEY) {
         try {
           hideWatched = localStorage.getItem(HIDE_WATCHED_KEY) === '1';
@@ -2711,7 +2734,10 @@
   }
 
   function toggleFavorite(record: CatalogRecord) {
+    const identity = workIdentityById[record.uid] || record.workIdentity ||
+      `${record.kind}|${record.title.toLowerCase()}|${record.year}`;
     favorites = toggleWorkMark(favorites, record);
+    favoriteStatusByIdentity[identity] = favorites.includes(record.uid);
     persistUserArray(FAVORITES_KEY, favorites);
     // The card UI and Game Night's favorites filter react directly to this
     // state. The archive worker is needed only while the favorites-only view
@@ -2720,7 +2746,10 @@
   }
 
   function toggleWatched(record: CatalogRecord) {
+    const identity = workIdentityById[record.uid] || record.workIdentity ||
+      `${record.kind}|${record.title.toLowerCase()}|${record.year}`;
     watched = toggleWorkMark(watched, record);
+    watchedStatusByIdentity[identity] = watched.includes(record.uid);
     persistUserArray(WATCHED_KEY, watched);
     // Poster buttons and Game Night's watchlist react immediately. Rebuild the
     // archive worker results only when hide/show-watched filters depend on it.
@@ -2758,6 +2787,7 @@
       .filter(id => recordMap[id]?.catalogSection === mode)
       .map(id => workIdentityById[id] || id));
     watched = watched.filter(id => !clearedWorks.has(workIdentityById[id] || id));
+    watchedStatusByIdentity = buildWorkMarkIndex(watched, workIdentityById);
     persistUserArray(WATCHED_KEY, watched);
     runFilter();
   }
@@ -3172,8 +3202,8 @@
                 retainHiddenYears={true}
                 sectionActive={mode === sectionMode}
                 {prewarmYears}
-                {favorites}
-                {watched}
+                {favoriteStatusByIdentity}
+                {watchedStatusByIdentity}
                 {workIdentityById}
                 onFavorite={toggleFavorite}
                 onWatched={toggleWatched}
@@ -3203,8 +3233,9 @@
             year={shelf.year}
             records={shelf.records}
             priorityOffset={shelf.priorityOffset}
-            {favorites}
-            {watched}
+            {favoriteStatusByIdentity}
+            {watchedStatusByIdentity}
+            {workIdentityById}
             onFavorite={toggleFavorite}
             onWatched={toggleWatched}
             onStory={openStory}
@@ -3218,8 +3249,8 @@
           records={yearGridRecords}
           activeYear={year}
           retainHiddenYears={yearGridBaseActive}
-          {favorites}
-          {watched}
+          {favoriteStatusByIdentity}
+          {watchedStatusByIdentity}
           {workIdentityById}
           onFavorite={toggleFavorite}
           onWatched={toggleWatched}
