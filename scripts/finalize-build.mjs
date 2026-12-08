@@ -118,6 +118,20 @@ function renderBootView(series, seriesRecords) {
     (index >= 14 ? " hidden" : "") + ">" + escapeHtml(genre) + "</button>"
   ).join("");
   const posters = seriesRecords.slice(0, INITIAL_HTML_CARD_LIMIT).map(renderPoster).join("");
+  const gameNightPosters = gameNightRecords.slice(0, INITIAL_HTML_CARD_LIMIT)
+    .map((record, index) => renderPoster(record, index)
+      .replace('data-boot-uid="', 'data-boot-game-night-card data-boot-uid="')).join("");
+  const gameNightView =
+    "<main class=\\"archive-shell boot-recommendations-shell\\" data-boot-recommendations hidden aria-hidden=\\"true\\">" +
+      "<div class=\\"results-heading\\"><div>" +
+        "<span class=\\"eyebrow\\">CINÉMA ARCHIVE · GAME NIGHT</span>" +
+        "<h1>Game Night</h1>" +
+        "<p>ترشيحات مرتبطة بفكرة وحبكة وأجواء Game Night، وليست مجرد أفلام من النوع نفسه</p>" +
+      "</div><div class=\\"result-count\\"><b data-boot-recommendation-count>" + gameNightRecords.length + "</b><span>فيلم</span></div></div>" +
+      "<div class=\\"results-heading\\"><div><span class=\\"eyebrow\\">YOUR NEXT MOVIE</span><h2>أفلام مرتبطة بـ Game Night</h2></div>" +
+        "<div class=\\"result-count\\"><b data-boot-recommendation-count>" + gameNightRecords.length + "</b><span>فيلم</span></div></div>" +
+      "<div class=\\"results-grid boot-recommendations-grid\\">" + gameNightPosters + "</div>" +
+    "</main>";
   return "<div class=\"boot-first-paint\" aria-busy=\"true\">" +
     "<header class=\"site-header\">" +
       "<a class=\"brand\" tabindex=\"-1\">" +
@@ -185,7 +199,7 @@ function renderBootView(series, seriesRecords) {
       "<span class=\"eyebrow\">CURATED COLLECTION · 2013—2026</span>" +
       "<h1 data-boot-result-title>أرشيف المسلسلات</h1><p>" + series.total + " مسلسل · كل السنوات</p>" +
     "</div><div class=\"result-count\"><b>" + series.total + "</b><span>عمل</span></div></div>" +
-    "<div class=\"results-grid\">" + posters + "</div></section></main></div>";
+    "<div class=\"results-grid\">" + posters + "</div></section></main>" + gameNightView + "</div>";
 }
 
 async function finalize() {
@@ -232,6 +246,23 @@ async function finalize() {
   const recordByUid = new Map(catalog.records.map(record => [record.uid, record]));
   const defaultSnapshot = snapshots.series;
   const defaultRecords = defaultSnapshot?.ids.map(uid => recordByUid.get(uid)).filter(Boolean) || [];
+  const recommendationsSource = await readFile(resolve('src/lib/recommendations.generated.ts'), 'utf8');
+  const recommendationsMatch = recommendationsSource.match(
+    /export const curatedRecommendations:\s*CuratedRecommendation\[\]\s*=\s*(\[[\s\S]*?\n\]);/
+  );
+  if (!recommendationsMatch) throw new Error('The reviewed Game Night shortlist could not be read for first paint.');
+  const curatedRecommendations = JSON.parse(recommendationsMatch[1]);
+  if (!Array.isArray(curatedRecommendations) || curatedRecommendations.length < 40) {
+    throw new Error('The curated Game Night shortlist is incomplete.');
+  }
+  const gameNightRecords = curatedRecommendations
+    .filter(selection => selection?.category === 'game-night' && Number.isInteger(Number(selection.priority)))
+    .sort((a, b) => Number(a.priority) - Number(b.priority))
+    .map(selection => recordByUid.get(selection.uid))
+    .filter(record => record && record.kind === 'movie' && Number(record.year) >= 1995);
+  if (gameNightRecords.length < 40) {
+    throw new Error('Too few reviewed Game Night recommendations are available in the archive catalog.');
+  }
   if (!defaultSnapshot || defaultRecords.length !== defaultSnapshot.total ||
       defaultSnapshot.total < 100 || modes.some(mode =>
         !snapshots[mode] || snapshots[mode].ids.length !== snapshots[mode].total)) {
@@ -255,16 +286,24 @@ async function finalize() {
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029')
 
-  const preloadLinks = defaultRecords.slice(0, 8).flatMap(record => {
+  const preloadedPosters = new Set();
+  const preloadRecords = [
+    ...defaultRecords.slice(0, 8),
+    ...gameNightRecords.slice(0, 8)
+  ];
+  const preloadLinks = preloadRecords.flatMap(record => {
     const small = safePoster(record.poster?.u) || safePoster(record.poster_url);
-    if (!small) return [];
+    if (!small || preloadedPosters.has(small)) return [];
+    preloadedPosters.add(small);
     const large = safePoster(record.poster?.f) || small;
     const optimizedSmall = deliveryUrl(small, 'card', 'webp');
     const optimizedLarge = deliveryUrl(large, 'retina', 'webp');
     const srcset = large !== small
-      ? ` imagesrcset="${escapeHtml(optimizedSmall)} 342w, ${escapeHtml(optimizedLarge)} 684w" imagesizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"`
+      ? ' imagesrcset="' + escapeHtml(optimizedSmall) + ' 342w, ' +
+        escapeHtml(optimizedLarge) + ' 684w" imagesizes="(max-width: 600px) 44vw, (max-width: 980px) 22vw, 16vw"'
       : '';
-    return [`<link rel="preload" as="image" type="image/webp" href="${escapeHtml(optimizedSmall)}"${srcset} fetchpriority="high" />`];
+    return ['<link rel="preload" as="image" type="image/webp" href="' +
+      escapeHtml(optimizedSmall) + '"' + srcset + ' fetchpriority="high" />'];
   });
   const preloadCount = preloadLinks.length;
   const preloadMarkup = preloadLinks.join(' ');
@@ -273,7 +312,7 @@ async function finalize() {
   const replacements = [
     ['<!-- CINEMA_PRELOADS -->', preloadMarkup],
     ['<!-- CINEMA_WORKER_PRECONNECT -->', `<link rel="preconnect" href="${escapeHtml(workerBase)}" crossorigin />`],
-    ['<!-- CINEMA_BOOT_VIEW -->', renderBootView(defaultSnapshot, defaultRecords)],
+    ['<!-- CINEMA_BOOT_VIEW -->', renderBootView(defaultSnapshot, defaultRecords, gameNightRecords)],
     ['__CINEMA_BOOT_DATA__', bootJson]
   ];
   for (const [marker, value] of replacements) {
