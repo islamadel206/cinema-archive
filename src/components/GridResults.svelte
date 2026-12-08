@@ -12,8 +12,8 @@
     sectionActive?: boolean;
     retainHiddenYears?: boolean;
     prewarmYears?: number[];
-    favorites: string[];
-    watched: string[];
+    favoriteStatusByIdentity: Record<string, boolean>;
+    watchedStatusByIdentity: Record<string, boolean>;
     workIdentityById: Record<string, string>;
     onFavorite: (record: CatalogRecord) => void;
     onWatched: (record: CatalogRecord) => void;
@@ -22,7 +22,7 @@
 
   let {
     records, activeYear = 'all', sectionActive = true, retainHiddenYears = false,
-    prewarmYears = [], favorites, watched, workIdentityById,
+    prewarmYears = [], favoriteStatusByIdentity, watchedStatusByIdentity, workIdentityById,
     onFavorite, onWatched, onStory
   }: Props = $props();
 
@@ -61,13 +61,6 @@
     activeCandidates.map((record, index) => [record.uid, index + 1])
   ));
   const recordById = $derived(new Map(records.map(record => [record.uid, record])));
-  const favoriteIdentities = $derived(new Set(
-    favorites.map(id => workIdentityById[id] || id)
-  ));
-  const watchedIdentities = $derived(new Set(
-    watched.map(id => workIdentityById[id] || id)
-  ));
-
   function workIdentity(record: CatalogRecord): string {
     return workIdentityById[record.uid] ||
       record.workIdentity ||
@@ -175,6 +168,7 @@
       hydrationFrame = 0;
       if (!pendingHydration.size) return;
       const next = new Set(hydratedCardIds);
+      let changed = false;
       for (const [uid, shouldHydrate] of pendingHydration) {
         if (!shouldHydrate) continue;
         // An IntersectionObserver callback can race a section/year switch.
@@ -184,14 +178,14 @@
           '.poster-card[data-record-id="' + uid + '"]'
         );
         if (!card || card.hidden || card.closest('[hidden]')) continue;
-        next.add(uid);
+        if (!next.has(uid)) {
+          next.add(uid);
+          changed = true;
+        }
         cardObserver?.unobserve(card);
       }
       pendingHydration.clear();
-      if (next.size !== hydratedCardIds.length ||
-          [...next].some(uid => !hydratedCardIds.includes(uid))) {
-        hydratedCardIds = [...next];
-      }
+      if (changed) hydratedCardIds = [...next];
     });
   }
 
@@ -281,8 +275,8 @@
               stableLayout={activeYear !== 'all' && cardActive}
               {prewarm}
               gridOrder={globalIndex}
-              favorite={favoriteIdentities.has(workIdentity(record))}
-              watched={watchedIdentities.has(workIdentity(record))}
+              favorite={favoriteStatusByIdentity[workIdentity(record)] === true}
+              watched={watchedStatusByIdentity[workIdentity(record)] === true}
               onFavorite={() => onFavorite(record)}
               onWatched={() => onWatched(record)}
               onStory={() => onStory(record)}
@@ -356,18 +350,18 @@
               <div class="poster-actions">
                 <button data-lite-action="story" class="story-action" type="button">القصة</button>
                 <button data-lite-action="favorite"
-                  class={`icon-action favorite-action${favoriteIdentities.has(workIdentity(record)) ? ' active' : ''}`}
+                  class={`icon-action favorite-action${favoriteStatusByIdentity[workIdentity(record)] === true ? ' active' : ''}`}
                   type="button"
-                  aria-label={favoriteIdentities.has(workIdentity(record)) ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
-                  aria-pressed={favoriteIdentities.has(workIdentity(record))}>
-                  {favoriteIdentities.has(workIdentity(record)) ? '♥' : '♡'}
+                  aria-label={favoriteStatusByIdentity[workIdentity(record)] === true ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
+                  aria-pressed={favoriteStatusByIdentity[workIdentity(record)] === true}>
+                  {favoriteStatusByIdentity[workIdentity(record)] === true ? '♥' : '♡'}
                 </button>
                 <button data-lite-action="watched"
-                  class={`icon-action watched-action${watchedIdentities.has(workIdentity(record)) ? ' active' : ''}`}
+                  class={`icon-action watched-action${watchedStatusByIdentity[workIdentity(record)] === true ? ' active' : ''}`}
                   type="button"
-                  aria-label={watchedIdentities.has(workIdentity(record)) ? 'إلغاء المشاهدة' : 'تمييز كمشاهَد'}
-                  aria-pressed={watchedIdentities.has(workIdentity(record))}>
-                  {watchedIdentities.has(workIdentity(record)) ? '✓' : '○'}
+                  aria-label={watchedStatusByIdentity[workIdentity(record)] === true ? 'إلغاء المشاهدة' : 'تمييز كمشاهَد'}
+                  aria-pressed={watchedStatusByIdentity[workIdentity(record)] === true}>
+                  {watchedStatusByIdentity[workIdentity(record)] === true ? '✓' : '○'}
                 </button>
               </div>
             </article>
@@ -387,8 +381,8 @@
           visible={true}
           sectionActive={true}
           gridOrder={index}
-          favorite={favoriteIdentities.has(workIdentity(record))}
-          watched={watchedIdentities.has(workIdentity(record))}
+          favorite={favoriteStatusByIdentity[workIdentity(record)] === true}
+          watched={watchedStatusByIdentity[workIdentity(record)] === true}
           onFavorite={() => onFavorite(record)}
           onWatched={() => onWatched(record)}
           onStory={() => onStory(record)}
@@ -460,18 +454,18 @@
           <div class="poster-actions">
             <button data-lite-action="story" class="story-action" type="button">القصة</button>
             <button data-lite-action="favorite"
-              class={`icon-action favorite-action${favoriteIdentities.has(workIdentity(record)) ? ' active' : ''}`}
+              class={`icon-action favorite-action${favoriteStatusByIdentity[workIdentity(record)] === true ? ' active' : ''}`}
               type="button"
-              aria-label={favoriteIdentities.has(workIdentity(record)) ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
-              aria-pressed={favoriteIdentities.has(workIdentity(record))}>
-              {favoriteIdentities.has(workIdentity(record)) ? '♥' : '♡'}
+              aria-label={favoriteStatusByIdentity[workIdentity(record)] === true ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}
+              aria-pressed={favoriteStatusByIdentity[workIdentity(record)] === true}>
+              {favoriteStatusByIdentity[workIdentity(record)] === true ? '♥' : '♡'}
             </button>
             <button data-lite-action="watched"
-              class={`icon-action watched-action${watchedIdentities.has(workIdentity(record)) ? ' active' : ''}`}
+              class={`icon-action watched-action${watchedStatusByIdentity[workIdentity(record)] === true ? ' active' : ''}`}
               type="button"
-              aria-label={watchedIdentities.has(workIdentity(record)) ? 'إلغاء المشاهدة' : 'تمييز كمشاهَد'}
-              aria-pressed={watchedIdentities.has(workIdentity(record))}>
-              {watchedIdentities.has(workIdentity(record)) ? '✓' : '○'}
+              aria-label={watchedStatusByIdentity[workIdentity(record)] === true ? 'إلغاء المشاهدة' : 'تمييز كمشاهَد'}
+              aria-pressed={watchedStatusByIdentity[workIdentity(record)] === true}>
+              {watchedStatusByIdentity[workIdentity(record)] === true ? '✓' : '○'}
             </button>
           </div>
         </article>
