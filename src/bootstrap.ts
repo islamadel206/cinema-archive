@@ -151,7 +151,8 @@ function installBootNavigationBridge(): void {
     const clearWatchedButton = shell.querySelector<HTMLButtonElement>('[data-boot-clear-watched]');
     if (clearWatchedButton) {
       const watchedCount = selectedMode === 'game-night' ? 0 : watchedIdentitiesForMode(mode).size;
-      clearWatchedButton.hidden = watchedCount === 0;
+      clearWatchedButton.hidden = false;
+      clearWatchedButton.disabled = watchedCount === 0;
       clearWatchedButton.textContent = clearWatchedArmed
         ? 'اضغط للتأكيد'
         : `إلغاء المشاهدات · ${watchedCount}`;
