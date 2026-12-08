@@ -75,6 +75,16 @@ const expectedBootModes = [
   'series', 'movie', 'netflix-series', 'netflix-movie',
   'popularity-series', 'popularity-movie', 'other-movies'
 ];
+const identityForRecord = record => record.workIdentity ||
+  `${record.kind}|${String(record.title).toLowerCase()}|${record.year}`;
+const regularSeriesIdentities = new Set(bootRecords
+  .filter(record => record.catalogSection === 'series')
+  .map(identityForRecord));
+const netflixSeriesDuplicate = bootRecords.find(record =>
+  record.catalogSection === 'netflix-series' && regularSeriesIdentities.has(identityForRecord(record))
+);
+assert.ok(netflixSeriesDuplicate,
+  'The catalog must contain at least one shared Series / Netflix identity for watched-state regression coverage.');
 assert.equal(bootPayload.schemaVersion, 2, 'The embedded complete archive snapshot must use the current schema.');
 assert.equal(bootPayload.catalogVersion, publishedBuildInfo.catalogVersion,
   'The inline archive snapshot must match the published catalog content hash.');
@@ -665,6 +675,8 @@ try {
     title: document.querySelector('.results-heading h1')?.textContent?.trim(),
     hasBootJson: !!document.getElementById('cinema-boot-data'),
     modeTabs: [...document.querySelectorAll('.boot-first-paint .mode-tabs button')].map(button => button.textContent.trim()),
+    netflixLogoCount: document.querySelectorAll('.boot-first-paint .mode-tabs .netflix-tab > b').length,
+    hasClearWatchedControl: !!document.querySelector('.boot-first-paint [data-boot-clear-watched]'),
     hasGenres: document.querySelectorAll('.boot-first-paint .genre-chip').length,
     visibleGenres: [...document.querySelectorAll('.boot-first-paint .genre-chip')].filter(button => !button.hidden).length,
     hasSortControls: document.querySelectorAll('.boot-first-paint .sort-group button').length,
@@ -680,6 +692,8 @@ try {
     noJsFirstPaint.loadedImages >= 8 &&
     noJsFirstPaint.title === 'أرشيف المسلسلات' &&
     noJsFirstPaint.modeTabs.length === 7 &&
+    noJsFirstPaint.netflixLogoCount === 2 &&
+    noJsFirstPaint.hasClearWatchedControl &&
     noJsFirstPaint.hasGenres === 40 &&
     noJsFirstPaint.visibleGenres === 14 &&
     noJsFirstPaint.hasSortControls === 3 &&
@@ -699,6 +713,9 @@ try {
   // the main application bundle has downloaded.
   const earlyContext = await browser.newContext({ viewport: { width: 1440, height: 980 } });
   const earlyBootPage = await earlyContext.newPage();
+  await earlyBootPage.addInitScript(watchedUid => {
+    localStorage.setItem('cinema-archive-watched-v1', JSON.stringify([watchedUid]));
+  }, netflixSeriesDuplicate.uid);
   let releaseEarlyApp;
   const earlyAppGate = new Promise(resolve => { releaseEarlyApp = resolve; });
   await earlyBootPage.route(url =>
@@ -712,6 +729,16 @@ try {
   , null, { timeout: 5000 });
   assert.equal(await earlyBootPage.locator('.boot-first-paint .genre-chip:not([hidden])').count(), 14,
     'The first interactive screen must show the same complete first genre set before App hydrates.');
+  assert.equal(await earlyBootPage.locator('.boot-first-paint .netflix-tab > b').count(), 2,
+    'Both Netflix tabs must retain their red N marks in the HTML-first shell.');
+  const bootClearWatched = earlyBootPage.locator('.boot-first-paint [data-boot-clear-watched]');
+  await earlyBootPage.waitForFunction(() => {
+    const button = document.querySelector('.boot-first-paint [data-boot-clear-watched]');
+    return !!button && !button.hidden && button.textContent.includes('1');
+  }, null, { timeout: 5000 });
+  await bootClearWatched.click();
+  assert.equal((await bootClearWatched.textContent()).trim(), 'اضغط للتأكيد',
+    'The first-paint watched-clear action must use the same two-step confirmation as the live app.');
   await earlyBootPage.locator('[data-boot-mode="movie"]').click();
   await earlyBootPage.locator('[data-boot-genre="دراما"]').click();
   await earlyBootPage.locator('[data-boot-sort="rating"]').click();
@@ -730,6 +757,20 @@ try {
   assert.equal(await earlyBootPage.locator('[data-boot-view="shelves"].active').count(), 1);
   if (releaseEarlyApp) releaseEarlyApp();
   await earlyBootPage.locator('#archive-view .results-heading h1').waitFor({ state: 'visible', timeout: 20000 });
+  await earlyBootPage.waitForFunction(() => {
+    const button = document.querySelector('#archive-view .watch-filters [aria-label="حذف علامات المشاهدة للقسم الحالي"]');
+    return !!button && button.textContent.includes('1');
+  }, null, { timeout: 10000 });
+  const liveClearWatched = earlyBootPage.locator('#archive-view .watch-filters [aria-label="حذف علامات المشاهدة للقسم الحالي"]');
+  await liveClearWatched.click();
+  assert.equal((await liveClearWatched.textContent()).trim(), 'اضغط للتأكيد');
+  await liveClearWatched.click();
+  await earlyBootPage.waitForFunction(() =>
+    !document.querySelector('#archive-view .watch-filters [aria-label="حذف علامات المشاهدة للقسم الحالي"]')
+  , null, { timeout: 5000 });
+  assert.deepEqual(await earlyBootPage.evaluate(() =>
+    JSON.parse(localStorage.getItem('cinema-archive-watched-v1') || '[]')
+  ), [], 'Clearing watched works from the regular section must also remove a Netflix-only stored twin.');
   await earlyBootPage.waitForFunction(() =>
     document.querySelector('.mode-tabs button[aria-pressed="true"]')?.textContent?.trim() === 'الأفلام' &&
     document.querySelector('.genre-chip[aria-pressed="true"]')?.textContent?.trim() === 'دراما' &&
