@@ -3243,11 +3243,10 @@
           onclick={() => setHideWatched(!hideWatched)}>إخفاء المشاهَد</button>
         <button class:active={onlyWatched} type="button" aria-pressed={onlyWatched}
           onclick={() => setOnlyWatched(!onlyWatched)}>المشاهَد فقط</button>
-        {#if currentSectionWatched > 0}
-          <button class:clear-armed={clearWatchedArmed} type="button"
-            aria-label="حذف علامات المشاهدة للقسم الحالي"
-            onclick={clearWatchedForSection}>{clearWatchedArmed ? 'اضغط للتأكيد' : `إلغاء المشاهدات · ${currentSectionWatched}`}</button>
-        {/if}
+        <button class:clear-armed={clearWatchedArmed} type="button"
+          aria-label="حذف علامات المشاهدة للقسم الحالي"
+          disabled={currentSectionWatched === 0}
+          onclick={clearWatchedForSection}>{clearWatchedArmed ? 'اضغط للتأكيد' : `إلغاء المشاهدات · ${currentSectionWatched}`}</button>
       </div>
       <button class="archive-add-work-button" type="button"
         aria-label="إضافة فيلم أو مسلسل جديد إلى الأرشيف"
