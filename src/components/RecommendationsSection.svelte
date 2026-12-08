@@ -14,6 +14,12 @@
     referenceFilm: { title: string; year: number; imdbId: string; tmdbId: number };
     similarityNote: string;
   };
+  type AvailableItem = {
+    record: CatalogRecord;
+    identity: string;
+    priority: number;
+    genreTags: string[];
+  };
   const MIN_RECOMMENDATION_YEAR = 1995;
   const GAME_NIGHT_GENRES = ['أكشن', 'كوميديا', 'جريمة', 'غموض'] as const;
 
@@ -66,8 +72,8 @@
     return [...new Set(raw.map(value => String(value).trim()).filter(Boolean))];
   }
 
-  function hasRelatedGenre(record: CatalogRecord, genre: string): boolean {
-    return tags(record).some(tag => tag === genre || tag.startsWith(genre + ' '));
+  function hasRelatedGenre(item: AvailableItem, genre: string): boolean {
+    return item.genreTags.some(tag => tag === genre || tag.startsWith(genre + ' '));
   }
 
   function voteValue(value: unknown): number {
@@ -100,14 +106,14 @@
   const availableItems = $derived.by(() => allSelections.flatMap(selection => {
     const record = recordById.get(selection.uid);
     return record && record.kind === 'movie' && record.year >= MIN_RECOMMENDATION_YEAR
-      ? [{ record: { ...record, recommendationReference: selection.referenceFilm, recommendationSimilarityNote: selection.similarityNote }, identity: identity(record), priority: selection.priority }]
+      ? [{ record, identity: identity(record), priority: selection.priority, genreTags: tags(record) }]
       : [];
   }));
 
   const genreOptions = GAME_NIGHT_GENRES;
   const genreCounts = $derived.by(() => new Map(
     GAME_NIGHT_GENRES.map(genre => [genre,
-      availableItems.filter(item => hasRelatedGenre(item.record, genre)).length
+      availableItems.filter(item => hasRelatedGenre(item, genre)).length
     ])
   ));
 
