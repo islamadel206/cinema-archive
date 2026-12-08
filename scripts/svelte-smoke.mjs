@@ -180,6 +180,13 @@ assert.ok(!mainEntrySource.includes('replaceChildren()') &&
 assert.ok((publishedHtml.match(/class="recommendations-mode-button"/g) || []).length >= 1 &&
   publishedHtml.includes('>أفلام أخرى</button>'),
   'The no-JavaScript first-paint shell must display all seven collection tabs, including Game Night and Other Movies.');
+const bootGameNightCardCount = (publishedHtml.match(/data-boot-game-night-card/g) || []).length;
+assert.ok(publishedHtml.includes('data-boot-recommendations') &&
+  publishedHtml.includes('data-boot-recommendation-count') &&
+  bootGameNightCardCount >= 40 &&
+  bootstrapSource.includes("[data-boot-recommendations]") &&
+  bootstrapSource.includes('data-boot-game-night-card'),
+  'The first-paint HTML must contain real curated Game Night posters and the route bridge must show them before Svelte hydrates.');
 const builtScripts = await Promise.all((await readdir(resolve(root, 'assets')))
   .filter(name => name.endsWith('.js'))
   .map(name => readFile(resolve(root, 'assets', name), 'utf8')));
@@ -718,7 +725,7 @@ try {
   // Hold the lazy Svelte application chunk while allowing the tiny bootstrap
   // bridge to run. Every visible first-paint filter must remain usable before
   // the main application bundle has downloaded.
-  const earlyContext = await browser.newContext({ viewport: { width: 1440, height: 980 } });
+  const earlyContext = await browser.newContext({ viewport: { width: 1440, height: 980 }, serviceWorkers: 'block' });
   const earlyBootPage = await earlyContext.newPage();
   await earlyBootPage.addInitScript(watchedUids => {
     localStorage.setItem('cinema-archive-watched-v1', JSON.stringify(watchedUids));
@@ -734,6 +741,32 @@ try {
     performance.getEntriesByName('cinema-bootstrap-started').length > 0 &&
     !!document.querySelector('.boot-first-paint [data-boot-genre]')
   , null, { timeout: 5000 });
+  // A direct reload into Game Night must paint its own curated posters while
+  // the Svelte/runtime chunks are deliberately held back.
+  const gameNightReloadPage = await earlyContext.newPage();
+  await gameNightReloadPage.route(url =>
+    url.pathname.endsWith('.js') && !url.pathname.endsWith('/' + mainScriptPath),
+    async route => { await earlyAppGate; await route.continue(); }
+  );
+  await gameNightReloadPage.goto(origin + '#gn=1', { waitUntil: 'domcontentloaded', timeout: 15000 });
+  await gameNightReloadPage.waitForFunction(() =>
+    performance.getEntriesByName('cinema-bootstrap-started').length > 0 &&
+    document.querySelector('.boot-first-paint [data-boot-recommendations]:not([hidden])')
+  , null, { timeout: 5000 });
+  const gameNightFirstPaint = await gameNightReloadPage.evaluate(() => ({
+    title: document.querySelector('.boot-first-paint [data-boot-recommendations] h1')?.textContent?.trim(),
+    visibleCards: [...document.querySelectorAll('.boot-first-paint [data-boot-game-night-card]')]
+      .filter(card => !card.hidden && card.getBoundingClientRect().height > 0).length,
+    archiveHidden: document.querySelector('.boot-first-paint [data-boot-archive]')?.hidden === true,
+    headingVisible: !!document.querySelector('.boot-first-paint [data-boot-recommendations]:not([hidden]) h1')
+  }));
+  assert.ok(gameNightFirstPaint.title === 'Game Night' &&
+    gameNightFirstPaint.visibleCards >= 24 &&
+    gameNightFirstPaint.archiveHidden &&
+    gameNightFirstPaint.headingVisible,
+    'A direct Game Night reload must show its own recommendation cards immediately before Svelte loads: ' +
+    JSON.stringify(gameNightFirstPaint));
+  await gameNightReloadPage.close();
   assert.equal(await earlyBootPage.locator('.boot-first-paint .genre-chip:not([hidden])').count(), 14,
     'The first interactive screen must show the same complete first genre set before App hydrates.');
   assert.equal(await earlyBootPage.locator('.boot-first-paint .netflix-tab > b').count(), 2,
